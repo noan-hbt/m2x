@@ -17,3 +17,9 @@ PC de l'utilisateur (Windows 11) : RTX 4070 Laptop 8 Go, i9-13900HX, 16 Go RAM, 
 Machine louée vast.ai (Linux + GPU, à partir de 2026-11-18) : installer avec `setup_vast.sh` ; tout lancer dans tmux ; ne pas y mettre de clés personnelles ; se déconnecter de Claude en partant ; facturée à l'heure même à l'arrêt du travail. Le simulateur est limité par le CPU → beaucoup de cœurs utiles.
 
 Voir [[m2x-plan]].
+
+Instance vast.ai actuelle (louée 2026-11-18) : id 61278997, RTX 3090 24 Go, 56 threads, 125 Go RAM, 100 Go disque, Suède, ~0,28 $/h,
+compte avec 5 $ de crédit sans moyen de paiement (s'arrête quand c'est épuisé → pousser souvent).
+SSH : `ssh -i ~/.ssh/vast_m2x -p 13434 root@ssh2.vast.ai` (clé sur le PC). Dépôt dans `~/m2x`, accès GitHub par clé de
+déploiement limitée au dépôt (`~/.ssh/m2x_deploy`). `setup_vast.sh` OK (tests verts, K2 en CUDA ≈ 145 tok/s, sim 274 actions/s).
+CLI vast sur le PC : `~/.local/bin/vastai.exe` (installé via `uv tool`, clé API dans `~/.config/vastai/`).
