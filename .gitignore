@@ -9,3 +9,4 @@ server/
 *.log
 *.gguf
 .env
+data/gen/

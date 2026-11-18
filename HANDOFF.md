@@ -29,7 +29,15 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
 | 5 | Banc M2X (`M2X_DESIGN.md` §8) | v1 FAIT (`bench/`, solutions de référence 100 %) ; **référence K2 v1 en cours** (tmux `bench`, `results/bench_k2_v1.log`) |
-| — | Phase 2 : moteur de données | **REPRENDRE ICI** (commencée pendant le run K2) |
+| — | Phase 2 : moteur de données | **EN COURS** : v0 expert planificateur fait (`datagen/README.md`) ; suite = HER, professeurs, autres tâches |
+
+### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
+- `datagen/expert.py` (planificateur exact + cerveau expert en boucle fermée avec solutions de repli) et
+  `datagen/gen.py` (tâches procédurales « obtenir N objets », jouées avec la boucle du banc → format exact du flux).
+- `sim/.venv/bin/python datagen/gen.py --n 20000 --start 0 --jobs 24 --out data/gen/expert_v0.jsonl` (≈ 2 min) :
+  18 441 / 20 000 réussis, 0 ligne invalide ; diamants 36 %, verre 75 %, le reste ≥ 93 %. `data/gen/` non versionné.
+- Prochaines étapes : HER sur les échecs, professeurs pour varier ordres/pensées/répliques (demander avant les gros
+  lots), nouvelles familles de tâches (survie, combat, stockage, construction, plusieurs ordres), puis nuits.
 
 ### Étape 5 — banc M2X v0 → v1 (2026-11-18, machine vast.ai) — détails dans `bench/README.md`
 `bench/` : `run.py` (lanceur), `episode.py` (boucle du flux : validation `parse.py`, `<eot>` avant les résultats,
