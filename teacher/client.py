@@ -33,6 +33,8 @@ CHATGPT_BASE = "https://chatgpt.com/backend-api/codex"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
 CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
+# Teacher per job (eval 2026-11-18, results/teacher_eval_v1.jsonl): Luna is enough for language, Sol low for judgment.
+TEACHERS = {"language": ("gpt-6-luna", "high"), "judge": ("gpt-6.2-sol", "low")}
 DEFAULT_CACHE = Path(os.environ.get("M2X_TEACHER_CACHE", Path.home() / ".cache" / "m2x" / "teacher.sqlite"))
 
 # Things that must never leave the machine. Extend with M2X_PRIVACY_BLOCK="a,b,c".
@@ -338,7 +340,7 @@ class Teacher:
                     cost_usd=float(u.get("cost") or 0.0))
 
     def _read_quota(self, h: httpx.Headers) -> None:
-        q = {k: v for k, v in h.items() if k.startswith(("x-codex-", "x-ratelimit-"))}
+        q = {k: v for k, v in h.items() if k.startswith(("x-codex-", "x-ratelimit-")) and k != "x-codex-turn-state"}
         if q:
             self.quota = q
 

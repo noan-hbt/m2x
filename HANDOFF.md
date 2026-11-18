@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, ~19h30 — étape 4 en cours)
+# Handoff — M2X (mis à jour 2026-11-18, ~20h — étape 5 à démarrer)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -27,8 +27,8 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
-| 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | **EN COURS** : client + tests hors ligne FAITS ; reste connexion ChatGPT + essai réel + choix Luna/Sol |
-| 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
+| 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
+| 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | **REPRENDRE ICI** |
 
 ### Étape 4 — état (2026-11-18, machine vast.ai)
 `teacher/` (Python, `httpx` installé dans `sim/.venv`) :
@@ -39,11 +39,22 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   `variant` pour plusieurs tirages), sortie JSON par schéma (revalidée), plafond `budget_usd`, en-têtes de quota
   `x-codex-*` gardés, **filtre vie privée** (e-mail, pseudo, chemins ; `M2X_PRIVACY_BLOCK` pour en ajouter).
 - `run.py` : lots JSONL → JSONL, reprise automatique. `test_teacher.py` : 11/11 (faux serveur, sans réseau).
-- Codex CLI 0.170.0 installé (`npm i -g @openai/codex`). Connexion : `codex login --device-auth` lancée par Claude
-  (l'utilisateur ne peut pas taper de commandes) → donner lien + code ; le 1er code a expiré sans validation.
-- Professeur voulu : `gpt-6-luna` s'il suffit, sinon `gpt-6.2-sol` effort `low` (décision utilisateur).
-- **Prochaine étape** : connexion validée → essai réel de quelques requêtes → petit banc Luna vs Sol low
-  (répliques de Maax selon `PERSONA.md`, consignes variées FR, jugement) → choix → HANDOFF.
+- Codex CLI 0.170.0 installé (`npm i -g @openai/codex`). Connexion faite le 18/11 (`codex login --device-auth` lancé
+  par Claude, l'utilisateur valide le code sur auth.openai.com/codex/device ; il ne peut pas taper de commandes).
+  Sur une machine vierge : refaire cette connexion. Abonnement **Plus** ; quota hebdo à 77 % le 18/11 au soir
+  (en-têtes `x-codex-secondary-used-percent`, remise à zéro ~19/11 11h UTC) → **surveiller le quota avant les gros lots**.
+- `eval_teachers.py` (32 requêtes/modèle : répliques Maax, ordres variés, meilleure action, émotion) → `results/teacher_eval_v1.jsonl` :
+  | modèle | erreurs | style auto | jugement | émotion | latence méd. | tokens sortie méd. |
+  |---|---|---|---|---|---|---|
+  | `gpt-6-luna` high | 0/32 | 78/78 | 6/8 | 8/8 | 3,7 s | 82 |
+  | `gpt-6.2-sol` low | 0/32 | 78/78 | 8/8 | 7/8 | 3,3 s | 46 |
+  À la lecture : les deux sont naturels et dans le ton de Maax. Luna colle mieux au goût du persona (idées
+  « fais un truc stylé » sobres ; Sol propose des trucs bizarres), mais met parfois des accents et a une faute
+  de frappe (« bches »). Luna a raté 1 jugement clair (donner 1 lingot au lieu de 12) ; son erreur sur le creeper
+  est discutable. Le quota n'a pas bougé (77 %) pour 64 requêtes.
+  **Choix (règle de l'utilisateur « Luna si suffisant, sinon Sol low »)** : `TEACHERS` dans `client.py` =
+  langage → `gpt-6-luna` high, jugement/cas durs → `gpt-6.2-sol` low. Échantillon petit : à revoir si les données déçoivent.
+- **Prochaine étape** : étape 5, banc M2X v0 (`M2X_DESIGN.md` §8).
 
 ### Étape 3 — état (2026-11-18, machine vast.ai)
 `executor/` (Node, mineflayer) : même interface que `sim/` (AST de `dsl/parse.js` → même `Outcome`

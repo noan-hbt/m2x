@@ -16,5 +16,9 @@ quand il est disponible).
 
 **Why:** pas d'accès terminal côté utilisateur ; quota de l'abonnement plutôt que dépense API.
 
+Résultat du banc (2026-11-18, `results/teacher_eval_v1.jsonl`) : Luna suffit pour le langage (style, persona),
+pas tout à fait pour le jugement (6/8 contre 8/8) → `TEACHERS` = langage `gpt-6-luna` high, jugement `gpt-6.2-sol` low.
+Connexion ChatGPT faite le 18/11 (abonnement Plus, quota hebdo déjà à 77 % ce soir-là).
+
 **How to apply:** client `teacher/client.py` provider `chatgpt` par défaut ; évaluer Luna vs Sol low sur nos tâches
 (répliques Maax, consignes, jugement) avant de lancer des lots. Voir [[m2x-plan]], [[environments]].
