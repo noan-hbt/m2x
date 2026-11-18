@@ -420,6 +420,7 @@ class Executor {
       for (let k = 0; k < 10; k++) {
         const me = this.bot.entity.position
         const near = this.drops().filter(e => !skip.has(e.id) && e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
+        if (process.env.M2X_TRACE) this.log({ pickup: r, me: arr(me), drops: this.drops().map(e => [this.dropName(e), arr(e.position), +e.position.distanceTo(me).toFixed(2), skip.has(e.id)]) })
         if (!near.length) return
         const e = near[0]
         if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) { await sleep(300); continue }
@@ -869,12 +870,15 @@ class Executor {
       }
       if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
       await this.stepTo([nx, y, nz])
+      let here = 0
       for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1]]) {
         const q = [nx + ox, y + oy, nz + oz]
         if (D.isOre(this.blockName(q))) {
-          try { if (await this.mineAt(q, null, { pickup: false })) ores++ } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
+          try { if (await this.mineAt(q, null, { pickup: false })) here++ } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
         }
       }
+      // collect ore drops while still next to them: a drop bouncing in a side pocket is out of reach two steps later
+      if (here) { ores += here; await this.pickupNear(2) }
     }
     await this.pickupNear(3)
     return ores

@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, 18h — étape 3 en cours)
+# Handoff — M2X (mis à jour 2026-11-18, ~19h — étape 3 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -26,7 +26,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 0 | `PERSONA.md` | FAIT (Maax, pote avec tout le monde, émotions ; corpus `data/persona/chat_corpus_fr.txt` = exemples seulement) |
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
-| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir 26 scénarios, run4 41/46, écarts corrigés, run5 en cours) |
+| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir 26 scénarios, run5 45/46, écart corrigé, run6 en cours) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | à faire ; demander à l'utilisateur comment fournir les clés |
 | 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
 
@@ -72,11 +72,17 @@ brute) sont ignorés par le simulateur. **run4 : 41/46 identiques (43/46 même s
 - Instable vu une fois dans run4, non reproduit : `until_hostile` (le zombie ne semblait pas vu par `hostileDist`,
   coups étiquetés `fall`, bot mort) et un « hurt 5 by fall » sur terrain plat dans `branch_mine`. À surveiller avec
   `M2X_TRACE=1` (lignes `health` dans le `.log`).
-- run5 (banc complet après corrections, `M2X_TRACE=1`) lancé à ~17h50 → `results/mirror_run5.{txt,json,log}` ;
-  premier écart vu : `strip_mine` sans `raw_iron` côté réel (passait dans run3, à examiner).
+- **run5 (banc complet après corrections) : 45/46 identiques, 46/46 même statut**, durée réel/sim médiane 1,23
+  (min 0,60, max 2,75). Seul écart : `strip_mine` sans `raw_iron` côté réel — aléatoire (4/4 en rejeu seul) :
+  l'objet tombe dans la niche latérale du minerai, rebondit, et le bot est déjà 2 blocs plus loin. Corrigé :
+  `tunnel()` ramasse (`pickupNear(2)`) juste après les minerais de chaque pas ; `strip_mine`+`branch_mine` 2/2.
+  `M2X_TRACE=1` journalise aussi les objets au sol vus par `pickupNear` (lignes `pickup`).
+- À noter (n'affecte pas le banc, scénarios `random`) : `death_fall` dégâts de chute sim `hurt 6` vs réel `hurt 12`
+  (les deux meurent) ; `fight_zombie` réel sans `rotten_flesh` ramassé.
+- run6 (banc complet après la correction, `M2X_TRACE=1`) → `results/mirror_run6.{txt,json,log}`.
 
 Prochaines étapes :
-1. Lire run5 et corriger les écarts restants ; relancer 2 fois pour mesurer l'instabilité.
+1. Lire run6 (et un run7) pour mesurer l'instabilité ; corriger les écarts restants.
 2. Calibrer les durées du simulateur sur les écarts mesurés (par verbe : `dig` réel ≈ 2× plus lent, `descend` 1,5×,
    `ascend` 1,4×, `fight` ; `branch_mine` réel plus rapide 0,77×) — maintenant que les durées réelles sont précises.
 3. Scénarios encore absents : `follow`/`give` avec ZeiK_0 (joueur réel nécessaire), `explore` (terrain naturel).
