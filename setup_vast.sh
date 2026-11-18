@@ -3,7 +3,7 @@
 #   bash setup_vast.sh                 # everything
 #   SKIP_LLAMA=1 bash setup_vast.sh    # skip the llama.cpp CUDA build
 #   M2X_ACCEPT_EULA=1 bash setup_vast.sh   # write eula=true for the Minecraft server (the user accepted Mojang's EULA)
-#   K2_GGUF_URL=https://... bash setup_vast.sh   # download the K2 baseline GGUF to ~/models/compare/
+#   K2_GGUF_URL=https://... bash setup_vast.sh   # override the K2 baseline GGUF source (default: Hugging Face)
 # Then: source ~/.m2x_env
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -88,12 +88,13 @@ if [ "${SKIP_LLAMA:-0}" != "1" ]; then
 fi
 
 mkdir -p "$HOME/models/compare"
-if [ -n "${K2_GGUF_URL:-}" ] && [ ! -f "$HOME/models/compare/K2-Horizon-4B-Q4_K_M.gguf" ]; then
-  log "K2 baseline GGUF"
-  curl -fL -o "$HOME/models/compare/K2-Horizon-4B-Q4_K_M.gguf" "$K2_GGUF_URL"
+K2="$HOME/models/compare/K2-Horizon-4B-Q4_K_M.gguf"
+K2_SHA=07773aed93890d4f5d08b421430000d5c8d73cefc74fbdc32e67d820f23207b2
+if [ ! -f "$K2" ]; then
+  log "K2 baseline GGUF (Hugging Face IFM/K2-Horizon-3.7B-GGUF)"
+  curl -fsSL -o "$K2" "${K2_GGUF_URL:-https://huggingface.co/IFM/K2-Horizon-3.7B-GGUF/resolve/main/K2-Horizon-4B-Q4_K_M.gguf}"
 fi
-[ -f "$HOME/models/compare/K2-Horizon-4B-Q4_K_M.gguf" ] || \
-  echo "!! K2 GGUF missing: scp it from the PC (Desktop/Dev/localai/models/compare/K2-Horizon-4B-Q4_K_M.gguf) to ~/models/compare/"
+echo "$K2_SHA  $K2" | sha256sum -c --quiet || echo "!! K2 GGUF sha256 mismatch (file differs from the one used for the baseline)"
 
 cat > "$HOME/.m2x_env" <<EOF
 export PATH="\$HOME/.local/bin:\$HOME/.cargo/bin:/usr/local/cuda/bin:\$PATH"
