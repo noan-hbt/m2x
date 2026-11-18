@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, ~19h — étape 4 à démarrer)
+# Handoff — M2X (mis à jour 2026-11-18, ~19h30 — étape 4 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -27,8 +27,23 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
-| 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | **REPRENDRE ICI** ; demander à l'utilisateur comment fournir les clés |
+| 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | **EN COURS** : client + tests hors ligne FAITS ; reste connexion ChatGPT + essai réel + choix Luna/Sol |
 | 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
+
+### Étape 4 — état (2026-11-18, machine vast.ai)
+`teacher/` (Python, `httpx` installé dans `sim/.venv`) :
+- `client.py` : `Teacher().ask(Req(...))` asynchrone. Fournisseurs `chatgpt` (abonnement via le backend Codex
+  `chatgpt.com/backend-api/codex/responses`, flux SSE, jeton de `~/.codex/auth.json` renouvelé automatiquement et réécrit)
+  et `openrouter` (`OPENROUTER_API_KEY`, coût exact via `usage.include`). Concurrence par fournisseur, nouvelles
+  tentatives (429/5xx, `retry-after`), cache SQLite (`~/.cache/m2x/teacher.sqlite`, clé = hachage de la requête,
+  `variant` pour plusieurs tirages), sortie JSON par schéma (revalidée), plafond `budget_usd`, en-têtes de quota
+  `x-codex-*` gardés, **filtre vie privée** (e-mail, pseudo, chemins ; `M2X_PRIVACY_BLOCK` pour en ajouter).
+- `run.py` : lots JSONL → JSONL, reprise automatique. `test_teacher.py` : 11/11 (faux serveur, sans réseau).
+- Codex CLI 0.170.0 installé (`npm i -g @openai/codex`). Connexion : `codex login --device-auth` lancée par Claude
+  (l'utilisateur ne peut pas taper de commandes) → donner lien + code ; le 1er code a expiré sans validation.
+- Professeur voulu : `gpt-6-luna` s'il suffit, sinon `gpt-6.2-sol` effort `low` (décision utilisateur).
+- **Prochaine étape** : connexion validée → essai réel de quelques requêtes → petit banc Luna vs Sol low
+  (répliques de Maax selon `PERSONA.md`, consignes variées FR, jugement) → choix → HANDOFF.
 
 ### Étape 3 — état (2026-11-18, machine vast.ai)
 `executor/` (Node, mineflayer) : même interface que `sim/` (AST de `dsl/parse.js` → même `Outcome`

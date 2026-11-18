@@ -8,3 +8,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Référence K2 / banc LLM](baseline-k2-bench.md) — résultats llm_bench et agent.js --brain k2 à battre
 - [Environnements](environments.md) — PC Windows (RTX 4070 8 Go), Rust/maturin, machine vast.ai, ports à ne pas toucher
 - [Simulateur assez bon](feedback-sim-good-enough.md) — ne plus peaufiner sim/banc miroir, avancer vers données et entraînement
+- [Professeurs : identifiants et modèle](teacher-setup.md) — clés sur vast, gpt-6-luna sinon gpt-6.2-sol low ; l'utilisateur ne peut pas taper de commandes

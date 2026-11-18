@@ -45,7 +45,7 @@ cargo --version
 log "sim/ (Rust + Python module) and tests"
 cd "$ROOT/sim"
 [ -d .venv ] || uv venv .venv -p 3.12 -q
-uv pip install -q -p .venv maturin
+uv pip install -q -p .venv maturin httpx
 .venv/bin/maturin develop --release -q
 .venv/bin/python test_sim.py | tail -1
 .venv/bin/python bench.py
