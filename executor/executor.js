@@ -1,0 +1,1894 @@
+// M2X executor: runs DSL segments (AST from dsl/parse.js) on a real server with mineflayer and reports the same
+// Outcome as the simulator (sim/src/actions.rs): status dur cause note items hp events failed_expect res.
+// Also writes the <obs> sheet and <d> deltas in the simulator's format (sim/src/obs.rs).
+//
+// The semantics of every verb follow the simulator; differences are listed in executor/README.md.
+const { pathfinder, Movements, goals } = require('mineflayer-pathfinder')
+const { Vec3 } = require('vec3')
+const D = require('./data')
+const B = require('./build')
+const { fmtCond } = require('./fmt')
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const DAY = 24000
+const JUNK = ['dirt', 'gravel', 'granite', 'diorite', 'andesite', 'tuff', 'cobbled_deepslate', 'rotten_flesh', 'poisonous_potato',
+  'netherrack', 'sand', 'flint', 'wheat_seeds', 'spider_eye']
+const LIVING = new Set(['player', 'mob', 'hostile', 'animal', 'passive', 'water_creature', 'ambient'])
+const NO_BREAK = ['chest', 'trapped_chest', 'barrel', 'crafting_table', 'furnace', 'blast_furnace', 'smoker', 'barrier', 'bedrock']
+
+// ------------------------------------------------------------------ halts (same kinds as sim::Halt)
+class Halt extends Error {
+  constructor (kind, cause = null, note = '') { super(`${kind} ${cause ?? ''} ${note}`); this.kind = kind; this.cause = cause; this.note = note }
+}
+const fail = (cause, note = '') => { throw new Halt('fail', cause, note) }
+
+// ------------------------------------------------------------------ small helpers
+const bdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+const v3 = p => new Vec3(p[0], p[1], p[2])
+const arr = v => [Math.floor(v.x), Math.floor(v.y), Math.floor(v.z)]
+const pkey = p => p.join(',')
+const num = v => typeof v === 'number' ? v : (v && typeof v.dur === 'number' ? v.dur : null)
+const nArg = (a, k, def) => { const x = num(a[k]); return x == null ? def : Math.max(0, Math.trunc(x)) }
+const asName = v => v == null ? null : typeof v === 'string' ? v : (v.name ?? null)
+const fmtDur = s => {
+  s = Math.round(s)
+  return s < 120 ? `${s}s` : s < 7200 ? `${Math.floor((s + 30) / 60)}m` : `${Math.floor((s + 1800) / 3600)}h`
+}
+function itemIds (v) {
+  if (!v) return []
+  if (v.name) return D.itemsOf(v.name, false)
+  if (v.tag) return D.itemsOf(v.tag, true)
+  if (v.list) return v.list.flatMap(itemIds)
+  return []
+}
+function valLabel (v) {
+  if (!v) return '?'
+  if (v.name) return v.name
+  if (v.tag) return 'tag:' + v.tag
+  if (v.ref && v.i != null) return `$${v.ref}${v.i}`
+  if (v.place) return '@' + v.place
+  if (v.entity) return '#' + v.entity + (v.ref ? '.' + v.ref : '')
+  return '?'
+}
+function interest (n) {
+  const base = n.replace(/^deepslate_/, '')
+  switch (base) {
+    case 'diamond_ore': case 'emerald_ore': case 'ancient_debris': return [100, 'ore']
+    case 'chest': case 'barrel': return [90, 'store']
+    case 'crafting_table': case 'furnace': case 'blast_furnace': case 'smoker': return [85, 'station']
+    case 'gold_ore': return [80, 'ore']
+    case 'lava': return [75, 'liquid']
+    case 'iron_ore': return [70, 'ore']
+    case 'redstone_ore': case 'lapis_ore': return [50, 'ore']
+    case 'coal_ore': return [45, 'ore']
+    case 'copper_ore': return [40, 'ore']
+    case 'water': return [30, 'liquid']
+  }
+  if (n.endsWith('_bed')) return [80, 'station']
+  if (D.isLog(n) && !n.endsWith('_stem')) return [60, 'tree']
+  return null
+}
+const INTERESTING = [...D.blocks.keys()].filter(n => interest(n))
+
+class Executor {
+  constructor (bot, { log = () => {} } = {}) {
+    this.bot = bot
+    this.log = log
+    // persistent memory (same fields as the simulator)
+    this.places = []          // [name, pos]
+    this.chests = []          // pos
+    this.chestInv = new Map() // pkey -> [[item, n], ...] as last seen
+    this.routines = new Map()
+    this.blueprints = new Map()
+    this.builds = new Map()   // name -> [origin, facing]
+    this.projects = []
+    this.focus = null
+    this.notes = []
+    this.tasks = []
+    this.keep = []
+    this.explored = new Set()
+    // references of the last <obs>
+    this.obsBlocks = []       // [pos, name]
+    this.obsEnts = []         // entity id or null
+    this.obsNight = false
+    this.obsHp = 20
+    // action state
+    this.events = []
+    this.chat = []
+    this.interrupts = { hurt: false, hostile: 0 }
+    this.untils = []
+    this.untilId = 0
+    this.deadline = null
+    this.progress = 0
+    this.lastOk = false
+    this.idle = true
+    this.hurtFlag = false
+    this.died = null
+    this.lastHealth = null
+    this.deathMsg = null
+  }
+
+  // ================================================================== bot wiring
+  attach () {
+    const bot = this.bot
+    bot.loadPlugin(pathfinder)
+    const mv = new Movements(bot)
+    mv.canDig = true             // the simulator's A* digs too
+    mv.allow1by1towers = false   // no scaffolding (as in the simulator and agent.js)
+    mv.scaffoldingBlocks = []
+    mv.allowParkour = false
+    mv.allowSprinting = true
+    for (const n of NO_BREAK) { const b = bot.registry.blocksByName[n]; if (b) mv.blocksCantBreak.add(b.id) }
+    for (const n of Object.keys(bot.registry.blocksByName)) if (n.endsWith('_bed')) mv.blocksCantBreak.add(bot.registry.blocksByName[n].id)
+    this.mv = mv
+    bot.pathfinder.setMovements(mv)
+    bot.pathfinder.thinkTimeout = 4000
+    this.lastHealth = bot.health
+    bot.on('health', () => this.onHealth())
+    bot.on('death', () => this.onDeath())
+    bot.on('messagestr', (m, pos) => {
+      if (pos === 'game_info') return
+      if (m.startsWith(bot.username + ' ') && /was |drowned|burned|fell|died|blew up|hit the ground|tried to swim|starved|suffocated|went up in flames/.test(m)) this.deathMsg = m
+    })
+  }
+
+  onHealth () {
+    const hp = this.bot.health
+    const lost = Math.ceil(this.lastHealth ?? hp) - Math.ceil(Math.max(hp, 0))
+    this.lastHealth = hp
+    if (lost <= 0 || hp <= 0) return
+    this.hurtFlag = true
+    const by = this.hurtCause()
+    if (by && by !== 'starve' && by !== 'fire' && by !== 'lava' && by !== 'drowned') this.events.push(`hurt ${lost} by ${by}`)
+  }
+
+  hurtCause () {
+    const bot = this.bot
+    const me = bot.entity.position
+    const feet = bot.blockAt(me)?.name
+    if (feet === 'lava') return 'lava'
+    if (bot.oxygenLevel === 0) return 'drowned'
+    if (bot.food === 0) return 'starve'
+    if ((bot.entity.metadata?.[0] ?? 0) & 1) return 'fire'
+    let best = null
+    for (const e of Object.values(bot.entities)) {
+      if (e === bot.entity || !LIVING.has(e.type) || !D.hostile.has(e.name)) continue
+      const d = e.position.distanceTo(me)
+      const reach = e.name === 'skeleton' || e.name === 'stray' ? 20 : 5
+      if (d <= reach && (!best || d < best[0])) best = [d, e.name]
+    }
+    return best ? '#' + best[1] : 'fall'
+  }
+
+  onDeath () {
+    const p = this.me()
+    const m = this.deathMsg || ''
+    let by = 'killed'
+    const slain = m.match(/(?:slain|shot|blown up|killed|fireballed) by (\w+)/)
+    if (slain) by = slain[1].toLowerCase()
+    else if (/lava|swim in lava/.test(m)) by = 'lava'
+    else if (/drowned/.test(m)) by = 'drowned'
+    else if (/fell|hit the ground/.test(m)) by = 'fall'
+    else if (/starved/.test(m)) by = 'starve'
+    else if (/burn|flames/.test(m)) by = 'fire'
+    else if (/blew up/.test(m)) by = 'creeper'
+    this.deathMsg = null
+    this.events.push(`died ${by} at (${p[0]},${p[1]},${p[2]})`)
+    this.died = by
+  }
+
+  // ================================================================== basic state
+  me () { return arr(this.bot.entity.position) }
+  now () { return this.bot.time.age }
+  tod () { return ((this.bot.time.timeOfDay % DAY) + DAY) % DAY }
+  isNight () { const d = this.tod(); return d >= 13000 && d < 23000 }
+  blockName (p) { return this.bot.blockAt(v3(p))?.name ?? 'air' }
+
+  invItems () { return this.bot.inventory.items() }
+  invNames () { return [...new Set(this.invItems().map(i => i.name))] }
+  count1 (n) { return this.invItems().filter(i => i.name === n).reduce((s, i) => s + i.count, 0) }
+  count (ids) { const s = new Set(ids); return this.invItems().filter(i => s.has(i.name)).reduce((t, i) => t + i.count, 0) }
+  freeSlots () { return this.bot.inventory.emptySlotCount() }
+  worn () { return [5, 6, 7, 8].map(s => this.bot.inventory.slots[s]?.name ?? null) }
+  invCounts () {
+    const m = new Map()
+    for (const i of this.invItems()) m.set(i.name, (m.get(i.name) || 0) + i.count)
+    for (const w of this.worn()) if (w) m.set(w, (m.get(w) || 0) + 1)
+    return m
+  }
+  toolNames () { return this.invNames().filter(n => /_(pickaxe|axe|shovel|hoe|sword)$|^shears$/.test(n)) }
+  heldName () { return this.bot.heldItem?.name ?? null }
+  armorPoints () { return this.worn().reduce((s, w) => s + (w ? (D.armor.get(w)?.[1] ?? 0) : 0), 0) }
+
+  async hold (name) {
+    if (this.heldName() === name) return true
+    const it = this.invItems().find(i => i.name === name)
+    if (!it) return false
+    await this.bot.equip(it, 'hand')
+    return true
+  }
+
+  hostileDist () {
+    const me = this.bot.entity.position
+    let best = 999
+    for (const e of Object.values(this.bot.entities)) {
+      if (e === this.bot.entity || !LIVING.has(e.type) || !D.hostile.has(e.name)) continue
+      best = Math.min(best, e.position.distanceTo(me))
+    }
+    return best
+  }
+
+  light () {
+    const p = this.me()
+    let l = 0
+    for (const q of [p, [p[0], p[1] + 1, p[2]]]) {
+      const b = this.bot.blockAt(v3(q))
+      if (!b) continue
+      const sky = this.isNight() ? Math.max(0, (b.skyLight ?? 0) - 11) : (b.skyLight ?? 0)
+      l = Math.max(l, b.light ?? 0, sky)
+    }
+    return l
+  }
+
+  sky () {
+    const p = this.me()
+    for (let y = p[1] + 1; y < Math.min(p[1] + 80, 320); y++) {
+      const b = this.bot.blockAt(new Vec3(p[0], y, p[2]))
+      if (!b) return true
+      if (b.name !== 'air' && b.name !== 'cave_air' && b.name !== 'void_air') return false
+    }
+    return true
+  }
+
+  // ================================================================== halts
+  check () {
+    if (this.died) { const by = this.died; this.died = null; throw new Halt('died', null, by) }
+    if (this.deadline != null && this.now() >= this.deadline) throw new Halt('timeout')
+    for (let i = this.untils.length - 1; i >= 0; i--) {
+      const [id, c, base] = this.untils[i]
+      if (this.eval(c, base, { k: 0 })) throw new Halt('until', null, id)
+    }
+    if (this.interrupts.hurt && this.hurtFlag) { this.hurtFlag = false; throw new Halt('interrupted', null, 'hurt') }
+    if (this.interrupts.hostile > 0 && this.hostileDist() < this.interrupts.hostile) throw new Halt('interrupted', null, 'danger')
+  }
+
+  stopAll () {
+    const bot = this.bot
+    try { bot.pathfinder.stop(); bot.pathfinder.setGoal(null) } catch {}
+    try { bot.stopDigging() } catch {}
+    try { bot.deactivateItem() } catch {}
+    bot.clearControlStates()
+  }
+
+  // Await `p` while checking halts every 100 ms; on a halt, stop everything and rethrow.
+  async guard (p) {
+    let timer
+    const watch = new Promise((resolve, reject) => {
+      timer = setInterval(() => { try { this.check() } catch (e) { reject(e) } }, 100)
+    })
+    try {
+      return await Promise.race([p, watch])
+    } catch (e) {
+      if (e instanceof Halt) { p.catch(() => {}); this.stopAll() }
+      throw e
+    } finally { clearInterval(timer) }
+  }
+
+  async spend (secs) {
+    const end = Date.now() + secs * 1000
+    this.check()
+    while (Date.now() < end) { await sleep(Math.min(100, end - Date.now())); this.check() }
+  }
+
+  // ================================================================== positions / targets
+  rel (pos) {
+    const me = this.me()
+    return pos.map((c, k) => typeof c === 'number' ? c : me[k] + (c === '~' ? 0 : parseInt(c.slice(1), 10)))
+  }
+  placePos (n) { for (let i = this.places.length - 1; i >= 0; i--) if (this.places[i][0] === n) return this.places[i][1]; return null }
+  facingPos (which) {
+    const [x, y, z] = this.me()
+    return which === 'below' ? [x, y - 1, z] : which === 'above' ? [x, y + 2, z] : [x, y, z - 1]   // front = north, as in the simulator
+  }
+
+  findBlocks (c, names, r, max) {
+    const ids = names.map(n => this.bot.registry.blocksByName[n]?.id).filter(x => x != null)
+    if (!ids.length) return []
+    const found = this.bot.findBlocks({ point: v3(c), matching: ids, maxDistance: r, count: Math.max(max, 1) * 4 })
+    return found.map(arr).sort((a, b) => bdist(a, c) - bdist(b, c)).slice(0, max)
+  }
+
+  living () { return Object.values(this.bot.entities).filter(e => e !== this.bot.entity && LIVING.has(e.type) && e.position) }
+  drops () { return Object.values(this.bot.entities).filter(e => e.name === 'item' && e.position) }
+  dropName (e) { try { return e.getDroppedItem()?.name ?? null } catch { return null } }
+
+  nearestMob (kind, name) {
+    const me = this.bot.entity.position
+    let best = null
+    for (const e of this.living()) {
+      const ok = kind === 'player' ? e.type === 'player' && (!name || e.username === name)
+        : kind === 'hostile' ? e.type !== 'player' && D.hostile.has(e.name)
+          : e.type !== 'player' && e.name === kind
+      if (!ok) continue
+      const d = e.position.distanceTo(me)
+      if (d < 64 && (!best || d < best[0])) best = [d, e.id]
+    }
+    return best ? best[1] : null
+  }
+
+  resolve (v) {
+    if (v.pos) return { pos: this.rel(v.pos) }
+    if (v.place) { const p = this.placePos(v.place); if (!p) fail('no_target_known', `no place @${v.place}`); return { pos: p } }
+    if (v.entity) {
+      const id = this.nearestMob(v.entity, v.ref)
+      if (id == null) fail('no_target_known', `no ${v.entity} nearby`)
+      return { mob: id }
+    }
+    if (v.ref && v.i != null) {
+      if (v.ref === 'b') { const x = this.obsBlocks[v.i]; if (!x) fail('invalid', `no $b${v.i}`); return { pos: x[0] } }
+      if (v.ref === 'e') {
+        const id = this.obsEnts[v.i]
+        const e = id != null ? this.bot.entities[id] : null
+        if (!e) fail('no_target_known', `$e${v.i} is gone`)
+        return e.name === 'item' ? { drop: id } : { mob: id }
+      }
+      const c = this.chests[v.i]; if (!c) fail('invalid', `no $c${v.i}`); return { pos: c }
+    }
+    const n = v.name ?? v.tag
+    if (n != null) {
+      const tag = v.tag != null
+      if (!tag && ['front', 'below', 'above'].includes(n)) return { pos: this.facingPos(n) }
+      if (!tag && (D.mobInfo.has(n) || D.names.mobs.includes(n) || n === 'hostile')) {
+        const id = this.nearestMob(n, null)
+        if (id == null) fail('no_target_known', `no ${n} nearby`)
+        return { mob: id }
+      }
+      const ids = D.blocksOf(n, tag)
+      if (ids.length) { const f = this.findBlocks(this.me(), ids, 32, 1); if (f.length) return { pos: f[0] } }
+      const its = new Set(D.itemsOf(n, tag))
+      const me = this.bot.entity.position
+      const dr = this.drops().filter(e => its.has(this.dropName(e))).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))[0]
+      if (dr) return { drop: dr.id }
+      fail('no_target_known', `no ${tag ? 'tag:' : ''}${n} known nearby`)
+    }
+    fail('invalid', 'bad target')
+  }
+
+  targetPos (t) {
+    if (t.pos) return t.pos
+    const e = this.bot.entities[t.mob ?? t.drop]
+    return e ? arr(e.position) : null
+  }
+
+  // ================================================================== movement
+  async goto (goal, within, { lookAt = false, exact = false } = {}) {
+    if (exact && pkey(this.me()) === pkey(goal)) return
+    if (!lookAt && !exact && bdist(this.me(), goal) <= within) return
+    const g = lookAt ? new goals.GoalLookAtBlock(v3(goal), this.bot.world, { reach: within })
+      : exact ? new goals.GoalBlock(goal[0], goal[1], goal[2])
+      : new goals.GoalNear(goal[0], goal[1], goal[2], Math.max(within + 0.5, 1))
+    if (lookAt && g.isEnd(this.bot.entity.position.floored())) return
+    const cap = 10000 + bdist(this.me(), goal) * 700
+    let err = null
+    await this.pathGoto(g, cap, e => { err = e })
+    await sleep(50)
+    const d = bdist(this.me(), goal)
+    const ok = lookAt ? g.isEnd(this.bot.entity.position.floored()) || d <= within : exact ? d < 0.5 : d <= within + 1
+    if (!ok) { this.log({ goto_fail: goal, me: this.me(), pos: this.bot.entity.position, err: String(err) }); fail('no_path', `no path to (${goal.join(',')})`) }
+    this.explored.add(`${this.me()[0] >> 4},${this.me()[2] >> 4}`)
+  }
+
+  // pathfinder.goto capped at `cap` ms (it can grind for a long time on unreachable goals), halts checked
+  async pathGoto (g, cap, onErr) {
+    let timer
+    const capP = new Promise(resolve => { timer = setTimeout(() => { onErr(new Error('took too long')); this.bot.pathfinder.stop(); resolve() }, cap) })
+    try {
+      await this.guard(Promise.race([this.bot.pathfinder.goto(g).catch(onErr), capP]))
+    } finally { clearTimeout(timer) }
+  }
+
+  async approach (t, within) {
+    for (let k = 0; k < 4; k++) {
+      const p = this.targetPos(t)
+      if (!p) fail('no_target_known', 'target gone')
+      if (bdist(this.me(), p) <= within + 0.5) return
+      await this.goto(p, within)
+      if (!t.mob) return
+    }
+  }
+
+  async pickupNear (r) {
+    await sleep(350)   // drops spawn a few ticks after the block breaks
+    for (let k = 0; k < 10; k++) {
+      const me = this.bot.entity.position
+      const near = this.drops().filter(e => e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
+      if (!near.length) return
+      const e = near[0]
+      if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) { await sleep(300); continue }
+      try { await this.goto(arr(e.position), 0.5) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; return }
+      await sleep(250)
+    }
+  }
+
+  // ================================================================== running segments
+  async runSegment (ast) {
+    const seg = ast.seg
+    if (seg === 'act') return this.runAct(ast.stmt, ast.expect)
+    if (seg === 'q') { const text = this.query(ast.stmt); return { status: 'ok', dur: 0, cause: null, note: text, items: [], hp: 0, events: [], failed_expect: [], res: `<res q> ${text}` } }
+    if (seg === 'meta') {
+      try { const note = this.meta(ast.stmt); this.checkMilestones(); return this.simple('ok', note) } catch (e) { return this.invalid(e.message ?? String(e)) }
+    }
+    if (seg === 'say') {
+      const t = ast.text
+      if (ast.to) this.bot.chat(`/msg ${ast.to} ${t}`); else this.bot.chat(t)
+      this.chat.push(ast.to ? `@${ast.to} ${t}` : t)
+      return this.simple('ok')
+    }
+    return this.simple('ok')
+  }
+
+  simple (status, note = '') { return { status, dur: 0, cause: null, note, items: [], hp: 0, events: [], failed_expect: [], res: '' } }
+  invalid (e) { return { status: 'failed', dur: 0, cause: 'invalid', note: e, items: [], hp: 0, events: [], failed_expect: [], res: `<res> invalid 0s | ${e}` } }
+
+  async runAct (stmt, expect) {
+    const before = this.invCounts()
+    const hp0 = Math.ceil(this.bot.health)
+    const t0 = this.now()
+    const ev0 = this.events.length
+    const conds = expect?.conds ?? []
+    const bases = conds.map(c => { const b = []; this.collectRel(c, b); return b })
+    this.idle = false
+    this.hurtFlag = false
+    this.progress = 0
+    this.died = null
+    const old = this.deadline
+    this.deadline = t0 + 20 * 60 * 20   // 20 game minutes max per <act>
+    let r = null
+    try { await this.exec(stmt) } catch (e) { r = e }
+    this.stopAll()
+    await sleep(200)   // let the last inventory / health updates arrive
+    this.deadline = old
+    this.untils = []
+    this.idle = true
+    let status, cause = null, note = ''
+    if (!r || (r instanceof Halt && r.kind === 'until')) status = 'ok'
+    else if (!(r instanceof Halt)) { status = this.progress > 0 ? 'partial' : 'failed'; cause = 'server_refused'; note = String(r.message || r).slice(0, 120); this.log({ err: String(r.stack || r) }) }
+    else if (r.kind === 'died') { status = 'failed'; cause = 'died'; note = `killed by ${r.note}` }
+    else if (r.kind === 'interrupted') { status = 'interrupted'; cause = r.note === 'danger' ? 'danger' : 'interrupted'; note = r.note }
+    else if (r.kind === 'timeout') { status = this.progress > 0 ? 'partial' : 'failed'; cause = 'timeout' }
+    else { status = this.progress > 0 && r.cause !== 'invalid' ? 'partial' : 'failed'; cause = r.cause; note = r.note }
+    if (cause === 'died') await this.waitRespawn()
+    this.lastOk = status === 'ok'
+    const failed = conds.map((c, i) => this.eval(c, bases[i], { k: 0 }) ? -1 : i).filter(i => i >= 0)
+    const after = this.invCounts()
+    const items = []
+    for (const [n, k] of after) { const d = k - (before.get(n) || 0); if (d) items.push([n, d]) }
+    for (const [n, k] of before) if (!after.has(n)) items.push([n, -k])
+    items.sort((a, b) => ((a[1] < 0) - (b[1] < 0)) || (Math.abs(b[1]) - Math.abs(a[1])) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    const dur = (this.now() - t0) / 20
+    const hp = cause === 'died' ? -hp0 : Math.ceil(this.bot.health) - hp0
+    let res = `<res> ${status} ${fmtDur(dur)}`
+    if (cause) res += ` ${cause}`
+    if (items.length) res += ' | ' + items.map(([n, k]) => `${k > 0 ? '+' : '-'}${n} ${Math.abs(k)}`).join(', ')
+    if (hp) res += ` | hp ${hp > 0 ? '+' : ''}${hp}`
+    if (note) res += ` | ${note}`
+    this.checkMilestones()
+    return { status, dur, cause, note, items, hp, events: this.events.slice(ev0), failed_expect: failed, res }
+  }
+
+  async waitRespawn () {
+    for (let k = 0; k < 50 && (!this.bot.entity || this.bot.health <= 0); k++) await sleep(100)
+    await sleep(500)
+    this.lastHealth = this.bot.health
+  }
+
+  async withUntil (until, f) {
+    if (!until) return f()
+    const id = ++this.untilId
+    const base = []
+    this.collectRel(until, base)
+    if (this.eval(until, base, { k: 0 })) return
+    this.untils.push([id, until, base])
+    try { await f() } catch (e) {
+      if (e instanceof Halt && e.kind === 'until' && e.note === id) return
+      throw e
+    } finally { this.untils = this.untils.filter(u => u[0] !== id) }
+  }
+
+  async exec (s) {
+    switch (s.op) {
+      case 'call': return this.withUntil(s.until, () => this.callTimeout(s.verb, s.args || {}))
+      case 'seq': return this.withUntil(s.until, async () => { for (const st of s.body) await this.exec(st) })
+      case 'if': {
+        const base = []; this.collectRel(s.cond, base)
+        if (this.eval(s.cond, base, { k: 0 })) return this.exec(s.then)
+        if (s.else) return this.exec(s.else)
+        return
+      }
+      case 'repeat': for (let i = 0; i < s.n; i++) await this.exec(s.body); return
+      case 'routine': {
+        const r = this.routines.get(s.name)
+        if (!r) fail('invalid', `unknown routine ${s.name}`)
+        return this.exec(r)
+      }
+      case 'blueprint': fail('invalid', 'blueprint belongs in <meta>')
+    }
+    fail('invalid', `bad statement ${s.op}`)
+  }
+
+  async callTimeout (verb, a) {
+    const t = num(a.timeout)
+    if (t == null) return this.call(verb, a)
+    const old = this.deadline
+    const dl = this.now() + t * 20
+    this.deadline = old == null ? dl : Math.min(old, dl)
+    try { return await this.call(verb, a) } catch (e) {
+      if (e instanceof Halt && e.kind === 'timeout' && (old == null || this.now() < old)) {
+        if (this.progress > 0) fail('timeout')
+      }
+      throw e
+    } finally { this.deadline = old }
+  }
+
+  // ================================================================== verbs
+  async call (verb, a) {
+    this.check()
+    switch (verb) {
+      case 'goto': return this.vGoto(a)
+      case 'come_to': {
+        if (!a.to) fail('invalid', 'come_to needs a player')
+        return this.approach(this.resolve(a.to), num(a.dist) ?? 2)
+      }
+      case 'follow': return this.vFollow(a)
+      case 'flee': return this.vFlee(a.from, a)
+      case 'avoid': return this.vFlee(a.target, a)
+      case 'retreat': return a.to ? this.approach(this.resolve(a.to), 2) : this.vFlee({ name: 'hostile' }, a)
+      case 'explore': return this.vExplore(a)
+      case 'wander': return this.vWander(a)
+      case 'mine': return this.vMine(a)
+      case 'chop': return this.vChop(a)
+      case 'dig': { for (const q of this.posset(a.area)) if (await this.mineAt(q, null)) this.progress++; return }
+      case 'break': {
+        let any = false
+        for (const q of this.posset(a.at)) if (await this.mineAt(q, null)) { this.progress++; any = true }
+        if (!any) fail('no_target_known', 'nothing to break')
+        return
+      }
+      case 'collect': return this.vCollect(a)
+      case 'strip_mine': { const [dx, dz] = this.dirOf(a); await this.tunnel(dx, dz, nArg(a, 'len', 16)); this.progress++; return }
+      case 'branch_mine': return this.vBranch(a)
+      case 'descend': return this.vDescend(a)
+      case 'ascend': return this.vAscend(a)
+      case 'pillar_up': return this.vPillar(a)
+      case 'bridge': return this.vBridge(a)
+      case 'swim_up': return this.vSwimUp()
+      case 'craft': return this.vCraft(a)
+      case 'smelt': case 'blast': case 'smoke': return this.vSmelt(verb, a)
+      case 'place': return this.vPlace(a)
+      case 'build': return this.vBuild(a)
+      case 'attack': case 'fight': return this.vFight(a, verb === 'attack')
+      case 'eat': return this.vEat(a)
+      case 'sleep': case 'set_spawn': return this.vSleep(a, verb === 'set_spawn')
+      case 'equip': return this.vEquip(a)
+      case 'equip_best': await this.equipBest(); return this.spend(0.3)
+      case 'drop': return this.vDrop(a)
+      case 'toss_junk': return this.vToss(a)
+      case 'store': return this.vStore(a)
+      case 'take': return this.vTake(a)
+      case 'sort': return this.spend(1.0)
+      case 'give': return this.vGive(a)
+      case 'say': case 'whisper': {
+        const t = a.text?.text ?? ''
+        if (verb === 'whisper' && a.to) this.bot.chat(`/msg ${a.to.ref ?? a.to.entity} ${t}`); else this.bot.chat(t)
+        this.chat.push(t)
+        return
+      }
+      case 'wait': return this.spend(num(a.dur) ?? 5)
+      case 'stop': return this.spend(0.1)
+      case 'look': {
+        if (a.target) { const p = this.targetPos(this.resolve(a.target)); if (p) await this.bot.lookAt(v3(p).offset(0.5, 0.5, 0.5)) }
+        return this.spend(0.1)
+      }
+      case 'fish': return this.vFish(a)
+    }
+    fail('invalid', `${verb} is not supported by the executor yet`)
+  }
+
+  async vGoto (a) {
+    if (!a.target) fail('invalid', 'goto needs a target')
+    const t = this.resolve(a.target)
+    const within = num(a.dist) ?? (t.mob ? 2 : 1)
+    await this.approach(t, within)
+    if (t.drop) await this.pickupNear(2)
+  }
+
+  async vFollow (a) {
+    if (!a.target) fail('invalid', 'follow needs a target')
+    const t = this.resolve(a.target)
+    const within = num(a.dist) ?? 3
+    const old = this.deadline
+    const end = this.now() + 20 * 60
+    if (a.timeout == null) this.deadline = old == null ? end : Math.min(old, end)
+    try {
+      for (;;) { await this.approach(t, within); await this.spend(1) }
+    } catch (e) {
+      if (e instanceof Halt && e.kind === 'timeout' && (old == null || this.now() < old)) return
+      throw e
+    } finally { this.deadline = old }
+  }
+
+  async vFlee (from, a) {
+    if (!from) fail('invalid', 'flee needs a target')
+    const t = this.resolve(from)
+    const want = num(a.dist) ?? 16
+    const src = this.targetPos(t)
+    if (!src) return
+    const me = this.me()
+    const cur = bdist(me, src)
+    if (cur >= want) return
+    let vx = me[0] - src[0], vz = me[2] - src[2]
+    const l = Math.max(Math.hypot(vx, vz), 0.01); vx /= l; vz /= l
+    const run = want - cur + 6
+    for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+      const [c, s] = [Math.cos(ang), Math.sin(ang)]
+      const [dx, dz] = [vx * c - vz * s, vx * s + vz * c]
+      const gx = me[0] + Math.trunc(dx * (cur + run)), gz = me[2] + Math.trunc(dz * (cur + run))
+      try { await this.gotoXZ(gx, gz, 4); return } catch (e) { if (!(e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path')) throw e }
+    }
+    fail('no_path', 'nowhere to run')
+  }
+
+  async gotoXZ (gx, gz, within) {
+    const g = new goals.GoalNearXZ(gx, gz, within)
+    const cap = 10000 + Math.hypot(gx - this.me()[0], gz - this.me()[2]) * 700
+    let err = null
+    await this.pathGoto(g, cap, e => { err = e })
+    const me = this.me()
+    if (Math.hypot(gx - me[0], gz - me[2]) > within + 1) fail('no_path', `no path to (${gx},~,${gz})`)
+    this.explored.add(`${me[0] >> 4},${me[2] >> 4}`)
+  }
+
+  async vExplore (a) {
+    const r = nArg(a, 'radius', 48)
+    const dirs = [['north', 0, -1], ['south', 0, 1], ['east', 1, 0], ['west', -1, 0]]
+    const want = asName(a.dir)
+    const [cx, cz] = [this.me()[0] >> 4, this.me()[2] >> 4]
+    const order = dirs.filter(d => !want || want === d[0]).map(([, dx, dz]) => {
+      let seen = 0
+      for (let k = 1; k <= Math.floor(r / 16) + 1; k++) if (this.explored.has(`${cx + dx * k},${cz + dz * k}`)) seen++
+      return [seen * 100 + Math.random() * 50, dx, dz]
+    }).sort((p, q) => p[0] - q[0])
+    for (const [, dx, dz] of order) {
+      const me = this.me()
+      try { await this.gotoXZ(me[0] + dx * r, me[2] + dz * r, 8); this.progress++; return } catch (e) {
+        if (!(e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path')) throw e
+        if (bdist(this.me(), me) > r / 2) { this.progress++; return }   // got far enough that way
+      }
+    }
+    fail('no_path', 'could not explore that way')
+  }
+
+  async vWander (a) {
+    const r = nArg(a, 'radius', 8)
+    const me = this.me()
+    const rnd = () => Math.floor(Math.random() * (2 * r + 1)) - r
+    try { await this.gotoXZ(me[0] + rnd(), me[2] + rnd(), 3) } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e; await this.spend(1) }
+  }
+
+  // ------------------------------------------------------------------ gathering
+  targetBlocks (v) {
+    if (!v) fail('invalid', 'mine needs a block')
+    if (v.name) {
+      const b = D.blocksOf(v.name, false)
+      if (!b.length) {
+        if (D.items.has(v.name)) {
+          const src = [...D.blocks.values()].filter(x => D.isOre(x.name) && x.drops.some(d => d[0] === v.name)).map(x => x.name)
+          if (src.length) return [src, null]
+        }
+        fail('invalid', `${v.name} is not a block`)
+      }
+      return [b, null]
+    }
+    if (v.tag) return [D.blocksOf(v.tag, true), null]
+    if (v.ref === 'b') { const x = this.obsBlocks[v.i]; if (!x) fail('invalid', `no $b${v.i}`); return [[x[1]], x[0]] }
+    if (v.pos) { const p = this.rel(v.pos); return [[this.blockName(p)], p] }
+    fail('invalid', 'mine needs a block')
+  }
+
+  // Walk to and break the block at q with the best tool; collects the drops. false = nothing there.
+  async mineAt (q, toolKw, { pickup = true } = {}) {
+    const b = this.blockName(q)
+    if (D.isAir(b) || D.isLiquid(b)) return false
+    const tool = toolKw && this.count1(toolKw) > 0 ? toolKw : D.bestTool(b, this.toolNames())
+    const info = D.blocks.get(b)
+    if (info && !D.canHarvest(b, tool) && info.drops.length) fail('tool_too_weak', `${b} needs ${info.harvest.slice().sort((p, q) => (D.itemIndex.get(p) ?? 0) - (D.itemIndex.get(q) ?? 0))[0]}`)
+    if (info && (!info.diggable || info.hardness < 0)) fail('invalid', `${b} is unbreakable`)
+    await this.goto(q, 4.5, { lookAt: true })
+    const b2 = this.blockName(q)
+    if (b2 !== b) return !D.isAir(b) && D.isAir(b2)
+    if (tool) await this.hold(tool)
+    const blk = this.bot.blockAt(v3(q))
+    await this.guard(this.bot.dig(blk, true))
+    if (!D.isAir(this.blockName(q)) && this.blockName(q) === b) fail('server_refused', `could not break ${b}`)
+    if (pickup) await this.pickupNear(5)
+    return true
+  }
+
+  async vMine (a) {
+    const [ids, fixed] = this.targetBlocks(a.block)
+    let n = fixed ? 1 : Math.max(nArg(a, 'n', 1), 1)
+    n = Math.min(n, nArg(a, 'max', Infinity))
+    const tool = itemIds(a.tool)[0] ?? null
+    const center = a.near ? (this.targetPos(this.resolve(a.near)) ?? this.me()) : null
+    const skip = new Set()
+    let done = 0, fails = 0
+    while (done < n) {
+      let q = fixed
+      if (!q) {
+        const cand = this.findBlocks(center ?? this.me(), ids, 32, 64).filter(p => !skip.has(pkey(p)))
+        if (!cand.length) fail('no_target_known', `no more ${valLabel(a.block)} within 32`)
+        q = cand[0]
+      }
+      try {
+        if (await this.mineAt(q, tool)) { done++; this.progress++ } else {
+          if (fixed) fail('no_target_known', 'nothing to mine there')
+          skip.add(pkey(q))
+        }
+      } catch (e) {
+        if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path' && !fixed && fails < 4) { fails++; skip.add(pkey(q)) } else throw e
+      }
+    }
+  }
+
+  async vChop (a) {
+    let logs
+    if (a.species?.name) logs = D.blocksOf(a.species.name.replace(/_log$/, '') + '_log', false)
+    else if (a.species?.tag) logs = D.blocksOf(a.species.tag, true)
+    else logs = [...D.blocks.keys()].filter(b => D.isLog(b) && !b.endsWith('_stem'))
+    const n = Math.max(nArg(a, 'n', 1), 1)
+    const skip = new Set()
+    for (let k = 0; k < n; k++) {
+      let start
+      if (a.at?.ref === 'b') { const x = this.obsBlocks[a.at.i]; if (!x) fail('invalid', `no $b${a.at.i}`); start = x[0] } else {
+        const cand = this.findBlocks(this.me(), logs, 32, 32).filter(p => !skip.has(pkey(p)))
+        if (!cand.length) fail('no_target_known', 'no tree within 32')
+        start = cand[0]
+      }
+      const b = this.blockName(start)
+      if (!D.isLog(b)) fail('no_target_known', 'no log there')
+      const base = [...start]
+      while (this.blockName([base[0], base[1] - 1, base[2]]) === b) base[1]--
+      const trunk = [base]
+      const top = [...base]
+      while (this.blockName([top[0], top[1] + 1, top[2]]) === b && trunk.length < 30) { top[1]++; trunk.push([...top]) }
+      for (const q of trunk) skip.add(pkey(q))
+      let got = 0
+      for (const q of trunk) {
+        try { if (await this.mineAt(q, null)) got++ } catch (e) {
+          if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path') break
+          throw e
+        }
+      }
+      if (!got) fail('unreachable', 'could not reach the trunk')
+      this.progress++
+    }
+  }
+
+  posset (v) {
+    if (!v) return [this.facingPos('front')]
+    if (v.pos) return [this.rel(v.pos)]
+    if (v.box) {
+      const [a, b] = v.box.map(p => this.rel(p.pos))
+      const out = []
+      for (let y = Math.max(a[1], b[1]); y >= Math.min(a[1], b[1]); y--) {
+        for (let z = Math.min(a[2], b[2]); z <= Math.max(a[2], b[2]); z++) for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) out.push([x, y, z])
+      }
+      if (out.length > 4096) fail('invalid', 'area too large (max 4096 blocks)')
+      return out
+    }
+    if (v.list) return v.list.flatMap(x => this.posset(x))
+    if (v.name && ['front', 'below', 'above'].includes(v.name)) return [this.facingPos(v.name)]
+    if (v.ref === 'b') { const x = this.obsBlocks[v.i]; if (!x) fail('invalid', `no $b${v.i}`); return [x[0]] }
+    const p = this.targetPos(this.resolve(v))
+    if (!p) fail('no_target_known')
+    return [p]
+  }
+
+  async vCollect (a) {
+    const ids = new Set(itemIds(a.item))
+    const r = nArg(a, 'radius', 16)
+    let n = 0
+    const tried = new Set()
+    for (;;) {
+      const me = this.bot.entity.position
+      const dr = this.drops().filter(e => !tried.has(e.id) && (!ids.size || ids.has(this.dropName(e))) && e.position.distanceTo(me) <= r)
+        .sort((p, q) => p.position.distanceTo(me) - q.position.distanceTo(me))[0]
+      if (!dr) break
+      tried.add(dr.id)
+      await this.goto(arr(dr.position), 1)
+      await this.pickupNear(2)
+      n++; this.progress++
+      if (n > 64) break
+    }
+    if (!n) fail('no_target_known', 'no such item on the ground')
+  }
+
+  dirOf (a) { return ({ south: [0, 1], east: [1, 0], west: [-1, 0] })[asName(a.dir)] ?? [0, -1] }
+
+  // Step onto the next cell of a tunnel/staircase (adjacent, same or ±1 height).
+  async stepTo (p) {
+    try { await this.goto(p, 0, { exact: true }) } catch (e) {
+      if (e instanceof Halt && e.kind === 'fail') fail('unreachable', `could not step to (${p.join(',')})`)
+      throw e
+    }
+  }
+
+  // Tunnel `len` blocks 1x2 in (dx,dz), mining ores that touch the tunnel.
+  async tunnel (dx, dz, len) {
+    let ores = 0
+    for (let i = 0; i < len; i++) {
+      const [x, y, z] = this.me()
+      const [nx, nz] = [x + dx, z + dz]
+      for (const q of [[nx, y, nz], [nx, y + 1, nz]]) {
+        if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] + 1, q[2]]) === 'lava') fail('danger', 'lava ahead')
+        if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
+      }
+      if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
+      await this.stepTo([nx, y, nz])
+      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1]]) {
+        const q = [nx + ox, y + oy, nz + oz]
+        if (D.isOre(this.blockName(q))) {
+          try { if (await this.mineAt(q, null, { pickup: false })) ores++ } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
+        }
+      }
+    }
+    await this.pickupNear(3)
+    return ores
+  }
+
+  async vBranch (a) {
+    const len = nArg(a, 'len', 24)
+    const spacing = Math.max(nArg(a, 'spacing', 3), 2)
+    const [dx, dz] = this.dirOf(a)
+    for (let walked = 0; walked < len; walked += spacing) {
+      await this.tunnel(dx, dz, spacing)
+      const back = this.me()
+      for (const side of [1, -1]) {
+        await this.tunnel(-dz * side, dx * side, 6)
+        await this.goto(back, 0.5)
+      }
+      this.progress++
+    }
+  }
+
+  async vDescend (a) {
+    const to = num(a.to_y) ?? this.me()[1] - 12
+    const shaft = asName(a.mode) === 'shaft'
+    while (this.me()[1] > to) {
+      const [x, y, z] = this.me()
+      const next = shaft ? [x, y - 1, z] : [x, y - 1, z - 1]
+      const digs = shaft ? [[x, y - 1, z]] : [[x, y + 1, z - 1], [x, y, z - 1], [x, y - 1, z - 1]]
+      for (const q of digs) {
+        if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] - 1, q[2]]) === 'lava') fail('danger', 'lava below')
+        if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
+      }
+      const below = this.blockName([next[0], next[1] - 1, next[2]])
+      if (D.isLiquid(below)) fail('danger', 'liquid below')
+      if (shaft) { const t = Date.now(); while (this.me()[1] > next[1] && Date.now() - t < 1500) await this.spend(0.05) } else await this.stepTo(next)
+      this.progress++
+      if (!D.solid(below)) break   // broke into a cave
+    }
+    await this.pickupNear(3)
+  }
+
+  async vAscend (a) {
+    const to = num(a.to_y)
+    for (let steps = 0; ; steps++) {
+      const [x, y, z] = this.me()
+      if (to == null ? this.sky() : y >= to) return
+      if (steps > 200) fail('timeout')
+      for (const q of [[x, y + 2, z], [x, y + 1, z - 1], [x, y + 2, z - 1]]) {
+        if (D.isLiquid(this.blockName(q))) fail('danger', 'liquid above')
+        if (!D.passable(this.blockName(q))) await this.mineAt(q, null)
+      }
+      if (!D.solid(this.blockName([x, y, z - 1]))) {
+        const blk = this.buildingBlock(null)
+        if (!blk) fail('missing_items', 'needs a block to step on')
+        await this.placeAt([x, y, z - 1], blk)
+      }
+      await this.stepTo([x, y + 1, z - 1])
+      this.progress++
+    }
+  }
+
+  buildingBlock (want) {
+    if (want) return itemIds(want).find(i => this.count1(i) > 0) ?? null
+    for (const n of ['cobblestone', 'dirt', 'cobbled_deepslate', 'netherrack', 'stone', 'andesite', 'diorite', 'granite', 'oak_planks', 'sand']) if (this.count1(n) > 0) return n
+    return null
+  }
+
+  async vPillar (a) {
+    const n = Math.max(nArg(a, 'n', 1), 1)
+    for (let i = 0; i < n; i++) {
+      const blk = this.buildingBlock(a.block)
+      if (!blk) fail('missing_items', 'no blocks to pillar with')
+      const [x, y, z] = this.me()
+      if (!D.passable(this.blockName([x, y + 2, z]))) fail('unreachable', 'ceiling above')
+      await this.hold(blk)
+      const ref = this.bot.blockAt(new Vec3(x, y - 1, z))
+      await this.bot.lookAt(new Vec3(x + 0.5, y, z + 0.5), true)
+      this.bot.setControlState('jump', true)
+      const t = Date.now()
+      while (this.bot.entity.position.y < y + 1.05 && Date.now() - t < 1000) await sleep(20)
+      try { await this.bot.placeBlock(ref, new Vec3(0, 1, 0)) } catch (e) { this.log({ pillar: String(e) }) }
+      this.bot.setControlState('jump', false)
+      await sleep(350)
+      if (this.blockName([x, y, z]) === 'air' || this.me()[1] <= y) fail('server_refused', 'could not pillar up')
+      this.progress++
+      this.check()
+    }
+  }
+
+  async vBridge (a) {
+    const [dx, dz] = this.dirOf(a)
+    const n = Math.max(nArg(a, 'n', 1), 1)
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = this.me()
+      const [nx, nz] = [x + dx, z + dz]
+      if (!D.passable(this.blockName([nx, y, nz])) || !D.passable(this.blockName([nx, y + 1, nz]))) fail('unreachable', 'blocked')
+      if (!D.solid(this.blockName([nx, y - 1, nz]))) {
+        const blk = this.buildingBlock(a.block)
+        if (!blk) fail('missing_items', 'no blocks to bridge with')
+        await this.hold(blk)
+        this.bot.setControlState('sneak', true)
+        // creep to the edge, then place against the side of the block we stand on
+        await this.bot.lookAt(new Vec3(x + 0.5 + dx * 0.5, y - 0.5, z + 0.5 + dz * 0.5), true)
+        this.bot.setControlState('back', true)
+        await sleep(150)
+        this.bot.setControlState('back', false)
+        const ref = this.bot.blockAt(new Vec3(x, y - 1, z))
+        try { await this.bot.placeBlock(ref, new Vec3(dx, 0, dz)) } catch (e) { this.log({ bridge: String(e) }) }
+        this.bot.setControlState('sneak', false)
+        if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('server_refused', 'could not place the bridge block')
+      }
+      await this.stepTo([nx, y, nz])
+      this.progress++
+    }
+  }
+
+  async vSwimUp () {
+    this.bot.setControlState('jump', true)
+    try {
+      for (let k = 0; k < 64 && this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) === 'water'; k++) await this.spend(0.4)
+    } finally { this.bot.setControlState('jump', false) }
+  }
+
+  async vFish (a) {
+    if (this.count1('fishing_rod') === 0) fail('missing_tool', 'needs fishing_rod')
+    const w = this.findBlocks(this.me(), ['water'], 6, 1)
+    if (!w.length) fail('no_target_known', 'no water within 6')
+    await this.hold('fishing_rod')
+    await this.bot.lookAt(v3(w[0]).offset(0.5, 0.5, 0.5))
+    for (let i = 0; i < Math.max(nArg(a, 'n', 1), 1); i++) {
+      await this.guard(this.bot.fish())
+      this.progress++
+    }
+  }
+
+  // ------------------------------------------------------------------ crafting
+  async station (names) {
+    const f = this.findBlocks(this.me(), names, 24, 1)
+    if (!f.length) fail('missing_tool', `needs a ${names[0]} nearby`)
+    await this.goto(f[0], 3.5)
+    return f[0]
+  }
+
+  async vCraft (a) {
+    const outs = itemIds(a.item)
+    if (!outs.length) fail('invalid', 'unknown item')
+    const want = Math.max(nArg(a, 'n', 1), 1)
+    const recipes = outs.flatMap(o => D.recipes.get(o) || [])
+    if (!recipes.length) fail('invalid', `${valLabel(a.item)} cannot be crafted`)
+    let made = 0
+    let table = null
+    while (made < want) {
+      const r = recipes.find(r => r.in.every(([i, c]) => this.count1(i) >= c))
+      if (!r) {
+        const missing = r => r.in.reduce((s, [i, c]) => s + Math.max(0, c - this.count1(i)), 0)
+        const r0 = recipes.reduce((p, q) => missing(q) < missing(p) ? q : p)
+        const miss = r0.in.filter(([i, c]) => this.count1(i) < c).map(([i, c]) => `${c - Math.min(this.count1(i), c)} ${i}`)
+        fail('missing_items', `need ${miss.join(', ')}`)
+      }
+      if (r.table && !table) table = this.bot.blockAt(v3(await this.station(['crafting_table'])))
+      const id = this.bot.registry.itemsByName[r.out].id
+      const before = this.count1(r.out)
+      const mr = this.bot.recipesFor(id, null, 1, r.table ? table : null)
+        .find(m => m.delta.every(d => d.count >= 0 || r.in.some(([i]) => this.bot.registry.items[d.id]?.name === i))) ??
+        this.bot.recipesFor(id, null, 1, r.table ? table : null)[0]
+      if (!mr) fail('server_refused', `no server recipe for ${r.out}`)
+      await this.guard(this.bot.craft(mr, 1, r.table ? table : null))
+      for (let k = 0; k < 30 && this.count1(r.out) === before; k++) await sleep(50)
+      await sleep(100)
+      const got = this.count1(r.out) - before
+      if (got <= 0) fail('server_refused', `craft ${r.out} failed`)
+      made += got
+      this.progress++
+    }
+  }
+
+  async vSmelt (verb, a) {
+    const ins = itemIds(a.input)
+    const inp = ins.find(i => this.count1(i) > 0) ?? ins[0]
+    if (!inp) fail('invalid', 'unknown item')
+    const sm = D.smelt.get(inp)
+    if (!sm) fail('invalid', `${inp} cannot be smelted`)
+    if ((verb === 'blast' && !sm.ore) || (verb === 'smoke' && !sm.food)) fail('invalid', `${verb} does not take ${inp}`)
+    const have = this.count1(inp)
+    if (!have) fail('missing_items', `need ${inp}`)
+    let n = Math.max(Math.min(nArg(a, 'n', have), have), 1)
+    const fuels = a.fuel ? itemIds(a.fuel)
+      : this.invNames().filter(i => D.fuel.has(i) && i !== inp).sort((p, q) => D.fuel.get(q) - D.fuel.get(p))
+    let need = n
+    const burn = []
+    for (const f of fuels) {
+      if (need <= 0) break
+      const per = D.fuel.get(f) || 0
+      if (per <= 0) continue
+      const k = Math.min(Math.ceil(need / per), this.count1(f))
+      if (k > 0) { burn.push([f, k]); need -= k * per }
+    }
+    if (need > 0 && !burn.length) fail('missing_items', 'need fuel (coal, charcoal, planks...)')
+    if (need > 0) n = Math.max(Math.floor(n - need), 0)
+    const st = verb === 'blast' ? 'blast_furnace' : verb === 'smoke' ? 'smoker' : 'furnace'
+    const pos = await this.station([st])
+    const fur = await this.bot.openFurnace(this.bot.blockAt(v3(pos)))
+    try {
+      const id = n => this.bot.registry.itemsByName[n].id
+      for (const [f, k] of burn) await fur.putFuel(id(f), null, k)
+      await fur.putInput(id(inp), null, n)
+      let got = 0
+      while (got < n) {
+        await this.spend(0.5)
+        const out = fur.outputItem()
+        if (out && out.count > 0) { await fur.takeOutput(); got += out.count; this.progress += out.count }
+        if (!fur.inputItem() && !fur.outputItem() && got < n) break
+      }
+    } finally {
+      try {
+        if (fur.inputItem()) await fur.takeInput()
+        if (fur.fuelItem()) await fur.takeFuel()
+        if (fur.outputItem()) await fur.takeOutput()
+      } catch {}
+      fur.close()
+    }
+    if (need > 0) fail('missing_items', 'ran out of fuel')
+  }
+
+  // ------------------------------------------------------------------ world
+  // Place item `blk` at q against any solid neighbour.
+  async placeAt (q, blk) {
+    const faces = [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]
+    const me = this.me()
+    if (bdist(me, q) > 4.5) await this.goto(q, 4)
+    await this.hold(blk)
+    for (const [fx, fy, fz] of faces) {
+      const r = [q[0] + fx, q[1] + fy, q[2] + fz]
+      if (!D.solid(this.blockName(r))) continue
+      const ref = this.bot.blockAt(v3(r))
+      try { await this.bot.placeBlock(ref, new Vec3(-fx, -fy, -fz)); break } catch (e) {
+        this.log({ place: String(e), q, r })
+        await sleep(100)
+        if (this.blockName(q) !== 'air' && !D.isLiquid(this.blockName(q))) break
+      }
+    }
+    await sleep(100)
+    const now = this.blockName(q)
+    if (D.isAir(now) || D.isLiquid(now)) fail('server_refused', `could not place ${blk} at (${q.join(',')})`)
+  }
+
+  async placeOne (q, blk) {
+    const bid = D.items.has(blk) && D.blocks.has(blk) ? blk : null
+    if (!bid) fail('invalid', `${blk} cannot be placed`)
+    const cur = this.blockName(q)
+    if (cur === bid) return false
+    if (!D.passable(cur) && !D.isLiquid(cur)) fail('invalid', `(${q.join(',')}) is occupied by ${cur}`)
+    const support = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([x, y, z]) => D.solid(this.blockName([q[0] + x, q[1] + y, q[2] + z])))
+    if (!support) fail('invalid', 'nothing to place against')
+    if (!this.count1(blk)) fail('missing_items', `need ${blk}`)
+    const me = this.me()
+    const inMe = pkey(q) === pkey(me) || pkey(q) === pkey([me[0], me[1] + 1, me[2]])
+    if (inMe) {
+      if (pkey(q) === pkey(me) && D.passable(this.blockName([me[0], me[1] + 2, me[2]]))) {
+        await this.vPillar({ block: { name: blk } })
+        this.progress--   // counted by the caller
+        if (bid === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
+        return true
+      }
+      fail('invalid', 'would place inside the bot')
+    }
+    await this.placeAt(q, blk)
+    if (bid === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
+    return true
+  }
+
+  async vPlace (a) {
+    const ids = itemIds(a.block)
+    const blk = ids.find(i => this.count1(i) > 0) ?? ids[0]
+    if (!blk) fail('invalid', 'unknown block')
+    let ps
+    if (a.at) ps = this.posset(a.at); else {
+      const f = this.freeSpot()
+      if (!f) fail('invalid', 'no free spot around')
+      ps = [f]
+    }
+    for (const q of ps) if (await this.placeOne(q, blk)) this.progress++
+  }
+
+  freeSpot () {
+    const [x, y, z] = this.me()
+    for (const dy of [0, 1, -1]) {
+      for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [0, 2], [-2, 0], [0, -2]]) {
+        const q = [x + dx, y + dy, z + dz]
+        const cur = this.blockName(q)
+        if (D.passable(cur) && !D.isLiquid(cur) && D.solid(this.blockName([q[0], q[1] - 1, q[2]]))) return q
+      }
+    }
+    return null
+  }
+
+  async vBuild (a) {
+    const name = asName(a.plan)
+    if (!name) fail('invalid', 'build needs a plan')
+    const bp = this.blueprints.get(name)
+    if (!bp) fail('invalid', `unknown blueprint ${name}`)
+    let at
+    if (a.at?.pos) at = this.rel(a.at.pos)
+    else if (a.at) at = this.targetPos(this.resolve(a.at)) ?? this.me()
+    else { const p = this.me(); at = [p[0] + 2, p[1], p[2] + 2] }
+    const facing = B.facingId(asName(a.facing) || 'north')
+    this.builds.set(name, [at, facing])
+    const missing = new Map()
+    let prev = null
+    for (const [l, b] of bp.cells) {
+      const q = B.toWorld(l, bp.size, at, facing)
+      const cur = this.blockName(q)
+      if (D.isAir(cur) && D.isAir(b)) continue
+      const upper = prev && prev[1] === b && pkey(prev[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
+      prev = [q, b]
+      if (cur === b || upper) continue
+      if (!D.passable(cur) || D.isAir(b)) {
+        if (!D.isAir(cur) && !D.isLiquid(cur)) await this.mineAt(q, null)
+        if (D.isAir(b)) continue
+      }
+      const it = D.items.has(b) ? b : null
+      if (!it) continue
+      if (!this.count1(it)) { missing.set(it, (missing.get(it) || 0) + 1); continue }
+      const me = this.me()
+      if (pkey(q) === pkey(me) || pkey(q) === pkey([me[0], me[1] + 1, me[2]])) {
+        try { await this.gotoXZ(q[0] + 2, q[2] + 2, 1) } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
+      }
+      try { await this.placeAt(q, it) } catch (e) {
+        if (e instanceof Halt && e.kind === 'fail') { missing.set(it, missing.get(it) || 0); continue }
+        throw e
+      }
+      if (b === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
+      this.progress++
+    }
+    const miss = [...missing].filter(([, n]) => n > 0).map(([i, n]) => `${n} ${i}`)
+    if (miss.length) fail('missing_items', `missing ${miss.join(', ')}`)
+  }
+
+  // ------------------------------------------------------------------ combat / survival
+  async vFight (a, once) {
+    if (!a.target) fail('invalid', 'fight needs a target')
+    const t = this.resolve(a.target)
+    if (t.mob == null) fail('invalid', 'not a creature')
+    const w = D.bestWeapon(this.invNames())
+    if (w) await this.hold(w)
+    const [, rate0] = D.weapon.get(this.heldName()) ?? [1, 4]
+    const rate = Math.max(Math.min(rate0, 1.6), 0.6)
+    let swings = 0
+    for (;;) {
+      const e = this.bot.entities[t.mob]
+      if (!e || !e.isValid) { this.progress++; await this.pickupNear(3); return }
+      if (e.type === 'player') fail('invalid', 'will not hit a player')
+      const mp = arr(e.position)
+      if (e.position.distanceTo(this.bot.entity.position) > 3) { await this.goto(mp, 2); continue }
+      await this.bot.lookAt(e.position.offset(0, e.height * 0.8, 0), true)
+      this.bot.attack(e)
+      swings++
+      if (once) { await this.spend(0.3); return }
+      await this.spend(1 / rate)
+      if (swings > 200) fail('timeout')
+    }
+  }
+
+  async vEat (a) {
+    if (this.bot.food >= 20) fail('invalid', 'not hungry')
+    const cands = a.food ? itemIds(a.food) : this.invNames().filter(i => D.food.has(i))
+    const gap = 20 - this.bot.food
+    const score = i => {
+      const [p, s] = D.food.get(i)
+      const bad = ['rotten_flesh', 'spider_eye', 'poisonous_potato', 'pufferfish'].includes(i)
+      return Math.min(p, gap) + s * 0.3 - (bad ? 20 : 0) - Math.max(p - gap, 0) * 0.2
+    }
+    const ok = cands.filter(i => this.count1(i) > 0 && D.food.has(i))
+    if (!ok.length) fail('missing_items', 'no food')
+    const f = ok.reduce((p, q) => score(q) > score(p) ? q : p)
+    await this.hold(f)
+    const n0 = this.count1(f)
+    await this.guard(this.bot.consume())
+    for (let k = 0; k < 20 && this.count1(f) === n0; k++) await sleep(50)
+    this.progress++
+  }
+
+  async vSleep (a, spawnOnly) {
+    let bed
+    if (a.at) { bed = this.targetPos(this.resolve(a.at)); if (!bed) fail('no_target_known') } else {
+      const beds = D.blocksOf('beds', true)
+      const f = this.findBlocks(this.me(), beds, 32, 1)
+      if (!f.length) fail('no_target_known', 'no bed within 32')
+      bed = f[0]
+    }
+    if (!spawnOnly && !this.isNight()) fail('invalid', 'can only sleep at night')
+    await this.goto(bed, 2)
+    const blk = this.bot.blockAt(v3(bed))
+    if (spawnOnly) { await this.bot.activateBlock(blk); await this.spend(0.3); return }
+    if (this.hostileDist() < 8) fail('danger', 'monsters nearby')
+    try { await this.bot.sleep(blk) } catch (e) { fail('server_refused', String(e.message || e).slice(0, 80)) }
+    const t = Date.now()
+    while (this.bot.isSleeping && Date.now() - t < 15000) await this.spend(0.25)
+    if (!this.isNight()) this.events.push('slept until morning')
+  }
+
+  async equipBest () {
+    for (let slot = 0; slot < 4; slot++) {
+      const curName = this.worn()[slot]
+      const cur = curName ? (D.armor.get(curName)?.[1] ?? 0) : 0
+      let best = null
+      for (const i of this.invNames()) {
+        const ar = D.armor.get(i)
+        if (ar && ar[0] === slot && (!best || ar[1] > best[0])) best = [ar[1], i]
+      }
+      if (best && best[0] > cur) await this.bot.equip(this.invItems().find(x => x.name === best[1]), D.ARMOR_SLOTS[slot])
+    }
+    const w = D.bestWeapon(this.invNames())
+    if (w) await this.hold(w)
+  }
+
+  async vEquip (a) {
+    const ids = itemIds(a.item)
+    const it = ids.find(i => this.count1(i) > 0)
+    if (!it) fail('missing_items', `no ${valLabel(a.item)}`)
+    const ar = D.armor.get(it)
+    if (ar) await this.bot.equip(this.invItems().find(x => x.name === it), D.ARMOR_SLOTS[ar[0]]); else await this.hold(it)
+    return this.spend(0.3)
+  }
+
+  async tossItems (ids, n) {
+    let left = n
+    for (const i of ids) {
+      while (left > 0) {
+        const st = this.invItems().find(x => x.name === i)
+        if (!st) break
+        const k = Math.min(st.count, left)
+        await this.bot.toss(st.type, null, k)
+        left -= k
+      }
+    }
+  }
+
+  async vDrop (a) {
+    const ids = itemIds(a.item)
+    const have = this.count(ids)
+    if (!have) fail('missing_items', `no ${valLabel(a.item)}`)
+    await this.tossItems(ids, Math.min(nArg(a, 'n', have), have))
+    return this.spend(0.3)
+  }
+
+  async vToss (a) {
+    const keep = new Set([...this.keep, ...itemIds(a.keep)])
+    const junk = JUNK.filter(n => !keep.has(n))
+    const n = this.count(junk)
+    if (!n) return
+    await this.tossItems(junk, n)
+    this.progress++
+    return this.spend(1)
+  }
+
+  addChest (p) { if (!this.chests.some(c => pkey(c) === pkey(p))) { this.chests.push(p); if (!this.chestInv.has(pkey(p))) this.chestInv.set(pkey(p), []) } }
+
+  chestTarget (v, needing) {
+    if (v) {
+      const p = this.targetPos(this.resolve(v))
+      if (!p) fail('no_target_known')
+      if (!/chest|barrel/.test(this.blockName(p))) {
+        const c = this.chests.slice().sort((a, b) => bdist(a, p) - bdist(b, p))[0]
+        if (!c || bdist(c, p) >= 8) fail('no_target_known', 'no chest there')
+        return c
+      }
+      this.addChest(p)
+      return p
+    }
+    const me = this.me()
+    let known = this.chests.slice()
+    if (needing) known = known.filter(c => (this.chestInv.get(pkey(c)) || []).some(([i]) => needing.includes(i)))
+    known.sort((a, b) => bdist(a, me) - bdist(b, me))
+    if (known.length) return known[0]
+    if (needing) fail('no_target_known', 'no known chest has it')
+    const f = this.findBlocks(me, ['chest'], 24, 1)
+    if (!f.length) fail('no_target_known', 'no chest known')
+    this.addChest(f[0])
+    return f[0]
+  }
+
+  async openChest (c) {
+    await this.goto(c, 3.5)
+    const w = await this.bot.openContainer(this.bot.blockAt(v3(c)))
+    return w
+  }
+
+  rememberChest (c, w) {
+    this.chestInv.set(pkey(c), w.containerItems().map(i => [i.name, i.count]))
+  }
+
+  async vStore (a) {
+    const c = this.chestTarget(a.chest, null)
+    const filter = itemIds(a.filter)
+    const keep = new Set([...this.keep, ...itemIds(a.keep)])
+    const held = this.heldName()
+    const w = await this.openChest(c)
+    let moved = 0
+    try {
+      for (const it of w.items()) {
+        const n = it.name
+        const prot = keep.has(n) || (n === held && !filter.length) ||
+          (!filter.length && (D.weapon.has(n) || D.armor.has(n) || D.food.has(n) || n === 'torch' || /_(pickaxe|axe|shovel)$/.test(n)))
+        if (prot || (filter.length && !filter.includes(n))) continue
+        try { await w.deposit(it.type, null, it.count); moved += it.count } catch (e) { this.log({ store: String(e) }); break }
+      }
+      this.rememberChest(c, w)
+    } finally { w.close() }
+    await this.spend(0.2)
+    if (!moved) fail('invalid', 'nothing to store (or chest full)')
+    this.progress++
+  }
+
+  async vTake (a) {
+    const ids = itemIds(a.item)
+    const c = this.chestTarget(a.chest, ids)
+    const n = nArg(a, 'n', 64)
+    const w = await this.openChest(c)
+    let got = 0
+    try {
+      for (const it of w.containerItems()) {
+        if (!ids.includes(it.name) || got >= n) continue
+        const k = Math.min(it.count, n - got)
+        try { await w.withdraw(it.type, null, k); got += k } catch (e) { this.log({ take: String(e) }); break }
+      }
+      this.rememberChest(c, w)
+    } finally { w.close() }
+    await this.spend(0.2)
+    if (!got) fail('missing_items', `chest has no ${valLabel(a.item)}`)
+    this.progress++
+  }
+
+  async vGive (a) {
+    if (!a.to) fail('invalid', 'give needs a player')
+    const t = this.resolve(a.to)
+    const ids = itemIds(a.item)
+    const have = this.count(ids)
+    if (!have) fail('missing_items', `no ${valLabel(a.item)}`)
+    await this.approach(t, 2.5)
+    const e = this.bot.entities[t.mob]
+    if (e) await this.bot.lookAt(e.position.offset(0, 1.2, 0), true)
+    const n = Math.min(nArg(a, 'n', 1), have)
+    await this.tossItems(ids, n)
+    this.events.push(`gave ${n} ${valLabel(a.item)}`)
+    this.progress++
+    return this.spend(0.5)
+  }
+
+  // ================================================================== queries
+  query (s) {
+    const a = s.args || {}
+    switch (s.verb) {
+      case 'recipe': {
+        const lines = []
+        for (const o of itemIds(a.item)) {
+          for (const r of (D.recipes.get(o) || []).slice(0, 2)) lines.push(`${o} x${r.n} <- ${r.in.map(([i, c]) => `${c} ${i}`).join(' + ')}${r.table ? ' (crafting_table)' : ''}`)
+          const src = [...D.smelt].find(([, v]) => v.out === o)
+          if (src) lines.push(`${o} <- smelt ${src[0]}`)
+        }
+        return lines.length ? lines.join(' ; ') : 'no recipe'
+      }
+      case 'find': {
+        const ids = itemIds(a.item)
+        const mode = asName(a.in) || 'any'
+        const out = []
+        if (mode !== 'world') {
+          this.chests.forEach((c, k) => {
+            const n = (this.chestInv.get(pkey(c)) || []).filter(([i]) => ids.includes(i)).reduce((s, x) => s + x[1], 0)
+            if (n > 0) out.push(`$c${k} ${n} (${c.join(',')})`)
+          })
+        }
+        if (mode !== 'chests') {
+          const blocks = ids.filter(i => D.blocks.has(i))
+          for (const b of D.blocks.values()) if (D.isOre(b.name) && b.drops.some(d => ids.includes(d[0]))) blocks.push(b.name)
+          const me = this.me()
+          for (const p of this.findBlocks(me, blocks, 32, nArg(a, 'n', 3))) out.push(`${this.blockName(p)} ${Math.round(bdist(me, p))}m (${p.join(',')})`)
+        }
+        return out.length ? out.join(' ; ') : 'nothing known'
+      }
+      case 'scan': { const [b, e] = this.scanRefs(nArg(a, 'radius', 16), 12); return [...b, ...e].join(' ; ') }
+      case 'path_cost': {
+        try {
+          const p = this.targetPos(this.resolve(a.target))
+          if (!p) return 'no_target_known'
+          const r = this.bot.pathfinder.getPathTo(this.mv, new goals.GoalNear(p[0], p[1], p[2], 1.5), 2000)
+          if (r.status !== 'success') return 'no_path'
+          const digs = r.path.reduce((s, m) => s + (m.toBreak?.length || 0), 0)
+          return `${Math.round(bdist(this.me(), p))}m ${Math.round(r.path.length * 0.23 + digs * 0.8)}s${digs ? ` dig ${digs}` : ''}`
+        } catch (e) { return e instanceof Halt ? (e.cause || 'no_target_known') : 'no_path' }
+      }
+      case 'materials': {
+        const name = asName(a.plan) || ''
+        const bp = this.blueprints.get(name)
+        if (!bp) return `unknown blueprint ${name}`
+        const need = new Map()
+        let prev = null
+        for (const [l, b] of bp.cells) {
+          const upper = prev && prev[1] === b && pkey(prev[0]) === pkey([l[0], l[1] - 1, l[2]]) && b.endsWith('_door')
+          prev = [l, b]
+          if (upper || D.isAir(b) || !D.items.has(b)) continue
+          need.set(b, (need.get(b) || 0) + 1)
+        }
+        return [...need].sort((p, q) => q[1] - p[1]).map(([i, n]) => `${i} ${Math.min(this.count1(i), n)}/${n}`).join(', ')
+      }
+      case 'recall': return 'not simulated (memory head)'
+    }
+    return `unknown query ${s.verb}`
+  }
+
+  // ================================================================== meta
+  meta (s) {
+    if (s.op === 'blueprint') {
+      const bp = B.compile(s.size, s.body)
+      this.blueprints.set(s.name, bp)
+      return `blueprint ${s.name} ${bp.cells.length} cells`
+    }
+    if (s.op !== 'call') throw new Error('invalid meta')
+    const a = s.args || {}
+    const name = k => asName(a[k])
+    const text = k => a[k]?.text ?? asName(a[k])
+    switch (s.verb) {
+      case 'mark': {
+        const n = name('name'); if (!n) throw new Error('mark needs a name')
+        let p = this.me()
+        if (a.at) {
+          try { p = this.targetPos(this.resolve(a.at)) } catch { throw new Error('unknown target') }
+          if (!p) throw new Error('unknown target')
+        }
+        this.places = this.places.filter(x => x[0] !== n)
+        this.places.push([n, p])
+        return `@${n} = (${p.join(',')})`
+      }
+      case 'forget': {
+        const k = name('key'); if (!k) throw new Error('forget needs a name')
+        this.places = this.places.filter(x => x[0] !== k)
+        this.routines.delete(k); this.blueprints.delete(k)
+        this.notes = this.notes.filter(n => n[0] !== k)
+        return ''
+      }
+      case 'note': this.notes.push([name('key'), text('text') || '']); return ''
+      case 'keep': this.keep = itemIds(a.items); return ''
+      case 'save_routine': {
+        if (!a.body) throw new Error('bad routine body')
+        this.routines.set(name('name'), a.body)
+        return ''
+      }
+      case 'project': {
+        const cmd = name('cmd') || ''
+        const n = name('name') || ''
+        const idx = this.projects.findIndex(p => p.name === n)
+        if (cmd === 'new') { this.projects.push({ name: n, goal: text('goal') || '', milestones: [], done: false }); this.focus = this.projects.length - 1 } else if (cmd === 'focus') {
+          if (idx < 0) throw new Error('unknown project'); this.focus = idx
+        } else if (cmd === 'done' || cmd === 'drop') {
+          if (idx < 0) throw new Error('unknown project')
+          this.projects[idx].done = true
+          if (this.focus === idx) { const f = this.projects.findIndex(p => !p.done); this.focus = f < 0 ? null : f }
+        } else throw new Error('unknown project command')
+        return ''
+      }
+      case 'milestone': {
+        const cmd = name('cmd') || ''
+        const n = name('name') || ''
+        if (cmd === 'add') {
+          let pi = this.focus
+          if (a.project) { pi = this.projects.findIndex(p => p.name === name('project')); if (pi < 0) throw new Error('unknown project') }
+          if (pi == null) throw new Error('no project in focus')
+          this.projects[pi].milestones.push({ name: n, text: text('text') || '', doneWhen: a.done_when || null, done: false })
+        } else if (cmd === 'done') {
+          for (const p of this.projects) for (const m of p.milestones) if (m.name === n) m.done = true
+        } else throw new Error('unknown milestone command')
+        return ''
+      }
+      case 'task': {
+        const cmd = name('cmd')
+        if (cmd === 'add') this.tasks.push([text('text') || '', false])
+        else if (cmd === 'done') { const i = num(a.n ?? a.i) ?? 0; if (this.tasks[i]) this.tasks[i][1] = true }
+        return ''
+      }
+    }
+    throw new Error(`unknown meta ${s.verb}`)
+  }
+
+  checkMilestones () {
+    for (const p of this.projects) {
+      for (const m of p.milestones) {
+        if (!m.done && m.doneWhen && this.eval(m.doneWhen, [], { k: 0 })) { m.done = true; this.events.push(`milestone ${m.name} done`) }
+      }
+    }
+  }
+
+  // ================================================================== conditions
+  collectRel (c, out) {
+    if (c.or || c.and) return (c.or || c.and).forEach(x => this.collectRel(x, out))
+    if (c.not) return this.collectRel(c.not, out)
+    if (c.metric && c.rel) out.push(this.metric(c.metric, c.arg))
+  }
+
+  eval (c, base, st) {
+    if (c.or) { let r = false; for (const x of c.or) r = this.eval(x, base, st) || r; return r }
+    if (c.and) { let r = true; for (const x of c.and) r = this.eval(x, base, st) && r; return r }
+    if (c.not) return !this.eval(c.not, base, st)
+    if (c.flag) return this.flag(c.flag)
+    const v = this.metric(c.metric, c.arg)
+    const t = c.rel ? (base[st.k++] ?? 0) + c.value : c.value
+    switch (c.cmp) {
+      case '<': return v < t
+      case '<=': return v <= t
+      case '>': return v > t
+      case '>=': return v >= t
+      case '==': return v === t
+      case '!=': return v !== t
+    }
+    return false
+  }
+
+  flag (f) {
+    const p = this.me()
+    switch (f) {
+      case 'night': return this.isNight()
+      case 'day': return !this.isNight()
+      case 'rain': return this.bot.isRaining
+      case 'thunder': return (this.bot.thunderState ?? 0) > 0
+      case 'inv_full': return this.freeSlots() === 0
+      case 'idle': return this.idle
+      case 'in_water': return this.blockName(p) === 'water'
+      case 'in_lava': return this.blockName(p) === 'lava'
+      case 'on_fire': return !!((this.bot.entity.metadata?.[0] ?? 0) & 1)
+      case 'sky': return this.sky()
+      case 'ok': return this.lastOk
+    }
+    return false
+  }
+
+  metric (m, arg) {
+    switch (m) {
+      case 'hp': return Math.ceil(this.bot.health)
+      case 'food': return this.bot.food
+      case 'sat': return this.bot.foodSaturation
+      case 'xp': return this.bot.experience?.points ?? 0
+      case 'armor': return this.armorPoints()
+      case 'air': return this.bot.oxygenLevel ?? 20
+      case 'y': return this.me()[1]
+      case 'light': return this.light()
+      case 'time': return (this.tod() / 1000 + 6) % 24
+      case 'free_slots': return this.freeSlots()
+      case 'hostile': return this.hostileDist()
+      case 'chests': return this.chests.length
+      case 'have': case 'stored': {
+        const ids = arg?.name ? D.itemsOf(arg.name, false) : arg?.tag ? D.itemsOf(arg.tag, true) : []
+        if (m === 'have') return this.count(ids)
+        let s = 0
+        for (const c of this.chests) for (const [i, n] of this.chestInv.get(pkey(c)) || []) if (ids.includes(i)) s += n
+        return s
+      }
+      case 'dist': {
+        try { const p = this.targetPos(this.resolve(arg)); return p ? bdist(p, this.me()) : 999 } catch { return 999 }
+      }
+      case 'near': {
+        const kind = arg?.name ?? arg?.entity
+        if (!kind) return 0
+        const me = this.bot.entity.position
+        return this.living().filter(e => e.type !== 'player' && (e.name === kind || (kind === 'hostile' && D.hostile.has(e.name))) && e.position.distanceTo(me) <= 16).length
+      }
+      case 'built': return arg?.name ? this.builtPct(arg.name) : 0
+    }
+    return 0
+  }
+
+  builtPct (name) {
+    const bp = this.blueprints.get(name), b = this.builds.get(name)
+    if (!bp || !b) return 0
+    if (!bp.cells.length) return 100
+    let ok = 0
+    for (const [l, blk] of bp.cells) {
+      const cur = this.blockName(B.toWorld(l, bp.size, b[0], b[1]))
+      if (cur === blk || (D.isAir(cur) && D.isAir(blk))) ok++
+    }
+    return Math.floor(ok * 100 / bp.cells.length)
+  }
+
+  // ================================================================== <obs> and <d>
+  distDir (p) {
+    const me = this.me()
+    const [dx, dy, dz] = [p[0] - me[0], p[1] - me[1], p[2] - me[2]]
+    const dist = Math.round(Math.hypot(dx, dy, dz))
+    let ang = Math.atan2(dx, -dz) * 180 / Math.PI
+    if (ang < 0) ang += 360
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+    let dir = Math.abs(dx) < 0.6 && Math.abs(dz) < 0.6 ? '' : dirs[Math.floor((ang + 22.5) / 45) % 8]
+    if (dy < -3) dir = dir ? `below-${dir}` : 'below'
+    else if (dy > 3) dir = dir ? `above-${dir}` : 'above'
+    return dir ? `${dist}m ${dir}` : `${dist}m`
+  }
+
+  entText (e) {
+    const p = [e.position.x, e.position.y, e.position.z]
+    if (e.name === 'item') {
+      const it = (() => { try { return e.getDroppedItem() } catch { return null } })()
+      return `item ${it?.name ?? '?'} x${it?.count ?? 1} ${this.distDir(p)}`
+    }
+    if (e.type === 'player') return `player ${e.username} ${this.distDir(p)}`
+    let s = `${e.name} ${this.distDir(p)}`
+    const hp = typeof e.metadata?.[9] === 'number' ? e.metadata[9] : null
+    const max = D.mobInfo.get(e.name)?.hp
+    if (hp != null && (D.hostile.has(e.name) || (max && hp < max))) s += ` hp ${Math.ceil(hp)}`
+    return s
+  }
+
+  scanRefs (r, maxBlocks) {
+    const me = this.me()
+    const found = this.findBlocks(me, INTERESTING, r, 600)
+    const used = new Set()
+    const perKind = new Map()
+    const groups = []
+    for (const p of found) {
+      if (used.has(pkey(p))) continue
+      const b = this.blockName(p)
+      const it = interest(b)
+      if (!it) continue
+      const [score, kind] = it
+      const stack = [p], members = []
+      used.add(pkey(p))
+      while (stack.length) {
+        const q = stack.pop()
+        members.push(q)
+        if (members.length > 64) break
+        for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          const n = [q[0] + dx, q[1] + dy, q[2] + dz]
+          if (used.has(pkey(n)) || this.blockName(n) !== b) continue
+          if (kind === 'tree' && dy === 0) continue
+          used.add(pkey(n)); stack.push(n)
+        }
+      }
+      const k = (perKind.get(b) || 0) + 1
+      perKind.set(b, k)
+      if (k > (kind === 'liquid' ? 1 : 3)) continue
+      const rep = kind === 'tree' ? members.reduce((x, y) => y[1] < x[1] ? y : x) : members.reduce((x, y) => bdist(y, me) < bdist(x, me) ? y : x)
+      if (b === 'chest') this.addChest(rep)
+      groups.push([score, bdist(rep, me), rep, b, kind === 'liquid' ? 1 : members.length, kind])
+    }
+    groups.sort((x, y) => y[0] - x[0] || x[1] - y[1])
+    groups.length = Math.min(groups.length, maxBlocks)
+    this.obsBlocks = groups.map(g => [g[2], g[3]])
+    const rows = groups.map(([, , p, b, n, kind], i) => `$b${i} ${b} ${this.distDir(p)} (${p.join(',')})${kind === 'tree' ? ' tree' : n > 1 ? ` x${n}` : ''}`)
+    const mp = this.bot.entity.position
+    const ents = [
+      ...this.living().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 32),
+      ...this.drops().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 16)
+    ].sort((x, y) => x[0] - y[0]).slice(0, 12)
+    this.obsEnts = ents.map(x => x[1].id)
+    const erows = ents.map(([, e], i) => `$e${i} ${this.entText(e)}`)
+    return [rows, erows]
+  }
+
+  obs () {
+    const bot = this.bot
+    const [x, y, z] = this.me()
+    const day = Math.floor(bot.time.time / DAY) + 1
+    const tod = this.tod()
+    const hh = String((Math.floor(tod / 1000) + 6) % 24).padStart(2, '0')
+    const mm = String(Math.floor((tod % 1000) * 60 / 1000)).padStart(2, '0')
+    const bb = bot.blockAt(bot.entity.position)?.biome
+    const biome = bb?.name || bot.registry.biomes[bb?.id]?.name || '?'
+    const out = ['<obs>']
+    out.push(`t ${day}d ${hh}:${mm} ${this.isNight() ? 'night' : 'day'}${bot.isRaining ? ' rain' : ''} ; pos (${x},${y},${z}) ${biome} ${this.sky() ? 'sky' : 'no-sky'} ; light ${this.light()}`)
+    const air = (bot.oxygenLevel ?? 20) >= 20 ? 'ok' : `${bot.oxygenLevel}/20`
+    const burning = (bot.entity.metadata?.[0] ?? 0) & 1 ? ' burning' : ''
+    out.push(`body hp ${Math.ceil(bot.health)}/20 food ${bot.food}/20 sat ${Math.floor(bot.foodSaturation)} armor ${this.armorPoints()} air ${air}${burning} ; held ${this.heldName() ?? '-'} ; worn ${this.worn().map(w => w ?? '-').join('/')}`)
+    const inv = []
+    for (const i of this.invItems()) { const e = inv.find(x => x[0] === i.name); if (e) e[1] += i.count; else inv.push([i.name, i.count]) }
+    out.push(`inv ${inv.length ? inv.map(([n, k]) => `${n} ${k}`).join(', ') : '-'} ; free ${this.freeSlots()}/36`)
+    const [brows, erows] = this.scanRefs(16, 16)
+    out.push('blocks', ...brows, 'entities', ...erows, 'chests')
+    const me = this.me()
+    this.chests.forEach((c, i) => {
+      const pl = this.places.find(([, q]) => bdist(q, c) <= 3)
+      const label = pl ? `@${pl[0]} ` : ''
+      const items = this.chestInv.get(pkey(c)) || []
+      const agg = []
+      for (const [it, n] of items) { const e = agg.find(x => x[0] === it); if (e) e[1] += n; else agg.push([it, n]) }
+      agg.sort((p, q) => q[1] - p[1])
+      const summary = agg.slice(0, 3).map(([it, n]) => `${it} ${n}`).join(', ')
+      out.push(`$c${i} ${label}${Math.round(bdist(c, me))}m "${summary || 'empty'}" ${items.length}/27`)
+    })
+    if (this.focus != null && this.projects[this.focus]) {
+      const p = this.projects[this.focus]
+      const nx = p.milestones.find(m => !m.done)
+      out.push(`goal ${p.name} : ${p.goal}${nx ? ` ; next milestone ${nx.name}` : ''}`)
+    }
+    out.push('</obs>')
+    this.obsNight = this.isNight()
+    this.obsHp = Math.ceil(bot.health)
+    return out.join('\n')
+  }
+
+  delta () {
+    const mp = this.bot.entity.position
+    const parts = []
+    for (let i = 0; i < this.obsEnts.length; i++) {
+      const id = this.obsEnts[i]
+      if (id == null) continue
+      const e = this.bot.entities[id]
+      const alive = e && e.isValid !== false && (e.name === 'item' || e.position.distanceTo(mp) <= 40)
+      if (!alive) { this.obsEnts[i] = null; parts.push(`-$e${i}`) }
+    }
+    const known = new Set(this.obsEnts.filter(x => x != null))
+    const fresh = this.living().filter(e => !known.has(e.id)).map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 24).sort((a, b) => a[0] - b[0])
+    for (const [, e] of fresh.slice(0, 4)) {
+      if (this.obsEnts.length >= 32) break
+      const i = this.obsEnts.length
+      this.obsEnts.push(e.id)
+      parts.push(`+$e${i} ${this.entText(e)}`)
+    }
+    const night = this.isNight()
+    if (night !== this.obsNight) { parts.push(night ? 'night' : 'day'); this.obsNight = night }
+    const hp = Math.ceil(this.bot.health)
+    if (Math.abs(hp - this.obsHp) >= 1) { parts.push(`hp ${hp}`); this.obsHp = hp }
+    return parts.length ? `<d> ${parts.join(' ; ')}` : null
+  }
+
+  // Same as sim/m2x.py World.do: one segment line -> the stream lines the code would append.
+  async do (line, parse) {
+    const p = parse.parseSegment(line, null)
+    if (!p.ok) return { lines: [`<res> invalid 0s | ${p.error}`], out: this.invalid(p.error) }
+    const ast = p.ast
+    const out = await this.runSegment(ast)
+    const lines = []
+    if (out.res) lines.push(out.res)
+    for (const e of out.events) lines.push(`<ev> ${e}`)
+    if (ast.seg === 'act') for (const i of out.failed_expect) lines.push(`<ev> surprise ${fmtCond(ast.expect.conds[i])}`)
+    this.events = []
+    const d = this.delta()
+    if (d) lines.push(d)
+    return { lines, out }
+  }
+
+  // ================================================================== scenario setup (same commands as sim/src/lib.rs::setup)
+  async cmd (c, wait = 150) { this.bot.chat(c.startsWith('/') ? c : '/' + c); await sleep(wait) }
+
+  async setup (v) {
+    const bot = this.bot
+    const me = bot.username
+    const P = k => v[k] && v[k].length === 3 ? v[k].map(Number) : null
+    switch (v.cmd) {
+      case 'give': return this.cmd(`/give ${me} ${v.item} ${v.n ?? 1}`, 250)
+      case 'clear_inv': return this.cmd(`/clear ${me}`, 250)
+      case 'armor': {
+        const ar = D.armor.get(v.item)
+        if (!ar) throw new Error('not armor')
+        return this.cmd(`/item replace entity ${me} armor.${['head', 'chest', 'legs', 'feet'][ar[0]]} with ${v.item}`, 250)
+      }
+      case 'time': return this.cmd(`/time set ${v.t ?? 1000}`, 250)
+      case 'tp': {
+        const p = P('pos'); if (!p) throw new Error('tp needs pos')
+        await this.cmd(`/tp ${me} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5} 0 0`, 300)
+        for (let k = 0; k < 40 && bdist(this.me(), p) > 1.5; k++) await sleep(100)
+        try { await bot.waitForChunksToLoad() } catch {}
+        await sleep(300)
+        return
+      }
+      case 'spawn_point': { const p = P('pos') ?? this.me(); return this.cmd(`/spawnpoint ${me} ${p.join(' ')}`) }
+      case 'hp': {
+        await this.cmd(`/effect give ${me} instant_health 1 10 true`, 400)
+        const want = v.v ?? 20
+        if (want < 20) await this.cmd(`/damage ${me} ${20 - want} minecraft:generic`, 400)
+        this.lastHealth = bot.health
+        return
+      }
+      case 'food': {
+        const want = v.v ?? 20
+        await this.cmd(`/effect give ${me} saturation 1 255 true`, 400)
+        if (want < 20) {
+          await this.cmd(`/effect give ${me} hunger 60 255 true`)
+          const t = Date.now()
+          while (bot.food > want && Date.now() - t < 30000) await sleep(100)
+          await this.cmd(`/effect clear ${me} hunger`)
+        }
+        return
+      }
+      case 'sat': return   // no command sets saturation directly; ignored on the server
+      case 'rain': return this.cmd(`/weather ${v.on === false ? 'clear' : 'rain'}`, 300)
+      case 'peaceful': return this.cmd(`/difficulty ${v.on === false ? 'easy' : 'peaceful'}`, 300)
+      case 'interrupts': this.interrupts = { hurt: !!v.hurt, hostile: Number(v.hostile ?? 0) }; return
+      case 'spawn': {
+        if (v.mob === 'player') throw new Error('cannot spawn a player on the server')
+        let p = P('pos')
+        if (!p) { const m = this.me(); p = [m[0] + Number(v.dist ?? 8), m[1], m[2]] }
+        return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 300)
+      }
+      case 'clear_mobs': return this.cmd('/kill @e[type=!player,type=!item]', 300)
+      case 'setblock': {
+        const p = P('pos'); if (!p) throw new Error('setblock needs pos')
+        await this.cmd(`/setblock ${p.join(' ')} ${v.block}`)
+        if (v.block === 'chest') this.addChest(p)
+        return
+      }
+      case 'chest': {
+        const p = P('pos'); if (!p) throw new Error('chest needs pos')
+        await this.cmd(`/setblock ${p.join(' ')} air`)
+        await this.cmd(`/setblock ${p.join(' ')} chest`)
+        const items = []
+        for (const [i, [name, n]] of (v.items || []).entries()) {
+          await this.cmd(`/item replace block ${p.join(' ')} container.${i} with ${name} ${n ?? 1}`)
+          items.push([name, n ?? 1])
+        }
+        if (!this.chests.some(c => pkey(c) === pkey(p))) this.chests.push(p)
+        this.chestInv.set(pkey(p), items)
+        return
+      }
+      case 'mark': {
+        const p = P('pos') ?? this.me()
+        this.places = this.places.filter(x => x[0] !== v.name)
+        this.places.push([v.name, p])
+        return
+      }
+      case 'clear_events': this.events = []; this.chat = []; return
+      case 'fill': {   // executor + simulator extension for mirrored scenarios
+        const a = P('from'), b = P('to')
+        if (!a || !b) throw new Error('fill needs from and to')
+        const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]
+        const [y0, y1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])]
+        const [z0, z1] = [Math.min(a[2], b[2]), Math.max(a[2], b[2])]
+        const layer = (x1 - x0 + 1) * (z1 - z0 + 1)
+        const step = Math.max(1, Math.floor(32768 / layer))
+        for (let y = y0; y <= y1; y += step) await this.cmd(`/fill ${x0} ${y} ${z0} ${x1} ${Math.min(y + step - 1, y1)} ${z1} ${v.block}`, 200)
+        return
+      }
+      case 'command': return this.cmd(v.c, v.wait ?? 200)   // executor only: raw server command
+      case 'reset_memory': {
+        const fresh = new Executor(bot, { log: this.log })
+        for (const k of ['places', 'chests', 'chestInv', 'routines', 'blueprints', 'builds', 'projects', 'focus', 'notes', 'tasks', 'keep', 'explored', 'obsBlocks', 'obsEnts', 'events', 'chat', 'interrupts']) this[k] = fresh[k]
+        return
+      }
+    }
+    throw new Error(`unknown setup cmd ${v.cmd}`)
+  }
+
+  state () {
+    const bot = this.bot
+    const inv = {}
+    for (const i of this.invItems()) inv[i.name] = (inv[i.name] || 0) + i.count
+    return {
+      pos: this.me(), hp: bot.health, food: bot.food, sat: bot.foodSaturation, xp: bot.experience?.points ?? 0,
+      t: bot.time.time, day: Math.floor(bot.time.time / DAY) + 1, tod: this.tod(), night: this.isNight(), light: this.light(),
+      inv, armor: this.worn(), held: this.heldName(), hostile: this.hostileDist(), chests: this.chests.length,
+      places: this.places, chat: this.chat
+    }
+  }
+}
+
+module.exports = { Executor, Halt, fmtDur }

@@ -175,6 +175,21 @@ impl Sim {
                 }
             }
             "clear_mobs" => self.mobs.retain(|m| m.kind == 255),
+            "fill" => {
+                let (a, b) = (pos("from").ok_or("fill needs from")?, pos("to").ok_or("fill needs to")?);
+                let blk = d.block(&s("block")).ok_or(format!("unknown block {}", s("block")))?;
+                let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])], [a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])]);
+                if (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 200_000 {
+                    return Err("fill too large".into());
+                }
+                for y in lo[1]..=hi[1] {
+                    for z in lo[2]..=hi[2] {
+                        for x in lo[0]..=hi[0] {
+                            self.world.set(x, y, z, blk);
+                        }
+                    }
+                }
+            }
             "setblock" => {
                 let p = pos("pos").ok_or("setblock needs pos")?;
                 let b = d.block(&s("block")).ok_or(format!("unknown block {}", s("block")))?;

@@ -1,0 +1,80 @@
+"""Python handle on the real server, same interface as sim/m2x.py World: obs(), do(line), setup(**cmd), state().
+
+    from client import Real
+    r = Real()                      # starts `node executor/serve.js`, waits for the bot to spawn
+    print(r.obs())
+    print(r.do("<act> chop expect: have(tag:logs)>=+4 in 1m"))
+    r.close()
+"""
+import json, os, subprocess, sys, threading
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class Real:
+    def __init__(self, host="127.0.0.1", port=25570, user="KevBot", log=None):
+        self.p = subprocess.Popen(
+            ["node", os.path.join(HERE, "serve.js"), "--host", host, "--port", str(port), "--user", user],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log or subprocess.DEVNULL, text=True, bufsize=1)
+        self.n = 0
+        self.lock = threading.Lock()
+        first = self._read()
+        if not first.get("ready"):
+            raise RuntimeError(f"executor did not start: {first}")
+        self.last = None
+
+    def _read(self):
+        line = self.p.stdout.readline()
+        if not line:
+            raise RuntimeError("executor exited")
+        return json.loads(line)
+
+    def call(self, op, **kw):
+        with self.lock:
+            self.n += 1
+            self.p.stdin.write(json.dumps({"id": self.n, "op": op, **kw}) + "\n")
+            self.p.stdin.flush()
+            r = self._read()
+        if not r.get("ok"):
+            raise RuntimeError(r.get("error"))
+        return r
+
+    def obs(self):
+        return self.call("obs")["obs"]
+
+    def do(self, line):
+        r = self.call("do", line=line)
+        self.last = r["out"]
+        return r["lines"]
+
+    def setup(self, **cmd):
+        self.call("setup", cmd=cmd)
+
+    def state(self):
+        return self.call("state")["state"]
+
+    def close(self):
+        try:
+            self.call("quit")
+        except Exception:
+            pass
+        self.p.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    # tiny REPL: segment lines, or ':obs', ':state', ':setup {json}'
+    r = Real(log=sys.stderr)
+    print(r.obs())
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        if line == ":obs":
+            print(r.obs())
+        elif line == ":state":
+            print(json.dumps(r.state()))
+        elif line.startswith(":setup "):
+            r.setup(**json.loads(line[7:]))
+        else:
+            print("\n".join(r.do(line)))
+    r.close()

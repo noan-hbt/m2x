@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, soir)
+# Handoff — M2X (mis à jour 2026-11-18, soir — étape 3 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -26,17 +26,38 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 0 | `PERSONA.md` | FAIT (Maax, pote avec tout le monde, émotions ; corpus `data/persona/chat_corpus_fr.txt` = exemples seulement) |
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
-| 3 | Exécuteur mineflayer, même interface DSL | **À FAIRE — REPRENDRE ICI** |
+| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir 20/20 statuts sur les scénarios corrigés) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | à faire ; demander à l'utilisateur comment fournir les clés |
 | 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
 
-### Étape 3 — ce qu'il faut faire
-- `executor/` (Node, mineflayer) qui reçoit les mêmes segments que `sim/` (AST de `dsl/parse.js`), exécute sur le
-  serveur 25570 et renvoie le même `Outcome` (`status dur cause items hp events failed_expect res`) + `<obs>`/`<d>`.
-- Reprendre ce qui marche dans `agent.js` : `goTo` limité à 8 s, pas d'échafaudage, cassage du bloc le plus proche
-  des pieds, `findBlocks` rayon 10, ramassage.
-- Scénarios en miroir sim ↔ serveur pour calibrer les approximations listées dans `sim/README.md` (durées de
-  cassage/marche, objets lâchés, mobs en ligne droite, pas de physique sable/gravier/liquides, `front` = nord).
+### Étape 3 — état (2026-11-18, machine vast.ai)
+`executor/` (Node, mineflayer) : même interface que `sim/` (AST de `dsl/parse.js` → même `Outcome`
+`status dur cause note items hp events failed_expect res`, même fiche `<obs>` et mêmes `<d>`).
+- `executor.js` : les 43 verbes simulés + requêtes + méta, halts (`until`, `timeout=`, échéance 20 min, mort,
+  interruptions `hurt`/`hostile`), `setup` = mêmes commandes que le simulateur via commandes serveur (+ `fill`,
+  `command`, `reset_memory`). Connaissances du jeu lues dans `sim/data/mc.json` (mêmes choix d'outil/nourriture/recettes).
+- `data.js` (mc.json + names.json), `build.js` (port de `sim/src/build.rs`), `fmt.js` (conditions → texte).
+- `serve.js` : JSON-lines sur stdin/stdout ; `client.py` : classe `Real` = même interface que `sim/m2x.py` `World`.
+- `mirror.py` : 19 scénarios joués dans le simulateur et sur le serveur (plateforme identique en (3000,150,3000)),
+  compare statut/cause/inventaire/durée. `python executor/mirror.py [noms] [--sim-only] [--tag X]` →
+  `results/mirror_<tag>.{json,txt,log}`. Lancer avec `sim/.venv/bin/python` (`-u` pour voir la sortie en direct).
+- Simulateur : ajout de la commande `setup fill` (`sim/src/lib.rs`), reconstruit, `test_sim.py` vert.
+
+Résultats : run1 (avant corrections) 18/37 identiques, durée réel/sim médiane 1,10. Après corrections (craft qui
+attend l'inventaire, `stepTo` exact `GoalBlock`, minuteur de `goto` annulé, ramassage des objets qui tombent, sol
+épais, faim impossible en paisible) : tous les scénarios rejoués individuellement sont d'accord sauf `strip_mine`
+(14 vs 12 cobblestone, 2,4× plus lent → ramassage regroupé en fin de tunnel, pas encore vérifié). Un run complet
+`--tag run2` tournait dans tmux `exec` à la fin de la session : **regarder `results/mirror_run2.txt`** (s'il est vide,
+relancer avec `python -u`).
+
+Prochaines étapes :
+1. Lire run2, corriger les écarts restants ; ajouter des scénarios (combat zombie en `easy`, mort/réapparition,
+   `sleep`, `follow`/`give` avec ZeiK_0, `explore`, `ascend`, `branch_mine`, `until`/interruptions).
+2. Calibrer le simulateur sur les écarts mesurés (durées par verbe, approximations de `sim/README.md`).
+   Écart connu : le simulateur ne fait pas tomber dans un trou qu'on vient de creuser (le vrai bot est mort en
+   minant un sol d'un seul bloc au-dessus du vide).
+3. Écrire `executor/README.md` (différences connues : `sat` non réglable, `spawn player` impossible, drops aléatoires
+   réels, `front` = nord comme le simulateur) puis passer à l'étape 4.
 
 ### `dsl/` (étape 1)
 Tests : `python golden/make_golden.py` (192 cas), `python test_golden.py`, `node test_golden.js`,
@@ -65,6 +86,8 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 - llama-server K2 (port 8090) :
   `llama-server -m K2-Horizon-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8090 -ngl 99 -fa on -c 8192 -np 1 --jinja --reasoning-format deepseek --reasoning off`
 - Bot : `node agent.js --free --tpto ZeiK_0` ; chat `!do <ordre>`, `!tp`.
+- Exécuteur DSL : `python executor/client.py` (REPL : lignes `<act> …`, `:obs`, `:state`, `:setup {json}`) ; banc miroir `executor/mirror.py`.
+- Sur vast.ai : serveur dans tmux `mc` (`tmux attach -t mc`), bancs dans tmux `exec`.
 - Bench : `python llm_bench.py --models k2_4b [--suites extra] --tag X` (stdlib seulement ; chemins des modèles en tête du fichier, à adapter).
 - Sous Windows (PC de l'utilisateur) : Java 21 du launcher Microsoft Store, `llama-server.exe` et GGUF dans
   `C:\Users\noanh\Desktop\Dev\localai` ; ports 25600/25700 = instances MineSim de localai, ne pas y toucher.

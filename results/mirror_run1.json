@@ -1,0 +1,1606 @@
+[
+ {
+  "name": "walk",
+  "sim": [
+   {
+    "line": "<act> goto (3008,150,3006) expect: dist((3008,150,3006))<2 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2.2,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s"
+    ]
+   },
+   {
+    "line": "<act> goto (2992,150,2992) expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 4.5,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 5s"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> goto (3008,150,3006) expect: dist((3008,150,3006))<2 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 3,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 3s"
+    ],
+    "wall": 2.0
+   },
+   {
+    "line": "<act> goto (2992,150,2992) expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 3,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 3s"
+    ],
+    "wall": 3.8
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "chop",
+  "sim": [
+   {
+    "line": "<act> chop expect: have(oak_log)>=+5 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 17.2,
+     "items": {
+      "oak_log": 5
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 17s | +oak_log 5"
+    ]
+   },
+   {
+    "line": "<act> chop expect: have(oak_log)>=+4 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 14.8,
+     "items": {
+      "oak_log": 4
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 15s | +oak_log 4"
+    ]
+   },
+   {
+    "line": "<act> chop expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_target_known",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no tree within 32"
+    },
+    "stream": [
+     "<res> failed 0s no_target_known | no tree within 32",
+     "<ev> surprise ok"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\n$b0 oak_log 5m SE (3004,150,3003) tree\n$b1 oak_log 6m NW (2995,150,2996) tree\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> chop expect: have(oak_log)>=+5 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 19,
+     "items": {
+      "oak_log": 4
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 19s | +oak_log 4",
+     "<ev> surprise have(oak_log)>=+5"
+    ],
+    "wall": 18.7
+   },
+   {
+    "line": "<act> chop expect: have(oak_log)>=+4 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 16,
+     "items": {
+      "oak_log": 4
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 16s | +oak_log 4"
+    ],
+    "wall": 16.3
+   },
+   {
+    "line": "<act> chop expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_target_known",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no tree within 32"
+    },
+    "stream": [
+     "<res> failed 0s no_target_known | no tree within 32",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.4
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\n$b0 oak_log 5m SE (3004,150,3003) tree\n$b1 oak_log 6m NW (2995,150,2996) tree\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "mine_floor",
+  "sim": [
+   {
+    "line": "<act> mine smooth_stone n=3 expect: have(smooth_stone)>=+3 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 5.4,
+     "items": {
+      "smooth_stone": 3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 5s | +smooth_stone 3"
+    ]
+   },
+   {
+    "line": "<act> mine smooth_stone n=10 until(have(smooth_stone)>=+2) expect: have(smooth_stone)>=+2 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 4.6,
+     "items": {
+      "smooth_stone": 2
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 5s | +smooth_stone 2"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> mine smooth_stone n=3 expect: have(smooth_stone)>=+3 in 30s",
+    "out": {
+     "status": "partial",
+     "cause": "server_refused",
+     "dur": 5,
+     "items": {
+      "wooden_pickaxe": -1
+     },
+     "hp": -20,
+     "failed_expect": [
+      0
+     ],
+     "note": "Digging aborted"
+    },
+    "stream": [
+     "<res> partial 5s server_refused | -wooden_pickaxe 1 | hp -20 | Digging aborted",
+     "<ev> died fall at (3000,58,3000)",
+     "<ev> surprise have(smooth_stone)>=+3",
+     "<d> hp 0"
+    ],
+    "wall": 4.4
+   },
+   {
+    "line": "<act> mine smooth_stone n=10 until(have(smooth_stone)>=+2) expect: have(smooth_stone)>=+2 in 30s",
+    "out": {
+     "status": "failed",
+     "cause": "no_target_known",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no more smooth_stone within 32"
+    },
+    "stream": [
+     "<res> failed 0s no_target_known | no more smooth_stone within 32",
+     "<ev> surprise have(smooth_stone)>=+2"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "tool_too_weak",
+  "sim": [
+   {
+    "line": "<act> mine iron_ore expect: have(raw_iron)>=+1 in 20s",
+    "out": {
+     "status": "failed",
+     "cause": "tool_too_weak",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "iron_ore needs stone_pickaxe"
+    },
+    "stream": [
+     "<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe",
+     "<ev> surprise have(raw_iron)>=+1"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\n$b0 iron_ore 3m E (3003,150,3000)\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> mine iron_ore expect: have(raw_iron)>=+1 in 20s",
+    "out": {
+     "status": "failed",
+     "cause": "tool_too_weak",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "iron_ore needs copper_pickaxe"
+    },
+    "stream": [
+     "<res> failed 0s tool_too_weak | iron_ore needs copper_pickaxe",
+     "<ev> surprise have(raw_iron)>=+1"
+    ],
+    "wall": 0.4
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\n$b0 iron_ore 3m E (3003,150,3000)\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "craft_chain",
+  "sim": [
+   {
+    "line": "<act> craft oak_planks n=12 expect: have(oak_planks)>=+12 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.5,
+     "items": {
+      "oak_planks": 12,
+      "oak_log": -3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | +oak_planks 12, -oak_log 3"
+    ]
+   },
+   {
+    "line": "<act> craft crafting_table expect: have(crafting_table)>=1 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.5,
+     "items": {
+      "crafting_table": 1,
+      "oak_planks": -4
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +crafting_table 1, -oak_planks 4"
+    ]
+   },
+   {
+    "line": "<act> craft wooden_pickaxe expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "missing_items",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "need 2 stick"
+    },
+    "stream": [
+     "<res> failed 0s missing_items | need 2 stick",
+     "<ev> surprise ok"
+    ]
+   },
+   {
+    "line": "<act> place crafting_table expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.3,
+     "items": {
+      "crafting_table": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s | -crafting_table 1"
+    ]
+   },
+   {
+    "line": "<act> craft stick n=4 expect: have(stick)>=4 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.5,
+     "items": {
+      "stick": 4,
+      "oak_planks": -2
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +stick 4, -oak_planks 2"
+    ]
+   },
+   {
+    "line": "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=1 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.5,
+     "items": {
+      "wooden_pickaxe": 1,
+      "oak_planks": -3,
+      "stick": -2
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +wooden_pickaxe 1, -oak_planks 3, -stick 2"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-\ninv oak_log 4 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> craft oak_planks n=12 expect: have(oak_planks)>=+12 in 5s",
+    "out": {
+     "status": "partial",
+     "cause": "server_refused",
+     "dur": 0,
+     "items": {
+      "oak_planks": 4,
+      "oak_log": -2
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "craft oak_planks failed"
+    },
+    "stream": [
+     "<res> partial 0s server_refused | +oak_planks 4, -oak_log 2 | craft oak_planks failed",
+     "<ev> surprise have(oak_planks)>=+12"
+    ],
+    "wall": 0.2
+   },
+   {
+    "line": "<act> craft crafting_table expect: have(crafting_table)>=1 in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "server_refused",
+     "dur": 1,
+     "items": {
+      "oak_planks": 3,
+      "oak_log": -1
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "craft crafting_table failed"
+    },
+    "stream": [
+     "<res> failed 1s server_refused | +oak_planks 3, -oak_log 1 | craft crafting_table failed",
+     "<ev> surprise have(crafting_table)>=1"
+    ],
+    "wall": 0.1
+   },
+   {
+    "line": "<act> craft wooden_pickaxe expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "missing_items",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "need 2 stick"
+    },
+    "stream": [
+     "<res> failed 0s missing_items | need 2 stick",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.0
+   },
+   {
+    "line": "<act> place crafting_table expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "missing_items",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "need crafting_table"
+    },
+    "stream": [
+     "<res> failed 0s missing_items | need crafting_table",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.0
+   },
+   {
+    "line": "<act> craft stick n=4 expect: have(stick)>=4 in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "server_refused",
+     "dur": 20,
+     "items": {
+      "oak_planks": -2
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "Error: Event updateSlot:0 did not fire within timeout of 20000ms"
+    },
+    "stream": [
+     "<res> failed 20s server_refused | -oak_planks 2 | Error: Event updateSlot:0 did not fire within timeout of 20000ms",
+     "<ev> surprise have(stick)>=4"
+    ],
+    "wall": 20.1
+   },
+   {
+    "line": "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=1 in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "missing_items",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "need 2 stick"
+    },
+    "stream": [
+     "<res> failed 0s missing_items | need 2 stick",
+     "<ev> surprise have(wooden_pickaxe)>=1"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-\ninv oak_log 4 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "smelt",
+  "sim": [
+   {
+    "line": "<act> smelt raw_iron n=3 expect: have(iron_ingot)>=+3 in 40s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 30.0,
+     "items": {
+      "iron_ingot": 3,
+      "raw_iron": -3,
+      "coal": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 30s | +iron_ingot 3, -raw_iron 3, -coal 1"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held raw_iron ; worn -/-/-/-\ninv raw_iron 3, coal 1 ; free 34/36\nblocks\n$b0 furnace 3m SE (3002,150,3002)\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> smelt raw_iron n=3 expect: have(iron_ingot)>=+3 in 40s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 31,
+     "items": {
+      "iron_ingot": 3,
+      "raw_iron": -3,
+      "coal": -1
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 31s | +iron_ingot 3, -raw_iron 3, -coal 1"
+    ],
+    "wall": 30.8
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held raw_iron ; worn -/-/-/-\ninv raw_iron 3, coal 1 ; free 34/36\nblocks\n$b0 furnace 3m SE (3002,150,3002)\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "chest",
+  "sim": [
+   {
+    "line": "<act> take iron_ingot n=3 expect: have(iron_ingot)>=+3 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.8,
+     "items": {
+      "iron_ingot": 3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +iron_ingot 3"
+    ]
+   },
+   {
+    "line": "<act> store expect: have(dirt)==0 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.7,
+     "items": {
+      "dirt": -10,
+      "iron_ingot": -3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | -dirt 10, -iron_ingot 3"
+    ]
+   },
+   {
+    "line": "<act> take diamond expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "no_target_known",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no known chest has it"
+    },
+    "stream": [
+     "<res> failed 0s no_target_known | no known chest has it",
+     "<ev> surprise ok"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-\ninv cobblestone 20, dirt 10, bread 3, stone_pickaxe 1 ; free 32/36\nblocks\n$b0 chest 4m NE (3003,150,2997)\nentities\nchests\n$c0 4m \"coal 8, iron_ingot 5\" 2/27\n</obs>",
+  "real": [
+   {
+    "line": "<act> take iron_ingot n=3 expect: have(iron_ingot)>=+3 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1,
+     "items": {
+      "iron_ingot": 3
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +iron_ingot 3"
+    ],
+    "wall": 1.0
+   },
+   {
+    "line": "<act> store expect: have(dirt)==0 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0,
+     "items": {
+      "dirt": -10,
+      "iron_ingot": -3
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s | -dirt 10, -iron_ingot 3"
+    ],
+    "wall": 0.2
+   },
+   {
+    "line": "<act> take diamond expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "no_target_known",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no known chest has it"
+    },
+    "stream": [
+     "<res> failed 0s no_target_known | no known chest has it",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-\ninv cobblestone 20, dirt 10, bread 3, stone_pickaxe 1 ; free 32/36\nblocks\n$b0 chest 4m NE (3003,150,2997)\nentities\nchests\n$c0 4m \"coal 8, iron_ingot 5\" 2/27\n</obs>"
+ },
+ {
+  "name": "dig_place",
+  "sim": [
+   {
+    "line": "<act> dig ((3002,149,3002),(3004,149,3004)) expect: have(dirt)>=+9 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 5.1,
+     "items": {
+      "dirt": 9
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 5s | +dirt 9"
+    ]
+   },
+   {
+    "line": "<act> place cobblestone at=(2997,150,2997) expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.9,
+     "items": {
+      "cobblestone": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | -cobblestone 1"
+    ]
+   },
+   {
+    "line": "<act> place cobblestone at=[(2997,151,2997),(2996,150,2997)] expect: have(cobblestone)<=5 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.6,
+     "items": {
+      "cobblestone": -2
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | -cobblestone 2"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_shovel ; worn -/-/-/-\ninv stone_shovel 1, cobblestone 8 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> dig ((3002,149,3002),(3004,149,3004)) expect: have(dirt)>=+9 in 30s",
+    "out": {
+     "status": "partial",
+     "cause": "no_path",
+     "dur": 6,
+     "items": {
+      "cobblestone": -2
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (3002,149,3003)"
+    },
+    "stream": [
+     "<res> partial 6s no_path | -cobblestone 2 | no path to (3002,149,3003)",
+     "<ev> surprise have(dirt)>=+9"
+    ],
+    "wall": 5.8
+   },
+   {
+    "line": "<act> place cobblestone at=(2997,150,2997) expect: ok in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "no_path",
+     "dur": 0,
+     "items": {
+      "cobblestone": -1
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (2997,150,2997)"
+    },
+    "stream": [
+     "<res> failed 0s no_path | -cobblestone 1 | no path to (2997,150,2997)",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.2
+   },
+   {
+    "line": "<act> place cobblestone at=[(2997,151,2997),(2996,150,2997)] expect: have(cobblestone)<=5 in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "invalid",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": "nothing to place against"
+    },
+    "stream": [
+     "<res> failed 0s invalid | nothing to place against"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_shovel ; worn -/-/-/-\ninv stone_shovel 1, cobblestone 8 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "pillar",
+  "sim": [
+   {
+    "line": "<act> pillar_up 3 expect: y>=153 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.5,
+     "items": {
+      "cobblestone": -3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | -cobblestone 3"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-\ninv cobblestone 8 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> pillar_up 3 expect: y>=153 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2,
+     "items": {
+      "cobblestone": -3
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | -cobblestone 3"
+    ],
+    "wall": 1.8
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv cobblestone 8 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "bridge",
+  "sim": [
+   {
+    "line": "<act> bridge north 4 expect: dist((3000,150,2986))<1 in 15s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 3.2,
+     "items": {
+      "cobblestone": -4
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 3s | -cobblestone 4"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,2990) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-\ninv cobblestone 16 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> bridge north 4 expect: dist((3000,150,2986))<1 in 15s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2,
+     "items": {
+      "cobblestone": -3
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | -cobblestone 3",
+     "<ev> surprise dist((3000,150,2986))<1"
+    ],
+    "wall": 1.7
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,2990) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held cobblestone ; worn -/-/-/-\ninv cobblestone 16 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "strip_mine",
+  "sim": [
+   {
+    "line": "<act> strip_mine north len=7 expect: have(cobblestone)>=+10 in 40s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 15.4,
+     "items": {
+      "cobblestone": 12,
+      "coal": 1,
+      "raw_iron": 1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 15s | +cobblestone 12, +coal 1, +raw_iron 1"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\n$b0 iron_ore 5m N (3001,150,2995)\n$b1 coal_ore 7m N (2999,151,2993)\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> strip_mine north len=7 expect: have(cobblestone)>=+10 in 40s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 28,
+     "items": {
+      "cobblestone": 15,
+      "raw_iron": 1
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 28s | +cobblestone 15, +raw_iron 1"
+    ],
+    "wall": 27.5
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\n$b0 iron_ore 5m N (3001,150,2995)\n$b1 coal_ore 7m N (2999,151,2993)\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "descend",
+  "sim": [
+   {
+    "line": "<act> descend to_y=145 expect: y<=145 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 12.3,
+     "items": {
+      "cobblestone": 12
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 12s | +cobblestone 12"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> descend to_y=145 expect: y<=145 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 20,
+     "items": {
+      "cobblestone": 14
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 20s | +cobblestone 14"
+    ],
+    "wall": 19.6
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "eat",
+  "sim": [
+   {
+    "line": "<act> eat expect: food>=+5 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.6,
+     "items": {
+      "bread": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | -bread 1"
+    ]
+   },
+   {
+    "line": "<act> eat expect: food>=17 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.6,
+     "items": {
+      "bread": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | -bread 1"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 12/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-\ninv bread 2, apple 2 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> eat expect: food>=+5 in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "invalid",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "not hungry"
+    },
+    "stream": [
+     "<res> failed 0s invalid | not hungry",
+     "<ev> surprise food>=+5"
+    ],
+    "wall": 0.0
+   },
+   {
+    "line": "<act> eat expect: food>=17 in 5s",
+    "out": {
+     "status": "failed",
+     "cause": "invalid",
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": "not hungry"
+    },
+    "stream": [
+     "<res> failed 0s invalid | not hungry"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held bread ; worn -/-/-/-\ninv bread 2, apple 2 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "drop_collect",
+  "sim": [
+   {
+    "line": "<act> drop dirt n=5 expect: have(dirt)==0 in 3s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.3,
+     "items": {
+      "dirt": -5
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s | -dirt 5"
+    ]
+   },
+   {
+    "line": "<act> goto (~,~,~3) expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.5,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s"
+    ]
+   },
+   {
+    "line": "<act> collect dirt expect: have(dirt)>=5 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.7,
+     "items": {
+      "dirt": 5
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +dirt 5"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held dirt ; worn -/-/-/-\ninv dirt 5, cobblestone 3 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> drop dirt n=5 expect: have(dirt)==0 in 3s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0,
+     "items": {
+      "dirt": -5
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s | -dirt 5"
+    ],
+    "wall": 0.3
+   },
+   {
+    "line": "<act> goto (~,~,~3) expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s"
+    ],
+    "wall": 0.5
+   },
+   {
+    "line": "<act> collect dirt expect: have(dirt)>=5 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2,
+     "items": {
+      "dirt": 5
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | +dirt 5"
+    ],
+    "wall": 1.4
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held dirt ; worn -/-/-/-\ninv dirt 5, cobblestone 3 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "fight_cow",
+  "sim": [
+   {
+    "line": "<act> fight cow expect: near(cow)==0 in 20s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2.4,
+     "items": {
+      "beef": 3,
+      "leather": 2
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | +beef 3, +leather 2",
+     "<d> -$e0"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\ninv stone_sword 1 ; free 35/36\nblocks\nentities\n$e0 cow 5m E\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> fight cow expect: near(cow)==0 in 20s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 4,
+     "items": {
+      "beef": 2,
+      "leather": 1
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 4s | +beef 2, +leather 1",
+     "<d> -$e0"
+    ],
+    "wall": 4.1
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held stone_sword ; worn -/-/-/-\ninv stone_sword 1 ; free 35/36\nblocks\nentities\n$e0 cow 6m SE\nchests\n</obs>"
+ },
+ {
+  "name": "build",
+  "sim": [
+   {
+    "line": "<meta> blueprint hut size=(3,3,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(2,0,2)) ; hollow w ((0,1,0),(2,2,2)) ; clear ((1,1,0),(1,1,0)) }",
+    "out": {
+     "status": "ok",
+     "res": "",
+     "note": "blueprint hut 27 cells"
+    },
+    "stream": []
+   },
+   {
+    "line": "<act> build hut at=(3003,150,3003) facing=north expect: built(hut)>=100 in 1m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 8.8,
+     "items": {
+      "oak_planks": -17,
+      "cobblestone": -9
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 9s | -oak_planks 17, -cobblestone 9"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-\ninv oak_planks 40, cobblestone 20 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<meta> blueprint hut size=(3,3,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(2,0,2)) ; hollow w ((0,1,0),(2,2,2)) ; clear ((1,1,0),(1,1,0)) }",
+    "out": {
+     "status": "ok",
+     "res": "",
+     "note": "blueprint hut 27 cells"
+    },
+    "stream": [],
+    "wall": 0.0
+   },
+   {
+    "line": "<act> build hut at=(3003,150,3003) facing=north expect: built(hut)>=100 in 1m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 7,
+     "items": {
+      "oak_planks": -17,
+      "cobblestone": -9
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 7s | -oak_planks 17, -cobblestone 9"
+    ],
+    "wall": 7.1
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held oak_planks ; worn -/-/-/-\ninv oak_planks 40, cobblestone 20 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "places_query",
+  "sim": [
+   {
+    "line": "<meta> mark spawn",
+    "out": {
+     "status": "ok",
+     "res": "",
+     "note": "@spawn = (3000,150,3000)"
+    },
+    "stream": []
+   },
+   {
+    "line": "<q> find crafting_table",
+    "out": {
+     "status": "ok",
+     "res": "<res q> crafting_table 8m (2994,150,3006)",
+     "note": "crafting_table 8m (2994,150,3006)"
+    },
+    "stream": [
+     "<res q> crafting_table 8m (2994,150,3006)"
+    ]
+   },
+   {
+    "line": "<act> goto crafting_table expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.9,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s"
+    ]
+   },
+   {
+    "line": "<act> goto @spawn expect: dist(@spawn)<2 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.6,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s"
+    ]
+   },
+   {
+    "line": "<q> path_cost @spawn",
+    "out": {
+     "status": "ok",
+     "res": "<res q> 1m 0s",
+     "note": "1m 0s"
+    },
+    "stream": [
+     "<res q> 1m 0s"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\n$b0 crafting_table 8m SW (2994,150,3006)\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<meta> mark spawn",
+    "out": {
+     "status": "ok",
+     "res": "",
+     "note": "@spawn = (3000,150,3000)"
+    },
+    "stream": [],
+    "wall": 0.0
+   },
+   {
+    "line": "<q> find crafting_table",
+    "out": {
+     "status": "ok",
+     "res": "<res q> crafting_table 8m (2994,150,3006)",
+     "note": "crafting_table 8m (2994,150,3006)"
+    },
+    "stream": [
+     "<res q> crafting_table 8m (2994,150,3006)"
+    ],
+    "wall": 0.4
+   },
+   {
+    "line": "<act> goto crafting_table expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_path",
+     "dur": 1,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (2994,150,3006)"
+    },
+    "stream": [
+     "<res> failed 1s no_path | no path to (2994,150,3006)",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.3
+   },
+   {
+    "line": "<act> goto @spawn expect: dist(@spawn)<2 in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s"
+    ],
+    "wall": 0.0
+   },
+   {
+    "line": "<q> path_cost @spawn",
+    "out": {
+     "status": "ok",
+     "res": "<res q> 0m 0s",
+     "note": "0m 0s"
+    },
+    "stream": [
+     "<res q> 0m 0s"
+    ],
+    "wall": 0.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\n$b0 crafting_table 8m SW (2994,150,3006)\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "no_path",
+  "sim": [
+   {
+    "line": "<act> goto (3006,150,3000) expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_path",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (3006,150,3000)"
+    },
+    "stream": [
+     "<res> failed 0s no_path | no path to (3006,150,3000)",
+     "<ev> surprise ok"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> goto (3006,150,3000) expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_path",
+     "dur": 1,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (3006,150,3000)"
+    },
+    "stream": [
+     "<res> failed 1s no_path | no path to (3006,150,3000)",
+     "<ev> surprise ok"
+    ],
+    "wall": 0.1
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "timeout_seq",
+  "sim": [
+   {
+    "line": "<act> seq[craft oak_planks n=4; wait 10s timeout=2s; craft stick n=4] expect: have(stick)>=4 in 5s",
+    "out": {
+     "status": "partial",
+     "cause": "timeout",
+     "dur": 2.5,
+     "items": {
+      "oak_planks": 4,
+      "oak_log": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": ""
+    },
+    "stream": [
+     "<res> partial 3s timeout | +oak_planks 4, -oak_log 1",
+     "<ev> surprise have(stick)>=4"
+    ]
+   },
+   {
+    "line": "<act> repeat(2) craft stick expect: have(stick)>=+8 in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1.0,
+     "items": {
+      "stick": 8,
+      "oak_planks": -4
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +stick 8, -oak_planks 4"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-\ninv oak_log 2 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> seq[craft oak_planks n=4; wait 10s timeout=2s; craft stick n=4] expect: have(stick)>=4 in 5s",
+    "out": {
+     "status": "partial",
+     "cause": "timeout",
+     "dur": 2,
+     "items": {
+      "oak_planks": 4,
+      "oak_log": -1
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": ""
+    },
+    "stream": [
+     "<res> partial 2s timeout | +oak_planks 4, -oak_log 1",
+     "<ev> surprise have(stick)>=4"
+    ],
+    "wall": 1.1
+   },
+   {
+    "line": "<act> repeat(2) craft stick expect: have(stick)>=+8 in 5s",
+    "out": {
+     "status": "partial",
+     "cause": "server_refused",
+     "dur": 0,
+     "items": {
+      "stick": 4,
+      "oak_planks": -3
+     },
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "craft stick failed"
+    },
+    "stream": [
+     "<res> partial 0s server_refused | +stick 4, -oak_planks 3 | craft stick failed",
+     "<ev> surprise have(stick)>=+8"
+    ],
+    "wall": 0.2
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held oak_log ; worn -/-/-/-\ninv oak_log 2 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ }
+]
