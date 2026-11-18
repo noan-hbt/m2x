@@ -150,6 +150,7 @@ impl Sim {
                     self.mobs.retain(|m| m.kind == 255 || !d.mobs[m.kind as usize].hostile);
                 }
             }
+            "spawning" => self.natural_spawn = v.get("on").and_then(|x| x.as_bool()).unwrap_or(true),
             "interrupts" => {
                 self.interrupts.hurt = v.get("hurt").and_then(|x| x.as_bool()).unwrap_or(false);
                 self.interrupts.hostile = n("hostile", 0.0) as f32;

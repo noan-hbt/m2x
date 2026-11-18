@@ -34,8 +34,8 @@ API brute (`import m2x_sim`) :
 - Résultat : `status`, `dur`, `cause`, `note`, `items` (delta d'inventaire), `hp`, `events`, `failed_expect`
   (indices), `res`. `m2x.World.do` écrit les `<ev> surprise COND` avec `dsl/fmt.py`.
 
-Commandes `setup` : `give clear_inv armor time tp spawn_point hp food sat rain peaceful interrupts spawn
-clear_mobs setblock chest mark clear_events`. `interrupts` (`hurt`, `hostile=distance`) simule la tête de réveil :
+Commandes `setup` : `give clear_inv armor time tp spawn_point hp food sat rain peaceful spawning interrupts spawn
+clear_mobs fill setblock chest mark clear_events` (`spawning on=false` : pas d'apparition naturelle de monstres). `interrupts` (`hurt`, `hostile=distance`) simule la tête de réveil :
 l'action s'arrête en `interrupted` (`danger`/`interrupted`).
 
 ## Modèle du monde
@@ -47,7 +47,7 @@ l'action s'arrête en `interrupted` (`danger`/`interrupted`).
 | Temps | horloge en ticks ; le monde avance par pas de 1 s pendant chaque action |
 | Déplacement | A* pondéré (marche, diagonales, monter 1, descendre ≤ 3, nage, **creuser** avec le meilleur outil) ; pas d'échafaudage (comme `agent.js`) |
 | Cassage | formule vanilla (vitesse outil / dureté, /30 ou /100) + 0,3 s ; objets lâchés si l'outil convient |
-| Survie | faim/saturation/épuisement, régénération, famine, noyade, lave, feu, chute |
+| Survie | faim/saturation/épuisement, régénération (+1 PV/s en paisible), famine, noyade, lave, feu, chute (aussi quand le bloc sous les pieds est miné : `settle`) |
 | Mobs | zombie, squelette (tir), araignée (neutre le jour), creeper (mèche 1,5 s, explosion qui casse les blocs), vache/cochon/mouton/poulet ; apparition dans le noir (nuit en surface, grottes), poursuite si ligne de vue < 16, brûlent au soleil |
 | Mort | inventaire lâché sur place, réapparition au point de spawn (lit) |
 | Plans | `blueprint` compilé (palette, fill, hollow, clear, floor, wall, room, roof flat/gable/hip, pillar, stairs, window, door, layer, mirror), `build`, `built()` |
@@ -68,6 +68,8 @@ tame feed shoot shield enchant repair brew stonecut smith trade use water_bucket
 - `craft` ne fait pas les sous-recettes (voulu : le savoir-faire doit être appris) et refuse les recettes 3×3 sans établi à 24 blocs.
 - Les objets ramassés le sont automatiquement après chaque cassage/déplacement.
 - `time` (métrique) = heure du jour 0–24. `air` = 0–20.
+- `sleep` : 5 s puis saut au matin ; la nuit sautée n'est pas comptée dans `dur` (`skipped`), comme sur le serveur (~6 s).
+- Calibrage contre le vrai serveur : banc miroir `executor/mirror.py` (résultats dans `HANDOFF.md`, étape 3).
 
 ## Performances (RTX-less, 1 cœur, release)
 | Mesure | Valeur |

@@ -38,6 +38,7 @@ BASE = [
     dict(cmd="clear_inv"),
     dict(cmd="time", t=1000),
     dict(cmd="peaceful", on=True),
+    dict(cmd="spawning", on=False),
     dict(cmd="clear_mobs"),
 ]
 # server only, before BASE
@@ -69,6 +70,8 @@ def blk(dx, dy, dz, b):
 def trunk(dx, dz, h=5, wood="oak_log"):
     return [blk(dx, k, dz, wood) for k in range(h)]
 
+
+NIGHT_EASY = [dict(cmd="peaceful", on=False), dict(cmd="time", t=18000)]
 
 SCENARIOS = [
     dict(name="walk", setup=[], lines=[
@@ -152,6 +155,32 @@ SCENARIOS = [
         "<act> seq[craft oak_planks n=4; wait 10s timeout=2s; craft stick n=4] expect: have(stick)>=4 in 5s",
         "<act> repeat(2) craft stick expect: have(stick)>=+8 in 5s",
     ]),
+    dict(name="fight_zombie", random=True, setup=give(stone_sword=1) + NIGHT_EASY + [dict(cmd="spawn", mob="zombie", pos=P(6, 0, 0))], lines=[
+        "<act> fight zombie expect: near(zombie)==0 in 30s",
+    ]),
+    dict(name="danger_interrupt", random=True, setup=NIGHT_EASY + [dict(cmd="interrupts", hostile=5),
+                                                               dict(cmd="spawn", mob="zombie", pos=P(9, 0, 0), aggro=True)], lines=[
+        "<act> wait 15s expect: ok in 20s",
+    ]),
+    dict(name="until_hostile", random=True, setup=give(wooden_pickaxe=1) + NIGHT_EASY + [dict(cmd="spawn", mob="zombie", pos=P(9, 0, 6), aggro=True)], lines=[
+        "<act> mine smooth_stone n=40 until(hostile<5) expect: hostile<5 in 30s",
+    ]),
+    dict(name="death_fall", random=True, setup=give(dirt=5, stone_pickaxe=1) + [  # items scatter on death
+        fill(P(-1, 24, -1), P(1, 24, 1), "stone"), dict(cmd="spawn_point", pos=P(5, 0, 5)), dict(cmd="tp", pos=P(0, 25, 0)), dict(cmd="hp", v=4)], lines=[
+        f"<act> dig (({X},{Y + 24},{Z}),({X},{Y + 24},{Z})) expect: ok in 10s",
+        f"<act> goto ({X},{Y},{Z}) expect: ok in 10s",
+    ]),
+    dict(name="sleep", setup=give(red_bed=1) + [dict(cmd="time", t=18000), dict(cmd="command", c="gamerule advance_time true")], lines=[
+        f"<act> place red_bed at=({X + 3},{Y},{Z}) expect: ok in 5s",
+        "<act> sleep expect: day in 20s",
+    ]),
+    dict(name="ascend", setup=give(stone_pickaxe=1, cobblestone=16) + [fill(P(-2, -12, -12), P(2, -2, 2), "stone"),
+                                                                       fill(P(0, -10, 0), P(0, -9, 0), "air"), dict(cmd="tp", pos=P(0, -10, 0))], lines=[
+        f"<act> ascend to_y={Y} expect: y>={Y} in 1m",
+    ]),
+    dict(name="branch_mine", setup=give(stone_pickaxe=1) + [fill(P(-9, 0, -10), P(9, 3, -1), "stone")], lines=[
+        "<act> branch_mine len=6 spacing=3 expect: have(cobblestone)>=+20 in 2m",
+    ]),
 ]
 
 
@@ -169,7 +198,8 @@ def run_sim_raw(sc, seed=1):
     w = m2x.World(seed)
     w.setup(cmd="tp", pos=P(0, 0, 0))
     for c in BASE + sc["setup"]:
-        w.setup(**c)
+        if c["cmd"] != "command":   # raw server commands have no simulator equivalent
+            w.setup(**c)
     if not any(c["cmd"] == "tp" for c in sc["setup"]):
         w.setup(cmd="tp", pos=P(0, 0, 0))
     obs = w.obs()

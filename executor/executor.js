@@ -143,8 +143,9 @@ class Executor {
     const hp = this.bot.health
     const lost = Math.ceil(this.lastHealth ?? hp) - Math.ceil(Math.max(hp, 0))
     this.lastHealth = hp
-    if (lost <= 0 || hp <= 0) return
-    this.hurtFlag = true
+    if (process.env.M2X_TRACE) this.log({ health: hp, lost, me: this.me(), ground: this.bot.entity.onGround, food: this.bot.food, feet: this.blockName(this.me()), head: this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) })
+    if (lost <= 0) return
+    this.hurtFlag = true   // the fatal blow is reported too, like the simulator's hurt()
     const by = this.hurtCause()
     if (by && by !== 'starve' && by !== 'fire' && by !== 'lava' && by !== 'drowned') this.events.push(`hurt ${lost} by ${by}`)
   }
@@ -175,7 +176,7 @@ class Executor {
     if (slain) by = slain[1].toLowerCase()
     else if (/lava|swim in lava/.test(m)) by = 'lava'
     else if (/drowned/.test(m)) by = 'drowned'
-    else if (/fell|hit the ground/.test(m)) by = 'fall'
+    else if (/fell|hit the ground|doomed to fall/.test(m)) by = 'fall'
     else if (/starved/.test(m)) by = 'starve'
     else if (/burn|flames/.test(m)) by = 'fire'
     else if (/blew up/.test(m)) by = 'creeper'
@@ -186,7 +187,14 @@ class Executor {
 
   // ================================================================== basic state
   me () { return arr(this.bot.entity.position) }
-  now () { return this.bot.time.age }
+  // game ticks; the server sends the time once a second, so interpolate with the wall clock (capped at 2 s)
+  now () {
+    const age = this.bot.time.age
+    if (age !== this.ageSeen) { this.ageSeen = age; this.ageWall = Date.now() }
+    const t = age + Math.min((Date.now() - this.ageWall) / 50, 40)
+    this.lastNow = Math.max(this.lastNow ?? 0, t)
+    return this.lastNow
+  }
   tod () { return ((this.bot.time.timeOfDay % DAY) + DAY) % DAY }
   isNight () { const d = this.tod(); return d >= 13000 && d < 23000 }
   blockName (p) { return this.bot.blockAt(v3(p))?.name ?? 'air' }
@@ -723,8 +731,19 @@ class Executor {
     const blk = this.bot.blockAt(v3(q))
     await this.guard(this.bot.dig(blk, true))
     if (!D.isAir(this.blockName(q)) && this.blockName(q) === b) fail('server_refused', `could not break ${b}`)
+    await this.settle()
     if (pickup) await this.pickupNear(5)
     return true
+  }
+
+  // like the simulator's settle(): when the block under the feet is gone, the fall (and its damage) belongs to this action
+  async settle () {
+    const e = this.bot.entity
+    const [x, y, z] = this.me()
+    if (!D.passable(this.blockName([x, y - 1, z])) || D.isLiquid(this.blockName([x, y - 1, z]))) return
+    await this.spend(0.15)
+    for (let k = 0; k < 60 && !e.onGround && !e.isInWater; k++) await this.spend(0.05)
+    await this.spend(0.15)   // fall damage arrives a tick after landing
   }
 
   async vMine (a) {
@@ -820,6 +839,8 @@ class Executor {
       tried.add(dr.id)
       await this.goto(arr(dr.position), 1)
       await this.pickupNear(2)
+      // items thrown by a player can only be picked up after 2 s: wait on top of it
+      for (let k = 0; k < 25 && dr.isValid && this.bot.entities[dr.id] && dr.position.distanceTo(this.bot.entity.position) < 1.5; k++) await this.spend(0.1)
       n++; this.progress++
       if (n > 64) break
     }
@@ -868,7 +889,7 @@ class Executor {
       const back = this.me()
       for (const side of [1, -1]) {
         await this.tunnel(-dz * side, dx * side, 6)
-        await this.goto(back, 0.5)
+        await this.goto(back, 0, { exact: true })   // back onto the main tunnel cell, else the next segment is offset
       }
       this.progress++
     }
@@ -1251,6 +1272,8 @@ class Executor {
     try { await this.bot.sleep(blk) } catch (e) { fail('server_refused', String(e.message || e).slice(0, 80)) }
     const t = Date.now()
     while (this.bot.isSleeping && Date.now() - t < 15000) await this.spend(0.25)
+    // the time update can arrive just after the wake-up
+    for (let k = 0; k < 8 && this.isNight(); k++) await this.spend(0.25)
     if (!this.isNight()) this.events.push('slept until morning')
   }
 
@@ -1836,6 +1859,7 @@ class Executor {
       case 'sat': return   // no command sets saturation directly; ignored on the server
       case 'rain': return this.cmd(`/weather ${v.on === false ? 'clear' : 'rain'}`, 300)
       case 'peaceful': return this.cmd(`/difficulty ${v.on === false ? 'easy' : 'peaceful'}`, 300)
+      case 'spawning': return this.cmd(`/gamerule spawn_monsters ${v.on !== false}`, 200)
       case 'interrupts': this.interrupts = { hurt: !!v.hurt, hostile: Number(v.hostile ?? 0) }; return
       case 'spawn': {
         if (v.mob === 'player') throw new Error('cannot spawn a player on the server')

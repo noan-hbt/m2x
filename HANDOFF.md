@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, 17h30 — étape 3 en cours)
+# Handoff — M2X (mis à jour 2026-11-18, 18h — étape 3 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -26,7 +26,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 0 | `PERSONA.md` | FAIT (Maax, pote avec tout le monde, émotions ; corpus `data/persona/chat_corpus_fr.txt` = exemples seulement) |
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
-| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir run3 37/37) |
+| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir 26 scénarios, run4 41/46, écarts corrigés, run5 en cours) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | à faire ; demander à l'utilisateur comment fournir les clés |
 | 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
 
@@ -53,14 +53,34 @@ durée réel/sim médiane 1,25 (min 0,62, max 2,08). Corrections du 18/11 soir :
 - `dig_place` 8/9 dans run2 = objet raté au hasard (9/9 sur 2 rejeux). Débogage : `M2X_TRACE=1` journalise chaque
   changement de bloc près du bot ; op `blocks` dans `serve.js` (noms de blocs à des positions).
 
+Session du 18/11 vers 18h — 7 scénarios ajoutés au banc miroir (26 au total, 46 lignes d'action) :
+`fight_zombie`, `danger_interrupt` (interruption `hostile=5`), `until_hostile`, `death_fall` (mort par chute puis
+réapparition), `sleep`, `ascend`, `branch_mine`. Utilitaires : `NIGHT_EASY` ; les `setup` `command` (commande serveur
+brute) sont ignorés par le simulateur. **run4 : 41/46 identiques (43/46 même statut)**, durée réel/sim médiane 1,22.
+Écarts trouvés et corrigés (chacun revérifié seul sur le serveur, tous `==`) :
+- simulateur : **chute quand le bloc sous les pieds disparaît** (`Sim::settle()`, appelée à chaque pas et après
+  `mine_at`) ; régénération **+1 PV/s en paisible** (mesurée) ; setup **`spawning on=false`** (champ `natural_spawn`,
+  mis dans `BASE` du banc ; sur le serveur = `gamerule spawn_monsters`) ; `sleep` ne compte plus la nuit sautée dans
+  `dur` (champ `skipped` : 5 s au lieu de 5 min). `test_sim.py` vert.
+- exécuteur : `settle()` après chaque bloc miné (attendre l'atterrissage, sinon la chute mortelle tombait dans
+  l'action suivante) ; message de mort « was doomed to fall » → `fall` ; le coup fatal émet aussi `hurt` (comme le
+  sim) ; `now()` interpolé à l'horloge murale (l'heure serveur n'arrive qu'une fois par seconde → durées arrondies à 1 s
+  avant) ; `sleep` attend l'heure après le réveil (« slept until morning ») ; `collect` attend le délai de ramassage de
+  2 s des objets jetés ; `branch_mine` revient **exactement** sur la case du tunnel (`goto(back, 0, {exact})`, sinon
+  tout le tunnel suivant était décalé d'un bloc) ; `M2X_TRACE=1` journalise aussi chaque changement de santé.
+- `executor/README.md` écrit (fichiers, lancement, commandes setup, différences connues). `sim/README.md` à jour.
+- Instable vu une fois dans run4, non reproduit : `until_hostile` (le zombie ne semblait pas vu par `hostileDist`,
+  coups étiquetés `fall`, bot mort) et un « hurt 5 by fall » sur terrain plat dans `branch_mine`. À surveiller avec
+  `M2X_TRACE=1` (lignes `health` dans le `.log`).
+- run5 (banc complet après corrections, `M2X_TRACE=1`) lancé à ~17h50 → `results/mirror_run5.{txt,json,log}` ;
+  premier écart vu : `strip_mine` sans `raw_iron` côté réel (passait dans run3, à examiner).
+
 Prochaines étapes :
-1. Ajouter des scénarios (combat zombie en `easy`, mort/réapparition,
-   `sleep`, `follow`/`give` avec ZeiK_0, `explore`, `ascend`, `branch_mine`, `until`/interruptions).
-2. Calibrer le simulateur sur les écarts mesurés (durées par verbe — ex. `dig` réel 2× plus lent, ≈ +0,5 s/bloc — approximations de `sim/README.md`).
-   Écart connu : le simulateur ne fait pas tomber dans un trou qu'on vient de creuser (le vrai bot est mort en
-   minant un sol d'un seul bloc au-dessus du vide).
-3. Écrire `executor/README.md` (différences connues : `sat` non réglable, `spawn player` impossible, drops aléatoires
-   réels, `front` = nord comme le simulateur) puis passer à l'étape 4.
+1. Lire run5 et corriger les écarts restants ; relancer 2 fois pour mesurer l'instabilité.
+2. Calibrer les durées du simulateur sur les écarts mesurés (par verbe : `dig` réel ≈ 2× plus lent, `descend` 1,5×,
+   `ascend` 1,4×, `fight` ; `branch_mine` réel plus rapide 0,77×) — maintenant que les durées réelles sont précises.
+3. Scénarios encore absents : `follow`/`give` avec ZeiK_0 (joueur réel nécessaire), `explore` (terrain naturel).
+4. Puis étape 4 (`teacher/`).
 
 ### `dsl/` (étape 1)
 Tests : `python golden/make_golden.py` (192 cas), `python test_golden.py`, `node test_golden.js`,

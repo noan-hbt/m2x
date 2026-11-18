@@ -1,0 +1,400 @@
+[
+ {
+  "name": "fight_zombie",
+  "random": true,
+  "sim": [
+   {
+    "line": "<act> fight zombie expect: near(zombie)==0 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 3.5,
+     "items": {
+      "rotten_flesh": 2
+     },
+     "hp": -4.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 4s | +rotten_flesh 2 | hp -4",
+     "<ev> hurt 3 by #zombie",
+     "<ev> hurt 3 by #zombie",
+     "<ev> hurt 3 by #zombie",
+     "<d> -$e0 ; hp 16"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\ninv stone_sword 1 ; free 35/36\nblocks\nentities\n$e0 zombie 6m E hp 20\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> fight zombie expect: near(zombie)==0 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 6,
+     "items": {
+      "rotten_flesh": 2
+     },
+     "hp": -6,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 6s | +rotten_flesh 2 | hp -6",
+     "<ev> hurt 6 by #zombie",
+     "<ev> hurt 5 by #zombie",
+     "<ev> hurt 5 by #zombie",
+     "<d> -$e0 ; hp 14"
+    ],
+    "wall": 5.9
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 20 armor 0 air ok ; held stone_sword ; worn -/-/-/-\ninv stone_sword 1 ; free 35/36\nblocks\nentities\n$e0 zombie 6m E hp 20\nchests\n</obs>"
+ },
+ {
+  "name": "danger_interrupt",
+  "random": true,
+  "sim": [
+   {
+    "line": "<act> wait 15s expect: ok in 20s",
+    "out": {
+     "status": "interrupted",
+     "cause": "danger",
+     "dur": 2.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "danger"
+    },
+    "stream": [
+     "<res> interrupted 2s danger | danger",
+     "<ev> surprise ok"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\n$e0 zombie 9m E hp 20\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> wait 15s expect: ok in 20s",
+    "out": {
+     "status": "interrupted",
+     "cause": "danger",
+     "dur": 3,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": "danger"
+    },
+    "stream": [
+     "<res> interrupted 3s danger | danger",
+     "<ev> surprise ok"
+    ],
+    "wall": 2.4
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 1 armor 0 air ok ; held - ; worn -/-/-/-\ninv - ; free 36/36\nblocks\nentities\n$e0 zombie 10m E hp 20\nchests\n</obs>"
+ },
+ {
+  "name": "until_hostile",
+  "random": true,
+  "sim": [
+   {
+    "line": "<act> mine smooth_stone n=40 until(hostile<5) expect: hostile<5 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2.8,
+     "items": {
+      "smooth_stone": 1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 3s | +smooth_stone 1"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\nentities\n$e0 zombie 11m SE hp 20\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> mine smooth_stone n=40 until(hostile<5) expect: hostile<5 in 30s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 3,
+     "items": {
+      "smooth_stone": 1
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 3s | +smooth_stone 1"
+    ],
+    "wall": 3.2
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 9 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\ninv wooden_pickaxe 1 ; free 35/36\nblocks\nentities\n$e0 zombie 12m SE hp 20\nchests\n</obs>"
+ },
+ {
+  "name": "death_fall",
+  "random": false,
+  "sim": [
+   {
+    "line": "<act> dig ((3000,159,3000),(3000,159,3000)) expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.9,
+     "items": {
+      "cobblestone": 1
+     },
+     "hp": 1.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | +cobblestone 1 | hp +1",
+     "<d> hp 5"
+    ]
+   },
+   {
+    "line": "<act> goto (3000,150,3000) expect: ok in 10s",
+    "out": {
+     "status": "failed",
+     "cause": "no_path",
+     "dur": 0.0,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [
+      0
+     ],
+     "note": "no path to (3000,150,3000)"
+    },
+    "stream": [
+     "<res> failed 0s no_path | no path to (3000,150,3000)",
+     "<ev> surprise ok"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,160,3000) forest sky ; light 15\nbody hp 4/20 food 20/20 sat 5 armor 0 air ok ; held dirt ; worn -/-/-/-\ninv dirt 5, stone_pickaxe 1 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> dig ((3000,159,3000),(3000,159,3000)) expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 2,
+     "items": {},
+     "hp": -1,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 2s | hp -1",
+     "<ev> hurt 7 by fall",
+     "<d> hp 4"
+    ],
+    "wall": 1.5
+   },
+   {
+    "line": "<act> goto (3000,150,3000) expect: ok in 10s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s"
+    ],
+    "wall": 0.2
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,160,3000) forest sky ; light 15\nbody hp 5/20 food 20/20 sat 20 armor 0 air ok ; held dirt ; worn -/-/-/-\ninv dirt 5, stone_pickaxe 1 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "sleep",
+  "random": false,
+  "sim": [
+   {
+    "line": "<act> place red_bed at=(3003,150,3000) expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 0.3,
+     "items": {
+      "red_bed": -1
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 0s | -red_bed 1"
+    ]
+   },
+   {
+    "line": "<act> sleep expect: day in 20s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 299.7,
+     "items": {},
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 5m",
+     "<ev> slept until morning",
+     "<d> day"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held red_bed ; worn -/-/-/-\ninv red_bed 1 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> place red_bed at=(3003,150,3000) expect: ok in 5s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 1,
+     "items": {
+      "red_bed": -1
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 1s | -red_bed 1"
+    ],
+    "wall": 0.9
+   },
+   {
+    "line": "<act> sleep expect: day in 20s",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 6,
+     "items": {},
+     "hp": 0,
+     "failed_expect": [
+      0
+     ],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 6s",
+     "<ev> surprise day"
+    ],
+    "wall": 6.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 00:00 night ; pos (3000,150,3000) forest sky ; light 4\nbody hp 20/20 food 20/20 sat 6 armor 0 air ok ; held - ; worn -/-/-/-\ninv red_bed 1 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "ascend",
+  "random": false,
+  "sim": [
+   {
+    "line": "<act> ascend to_y=150 expect: y>=150 in 1m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 27.4,
+     "items": {
+      "cobblestone": 22,
+      "smooth_stone": 3
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 27s | +cobblestone 22, +smooth_stone 3"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,140,3000) forest no-sky ; light 0\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1, cobblestone 16 ; free 34/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> ascend to_y=150 expect: y>=150 in 1m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 37,
+     "items": {
+      "cobblestone": 22,
+      "smooth_stone": 3
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 37s | +cobblestone 22, +smooth_stone 3"
+    ],
+    "wall": 36.7
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,140,3000) forest no-sky ; light 6\nbody hp 20/20 food 20/20 sat 6 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1, cobblestone 16 ; free 34/36\nblocks\nentities\nchests\n</obs>"
+ },
+ {
+  "name": "branch_mine",
+  "random": false,
+  "sim": [
+   {
+    "line": "<act> branch_mine len=6 spacing=3 expect: have(cobblestone)>=+20 in 2m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 67.1,
+     "items": {
+      "cobblestone": 60
+     },
+     "hp": 0.0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 67s | +cobblestone 60"
+    ]
+   }
+  ],
+  "sim_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>",
+  "real": [
+   {
+    "line": "<act> branch_mine len=6 spacing=3 expect: have(cobblestone)>=+20 in 2m",
+    "out": {
+     "status": "ok",
+     "cause": null,
+     "dur": 49,
+     "items": {
+      "cobblestone": 56
+     },
+     "hp": 0,
+     "failed_expect": [],
+     "note": ""
+    },
+    "stream": [
+     "<res> ok 49s | +cobblestone 56"
+    ],
+    "wall": 48.0
+   }
+  ],
+  "real_obs": "<obs>\nt 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15\nbody hp 20/20 food 20/20 sat 6 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\ninv stone_pickaxe 1 ; free 35/36\nblocks\nentities\nchests\n</obs>"
+ }
+]

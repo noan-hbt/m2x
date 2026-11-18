@@ -109,6 +109,7 @@ impl Sim {
         let before = self.inv_counts();
         let hp0 = self.p.hp.ceil();
         let t0 = self.t;
+        let sk0 = self.skipped;
         let ev0 = self.events.len();
         let bases: Vec<Vec<f64>> = expect
             .map(|e| {
@@ -165,7 +166,7 @@ impl Sim {
             }
         }
         items.sort_by(|a, b| (a.1 < 0).cmp(&(b.1 < 0)).then(b.1.abs().cmp(&a.1.abs())).then(a.0.cmp(&b.0)));
-        let dur = (self.t - t0) as f64 / 20.0;
+        let dur = (self.t - t0 - (self.skipped - sk0)) as f64 / 20.0;
         let hp = if cause.as_deref() == Some("died") { -hp0 as f64 } else { (self.p.hp.ceil() - hp0) as f64 };
         let mut res = format!("<res> {status} {}", fmt_dur(dur));
         if let Some(c) = &cause {
@@ -515,6 +516,7 @@ impl Sim {
         let t = d.break_time(b, tool).ok_or(Halt::Fail("invalid", format!("{} is unbreakable", d.bname(b))))?;
         self.spend(t)?;
         self.break_block(q, tool);
+        self.settle()?; // mined the block under the feet
         // walk onto the drops
         self.pickup_near(5);
         Ok(true)
@@ -1340,6 +1342,7 @@ impl Sim {
         self.spend(5.0)?;
         let skip = DAY - self.tod();
         self.t += skip;
+        self.skipped += skip;
         self.mobs.retain(|m| m.kind == 255 || !d.mobs[m.kind as usize].hostile);
         self.events.push("slept until morning".into());
         Ok(())

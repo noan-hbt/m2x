@@ -134,6 +134,10 @@ pub struct Sim {
     pub stats: FxHashMap<&'static str, u64>,
     spawn_t: f32,
     pub difficulty_peaceful: bool,
+    /// natural mob spawning (setup `spawning`; off in mirrored scenarios, like the server's gamerules)
+    pub natural_spawn: bool,
+    /// game ticks skipped without playing them (sleeping), not counted in action durations
+    pub skipped: u64,
 }
 
 fn fdist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -225,6 +229,8 @@ impl Sim {
             stats: FxHashMap::default(),
             spawn_t: 0.0,
             difficulty_peaceful: false,
+            natural_spawn: true,
+            skipped: 0,
         };
         s.load_area(2);
         s
@@ -344,6 +350,12 @@ impl Sim {
                 }
             }
         }
+        if self.difficulty_peaceful && self.p.hp < 20.0 {
+            // peaceful: +1 HP per second on top of food regeneration (measured on the server)
+            self.p.hp = (self.p.hp + dt).min(20.0);
+        }
+        // gravity: nothing under the feet any more (block mined or broken) -> fall
+        self.settle()?;
         // environment
         let [x, y, z] = self.p.pos;
         let d = data();
@@ -416,6 +428,31 @@ impl Sim {
     }
 
     /// Apply damage (armor-reduced when `armored`). Kills -> Halt::Died after respawn.
+    /// Drop the player onto the first support below when the block under the feet is gone (fall damage as `walk`).
+    pub fn settle(&mut self) -> Res<()> {
+        let d = data();
+        let [x, y, z] = self.p.pos;
+        let (feet, below) = (self.world.get(x, y, z), self.world.get(x, y - 1, z));
+        if d.is_liquid(feet) || d.is_liquid(below) || !d.passable(below) {
+            return Ok(());
+        }
+        let mut ny = y - 1;
+        while ny > y - 384 {
+            let b = self.world.get(x, ny - 1, z);
+            if !d.passable(b) || d.is_liquid(b) {
+                break;
+            }
+            ny -= 1;
+        }
+        let into_water = self.world.get(x, ny - 1, z) == d.b.water || self.world.get(x, ny, z) == d.b.water;
+        self.p.pos = [x, ny, z];
+        let fall = y - ny;
+        if fall > 3 && !into_water {
+            self.hurt((fall - 3) as f32, "fall", false)?;
+        }
+        Ok(())
+    }
+
     pub fn hurt(&mut self, dmg: f32, by: &str, armored: bool) -> Res<()> {
         let mut dmg = dmg;
         if armored {
@@ -602,7 +639,7 @@ impl Sim {
     }
 
     fn try_spawn(&mut self) {
-        if self.difficulty_peaceful {
+        if self.difficulty_peaceful || !self.natural_spawn {
             return;
         }
         let d = data();
