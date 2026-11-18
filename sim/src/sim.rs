@@ -915,9 +915,15 @@ impl Sim {
 
     // ------------------------------------------------------------------ movement
     pub fn path_to(&mut self, goal: P, within: f32, max_nodes: usize) -> Option<Path> {
+        self.path_to_ex(goal, within, max_nodes, false)
+    }
+
+    /// `feet_only`: the goal is where the feet end up (goto a place/mob, like mineflayer's GoalNear);
+    /// otherwise the head may be the part within reach (mining, using a block).
+    pub fn path_to_ex(&mut self, goal: P, within: f32, max_nodes: usize, feet_only: bool) -> Option<Path> {
         let tools = self.tools();
         let ctx = Ctx { tools: &tools, can_dig: true, max_nodes };
-        let mut g = |_: &mut World, p: P| bdist(p, goal) <= within || bdist([p[0], p[1] + 1, p[2]], goal) <= within;
+        let mut g = |_: &mut World, p: P| bdist(p, goal) <= within || !feet_only && bdist([p[0], p[1] + 1, p[2]], goal) <= within;
         path::find(&mut self.world, self.p.pos, &mut g, goal, &ctx)
     }
 
@@ -960,11 +966,15 @@ impl Sim {
     }
 
     pub fn goto(&mut self, goal: P, within: f32) -> Res<()> {
+        self.goto_ex(goal, within, false)
+    }
+
+    pub fn goto_ex(&mut self, goal: P, within: f32, feet_only: bool) -> Res<()> {
         if bdist(self.p.pos, goal) <= within {
             return Ok(());
         }
         let n = (bdist(self.p.pos, goal) * 150.0) as usize + 2000;
-        match self.path_to(goal, within, n.min(20000)) {
+        match self.path_to_ex(goal, within, n.min(20000), feet_only) {
             Some(p) => {
                 *self.stats.entry("path_nodes").or_insert(0) += p.steps.len() as u64;
                 self.walk(&p)

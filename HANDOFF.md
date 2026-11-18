@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, soir — étape 3 en cours)
+# Handoff — M2X (mis à jour 2026-11-18, 17h30 — étape 3 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -26,7 +26,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 0 | `PERSONA.md` | FAIT (Maax, pote avec tout le monde, émotions ; corpus `data/persona/chat_corpus_fr.txt` = exemples seulement) |
 | 1 | `dsl/` | FAIT : `SPEC.md` v3, `parse.py`/`parse.js` (parité), `fmt.py`, `gbnf.py` (grammaire typée), tests |
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
-| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir 20/20 statuts sur les scénarios corrigés) |
+| 3 | Exécuteur mineflayer, même interface DSL | **EN COURS — REPRENDRE ICI** (v0 écrit, banc miroir run3 37/37) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | à faire ; demander à l'utilisateur comment fournir les clés |
 | 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | à faire |
 
@@ -43,17 +43,20 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   `results/mirror_<tag>.{json,txt,log}`. Lancer avec `sim/.venv/bin/python` (`-u` pour voir la sortie en direct).
 - Simulateur : ajout de la commande `setup fill` (`sim/src/lib.rs`), reconstruit, `test_sim.py` vert.
 
-Résultats : run1 (avant corrections) 18/37 identiques, durée réel/sim médiane 1,10. Après corrections (craft qui
-attend l'inventaire, `stepTo` exact `GoalBlock`, minuteur de `goto` annulé, ramassage des objets qui tombent, sol
-épais, faim impossible en paisible) : tous les scénarios rejoués individuellement sont d'accord sauf `strip_mine`
-(14 vs 12 cobblestone, 2,4× plus lent → ramassage regroupé en fin de tunnel, pas encore vérifié). Un run complet
-`--tag run2` tournait dans tmux `exec` à la fin de la session : **regarder `results/mirror_run2.txt`** (s'il est vide,
-relancer avec `python -u`).
+Résultats : run1 (avant corrections) 18/37 identiques ; run2 36/37 ; **run3 37/37 identiques (statut+cause+inventaire)**,
+durée réel/sim médiane 1,25 (min 0,62, max 2,08). Corrections du 18/11 soir :
+- simulateur : `goto`/`approach` visent les pieds (`goto_ex(.., feet_only)`), plus « la tête à 1 bloc » — sinon il
+  « arrivait » sous une cible enfermée en creusant dessous (`no_path`) ; `test_sim.py` vert.
+- exécuteur : **mineflayer-pathfinder lit `scafoldingBlocks` (sic)** — notre `scaffoldingBlocks = []` était ignoré et le
+  bot posait terre/cobblestone en marchant (corrigé aussi dans `agent.js`) ; ramassage sans creuser (`pickupNear`) ;
+  pas de déplacement pour miner un bloc déjà à portée (œil ≤ 4,5) ; outil minimal trié par tier comme le simulateur.
+- `dig_place` 8/9 dans run2 = objet raté au hasard (9/9 sur 2 rejeux). Débogage : `M2X_TRACE=1` journalise chaque
+  changement de bloc près du bot ; op `blocks` dans `serve.js` (noms de blocs à des positions).
 
 Prochaines étapes :
-1. Lire run2, corriger les écarts restants ; ajouter des scénarios (combat zombie en `easy`, mort/réapparition,
+1. Ajouter des scénarios (combat zombie en `easy`, mort/réapparition,
    `sleep`, `follow`/`give` avec ZeiK_0, `explore`, `ascend`, `branch_mine`, `until`/interruptions).
-2. Calibrer le simulateur sur les écarts mesurés (durées par verbe, approximations de `sim/README.md`).
+2. Calibrer le simulateur sur les écarts mesurés (durées par verbe — ex. `dig` réel 2× plus lent, ≈ +0,5 s/bloc — approximations de `sim/README.md`).
    Écart connu : le simulateur ne fait pas tomber dans un trou qu'on vient de creuser (le vrai bot est mort en
    minant un sol d'un seul bloc au-dessus du vide).
 3. Écrire `executor/README.md` (différences connues : `sat` non réglable, `spawn player` impossible, drops aléatoires

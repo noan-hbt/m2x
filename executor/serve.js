@@ -28,6 +28,7 @@ async function handle (m) {
     case 'obs': return { obs: ex.obs() }
     case 'delta': return { delta: ex.delta() }
     case 'state': return { state: ex.state() }
+    case 'blocks': return { blocks: m.pos.map(p => ex.blockName(p)) }   // debug: block names at positions
     case 'setup': await ex.setup(m.cmd); return {}
     case 'quit': bot.quit(); setTimeout(() => process.exit(0), 300); return {}
   }

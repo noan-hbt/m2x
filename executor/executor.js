@@ -27,6 +27,8 @@ const bdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const v3 = p => new Vec3(p[0], p[1], p[2])
 const arr = v => [Math.floor(v.x), Math.floor(v.y), Math.floor(v.z)]
 const pkey = p => p.join(',')
+const TIERS = ['wooden', 'stone', 'copper', 'golden', 'iron', 'diamond', 'netherite']   // same order as sim/src/data.rs
+const tier = n => { const i = TIERS.findIndex(t => n.startsWith(t)); return i < 0 ? 9 : i }
 const num = v => typeof v === 'number' ? v : (v && typeof v.dur === 'number' ? v.dur : null)
 const nArg = (a, k, def) => { const x = num(a[k]); return x == null ? def : Math.max(0, Math.trunc(x)) }
 const asName = v => v == null ? null : typeof v === 'string' ? v : (v.name ?? null)
@@ -115,7 +117,7 @@ class Executor {
     const mv = new Movements(bot)
     mv.canDig = true             // the simulator's A* digs too
     mv.allow1by1towers = false   // no scaffolding (as in the simulator and agent.js)
-    mv.scaffoldingBlocks = []
+    mv.scafoldingBlocks = []    // (sic: the library's spelling; 'scaffoldingBlocks' is ignored)
     mv.allowParkour = false
     mv.allowSprinting = true
     for (const n of NO_BREAK) { const b = bot.registry.blocksByName[n]; if (b) mv.blocksCantBreak.add(b.id) }
@@ -126,6 +128,11 @@ class Executor {
     this.lastHealth = bot.health
     bot.on('health', () => this.onHealth())
     bot.on('death', () => this.onDeath())
+    if (process.env.M2X_TRACE) {   // debug: every block change near the bot, with the bot's position
+      bot.on('blockUpdate', (o, n) => {
+        if (o && n && o.name !== n.name && n.position.distanceTo(bot.entity.position) < 8) this.log({ blk: arr(n.position), from: o.name, to: n.name, me: this.me() })
+      })
+    }
     bot.on('messagestr', (m, pos) => {
       if (pos === 'game_info') return
       if (m.startsWith(bot.username + ' ') && /was |drowned|burned|fell|died|blew up|hit the ground|tried to swim|starved|suffocated|went up in flames/.test(m)) this.deathMsg = m
@@ -399,15 +406,19 @@ class Executor {
 
   async pickupNear (r) {
     await sleep(350)   // drops spawn a few ticks after the block breaks
-    for (let k = 0; k < 10; k++) {
-      const me = this.bot.entity.position
-      const near = this.drops().filter(e => e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
-      if (!near.length) return
-      const e = near[0]
-      if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) { await sleep(300); continue }
-      try { await this.goto(arr(e.position), 0.5) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; return }
-      await sleep(250)
-    }
+    const skip = new Set()
+    this.mv.canDig = false   // walk to drops, never dig for them (the simulator collects without digging)
+    try {
+      for (let k = 0; k < 10; k++) {
+        const me = this.bot.entity.position
+        const near = this.drops().filter(e => !skip.has(e.id) && e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
+        if (!near.length) return
+        const e = near[0]
+        if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) { await sleep(300); continue }
+        try { await this.goto(arr(e.position), 0.5) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; skip.add(e.id) }
+        await sleep(250)
+      }
+    } finally { this.mv.canDig = true }
   }
 
   // ================================================================== running segments
@@ -701,9 +712,11 @@ class Executor {
     if (D.isAir(b) || D.isLiquid(b)) return false
     const tool = toolKw && this.count1(toolKw) > 0 ? toolKw : D.bestTool(b, this.toolNames())
     const info = D.blocks.get(b)
-    if (info && !D.canHarvest(b, tool) && info.drops.length) fail('tool_too_weak', `${b} needs ${info.harvest.slice().sort((p, q) => (D.itemIndex.get(p) ?? 0) - (D.itemIndex.get(q) ?? 0))[0]}`)
+    if (info && !D.canHarvest(b, tool) && info.drops.length) fail('tool_too_weak', `${b} needs ${info.harvest.slice().sort((p, q) => tier(p) - tier(q))[0]}`)
     if (info && (!info.diggable || info.hardness < 0)) fail('invalid', `${b} is unbreakable`)
-    await this.goto(q, 4.5, { lookAt: true })
+    // in reach: dig from here like the simulator (the server checks distance, not line of sight)
+    const eye = this.bot.entity.position.offset(0, this.bot.entity.eyeHeight ?? 1.62, 0)
+    if (eye.distanceTo(v3(q).offset(0.5, 0.5, 0.5)) > 4.5) await this.goto(q, 4.5, { lookAt: true })
     const b2 = this.blockName(q)
     if (b2 !== b) return !D.isAir(b) && D.isAir(b2)
     if (tool) await this.hold(tool)

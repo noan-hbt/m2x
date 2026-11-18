@@ -425,7 +425,7 @@ async function runSuite (mode) {
 bot.on('windowOpen', () => { windowOpened = true })
 bot.once('spawn', async () => {
   const mv = new Movements(bot)
-  mv.canDig = false; mv.allow1by1towers = false; mv.allowParkour = false; mv.scaffoldingBlocks = []
+  mv.canDig = false; mv.allow1by1towers = false; mv.allowParkour = false; mv.scafoldingBlocks = [] // (sic: library spelling)
   bot.pathfinder.setMovements(mv)
   bot.pvp.movements = mv
   await sleep(1500)

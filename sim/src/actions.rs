@@ -345,7 +345,7 @@ impl Sim {
             if bdist(self.p.pos, p) <= within + 0.5 {
                 return Ok(());
             }
-            self.goto(p, within)?;
+            self.goto_ex(p, within, true)?;
             if !matches!(t, Target::Mob(_)) {
                 return Ok(());
             }

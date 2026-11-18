@@ -1,0 +1,145 @@
+=== walk
+  <act> goto (3008,150,3006) expect: dist((3008,150,3006))<2 in 10s
+    sim  <res> ok 2s
+    real <res> ok 3s   ==
+  <act> goto (2992,150,2992) expect: ok in 10s
+    sim  <res> ok 5s
+    real <res> ok 3s   ==
+=== chop
+  <act> chop expect: have(oak_log)>=+5 in 30s
+    sim  <res> ok 17s | +oak_log 5
+    real <res> ok 22s | +oak_log 5   ==
+  <act> chop expect: have(oak_log)>=+4 in 30s
+    sim  <res> ok 15s | +oak_log 4
+    real <res> ok 19s | +oak_log 4   ==
+  <act> chop expect: ok in 10s
+    sim  <res> failed 0s no_target_known | no tree within 32 | <ev> surprise ok
+    real <res> failed 0s no_target_known | no tree within 32 | <ev> surprise ok   ==
+=== mine_floor
+  <act> mine smooth_stone n=3 expect: have(smooth_stone)>=+3 in 30s
+    sim  <res> ok 5s | +smooth_stone 3
+    real <res> ok 7s | +smooth_stone 3   ==
+  <act> mine smooth_stone n=10 until(have(smooth_stone)>=+2) expect: have(smooth_stone)>=+2 
+    sim  <res> ok 5s | +smooth_stone 2
+    real <res> ok 5s | +smooth_stone 2   ==
+=== tool_too_weak
+  <act> mine iron_ore expect: have(raw_iron)>=+1 in 20s
+    sim  <res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe | <ev> surprise have(raw_iron)>=+1
+    real <res> failed 0s tool_too_weak | iron_ore needs copper_pickaxe | <ev> surprise have(raw_iron)>=+1   ==
+=== craft_chain
+  <act> craft oak_planks n=12 expect: have(oak_planks)>=+12 in 5s
+    sim  <res> ok 2s | +oak_planks 12, -oak_log 3
+    real <res> ok 1s | +oak_planks 12, -oak_log 3   ==
+  <act> craft crafting_table expect: have(crafting_table)>=1 in 5s
+    sim  <res> ok 1s | +crafting_table 1, -oak_planks 4
+    real <res> ok 1s | +crafting_table 1, -oak_planks 4   ==
+  <act> craft wooden_pickaxe expect: ok in 5s
+    sim  <res> failed 0s missing_items | need 2 stick | <ev> surprise ok
+    real <res> failed 0s missing_items | need 2 stick | <ev> surprise ok   ==
+  <act> place crafting_table expect: ok in 5s
+    sim  <res> ok 0s | -crafting_table 1
+    real <res> ok 1s | -crafting_table 1   ==
+  <act> craft stick n=4 expect: have(stick)>=4 in 5s
+    sim  <res> ok 1s | +stick 4, -oak_planks 2
+    real <res> ok 0s | +stick 4, -oak_planks 2   ==
+  <act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=1 in 10s
+    sim  <res> ok 1s | +wooden_pickaxe 1, -oak_planks 3, -stick 2
+    real <res> ok 1s | +wooden_pickaxe 1, -oak_planks 3, -stick 2   ==
+=== smelt
+  <act> smelt raw_iron n=3 expect: have(iron_ingot)>=+3 in 40s
+    sim  <res> ok 30s | +iron_ingot 3, -raw_iron 3, -coal 1
+    real <res> ok 32s | +iron_ingot 3, -raw_iron 3, -coal 1   ==
+=== chest
+  <act> take iron_ingot n=3 expect: have(iron_ingot)>=+3 in 10s
+    sim  <res> ok 1s | +iron_ingot 3
+    real <res> ok 1s | +iron_ingot 3   ==
+  <act> store expect: have(dirt)==0 in 10s
+    sim  <res> ok 1s | -dirt 10, -iron_ingot 3
+    real <res> ok 1s | -dirt 10, -iron_ingot 3   ==
+  <act> take diamond expect: ok in 5s
+    sim  <res> failed 0s no_target_known | no known chest has it | <ev> surprise ok
+    real <res> failed 0s no_target_known | no known chest has it | <ev> surprise ok   ==
+=== dig_place
+  <act> dig ((3002,149,3002),(3004,149,3004)) expect: have(dirt)>=+9 in 30s
+    sim  <res> ok 5s | +dirt 9
+    real <res> ok 10s | +dirt 9   ==
+  <act> place cobblestone at=(2997,150,2997) expect: ok in 5s
+    sim  <res> ok 1s | -cobblestone 1
+    real <res> ok 2s | -cobblestone 1   ==
+  <act> place cobblestone at=[(2997,151,2997),(2996,150,2997)] expect: have(cobblestone)<=5 
+    sim  <res> ok 1s | -cobblestone 2
+    real <res> ok 1s | -cobblestone 2   ==
+=== pillar
+  <act> pillar_up 3 expect: y>=153 in 10s
+    sim  <res> ok 2s | -cobblestone 3
+    real <res> ok 3s | -cobblestone 3   ==
+=== bridge
+  <act> bridge north 4 expect: dist((3000,150,2986))<1 in 15s
+    sim  <res> ok 3s | -cobblestone 4
+    real <res> ok 3s | -cobblestone 4   ==
+=== strip_mine
+  <act> strip_mine north len=7 expect: have(cobblestone)>=+10 in 40s
+    sim  <res> ok 15s | +cobblestone 12, +coal 1, +raw_iron 1
+    real <res> ok 16s | +cobblestone 12, +coal 1, +raw_iron 1   ==
+=== descend
+  <act> descend to_y=145 expect: y<=145 in 30s
+    sim  <res> ok 12s | +cobblestone 12
+    real <res> ok 18s | +cobblestone 12   ==
+=== eat
+  <act> eat expect: food>=+5 in 5s
+    sim  <res> ok 2s | -bread 1
+    real <res> ok 2s | -bread 1   ==
+  <act> eat expect: food>=17 in 5s
+    sim  <res> ok 2s | -bread 1
+    real <res> ok 2s | -bread 1   ==
+=== drop_collect
+  <act> drop dirt n=5 expect: have(dirt)==0 in 3s
+    sim  <res> ok 0s | -dirt 5
+    real <res> ok 0s | -dirt 5   ==
+  <act> goto (~,~,~3) expect: ok in 5s
+    sim  <res> ok 0s
+    real <res> ok 1s   ==
+  <act> collect dirt expect: have(dirt)>=5 in 10s
+    sim  <res> ok 1s | +dirt 5
+    real <res> ok 1s | +dirt 5   ==
+=== fight_cow
+  <act> fight cow expect: near(cow)==0 in 20s
+    sim  <res> ok 2s | +beef 3, +leather 2 | <d> -$e0
+    real <res> ok 5s | +beef 3, +leather 2 | <d> -$e0   ==
+=== build
+  <meta> blueprint hut size=(3,3,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),
+    sim  
+    real    ==
+  <act> build hut at=(3003,150,3003) facing=north expect: built(hut)>=100 in 1m
+    sim  <res> ok 9s | -oak_planks 17, -cobblestone 9
+    real <res> ok 9s | -oak_planks 17, -cobblestone 9   ==
+=== places_query
+  <meta> mark spawn
+    sim  
+    real    ==
+  <q> find crafting_table
+    sim  <res q> crafting_table 8m (2994,150,3006)
+    real <res q> crafting_table 8m (2994,150,3006)   ==
+  <act> goto crafting_table expect: ok in 10s
+    sim  <res> ok 2s
+    real <res> ok 2s   ==
+  <act> goto @spawn expect: dist(@spawn)<2 in 10s
+    sim  <res> ok 2s
+    real <res> ok 1s   ==
+  <q> path_cost @spawn
+    sim  <res q> 1m 0s
+    real <res q> 1m 0s   ==
+=== no_path
+  <act> goto (3006,150,3000) expect: ok in 10s
+    sim  <res> failed 0s no_path | no path to (3006,150,3000) | <ev> surprise ok
+    real <res> failed 1s no_path | no path to (3006,150,3000) | <ev> surprise ok   ==
+=== timeout_seq
+  <act> seq[craft oak_planks n=4; wait 10s timeout=2s; craft stick n=4] expect: have(stick)>
+    sim  <res> partial 3s timeout | +oak_planks 4, -oak_log 1 | <ev> surprise have(stick)>=4
+    real <res> partial 3s timeout | +oak_planks 4, -oak_log 1 | <ev> surprise have(stick)>=4   ==
+  <act> repeat(2) craft stick expect: have(stick)>=+8 in 5s
+    sim  <res> ok 1s | +stick 8, -oak_planks 4
+    real <res> ok 0s | +stick 8, -oak_planks 4   ==
+
+act lines: 37  same status 37  same status+cause+items 37
+duration real/sim (ok lines, sim>=1s): median 1.25  min 0.62  max 2.08
