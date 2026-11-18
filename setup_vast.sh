@@ -12,12 +12,12 @@ log() { printf '\n=== %s\n' "$*"; }
 
 log "apt packages"
 $SUDO apt-get update -qq
-$SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential cmake git curl wget tmux pkg-config \
+$SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential cmake git curl wget tmux pkg-config \
   libssl-dev ca-certificates unzip htop python3 python3-venv >/dev/null
 
 log "Java 21 (Minecraft server)"
 if ! java -version 2>&1 | grep -q 'version "2[1-9]'; then
-  $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-21-jre-headless >/dev/null 2>&1 || {
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-21-jre-headless >/dev/null 2>&1 || {
     mkdir -p "$HOME/opt" && cd "$HOME/opt"
     curl -fsSL -o jre21.tar.gz "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse"
     tar xzf jre21.tar.gz && rm jre21.tar.gz
