@@ -1,7 +1,7 @@
 # Handoff — M2X (mis à jour 2026-11-18, soir)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
-> (pas ailleurs) à chaque étape terminée. Le dépôt = le dossier `minecraft/` (GitHub privé `m2x`).
+> (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 
 ## Objectif
 **M2X** : notre propre modèle qui joue à Minecraft Java 1.21.11 en temps réel et en autonomie (une nuit entière :
