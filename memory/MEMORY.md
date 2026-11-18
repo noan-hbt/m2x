@@ -1,0 +1,9 @@
+# Mémoire du projet M2X (index)
+
+Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le dépôt. Voir `../CLAUDE.md` pour les règles.
+
+- [Plan M2X](m2x-plan.md) — décisions de l'utilisateur : architecture, données, professeurs, budget Colab, objectifs
+- [Préférences utilisateur](user-preferences.md) — priorités (comportement/précision/latence), français, pas de règles codées en dur
+- [Mémoire et handoff dans le dépôt](feedback-repo-memory.md) — HANDOFF.md + memory/ toujours à jour, dans le dépôt, nulle part ailleurs
+- [Référence K2 / banc LLM](baseline-k2-bench.md) — résultats llm_bench et agent.js --brain k2 à battre
+- [Environnements](environments.md) — PC Windows (RTX 4070 8 Go), Rust/maturin, machine vast.ai, ports à ne pas toucher

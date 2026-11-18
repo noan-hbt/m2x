@@ -1,0 +1,193 @@
+{"ctx": {"refs": {"b": 4, "e": 2, "c": 1}, "places": ["home", "mine_1"], "routines": ["wood"], "blueprints": ["cabane"], "players": ["ZeiK_0"]}}
+{"kind": "stmt", "src": "goto @home", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"place": "home"}}}}
+{"kind": "stmt", "src": "goto (-40,12,88) dist=2", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"pos": [-40, 12, 88]}, "dist": 2}}}
+{"kind": "stmt", "src": "goto (~,~-1,~2)", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"pos": ["~", "~-1", "~2"]}}}}
+{"kind": "stmt", "src": "goto #player.ZeiK_0 dist=3", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"entity": "player", "ref": "ZeiK_0"}, "dist": 3}}}
+{"kind": "stmt", "src": "goto crafting_table", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"name": "crafting_table"}}}}
+{"kind": "stmt", "src": "goto $b2", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"ref": "b", "i": 2}}}}
+{"kind": "stmt", "src": "goto $e1 dist=2.5", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"ref": "e", "i": 1}, "dist": 2.5}}}
+{"kind": "stmt", "src": "goto cow", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"name": "cow"}}}}
+{"kind": "stmt", "src": "goto tag:logs", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"tag": "logs"}}}}
+{"kind": "stmt", "src": "follow #player.ZeiK_0 dist=4", "ok": true, "ast": {"op": "call", "verb": "follow", "args": {"target": {"entity": "player", "ref": "ZeiK_0"}, "dist": 4}}}
+{"kind": "stmt", "src": "flee #creeper dist=12", "ok": true, "ast": {"op": "call", "verb": "flee", "args": {"from": {"entity": "creeper"}, "dist": 12}}}
+{"kind": "stmt", "src": "flee $e0", "ok": true, "ast": {"op": "call", "verb": "flee", "args": {"from": {"ref": "e", "i": 0}}}}
+{"kind": "stmt", "src": "explore dir=north radius=64 prefer=unexplored", "ok": true, "ast": {"op": "call", "verb": "explore", "args": {"dir": {"name": "north"}, "radius": 64, "prefer": {"name": "unexplored"}}}}
+{"kind": "stmt", "src": "explore prefer=birch_forest", "ok": true, "ast": {"op": "call", "verb": "explore", "args": {"prefer": {"name": "birch_forest"}}}}
+{"kind": "stmt", "src": "descend to_y=-58 mode=stairs", "ok": true, "ast": {"op": "call", "verb": "descend", "args": {"to_y": -58, "mode": {"name": "stairs"}}}}
+{"kind": "stmt", "src": "pillar_up 5 block=dirt", "ok": true, "ast": {"op": "call", "verb": "pillar_up", "args": {"n": 5, "block": {"name": "dirt"}}}}
+{"kind": "stmt", "src": "bridge east 10 block=cobblestone", "ok": true, "ast": {"op": "call", "verb": "bridge", "args": {"dir": {"name": "east"}, "n": 10, "block": {"name": "cobblestone"}}}}
+{"kind": "stmt", "src": "swim_up", "ok": true, "ast": {"op": "call", "verb": "swim_up", "args": {}}}
+{"kind": "stmt", "src": "mine iron_ore n=3", "ok": true, "ast": {"op": "call", "verb": "mine", "args": {"block": {"name": "iron_ore"}, "n": 3}}}
+{"kind": "stmt", "src": "mine $b1 n=3 tool=stone_pickaxe", "ok": true, "ast": {"op": "call", "verb": "mine", "args": {"block": {"ref": "b", "i": 1}, "n": 3, "tool": {"name": "stone_pickaxe"}}}}
+{"kind": "stmt", "src": "mine tag:coal_ores n=8 near=@mine_1", "ok": true, "ast": {"op": "call", "verb": "mine", "args": {"block": {"tag": "coal_ores"}, "n": 8, "near": {"place": "mine_1"}}}}
+{"kind": "stmt", "src": "chop n=4 species=birch_log", "ok": true, "ast": {"op": "call", "verb": "chop", "args": {"n": 4, "species": {"name": "birch_log"}}}}
+{"kind": "stmt", "src": "chop at=$b3", "ok": true, "ast": {"op": "call", "verb": "chop", "args": {"at": {"ref": "b", "i": 3}}}}
+{"kind": "stmt", "src": "strip_mine west len=32 y=-54", "ok": true, "ast": {"op": "call", "verb": "strip_mine", "args": {"dir": {"name": "west"}, "len": 32, "y": -54}}}
+{"kind": "stmt", "src": "dig ((0,64,0),(3,66,3))", "ok": true, "ast": {"op": "call", "verb": "dig", "args": {"area": {"box": [{"pos": [0, 64, 0]}, {"pos": [3, 66, 3]}]}}}}
+{"kind": "stmt", "src": "break $b0", "ok": true, "ast": {"op": "call", "verb": "break", "args": {"at": {"ref": "b", "i": 0}}}}
+{"kind": "stmt", "src": "break [(1,2,3),(1,3,3)]", "ok": true, "ast": {"op": "call", "verb": "break", "args": {"at": {"list": [{"pos": [1, 2, 3]}, {"pos": [1, 3, 3]}]}}}}
+{"kind": "stmt", "src": "break front", "ok": true, "ast": {"op": "call", "verb": "break", "args": {"at": {"name": "front"}}}}
+{"kind": "stmt", "src": "harvest wheat n=16 replant=yes", "ok": true, "ast": {"op": "call", "verb": "harvest", "args": {"crop": {"name": "wheat"}, "n": 16, "replant": {"name": "yes"}}}}
+{"kind": "stmt", "src": "shear #sheep", "ok": true, "ast": {"op": "call", "verb": "shear", "args": {"target": {"entity": "sheep"}}}}
+{"kind": "stmt", "src": "shear sheep", "ok": true, "ast": {"op": "call", "verb": "shear", "args": {"target": {"name": "sheep"}}}}
+{"kind": "stmt", "src": "craft oak_planks n=16", "ok": true, "ast": {"op": "call", "verb": "craft", "args": {"item": {"name": "oak_planks"}, "n": 16}}}
+{"kind": "stmt", "src": "craft iron_pickaxe", "ok": true, "ast": {"op": "call", "verb": "craft", "args": {"item": {"name": "iron_pickaxe"}}}}
+{"kind": "stmt", "src": "smelt raw_iron n=8 fuel=coal", "ok": true, "ast": {"op": "call", "verb": "smelt", "args": {"input": {"name": "raw_iron"}, "n": 8, "fuel": {"name": "coal"}}}}
+{"kind": "stmt", "src": "stonecut stone stone_bricks n=16", "ok": true, "ast": {"op": "call", "verb": "stonecut", "args": {"input": {"name": "stone"}, "output": {"name": "stone_bricks"}, "n": 16}}}
+{"kind": "stmt", "src": "trade $e1 2 n=4", "ok": true, "ast": {"op": "call", "verb": "trade", "args": {"with": {"ref": "e", "i": 1}, "offer": 2, "n": 4}}}
+{"kind": "stmt", "src": "place torch at=(~,~,~1)", "ok": true, "ast": {"op": "call", "verb": "place", "args": {"block": {"name": "torch"}, "at": {"pos": ["~", "~", "~1"]}}}}
+{"kind": "stmt", "src": "place cobblestone at=[(~,~-1,~1),(~1,~-1,~1)]", "ok": true, "ast": {"op": "call", "verb": "place", "args": {"block": {"name": "cobblestone"}, "at": {"list": [{"pos": ["~", "~-1", "~1"]}, {"pos": ["~1", "~-1", "~1"]}]}}}}
+{"kind": "stmt", "src": "place oak_planks at=((0,64,0),(4,64,4))", "ok": true, "ast": {"op": "call", "verb": "place", "args": {"block": {"name": "oak_planks"}, "at": {"box": [{"pos": [0, 64, 0]}, {"pos": [4, 64, 4]}]}}}}
+{"kind": "stmt", "src": "use air on=$b0", "ok": true, "ast": {"op": "call", "verb": "use", "args": {"item": {"name": "air"}, "on": {"ref": "b", "i": 0}}}}
+{"kind": "stmt", "src": "use flint_and_steel on=(10,64,3)", "ok": true, "ast": {"op": "call", "verb": "use", "args": {"item": {"name": "flint_and_steel"}, "on": {"pos": [10, 64, 3]}}}}
+{"kind": "stmt", "src": "use water_bucket on=below", "ok": true, "ast": {"op": "call", "verb": "use", "args": {"item": {"name": "water_bucket"}, "on": {"name": "below"}}}}
+{"kind": "stmt", "src": "goto moon", "ok": false, "error": "unknown target 'moon' (did you mean book, loom, melon?)", "at": 5}
+{"kind": "stmt", "src": "build cabane at=(12,70,-8) facing=south", "ok": true, "ast": {"op": "call", "verb": "build", "args": {"plan": {"name": "cabane"}, "at": {"pos": [12, 70, -8]}, "facing": {"name": "south"}}}}
+{"kind": "stmt", "src": "fight #zombie until(hp<8)", "ok": true, "ast": {"op": "call", "verb": "fight", "args": {"target": {"entity": "zombie"}}, "until": {"metric": "hp", "cmp": "<", "value": 8}}}
+{"kind": "stmt", "src": "fight $e0", "ok": true, "ast": {"op": "call", "verb": "fight", "args": {"target": {"ref": "e", "i": 0}}}}
+{"kind": "stmt", "src": "shoot #skeleton n=5", "ok": true, "ast": {"op": "call", "verb": "shoot", "args": {"target": {"entity": "skeleton"}, "n": 5}}}
+{"kind": "stmt", "src": "shield dur=5s", "ok": true, "ast": {"op": "call", "verb": "shield", "args": {"dur": {"dur": 5}}}}
+{"kind": "stmt", "src": "retreat to=@home", "ok": true, "ast": {"op": "call", "verb": "retreat", "args": {"to": {"place": "home"}}}}
+{"kind": "stmt", "src": "eat", "ok": true, "ast": {"op": "call", "verb": "eat", "args": {}}}
+{"kind": "stmt", "src": "eat food=bread", "ok": true, "ast": {"op": "call", "verb": "eat", "args": {"food": {"name": "bread"}}}}
+{"kind": "stmt", "src": "equip iron_helmet slot=head", "ok": true, "ast": {"op": "call", "verb": "equip", "args": {"item": {"name": "iron_helmet"}, "slot": {"name": "head"}}}}
+{"kind": "stmt", "src": "equip_best slot=armor", "ok": true, "ast": {"op": "call", "verb": "equip_best", "args": {"slot": {"name": "armor"}}}}
+{"kind": "stmt", "src": "store chest=$c0 filter=[cobblestone, dirt, tag:logs]", "ok": true, "ast": {"op": "call", "verb": "store", "args": {"chest": {"ref": "c", "i": 0}, "filter": {"list": [{"name": "cobblestone"}, {"name": "dirt"}, {"tag": "logs"}]}}}}
+{"kind": "stmt", "src": "store chest=@home keep=[torch, bread]", "ok": true, "ast": {"op": "call", "verb": "store", "args": {"chest": {"place": "home"}, "keep": {"list": [{"name": "torch"}, {"name": "bread"}]}}}}
+{"kind": "stmt", "src": "take iron_ingot n=10 chest=$c0", "ok": true, "ast": {"op": "call", "verb": "take", "args": {"item": {"name": "iron_ingot"}, "n": 10, "chest": {"ref": "c", "i": 0}}}}
+{"kind": "stmt", "src": "toss_junk keep=[diamond, iron_ingot]", "ok": true, "ast": {"op": "call", "verb": "toss_junk", "args": {"keep": {"list": [{"name": "diamond"}, {"name": "iron_ingot"}]}}}}
+{"kind": "stmt", "src": "breed cow n=2", "ok": true, "ast": {"op": "call", "verb": "breed", "args": {"target": {"name": "cow"}, "n": 2}}}
+{"kind": "stmt", "src": "feed #wolf bone", "ok": true, "ast": {"op": "call", "verb": "feed", "args": {"target": {"entity": "wolf"}, "item": {"name": "bone"}}}}
+{"kind": "stmt", "src": "say \"j'arrive\"", "ok": true, "ast": {"op": "call", "verb": "say", "args": {"text": {"text": "j'arrive"}}}}
+{"kind": "stmt", "src": "say \"il a dit \\\"salut\\\"\"", "ok": true, "ast": {"op": "call", "verb": "say", "args": {"text": {"text": "il a dit \"salut\""}}}}
+{"kind": "stmt", "src": "say \"a \\\\ b\"", "ok": true, "ast": {"op": "call", "verb": "say", "args": {"text": {"text": "a \\ b"}}}}
+{"kind": "stmt", "src": "say \"a\\nb\"", "ok": false, "error": "only \\\" and \\\\ escapes are allowed in strings", "at": 6}
+{"kind": "stmt", "src": "say \"pas fini", "ok": false, "error": "unexpected '\"pas'", "at": 4}
+{"kind": "stmt", "src": "whisper #player.ZeiK_0 \"viens voir\"", "ok": true, "ast": {"op": "call", "verb": "whisper", "args": {"to": {"entity": "player", "ref": "ZeiK_0"}, "text": {"text": "viens voir"}}}}
+{"kind": "stmt", "src": "give #player.ZeiK_0 bread n=4", "ok": true, "ast": {"op": "call", "verb": "give", "args": {"to": {"entity": "player", "ref": "ZeiK_0"}, "item": {"name": "bread"}, "n": 4}}}
+{"kind": "stmt", "src": "come_to $e1 dist=2", "ok": true, "ast": {"op": "call", "verb": "come_to", "args": {"to": {"ref": "e", "i": 1}, "dist": 2}}}
+{"kind": "stmt", "src": "wait 30s", "ok": true, "ast": {"op": "call", "verb": "wait", "args": {"dur": {"dur": 30}}}}
+{"kind": "stmt", "src": "wait 2m timeout=3m", "ok": true, "ast": {"op": "call", "verb": "wait", "args": {"dur": {"dur": 120}, "timeout": {"dur": 180}}}}
+{"kind": "stmt", "src": "stop", "ok": true, "ast": {"op": "call", "verb": "stop", "args": {}}}
+{"kind": "stmt", "src": "seq[chop n=4; craft oak_planks n=16]", "ok": true, "ast": {"op": "seq", "body": [{"op": "call", "verb": "chop", "args": {"n": 4}}, {"op": "call", "verb": "craft", "args": {"item": {"name": "oak_planks"}, "n": 16}}]}}
+{"kind": "stmt", "src": "seq[craft iron_pickaxe; say \"fini\"] until(have(iron_pickaxe)>=1)", "ok": true, "ast": {"op": "seq", "body": [{"op": "call", "verb": "craft", "args": {"item": {"name": "iron_pickaxe"}}}, {"op": "call", "verb": "say", "args": {"text": {"text": "fini"}}}], "until": {"metric": "have", "arg": {"name": "iron_pickaxe"}, "cmp": ">=", "value": 1}}}
+{"kind": "stmt", "src": "if(night) goto @home else chop n=2", "ok": true, "ast": {"op": "if", "cond": {"flag": "night"}, "then": {"op": "call", "verb": "goto", "args": {"target": {"place": "home"}}}, "else": {"op": "call", "verb": "chop", "args": {"n": 2}}}}
+{"kind": "stmt", "src": "if(hp<6 & hostile<8) seq[retreat to=@home; eat] else fight #zombie", "ok": true, "ast": {"op": "if", "cond": {"and": [{"metric": "hp", "cmp": "<", "value": 6}, {"metric": "hostile", "cmp": "<", "value": 8}]}, "then": {"op": "seq", "body": [{"op": "call", "verb": "retreat", "args": {"to": {"place": "home"}}}, {"op": "call", "verb": "eat", "args": {}}]}, "else": {"op": "call", "verb": "fight", "args": {"target": {"entity": "zombie"}}}}}
+{"kind": "stmt", "src": "if(rain) if(sky) goto @home else wait 5s", "ok": true, "ast": {"op": "if", "cond": {"flag": "rain"}, "then": {"op": "if", "cond": {"flag": "sky"}, "then": {"op": "call", "verb": "goto", "args": {"target": {"place": "home"}}}, "else": {"op": "call", "verb": "wait", "args": {"dur": {"dur": 5}}}}}}
+{"kind": "stmt", "src": "repeat(3) seq[mine stone n=8; store chest=$c0]", "ok": true, "ast": {"op": "repeat", "n": 3, "body": {"op": "seq", "body": [{"op": "call", "verb": "mine", "args": {"block": {"name": "stone"}, "n": 8}}, {"op": "call", "verb": "store", "args": {"chest": {"ref": "c", "i": 0}}}]}}}
+{"kind": "stmt", "src": "routine wood", "ok": true, "ast": {"op": "routine", "name": "wood"}}
+{"kind": "stmt", "src": "mine coal_ore n=8 until(inv_full | hp<10)", "ok": true, "ast": {"op": "call", "verb": "mine", "args": {"block": {"name": "coal_ore"}, "n": 8}, "until": {"or": [{"flag": "inv_full"}, {"metric": "hp", "cmp": "<", "value": 10}]}}}
+{"kind": "stmt", "src": "mine coal_ore until(!sky & (y<0 | light<4))", "ok": true, "ast": {"op": "call", "verb": "mine", "args": {"block": {"name": "coal_ore"}}, "until": {"and": [{"not": {"flag": "sky"}}, {"or": [{"metric": "y", "cmp": "<", "value": 0}, {"metric": "light", "cmp": "<", "value": 4}]}]}}}
+{"kind": "stmt", "src": "goto @home timeout=1m max=3", "ok": true, "ast": {"op": "call", "verb": "goto", "args": {"target": {"place": "home"}, "timeout": {"dur": 60}, "max": 3}}}
+{"kind": "stmt", "src": "mine oak_plank", "ok": false, "error": "unknown block 'oak_plank' (did you mean oak_planks, dark_oak_planks, pale_oak_planks?)", "at": 5}
+{"kind": "stmt", "src": "craft oak_planks n=two", "ok": false, "error": "craft <n> must be int (integer), got 'two'", "at": 19}
+{"kind": "stmt", "src": "mine", "ok": false, "error": "'mine' is missing <block> (blockref)", "at": 4}
+{"kind": "stmt", "src": "goto @home @mine_1", "ok": false, "error": "too many arguments for 'goto' at '@mine_1'", "at": 11}
+{"kind": "stmt", "src": "goto @nowhere", "ok": false, "error": "unknown place '@nowhere' (known: home, mine_1)", "at": 5}
+{"kind": "stmt", "src": "goto $b9", "ok": false, "error": "'$b9' is not on the sheet ($b0..$b3)", "at": 5}
+{"kind": "stmt", "src": "goto $c3", "ok": false, "error": "'$c3' is not on the sheet ($c0..$c0)", "at": 5}
+{"kind": "stmt", "src": "fight $x1", "ok": false, "error": "unknown reference '$x1' (refs are $b blocks, $e entities, $c chests)", "at": 6}
+{"kind": "stmt", "src": "mine $e0", "ok": false, "error": "mine <block> must be blockref (block, tag or $b ref), got '$e0'", "at": 5}
+{"kind": "stmt", "src": "routine woood", "ok": false, "error": "unknown routine 'woood' (known: wood)", "at": 8}
+{"kind": "stmt", "src": "build chateau", "ok": false, "error": "unknown blueprint 'chateau' (known: cabane)", "at": 6}
+{"kind": "stmt", "src": "fight #zombi", "ok": false, "error": "unknown entity 'zombi' (did you mean zombie?)", "at": 6}
+{"kind": "stmt", "src": "fight #player", "ok": false, "error": "#player needs a name: #player.Name", "at": 6}
+{"kind": "stmt", "src": "give #player.Bob bread", "ok": false, "error": "unknown player 'Bob'", "at": 5}
+{"kind": "stmt", "src": "Goto @home", "ok": false, "error": "unexpected 'Goto' (ids are lowercase; player names go in #player.Name)", "at": 0}
+{"kind": "stmt", "src": "craft oak_planks n=4 n=8", "ok": false, "error": "option 'n' given twice", "at": 21}
+{"kind": "stmt", "src": "craft oak_planks colour=red", "ok": false, "error": "'craft' has no option 'colour' (options: n, timeout, max)", "at": 17}
+{"kind": "stmt", "src": "recall \"fer\"", "ok": false, "error": "'recall' is a query: write it in <q>", "at": 0}
+{"kind": "stmt", "src": "note \"x\"", "ok": false, "error": "'note' is a meta statement: write it in <meta>", "at": 0}
+{"kind": "stmt", "src": "wall stone (0,0,0) (3,0,0) h=3", "ok": false, "error": "'wall' is a blueprint primitive: use it inside blueprint NAME size=(x,y,z) { ... }", "at": 0}
+{"kind": "stmt", "src": "chopp n=2", "ok": false, "error": "unknown verb 'chopp' (did you mean chop?)", "at": 0}
+{"kind": "stmt", "src": "seq[chop n=4; craft oak_planks", "ok": false, "error": "expected ']' but got 'end'", "at": 30}
+{"kind": "stmt", "src": "repeat(0) chop", "ok": false, "error": "repeat count must be 1..1000", "at": 7}
+{"kind": "stmt", "src": "wait 30", "ok": false, "error": "wait <dur> must be duration (30s, 2m, 1h), got '30'", "at": 5}
+{"kind": "stmt", "src": "pillar_up 3 block=diamond_sword", "ok": false, "error": "unknown block 'diamond_sword' (did you mean diamond_ore, diamond_block?)", "at": 18}
+{"kind": "stmt", "src": "explore prefer=moon", "ok": false, "error": "unknown biome or block 'moon' (did you mean loom, melon?)", "at": 15}
+{"kind": "stmt", "src": "equip iron_helmet slot=hat", "ok": false, "error": "slot must be one of: hand, offhand, head, chest, legs, feet", "at": 23}
+{"kind": "cond", "src": "hp<8", "ok": true, "ast": {"metric": "hp", "cmp": "<", "value": 8}}
+{"kind": "cond", "src": "have(oak_log)>=+4", "ok": true, "ast": {"metric": "have", "arg": {"name": "oak_log"}, "cmp": ">=", "value": 4, "rel": true}}
+{"kind": "cond", "src": "have(tag:logs)>=16", "ok": true, "ast": {"metric": "have", "arg": {"tag": "logs"}, "cmp": ">=", "value": 16}}
+{"kind": "cond", "src": "hp>=~-4", "ok": true, "ast": {"metric": "hp", "cmp": ">=", "value": -4, "rel": true}}
+{"kind": "cond", "src": "y<-30", "ok": true, "ast": {"metric": "y", "cmp": "<", "value": -30}}
+{"kind": "cond", "src": "dist(@home)<3.5", "ok": true, "ast": {"metric": "dist", "arg": {"place": "home"}, "cmp": "<", "value": 3.5}}
+{"kind": "cond", "src": "dist($e0)>16", "ok": true, "ast": {"metric": "dist", "arg": {"ref": "e", "i": 0}, "cmp": ">", "value": 16}}
+{"kind": "cond", "src": "near(zombie)==0", "ok": true, "ast": {"metric": "near", "arg": {"name": "zombie"}, "cmp": "==", "value": 0}}
+{"kind": "cond", "src": "stored(cobblestone)>=1000 & chests>=20", "ok": true, "ast": {"and": [{"metric": "stored", "arg": {"name": "cobblestone"}, "cmp": ">=", "value": 1000}, {"metric": "chests", "cmp": ">=", "value": 20}]}}
+{"kind": "cond", "src": "built(cabane)>=100", "ok": true, "ast": {"metric": "built", "arg": {"name": "cabane"}, "cmp": ">=", "value": 100}}
+{"kind": "cond", "src": "!night & (hp>10 | food>=18)", "ok": true, "ast": {"and": [{"not": {"flag": "night"}}, {"or": [{"metric": "hp", "cmp": ">", "value": 10}, {"metric": "food", "cmp": ">=", "value": 18}]}]}}
+{"kind": "cond", "src": "!(night | rain)", "ok": true, "ast": {"not": {"or": [{"flag": "night"}, {"flag": "rain"}]}}}
+{"kind": "cond", "src": "ok", "ok": true, "ast": {"flag": "ok"}}
+{"kind": "cond", "src": "hp < 8", "ok": true, "ast": {"metric": "hp", "cmp": "<", "value": 8}}
+{"kind": "cond", "src": "hp<", "ok": false, "error": "expected a number after '<' but got 'end'", "at": 3}
+{"kind": "cond", "src": "mana<3", "ok": false, "error": "unknown condition 'mana'", "at": 0}
+{"kind": "cond", "src": "hp>=~", "ok": false, "error": "'~' needs a number here (~-4 = at most 4 less than at the start)", "at": 4}
+{"kind": "cond", "src": "have(oak_logg)>2", "ok": false, "error": "unknown item 'oak_logg' (did you mean oak_log?)", "at": 5}
+{"kind": "cond", "src": "near(stone)>2", "ok": false, "error": "unknown mob 'stone'", "at": 5}
+{"kind": "expect", "src": "have(tag:logs)>=+4, hp>=~-2 in 40s", "ok": true, "ast": {"conds": [{"metric": "have", "arg": {"tag": "logs"}, "cmp": ">=", "value": 4, "rel": true}, {"metric": "hp", "cmp": ">=", "value": -2, "rel": true}], "within": 40}}
+{"kind": "expect", "src": "ok in 2s", "ok": true, "ast": {"conds": [{"flag": "ok"}], "within": 2}}
+{"kind": "expect", "src": "built(cabane)>=100 in 6m", "ok": true, "ast": {"conds": [{"metric": "built", "arg": {"name": "cabane"}, "cmp": ">=", "value": 100}], "within": 360}}
+{"kind": "expect", "src": "hp>5", "ok": false, "error": "expected ', <condition>' or 'in <duration>' but got 'end'", "at": 4}
+{"kind": "expect", "src": "hp>5 in 10", "ok": false, "error": "expected a duration (30s, 2m) but got '10'", "at": 8}
+{"kind": "segment", "src": "<act> goto @home until(dist(@home)<2) expect: hp>=~-2, dist(@home)<3 in 25s", "ok": true, "ast": {"seg": "act", "stmt": {"op": "call", "verb": "goto", "args": {"target": {"place": "home"}}, "until": {"metric": "dist", "arg": {"place": "home"}, "cmp": "<", "value": 2}}, "expect": {"conds": [{"metric": "hp", "cmp": ">=", "value": -2, "rel": true}, {"metric": "dist", "arg": {"place": "home"}, "cmp": "<", "value": 3}], "within": 25}}}
+{"kind": "segment", "src": "<act> mine $b1 n=3 expect: have(raw_iron)>=+3 in 1m", "ok": true, "ast": {"seg": "act", "stmt": {"op": "call", "verb": "mine", "args": {"block": {"ref": "b", "i": 1}, "n": 3}}, "expect": {"conds": [{"metric": "have", "arg": {"name": "raw_iron"}, "cmp": ">=", "value": 3, "rel": true}], "within": 60}}}
+{"kind": "segment", "src": "<act> seq[chop n=4; craft oak_planks n=16; say \"fini\"] expect: have(oak_planks)>=+16 in 2m", "ok": true, "ast": {"seg": "act", "stmt": {"op": "seq", "body": [{"op": "call", "verb": "chop", "args": {"n": 4}}, {"op": "call", "verb": "craft", "args": {"item": {"name": "oak_planks"}, "n": 16}}, {"op": "call", "verb": "say", "args": {"text": {"text": "fini"}}}]}, "expect": {"conds": [{"metric": "have", "arg": {"name": "oak_planks"}, "cmp": ">=", "value": 16, "rel": true}], "within": 120}}}
+{"kind": "segment", "src": "<act> mine iron_ore n=3", "ok": false, "error": "missing 'expect: <cond>, ... in <duration>' (every <act> needs one)", "at": 23}
+{"kind": "segment", "src": "<act> recall \"x\" expect: ok in 1s", "ok": false, "error": "'recall' is a query: write it in <q>", "at": 6}
+{"kind": "segment", "src": "<q> find diamond in=chests", "ok": true, "ast": {"seg": "q", "stmt": {"op": "call", "verb": "find", "args": {"item": {"name": "diamond"}, "in": {"name": "chests"}}}}}
+{"kind": "segment", "src": "<q> find diamond in=nether", "ok": false, "error": "in must be one of: chests, world, any", "at": 20}
+{"kind": "segment", "src": "<q> recall \"ou est le fer\" n=3", "ok": true, "ast": {"seg": "q", "stmt": {"op": "call", "verb": "recall", "args": {"query": {"text": "ou est le fer"}, "n": 3}}}}
+{"kind": "segment", "src": "<q> recipe iron_pickaxe", "ok": true, "ast": {"seg": "q", "stmt": {"op": "call", "verb": "recipe", "args": {"item": {"name": "iron_pickaxe"}}}}}
+{"kind": "segment", "src": "<q> materials cabane", "ok": true, "ast": {"seg": "q", "stmt": {"op": "call", "verb": "materials", "args": {"plan": {"name": "cabane"}}}}}
+{"kind": "segment", "src": "<q> scan radius=16 filter=ores", "ok": true, "ast": {"seg": "q", "stmt": {"op": "call", "verb": "scan", "args": {"radius": 16, "filter": {"name": "ores"}}}}}
+{"kind": "segment", "src": "<q> goto @home", "ok": false, "error": "'goto' is an action: write it in <act>", "at": 4}
+{"kind": "segment", "src": "<q> recipe iron_pickaxe until(hp<5)", "ok": false, "error": "unexpected 'until' after the end of the statement", "at": 24}
+{"kind": "segment", "src": "<meta> note \"creepers a l'ouest de la base la nuit\" key=home_danger", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "note", "args": {"text": {"text": "creepers a l'ouest de la base la nuit"}, "key": {"name": "home_danger"}}}}}
+{"kind": "segment", "src": "<meta> mark iron_vein at=$b1", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "mark", "args": {"name": {"name": "iron_vein"}, "at": {"ref": "b", "i": 1}}}}}
+{"kind": "segment", "src": "<meta> forget iron_vein", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "forget", "args": {"key": {"name": "iron_vein"}}}}}
+{"kind": "segment", "src": "<meta> keep [diamond, iron_ingot, tag:logs]", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "keep", "args": {"items": {"list": [{"name": "diamond"}, {"name": "iron_ingot"}, {"tag": "logs"}]}}}}}
+{"kind": "segment", "src": "<meta> save_routine wood2 seq[chop n=4; craft oak_planks n=16] until(inv_full)", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "save_routine", "args": {"name": {"name": "wood2"}, "body": {"op": "seq", "body": [{"op": "call", "verb": "chop", "args": {"n": 4}}, {"op": "call", "verb": "craft", "args": {"item": {"name": "oak_planks"}, "n": 16}}], "until": {"flag": "inv_full"}}}}}}
+{"kind": "segment", "src": "<meta> project new base goal=\"grosse base en pierre\"", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "project", "args": {"cmd": "new", "name": {"name": "base"}, "goal": {"text": "grosse base en pierre"}}}}}
+{"kind": "segment", "src": "<meta> project focus base", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "project", "args": {"cmd": "focus", "name": {"name": "base"}}}}}
+{"kind": "segment", "src": "<meta> project drop mine reason=\"trop de lave\"", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "project", "args": {"cmd": "drop", "name": {"name": "mine"}, "reason": {"text": "trop de lave"}}}}}
+{"kind": "segment", "src": "<meta> project build base", "ok": false, "error": "'project' needs one of: new, focus, done, drop", "at": 15}
+{"kind": "segment", "src": "<meta> milestone add coffres \"salle des coffres\" project=base done_when=stored(tag:logs)>=500 & chests>=20", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "milestone", "args": {"cmd": "add", "name": {"name": "coffres"}, "text": {"text": "salle des coffres"}, "project": {"name": "base"}, "done_when": {"and": [{"metric": "stored", "arg": {"tag": "logs"}, "cmp": ">=", "value": 500}, {"metric": "chests", "cmp": ">=", "value": 20}]}}}}}
+{"kind": "segment", "src": "<meta> milestone done coffres", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "milestone", "args": {"cmd": "done", "name": {"name": "coffres"}}}}}
+{"kind": "segment", "src": "<meta> task add \"poser des torches autour\" project=base", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "task", "args": {"cmd": "add", "text": {"text": "poser des torches autour"}, "project": {"name": "base"}}}}}
+{"kind": "segment", "src": "<meta> task done 2", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "call", "verb": "task", "args": {"cmd": "done", "i": 2}}}}
+{"kind": "segment", "src": "<meta> seq[note \"a\"; note \"b\"]", "ok": false, "error": "seq[...] is only allowed in <act> or a routine body", "at": 7}
+{"kind": "segment", "src": "<meta> blueprint cabane size=(7,6,9) { palette w=oak_planks l=oak_log g=glass_pane c=cobblestone s=spruce_stairs ; floor c ((0,0,0),(6,0,8)) ; hollow w ((0,1,0),(6,4,8)) ; pillar l (0,1,0) h=4 ; mirror x ; mirror z ; window g ((2,2,0),(4,3,0)) ; door oak_door (3,1,0) facing=north ; roof gable s ((0,5,0),(6,5,8)) axis=z overhang=1 }", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "blueprint", "name": "cabane", "size": [7, 6, 9], "body": [{"op": "prim", "verb": "palette", "args": {"w": {"name": "oak_planks"}, "l": {"name": "oak_log"}, "g": {"name": "glass_pane"}, "c": {"name": "cobblestone"}, "s": {"name": "spruce_stairs"}}}, {"op": "prim", "verb": "floor", "args": {"block": {"name": "c"}, "box": {"box": [{"pos": [0, 0, 0]}, {"pos": [6, 0, 8]}]}}}, {"op": "prim", "verb": "hollow", "args": {"block": {"name": "w"}, "box": {"box": [{"pos": [0, 1, 0]}, {"pos": [6, 4, 8]}]}}}, {"op": "prim", "verb": "pillar", "args": {"block": {"name": "l"}, "at": {"pos": [0, 1, 0]}, "h": 4}}, {"op": "prim", "verb": "mirror", "args": {"axis": {"name": "x"}}}, {"op": "prim", "verb": "mirror", "args": {"axis": {"name": "z"}}}, {"op": "prim", "verb": "window", "args": {"block": {"name": "g"}, "box": {"box": [{"pos": [2, 2, 0]}, {"pos": [4, 3, 0]}]}}}, {"op": "prim", "verb": "door", "args": {"block": {"name": "oak_door"}, "at": {"pos": [3, 1, 0]}, "facing": {"name": "north"}}}, {"op": "prim", "verb": "roof", "args": {"style": {"name": "gable"}, "block": {"name": "s"}, "box": {"box": [{"pos": [0, 5, 0]}, {"pos": [6, 5, 8]}]}, "axis": {"name": "z"}, "overhang": 1}}]}}}
+{"kind": "segment", "src": "<meta> blueprint tour size=(5,12,5) { palette s=stone_bricks m=mossy_stone_bricks ; room s ((0,0,0),(4,10,4)) floor=m door=south roof=flat ; stairs s (1,1,1) (3,3,1) ; wall m (0,0,0) (4,0,0) h=2 ; clear ((1,11,1),(3,11,3)) }", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "blueprint", "name": "tour", "size": [5, 12, 5], "body": [{"op": "prim", "verb": "palette", "args": {"s": {"name": "stone_bricks"}, "m": {"name": "mossy_stone_bricks"}}}, {"op": "prim", "verb": "room", "args": {"block": {"name": "s"}, "box": {"box": [{"pos": [0, 0, 0]}, {"pos": [4, 10, 4]}]}, "floor": {"name": "m"}, "door": {"name": "south"}, "roof": {"name": "flat"}}}, {"op": "prim", "verb": "stairs", "args": {"block": {"name": "s"}, "from": {"pos": [1, 1, 1]}, "to": {"pos": [3, 3, 1]}}}, {"op": "prim", "verb": "wall", "args": {"block": {"name": "m"}, "from": {"pos": [0, 0, 0]}, "to": {"pos": [4, 0, 0]}, "h": 2}}, {"op": "prim", "verb": "clear", "args": {"box": {"box": [{"pos": [1, 11, 1]}, {"pos": [3, 11, 3]}]}}}]}}}
+{"kind": "segment", "src": "<meta> blueprint b size=(3,2,2) { palette a=stone b=glass ; layer y=0 [\"aaa\", \"aba\"] ; layer y=1 [\"a.a\", \"_a_\"] }", "ok": true, "ast": {"seg": "meta", "stmt": {"op": "blueprint", "name": "b", "size": [3, 2, 2], "body": [{"op": "prim", "verb": "palette", "args": {"a": {"name": "stone"}, "b": {"name": "glass"}}}, {"op": "prim", "verb": "layer", "args": {"y": 0, "rows": {"list": [{"text": "aaa"}, {"text": "aba"}]}}}, {"op": "prim", "verb": "layer", "args": {"y": 1, "rows": {"list": [{"text": "a.a"}, {"text": "_a_"}]}}}]}}}
+{"kind": "segment", "src": "<meta> blueprint b size=(3,1,2) { palette a=stone ; layer y=0 [\"a.x\", \"_aa\"] }", "ok": false, "error": "layer char 'x' is not a palette key (use . for air, _ to keep)", "at": 52}
+{"kind": "segment", "src": "<meta> blueprint b size=(3,1,2) { palette a=stone ; layer y=0 [\"aaaa\", \"aaa\"] }", "ok": false, "error": "layer row 'aaaa' must be 3 chars (x size)", "at": 52}
+{"kind": "segment", "src": "<meta> blueprint b size=(3,1,2) { palette a=stone ; layer y=0 [\"aaa\"] }", "ok": false, "error": "layer needs 2 rows (z size), got 1", "at": 52}
+{"kind": "segment", "src": "<meta> blueprint b size=(3,1,2) { palette a=stone ; layer [\"aaa\", \"aaa\"] }", "ok": false, "error": "'layer' needs y=", "at": 73}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { fill stone ((0,0,0),(4,0,0)) }", "ok": false, "error": "x=4 is outside the blueprint size 4x4x4", "at": 34}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { fill stone ((0,0,0),(~,0,0)) }", "ok": false, "error": "blueprint coordinates are local integers (no ~)", "at": 34}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { floor stone ((0,0,0),(3,1,3)) }", "ok": false, "error": "floor needs a box of a single height (same y)", "at": 34}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { wall stone (0,0,0) (3,1,0) h=2 }", "ok": false, "error": "wall: from and to must have the same y (h gives the height)", "at": 34}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { goto @home }", "ok": false, "error": "'goto' is not a blueprint primitive", "at": 34}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { fill z ((0,0,0),(1,1,1)) }", "ok": false, "error": "unknown block 'z' (did you mean azalea, podzol?)", "at": 39}
+{"kind": "segment", "src": "<meta> blueprint b { fill stone ((0,0,0),(1,1,1)) }", "ok": false, "error": "blueprint needs size=(x,y,z) after the name", "at": 19}
+{"kind": "segment", "src": "<meta> blueprint b size=(0,4,4) { clear ((0,0,0),(0,0,0)) }", "ok": false, "error": "size must be (x,y,z) with integers 1..64", "at": 19}
+{"kind": "segment", "src": "<meta> blueprint b size=(4,4,4) { palette ab=stone }", "ok": false, "error": "palette keys are single letters a-z, got 'ab'", "at": 42}
+{"kind": "segment", "src": "<say> bon jrentre il fait nuit", "ok": true, "ast": {"seg": "say", "text": "bon jrentre il fait nuit"}}
+{"kind": "segment", "src": "<say @ZeiK_0> jarrive frr", "ok": true, "ast": {"seg": "say", "text": "jarrive frr", "to": "ZeiK_0"}}
+{"kind": "segment", "src": "<say @Bob> salut", "ok": false, "error": "unknown player 'Bob'", "at": 5}
+{"kind": "segment", "src": "<think> zombie proche et jai 6 pv", "ok": true, "ast": {"seg": "think", "text": "zombie proche et jai 6 pv"}}
+{"kind": "segment", "src": "<think>", "ok": false, "error": "<think> needs text", "at": 7}
+{"kind": "segment", "src": "<eot>", "ok": true, "ast": {"seg": "eot"}}
+{"kind": "segment", "src": "<eot> encore", "ok": false, "error": "nothing may follow <eot>", "at": 5}
+{"kind": "segment", "src": "act: goto @home", "ok": false, "error": "a line must start with <think>, <act>, <q>, <meta>, <say> or <eot>", "at": 0}
+{"kind": "turn", "src": "<think> nuit, je rentre\n<meta> mark spot\n<say> bon jrentre\n<act> goto @spot expect: dist(@spot)<2 in 30s\n<eot>", "ok": true, "ast": [{"seg": "think", "text": "nuit, je rentre"}, {"seg": "meta", "stmt": {"op": "call", "verb": "mark", "args": {"name": {"name": "spot"}}}}, {"seg": "say", "text": "bon jrentre"}, {"seg": "act", "stmt": {"op": "call", "verb": "goto", "args": {"target": {"place": "spot"}}}, "expect": {"conds": [{"metric": "dist", "arg": {"place": "spot"}, "cmp": "<", "value": 2}], "within": 30}}, {"seg": "eot"}]}
+{"kind": "turn", "src": "<meta> blueprint abri size=(3,3,3) { hollow cobblestone ((0,0,0),(2,2,2)) }\n<act> build abri at=(~,~,~2) expect: built(abri)>=100 in 2m\n<eot>", "ok": true, "ast": [{"seg": "meta", "stmt": {"op": "blueprint", "name": "abri", "size": [3, 3, 3], "body": [{"op": "prim", "verb": "hollow", "args": {"block": {"name": "cobblestone"}, "box": {"box": [{"pos": [0, 0, 0]}, {"pos": [2, 2, 2]}]}}}]}}, {"seg": "act", "stmt": {"op": "call", "verb": "build", "args": {"plan": {"name": "abri"}, "at": {"pos": ["~", "~", "~2"]}}}, "expect": {"conds": [{"metric": "built", "arg": {"name": "abri"}, "cmp": ">=", "value": 100}], "within": 120}}, {"seg": "eot"}]}
+{"kind": "turn", "src": "<q> find iron_ingot in=chests\n<eot>", "ok": true, "ast": [{"seg": "q", "stmt": {"op": "call", "verb": "find", "args": {"item": {"name": "iron_ingot"}, "in": {"name": "chests"}}}}, {"seg": "eot"}]}
+{"kind": "turn", "src": "<say> ok\n<eot>", "ok": true, "ast": [{"seg": "say", "text": "ok"}, {"seg": "eot"}]}
+{"kind": "turn", "src": "<eot>", "ok": true, "ast": [{"seg": "eot"}]}
+{"kind": "turn", "src": "<act> wait 5s expect: ok in 6s\n<think> trop tard", "ok": false, "error": "<think> cannot come after <act> (order: think, meta/say, act/q, eot)", "at": 0, "line": 1}
+{"kind": "turn", "src": "<act> wait 5s expect: ok in 6s\n<q> recipe torch\n<eot>", "ok": false, "error": "one <act> or <q> per turn", "at": 0, "line": 1}
+{"kind": "turn", "src": "<think> a\n<think> b\n<think> c\n<eot>", "ok": false, "error": "at most 2 <think> lines", "at": 0, "line": 2}
+{"kind": "turn", "src": "<act> wait 5s expect: ok in 6s", "ok": false, "error": "a turn must end with <eot>", "at": 0, "line": 1}
+{"kind": "turn", "src": "<act> goto @spot expect: ok in 9s\n<eot>", "ok": false, "error": "unknown place '@spot' (known: home, mine_1)", "at": 11, "line": 0}

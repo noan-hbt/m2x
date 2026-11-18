@@ -1,0 +1,265 @@
+//! A* over feet positions, mineflayer-pathfinder-like: walk, diagonal, step up, drop <= 3, swim on the surface,
+//! and dig through blocks (cost = break time with the best tool). No scaffolding (same as agent.js).
+use crate::data::{data, BlockId, ItemId};
+use crate::world::World;
+use rustc_hash::FxHashMap;
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
+pub type P = [i32; 3];
+
+pub const WALK: f32 = 0.23; // s per block (sprint-walk mix, ~4.3 m/s)
+const DIAG: f32 = 0.33;
+const UP: f32 = 0.45;
+const SWIM: f32 = 0.5;
+/// heuristic weight (weighted A*: faster, paths within ~1.5x of optimal)
+const HW: f32 = 1.5;
+
+#[derive(Clone, Debug, Default)]
+pub struct Path {
+    /// nodes after the start, with the blocks to break before entering each
+    pub steps: Vec<(P, Vec<P>)>,
+    pub cost: f32,
+}
+
+#[derive(Copy, Clone, PartialEq)]
+struct Node {
+    f: f32,
+    p: P,
+}
+impl Eq for Node {}
+impl Ord for Node {
+    fn cmp(&self, o: &Self) -> Ordering {
+        o.f.partial_cmp(&self.f).unwrap_or(Ordering::Equal)
+    }
+}
+impl PartialOrd for Node {
+    fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+        Some(self.cmp(o))
+    }
+}
+
+pub struct Ctx<'a> {
+    pub tools: &'a [ItemId],
+    pub can_dig: bool,
+    pub max_nodes: usize,
+}
+
+/// Best break time over the available tools (None = unbreakable / forbidden).
+pub fn dig_time(b: BlockId, tools: &[ItemId]) -> Option<f32> {
+    let d = data();
+    if d.is_air(b) || d.passable(b) && !d.is_liquid(b) {
+        return Some(0.0);
+    }
+    if d.is_liquid(b) {
+        return None;
+    }
+    let mut best = d.break_time(b, None);
+    for &t in tools {
+        if let Some(x) = d.break_time(b, Some(t)) {
+            best = Some(best.map_or(x, |y: f32| y.min(x)));
+        }
+    }
+    best
+}
+
+fn dist(a: P, b: P) -> f32 {
+    let (dx, dy, dz) = ((a[0] - b[0]) as f32, (a[1] - b[1]) as f32, (a[2] - b[2]) as f32);
+    (dx * dx + dy * dy + dz * dz).sqrt()
+}
+
+/// Is moving into `p` safe to dig: no liquid or falling block right above.
+fn dig_safe(w: &mut World, p: P) -> bool {
+    let d = data();
+    let above = w.get(p[0], p[1] + 1, p[2]);
+    !d.is_liquid(above) && above != d.b.gravel && above != d.b.sand
+}
+
+/// cost to clear feet+head at (x,y,z) (and optionally a third block above head)
+fn clear_cost(w: &mut World, p: P, extra_head: bool, c: &Ctx, digs: &mut Vec<P>) -> Option<f32> {
+    let d = data();
+    let mut cost = 0.0;
+    let ys: &[i32] = if extra_head { &[0, 1, 2] } else { &[0, 1] };
+    for &dy in ys {
+        let q = [p[0], p[1] + dy, p[2]];
+        let b = w.get(q[0], q[1], q[2]);
+        if d.passable(b) {
+            if b == d.b.lava {
+                return None;
+            }
+            continue;
+        }
+        if !c.can_dig || !dig_safe(w, q) {
+            return None;
+        }
+        let t = dig_time(b, c.tools)?;
+        cost += t;
+        digs.push(q);
+    }
+    Some(cost)
+}
+
+fn floor_ok(w: &mut World, p: P) -> bool {
+    let d = data();
+    let b = w.get(p[0], p[1] - 1, p[2]);
+    (d.blocks[b as usize].solid || b == d.b.water) && b != d.b.cactus && b != d.b.lava
+}
+
+fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
+    let d = data();
+    let [x, y, z] = p;
+    let in_water = w.get(x, y, z) == d.b.water;
+    for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+        let (nx, nz) = (x + dx, z + dz);
+        // flat
+        let mut digs = Vec::new();
+        if floor_ok(w, [nx, y, nz]) {
+            if let Some(cc) = clear_cost(w, [nx, y, nz], false, c, &mut digs) {
+                let swim = w.get(nx, y, nz) == d.b.water || in_water;
+                let free = digs.is_empty();
+                out.push(([nx, y, nz], cc + if swim { SWIM } else { WALK }, digs));
+                if free {
+                    continue;
+                }
+            }
+        }
+        // step up (needs head room above current position)
+        let mut digs = Vec::new();
+        if floor_ok(w, [nx, y + 1, nz]) {
+            let mut ok = true;
+            let mut cc = 0.0;
+            let hb = w.get(x, y + 2, z);
+            if !d.passable(hb) {
+                if c.can_dig && dig_safe(w, [x, y + 2, z]) {
+                    match dig_time(hb, c.tools) {
+                        Some(t) => {
+                            cc += t;
+                            digs.push([x, y + 2, z]);
+                        }
+                        None => ok = false,
+                    }
+                } else {
+                    ok = false;
+                }
+            }
+            if ok {
+                if let Some(c2) = clear_cost(w, [nx, y + 1, nz], false, c, &mut digs) {
+                    let free = digs.is_empty();
+                    out.push(([nx, y + 1, nz], cc + c2 + UP, digs));
+                    if free {
+                        continue;
+                    }
+                }
+            }
+        }
+        // drop down 1..3 (open column)
+        let fb = w.get(nx, y, nz);
+        let hb = w.get(nx, y + 1, nz);
+        if d.passable(fb) && d.passable(hb) && fb != d.b.lava {
+            for k in 1..=3 {
+                let q = [nx, y - k, nz];
+                let b = w.get(q[0], q[1], q[2]);
+                if b == d.b.lava {
+                    break;
+                }
+                if !d.passable(b) {
+                    break;
+                }
+                if floor_ok(w, q) {
+                    out.push((q, WALK + 0.1 * k as f32, Vec::new()));
+                    break;
+                }
+            }
+        } else if c.can_dig {
+            // dig a step down: clear (nx,y,nz),(nx,y-1,nz)? -> stand at (nx,y-1,nz) with head at (nx,y,nz)
+            let q = [nx, y - 1, nz];
+            if floor_ok(w, q) {
+                let mut digs = Vec::new();
+                // head room at (nx, y+1) is not needed when going down; clear feet+head of q
+                if let Some(cc) = clear_cost(w, q, true, c, &mut digs) {
+                    out.push((q, cc + WALK + 0.1, digs));
+                }
+            }
+        }
+    }
+    // diagonals: only on flat open ground (both orthogonals clear)
+    for (dx, dz) in [(1, 1), (1, -1), (-1, 1), (-1, -1)] {
+        let (nx, nz) = (x + dx, z + dz);
+        let clear = |w: &mut World, a: i32, b: i32| {
+            d.passable(w.get(a, y, b)) && d.passable(w.get(a, y + 1, b)) && w.get(a, y, b) != d.b.lava
+        };
+        if clear(w, nx, nz) && clear(w, x + dx, z) && clear(w, x, z + dz) && floor_ok(w, [nx, y, nz]) {
+            out.push(([nx, y, nz], DIAG, Vec::new()));
+        }
+    }
+    // dig straight down
+    if c.can_dig && !in_water {
+        let q = [x, y - 1, z];
+        let b = w.get(q[0], q[1], q[2]);
+        if !d.passable(b) && floor_ok(w, q) {
+            let below = w.get(x, y - 2, z);
+            if below != d.b.lava && below != d.b.water {
+                if let Some(t) = dig_time(b, c.tools) {
+                    out.push((q, t + 0.15, vec![q]));
+                }
+            }
+        }
+    }
+    // swim up
+    if in_water {
+        let up = w.get(x, y + 1, z);
+        if up == d.b.water || d.passable(up) && w.get(x, y + 2, z) == d.b.water {
+            out.push(([x, y + 1, z], SWIM, Vec::new()));
+        }
+    }
+}
+
+/// A* from `start` to any node where `goal(p)` holds. `h` = admissible-ish heuristic target.
+pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool, h: P, c: &Ctx) -> Option<Path> {
+    if goal(w, start) {
+        return Some(Path::default());
+    }
+    let mut open = BinaryHeap::new();
+    let mut seen: FxHashMap<P, (f32, P, Vec<P>)> = FxHashMap::default();
+    seen.insert(start, (0.0, start, Vec::new()));
+    open.push(Node { f: dist(start, h) * WALK, p: start });
+    let mut nb = Vec::with_capacity(16);
+    let mut expanded = 0;
+    let mut best: (f32, P) = (f32::MAX, start);
+    while let Some(Node { p, .. }) = open.pop() {
+        let g = seen[&p].0;
+        if goal(w, p) {
+            return Some(rebuild(&seen, start, p, g));
+        }
+        let hd = dist(p, h);
+        if hd < best.0 {
+            best = (hd, p);
+        }
+        expanded += 1;
+        if expanded > c.max_nodes {
+            break;
+        }
+        nb.clear();
+        neighbours(w, p, c, &mut nb);
+        for (q, cost, digs) in nb.drain(..) {
+            let ng = g + cost;
+            if seen.get(&q).map_or(true, |e| ng < e.0) {
+                seen.insert(q, (ng, p, digs));
+                open.push(Node { f: ng + dist(q, h) * WALK * HW, p: q });
+            }
+        }
+    }
+    None
+}
+
+fn rebuild(seen: &FxHashMap<P, (f32, P, Vec<P>)>, start: P, end: P, g: f32) -> Path {
+    let mut steps = Vec::new();
+    let mut p = end;
+    while p != start {
+        let (_, parent, digs) = &seen[&p];
+        steps.push((p, digs.clone()));
+        p = *parent;
+    }
+    steps.reverse();
+    Path { steps, cost: g }
+}

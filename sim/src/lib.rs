@@ -1,0 +1,247 @@
+//! M2X simulator v0: event-driven Minecraft-like world for DSL macro-actions.
+pub mod actions;
+pub mod ast;
+pub mod build;
+pub mod data;
+pub mod gen;
+pub mod obs;
+pub mod path;
+pub mod rng;
+pub mod sim;
+pub mod world;
+#[cfg(feature = "python")]
+mod py;
+
+pub use actions::Outcome;
+pub use sim::Sim;
+
+use serde_json::{json, Value as J};
+
+fn err_outcome(e: String) -> Outcome {
+    Outcome {
+        status: "failed".into(),
+        cause: Some("invalid".into()),
+        res: format!("<res> invalid 0s | {e}"),
+        note: e,
+        ..Default::default()
+    }
+}
+
+/// Run one segment given as JSON: either a parse.py AST (`{"seg":...}`) or a parse result (`{"ok":true,"ast":...}`).
+pub fn run_value(sim: &mut Sim, v: &J) -> Outcome {
+    let v = if v.get("ast").is_some() { &v["ast"] } else { v };
+    if v.get("ok") == Some(&J::Bool(false)) {
+        return err_outcome(v.get("error").and_then(|x| x.as_str()).unwrap_or("parse error").to_string());
+    }
+    // meta statements whose arguments are statements / conditions
+    if v.get("seg").and_then(|x| x.as_str()) == Some("meta") {
+        let st = &v["stmt"];
+        let verb = st.get("verb").and_then(|x| x.as_str()).unwrap_or("");
+        if verb == "save_routine" {
+            let name = st["args"]["name"]["name"].as_str().unwrap_or("").to_string();
+            return match ast::routine_body(st) {
+                Some(body) => {
+                    sim.routines.insert(name, body);
+                    Outcome { status: "ok".into(), ..Default::default() }
+                }
+                None => err_outcome("bad routine body".into()),
+            };
+        }
+        if verb == "milestone" {
+            let seg = match ast::segment(v) {
+                Ok(s) => s,
+                Err(e) => return err_outcome(e),
+            };
+            let out = sim.run_segment(&seg);
+            if let Some(c) = st["args"].get("done_when").and_then(|c| ast::cond(c).ok()) {
+                let name = st["args"]["name"]["name"].as_str().unwrap_or("");
+                for p in &mut sim.projects {
+                    for m in &mut p.milestones {
+                        if m.0 == name {
+                            m.2 = Some(c.clone());
+                        }
+                    }
+                }
+            }
+            return out;
+        }
+    }
+    match ast::segment(v) {
+        Ok(seg) => {
+            let out = sim.run_segment(&seg);
+            sim.check_milestones();
+            out
+        }
+        Err(e) => err_outcome(e),
+    }
+}
+
+pub fn run_json(sim: &mut Sim, s: &str) -> Outcome {
+    match serde_json::from_str::<J>(s) {
+        Ok(v) => run_value(sim, &v),
+        Err(e) => err_outcome(format!("bad json: {e}")),
+    }
+}
+
+impl Sim {
+    /// Mark milestones whose done_when holds; emits <ev> lines.
+    pub fn check_milestones(&mut self) {
+        let mut done = Vec::new();
+        for (pi, p) in self.projects.iter().enumerate() {
+            for (mi, m) in p.milestones.iter().enumerate() {
+                if !m.3 {
+                    if let Some(c) = &m.2 {
+                        done.push((pi, mi, c.clone()));
+                    }
+                }
+            }
+        }
+        for (pi, mi, c) in done {
+            let mut k = 0;
+            if self.eval(&c, &[], &mut k) {
+                self.projects[pi].milestones[mi].3 = true;
+                let n = self.projects[pi].milestones[mi].0.clone();
+                self.events.push(format!("milestone {n} done"));
+            }
+        }
+    }
+
+    /// Scenario setup (data generation / tests). Returns an error string on bad input.
+    pub fn setup(&mut self, v: &J) -> Result<(), String> {
+        let d = data::data();
+        let cmd = v.get("cmd").and_then(|x| x.as_str()).ok_or("no cmd")?;
+        let pos = |k: &str| -> Option<[i32; 3]> {
+            let a = v.get(k)?.as_array()?;
+            Some([a.first()?.as_i64()? as i32, a.get(1)?.as_i64()? as i32, a.get(2)?.as_i64()? as i32])
+        };
+        let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let n = |k: &str, def: f64| v.get(k).and_then(|x| x.as_f64()).unwrap_or(def);
+        match cmd {
+            "give" => {
+                let it = d.item(&s("item")).ok_or(format!("unknown item {}", s("item")))?;
+                self.give(it, n("n", 1.0) as u32);
+            }
+            "clear_inv" => {
+                self.p.inv.iter_mut().for_each(|x| *x = None);
+                self.p.armor = [None; 4];
+            }
+            "armor" => {
+                let it = d.item(&s("item")).ok_or("unknown item")?;
+                let (slot, _) = d.armor.get(&it).ok_or("not armor")?;
+                self.p.armor[*slot as usize] = Some(it);
+            }
+            "time" => {
+                let day = self.t / sim::DAY;
+                self.t = day * sim::DAY + n("t", 1000.0) as u64;
+            }
+            "tp" => {
+                let p = pos("pos").ok_or("tp needs pos")?;
+                self.p.pos = p;
+                self.load_area(2);
+            }
+            "spawn_point" => self.p.spawn = pos("pos").unwrap_or(self.p.pos),
+            "hp" => self.p.hp = n("v", 20.0) as f32,
+            "food" => self.p.food = n("v", 20.0) as f32,
+            "sat" => self.p.sat = n("v", 5.0) as f32,
+            "rain" => self.rain = v.get("on").and_then(|x| x.as_bool()).unwrap_or(true),
+            "peaceful" => {
+                self.difficulty_peaceful = v.get("on").and_then(|x| x.as_bool()).unwrap_or(true);
+                if self.difficulty_peaceful {
+                    self.mobs.retain(|m| m.kind == 255 || !d.mobs[m.kind as usize].hostile);
+                }
+            }
+            "interrupts" => {
+                self.interrupts.hurt = v.get("hurt").and_then(|x| x.as_bool()).unwrap_or(false);
+                self.interrupts.hostile = n("hostile", 0.0) as f32;
+            }
+            "spawn" => {
+                let kind = s("mob");
+                let p = match pos("pos") {
+                    Some(p) => p,
+                    None => {
+                        let dist = n("dist", 8.0) as i32;
+                        let [x, _, z] = self.p.pos;
+                        let (x, z) = (x + dist, z);
+                        [x, self.world.ground_y(x, z) + 1, z]
+                    }
+                };
+                let uid = self.uid();
+                if kind == "player" {
+                    self.mobs.push(sim::Mob { uid, kind: 255, name: Some(s("name")), pos: sim::pf(p), hp: 20.0, cd: 0.0, fuse: 0.0, aggro: false });
+                } else {
+                    let k = *d.mob_id.get(&kind).ok_or(format!("unknown mob {kind}"))?;
+                    let aggro = v.get("aggro").and_then(|x| x.as_bool()).unwrap_or(false);
+                    self.mobs.push(sim::Mob { uid, kind: k, name: None, pos: sim::pf(p), hp: d.mobs[k as usize].hp, cd: 0.0, fuse: 0.0, aggro });
+                }
+            }
+            "clear_mobs" => self.mobs.retain(|m| m.kind == 255),
+            "setblock" => {
+                let p = pos("pos").ok_or("setblock needs pos")?;
+                let b = d.block(&s("block")).ok_or(format!("unknown block {}", s("block")))?;
+                self.world.set(p[0], p[1], p[2], b);
+                if b == d.b.chest && !self.chests.contains(&p) {
+                    self.chests.push(p);
+                    self.chest_inv.entry(p).or_default();
+                }
+            }
+            "chest" => {
+                let p = pos("pos").ok_or("chest needs pos")?;
+                self.world.set(p[0], p[1], p[2], d.b.chest);
+                let mut inv = Vec::new();
+                for it in v.get("items").and_then(|x| x.as_array()).cloned().unwrap_or_default() {
+                    let name = it.get(0).and_then(|x| x.as_str()).unwrap_or("");
+                    let k = it.get(1).and_then(|x| x.as_u64()).unwrap_or(1) as u16;
+                    inv.push((d.item(name).ok_or(format!("unknown item {name}"))?, k));
+                }
+                if !self.chests.contains(&p) {
+                    self.chests.push(p);
+                }
+                self.chest_inv.insert(p, inv);
+            }
+            "mark" => {
+                let p = pos("pos").unwrap_or(self.p.pos);
+                self.places.push((s("name"), p));
+            }
+            "clear_events" => {
+                self.events.clear();
+                self.chat.clear();
+            }
+            c => return Err(format!("unknown setup cmd {c}")),
+        }
+        Ok(())
+    }
+
+    pub fn state_json(&mut self) -> J {
+        let d = data::data();
+        let mut inv = serde_json::Map::new();
+        for (i, n) in self.p.inv.iter().flatten() {
+            let e = inv.entry(d.iname(*i).to_string()).or_insert(json!(0));
+            *e = json!(e.as_u64().unwrap_or(0) + *n as u64);
+        }
+        let hostile = self.hostile_dist();
+        let night = self.is_night();
+        let light = self.light();
+        json!({
+            "pos": self.p.pos,
+            "hp": self.p.hp,
+            "food": self.p.food,
+            "sat": self.p.sat,
+            "xp": self.p.xp,
+            "t": self.t,
+            "day": self.t / sim::DAY + 1,
+            "tod": self.tod(),
+            "night": night,
+            "light": light,
+            "inv": inv,
+            "armor": self.p.armor.iter().map(|a| a.map(|i| d.iname(i).to_string())).collect::<Vec<_>>(),
+            "held": self.held_item().map(|i| d.iname(i).to_string()),
+            "hostile": hostile,
+            "mobs": self.mobs.len(),
+            "chests": self.chests.len(),
+            "places": self.places.iter().map(|(n, p)| json!([n, p])).collect::<Vec<_>>(),
+            "columns": self.world.loaded_columns(),
+            "stats": self.stats,
+            "chat": self.chat,
+        })
+    }
+}

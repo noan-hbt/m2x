@@ -1,0 +1,1512 @@
+{
+ "version": "3.0",
+ "types": {
+  "item": "item id or tag:<item tag>",
+  "block": "block id or tag:<block tag>",
+  "blockref": "block, tag or $b ref",
+  "pblock": "block id or palette key (inside a blueprint)",
+  "mob": "mob kind (zombie) or entity",
+  "entity": "#kind, #player.NAME or $e ref",
+  "chest": "$c ref, $b ref, @place or pos",
+  "target": "pos | @place | #entity | $ref | front | below | above | block/item id or tag (nearest known)",
+  "pos": "(x,y,z), coords absolute or ~relative",
+  "posset": "pos | [pos,...] | box | $b ref | front | below | above",
+  "box": "((x,y,z),(x,y,z)) inclusive",
+  "dir": "north | south | east | west | up | down",
+  "axis": "x | z",
+  "roofstyle": "flat | gable | hip",
+  "rows": "[\"...\", ...]",
+  "int": "integer",
+  "num": "integer or decimal",
+  "duration": "30s, 2m, 1h",
+  "text": "\"quoted string\"",
+  "query": "\"quoted string\" or a bare name",
+  "name": "new identifier [a-z0-9_]",
+  "plan": "name of a saved blueprint",
+  "prefer": "unexplored | biome id | block id or tag",
+  "item_list": "item or [item,...]",
+  "cond": "condition",
+  "stmt": "statement, takes the rest of the line"
+ },
+ "action_kw": {
+  "timeout": "duration",
+  "max": "int"
+ },
+ "flags": [
+  "night",
+  "day",
+  "rain",
+  "thunder",
+  "inv_full",
+  "idle",
+  "in_water",
+  "in_lava",
+  "on_fire",
+  "sky",
+  "ok"
+ ],
+ "metrics": [
+  "hp",
+  "food",
+  "sat",
+  "xp",
+  "armor",
+  "air",
+  "y",
+  "light",
+  "time",
+  "free_slots",
+  "hostile",
+  "chests"
+ ],
+ "arg_metrics": {
+  "have": "item",
+  "dist": "target",
+  "near": "mob",
+  "stored": "item",
+  "built": "plan"
+ },
+ "cmps": [
+  "<=",
+  ">=",
+  "==",
+  "!=",
+  "<",
+  ">"
+ ],
+ "dirs": [
+  "north",
+  "south",
+  "east",
+  "west",
+  "up",
+  "down"
+ ],
+ "spots": [
+  "front",
+  "below",
+  "above"
+ ],
+ "ref_caps": {
+  "b": 64,
+  "e": 32,
+  "c": 64
+ },
+ "moods": [
+  "neutral",
+  "surprised",
+  "happy",
+  "hyped",
+  "proud",
+  "annoyed",
+  "frustrated",
+  "disgusted",
+  "worried",
+  "bored",
+  "amused"
+ ],
+ "segments": {
+  "code": [
+   "<sys>",
+   "</sys>",
+   "<world>",
+   "</world>",
+   "<obs>",
+   "</obs>",
+   "<d>",
+   "<res>",
+   "<res q>",
+   "<chat",
+   "<ev>",
+   "<mood"
+  ],
+  "model": [
+   "<think>",
+   "<act>",
+   "<q>",
+   "<meta>",
+   "<say>",
+   "<say @",
+   "<eot>"
+  ]
+ },
+ "results": [
+  "ok",
+  "partial",
+  "failed",
+  "interrupted",
+  "invalid"
+ ],
+ "causes": [
+  "no_target_known",
+  "no_path",
+  "unreachable",
+  "timeout",
+  "missing_items",
+  "missing_tool",
+  "tool_too_weak",
+  "inventory_full",
+  "until",
+  "interrupted",
+  "danger",
+  "died",
+  "invalid",
+  "server_refused"
+ ],
+ "verbs": {
+  "goto": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "target",
+     "type": "target"
+    }
+   ],
+   "kw": {
+    "dist": "num"
+   },
+   "doc": "path to a target, ends within dist (default 1)"
+  },
+  "follow": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "target",
+     "type": "entity"
+    }
+   ],
+   "kw": {
+    "dist": "num"
+   },
+   "doc": "keep within dist of an entity until stopped"
+  },
+  "flee": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "from",
+     "type": "target"
+    }
+   ],
+   "kw": {
+    "dist": "num"
+   },
+   "doc": "run away until dist (default 16) from the target"
+  },
+  "explore": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {
+    "dir": "dir",
+    "radius": "int",
+    "prefer": "prefer"
+   },
+   "doc": "walk into unseen terrain"
+  },
+  "descend": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {
+    "to_y": "int",
+    "mode": {
+     "enum": [
+      "stairs",
+      "shaft"
+     ]
+    }
+   },
+   "doc": "dig down (stairs by default)"
+  },
+  "ascend": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {
+    "to_y": "int"
+   },
+   "doc": "staircase up (to open sky by default)"
+  },
+  "pillar_up": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "n",
+     "type": "int"
+    }
+   ],
+   "kw": {
+    "block": "block"
+   },
+   "doc": "jump-place n blocks under itself"
+  },
+  "bridge": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "dir",
+     "type": "dir"
+    },
+    {
+     "name": "n",
+     "type": "int"
+    }
+   ],
+   "kw": {
+    "block": "block"
+   },
+   "doc": "sneak-place a bridge n blocks"
+  },
+  "swim_up": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {},
+   "doc": "swim to the surface"
+  },
+  "look": {
+   "seg": "act",
+   "family": "movement",
+   "args": [
+    {
+     "name": "target",
+     "type": "target"
+    }
+   ],
+   "kw": {},
+   "doc": "turn the head toward a target"
+  },
+  "wander": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {
+    "radius": "int"
+   },
+   "doc": "random walk nearby"
+  },
+  "mine": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "block",
+     "type": "blockref"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "near": "target",
+    "tool": "item"
+   },
+   "doc": "find and mine n blocks (default 1), collects drops"
+  },
+  "chop": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [],
+   "kw": {
+    "n": "int",
+    "species": "block",
+    "at": "blockref"
+   },
+   "doc": "fell n trees (whole trunk)"
+  },
+  "strip_mine": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "dir",
+     "type": "dir"
+    }
+   ],
+   "kw": {
+    "len": "int",
+    "y": "int"
+   },
+   "doc": "straight 1x2 tunnel"
+  },
+  "branch_mine": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [],
+   "kw": {
+    "len": "int",
+    "spacing": "int",
+    "y": "int"
+   },
+   "doc": "main tunnel with side branches"
+  },
+  "dig": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "area",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "clear every block in a cuboid"
+  },
+  "break": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "at",
+     "type": "posset"
+    }
+   ],
+   "kw": {},
+   "doc": "break the block(s) at positions or refs"
+  },
+  "collect": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "radius": "int"
+   },
+   "doc": "pick up dropped items"
+  },
+  "harvest": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "crop",
+     "type": "block"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "replant": {
+     "enum": [
+      "yes",
+      "no"
+     ]
+    }
+   },
+   "doc": "harvest grown crops"
+  },
+  "fish": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "fish with a rod"
+  },
+  "shear": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "shear a sheep"
+  },
+  "milk": {
+   "seg": "act",
+   "family": "gathering",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "fill a bucket with milk"
+  },
+  "craft": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "craft n items (default 1), uses a nearby crafting table when needed"
+  },
+  "smelt": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "input",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "fuel": "item"
+   },
+   "doc": "furnace"
+  },
+  "blast": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "input",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "fuel": "item"
+   },
+   "doc": "blast furnace"
+  },
+  "smoke": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "input",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "fuel": "item"
+   },
+   "doc": "smoker"
+  },
+  "enchant": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "level": "int"
+   },
+   "doc": "enchanting table, level = slot 1-3"
+  },
+  "repair": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "with": "item"
+   },
+   "doc": "anvil or grindstone"
+  },
+  "brew": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "potion",
+     "type": "name"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "brewing stand"
+  },
+  "stonecut": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "input",
+     "type": "item"
+    },
+    {
+     "name": "output",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "stonecutter"
+  },
+  "smith": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "base",
+     "type": "item"
+    },
+    {
+     "name": "addition",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "template": "item"
+   },
+   "doc": "smithing table"
+  },
+  "trade": {
+   "seg": "act",
+   "family": "craft",
+   "args": [
+    {
+     "name": "with",
+     "type": "entity"
+    },
+    {
+     "name": "offer",
+     "type": "int"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "villager trade, offer = index in the trade list"
+  },
+  "place": {
+   "seg": "act",
+   "family": "world",
+   "args": [
+    {
+     "name": "block",
+     "type": "block"
+    }
+   ],
+   "kw": {
+    "at": "posset",
+    "face": "dir"
+   },
+   "doc": "place block(s)"
+  },
+  "use": {
+   "seg": "act",
+   "family": "world",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "on": "target"
+   },
+   "doc": "right-click: hold item (air = empty hand) and use it on a block/entity"
+  },
+  "build": {
+   "seg": "act",
+   "family": "world",
+   "args": [
+    {
+     "name": "plan",
+     "type": "plan"
+    }
+   ],
+   "kw": {
+    "at": "pos",
+    "facing": "dir"
+   },
+   "doc": "build a saved blueprint, origin at `at`"
+  },
+  "attack": {
+   "seg": "act",
+   "family": "combat",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "one hit"
+  },
+  "fight": {
+   "seg": "act",
+   "family": "combat",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "melee until the target dies or until()"
+  },
+  "shoot": {
+   "seg": "act",
+   "family": "combat",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "bow/crossbow"
+  },
+  "shield": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "dur": "duration"
+   },
+   "doc": "raise the shield"
+  },
+  "retreat": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "to": "target"
+   },
+   "doc": "back off from the fight (to a target or away)"
+  },
+  "avoid": {
+   "seg": "act",
+   "family": "combat",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {
+    "radius": "int"
+   },
+   "doc": "keep away from it while doing other things, until stopped"
+  },
+  "eat": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "food": "item"
+   },
+   "doc": "eat (best food by default)"
+  },
+  "sleep": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "at": "target"
+   },
+   "doc": "use a bed"
+  },
+  "equip_best": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "slot": {
+     "enum": [
+      "armor",
+      "weapon",
+      "tool"
+     ]
+    }
+   },
+   "doc": "equip best gear"
+  },
+  "set_spawn": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {
+    "at": "target"
+   },
+   "doc": "set respawn point (bed / anchor)"
+  },
+  "water_bucket_save": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {},
+   "doc": "place water under itself while falling"
+  },
+  "extinguish": {
+   "seg": "act",
+   "family": "combat",
+   "args": [],
+   "kw": {},
+   "doc": "put out fire on itself"
+  },
+  "equip": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "slot": {
+     "enum": [
+      "hand",
+      "offhand",
+      "head",
+      "chest",
+      "legs",
+      "feet"
+     ]
+    }
+   },
+   "doc": "hold or wear"
+  },
+  "drop": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "throw items"
+  },
+  "store": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [],
+   "kw": {
+    "chest": "chest",
+    "filter": "item_list",
+    "keep": "item_list"
+   },
+   "doc": "put items into a chest"
+  },
+  "take": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int",
+    "chest": "chest"
+   },
+   "doc": "take items from a chest"
+  },
+  "sort": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [],
+   "kw": {
+    "chest": "chest"
+   },
+   "doc": "compact the inventory, or sort a chest"
+  },
+  "toss_junk": {
+   "seg": "act",
+   "family": "inventory",
+   "args": [],
+   "kw": {
+    "keep": "item_list"
+   },
+   "doc": "drop items not on the keep list"
+  },
+  "plant": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "seed",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "at": "posset"
+   },
+   "doc": "plant on farmland"
+  },
+  "bonemeal": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "target",
+     "type": "target"
+    }
+   ],
+   "kw": {},
+   "doc": "use bone meal"
+  },
+  "breed": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "feed pairs of animals"
+  },
+  "lead": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "attach a lead"
+  },
+  "tame": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    }
+   ],
+   "kw": {},
+   "doc": "tame (wolf, cat, horse...)"
+  },
+  "feed": {
+   "seg": "act",
+   "family": "farm",
+   "args": [
+    {
+     "name": "target",
+     "type": "mob"
+    },
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {},
+   "doc": "give food to an animal"
+  },
+  "say": {
+   "seg": "act",
+   "family": "social",
+   "args": [
+    {
+     "name": "text",
+     "type": "text"
+    }
+   ],
+   "kw": {},
+   "doc": "public chat"
+  },
+  "whisper": {
+   "seg": "act",
+   "family": "social",
+   "args": [
+    {
+     "name": "to",
+     "type": "entity"
+    },
+    {
+     "name": "text",
+     "type": "text"
+    }
+   ],
+   "kw": {},
+   "doc": "private message"
+  },
+  "give": {
+   "seg": "act",
+   "family": "social",
+   "args": [
+    {
+     "name": "to",
+     "type": "entity"
+    },
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "walk to a player and toss items"
+  },
+  "come_to": {
+   "seg": "act",
+   "family": "social",
+   "args": [
+    {
+     "name": "to",
+     "type": "entity"
+    }
+   ],
+   "kw": {
+    "dist": "num"
+   },
+   "doc": "go next to a player"
+  },
+  "wait": {
+   "seg": "act",
+   "family": "meta",
+   "args": [
+    {
+     "name": "dur",
+     "type": "duration"
+    }
+   ],
+   "kw": {},
+   "doc": "do nothing"
+  },
+  "stop": {
+   "seg": "act",
+   "family": "meta",
+   "args": [],
+   "kw": {},
+   "doc": "stop the running action"
+  },
+  "recall": {
+   "seg": "q",
+   "family": "query",
+   "args": [
+    {
+     "name": "query",
+     "type": "query"
+    }
+   ],
+   "kw": {
+    "n": "int"
+   },
+   "doc": "relevant memories"
+  },
+  "find": {
+   "seg": "q",
+   "family": "query",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "in": {
+     "enum": [
+      "chests",
+      "world",
+      "any"
+     ]
+    },
+    "n": "int"
+   },
+   "doc": "known chests / places holding or having it"
+  },
+  "recipe": {
+   "seg": "q",
+   "family": "query",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {},
+   "doc": "recipes (like the recipe book)"
+  },
+  "scan": {
+   "seg": "q",
+   "family": "query",
+   "args": [],
+   "kw": {
+    "radius": "int",
+    "filter": "query"
+   },
+   "doc": "visible blocks and entities around"
+  },
+  "materials": {
+   "seg": "q",
+   "family": "query",
+   "args": [
+    {
+     "name": "plan",
+     "type": "plan"
+    }
+   ],
+   "kw": {},
+   "doc": "materials of a blueprint and what is missing"
+  },
+  "path_cost": {
+   "seg": "q",
+   "family": "query",
+   "args": [
+    {
+     "name": "target",
+     "type": "target"
+    }
+   ],
+   "kw": {},
+   "doc": "distance, estimated time, obstacles"
+  },
+  "note": {
+   "seg": "meta",
+   "family": "memory",
+   "args": [
+    {
+     "name": "text",
+     "type": "text"
+    }
+   ],
+   "kw": {
+    "key": "name"
+   },
+   "doc": "long-term memory line"
+  },
+  "mark": {
+   "seg": "meta",
+   "family": "memory",
+   "args": [
+    {
+     "name": "name",
+     "type": "name"
+    }
+   ],
+   "kw": {
+    "at": "target"
+   },
+   "doc": "remember a place as @name (here by default)"
+  },
+  "forget": {
+   "seg": "meta",
+   "family": "memory",
+   "args": [
+    {
+     "name": "key",
+     "type": "name"
+    }
+   ],
+   "kw": {},
+   "doc": "delete a note, place, routine or blueprint"
+  },
+  "keep": {
+   "seg": "meta",
+   "family": "memory",
+   "args": [
+    {
+     "name": "items",
+     "type": "item_list"
+    }
+   ],
+   "kw": {},
+   "doc": "set the keep list (toss_junk)"
+  },
+  "save_routine": {
+   "seg": "meta",
+   "family": "memory",
+   "args": [
+    {
+     "name": "name",
+     "type": "name"
+    },
+    {
+     "name": "body",
+     "type": "stmt"
+    }
+   ],
+   "kw": {},
+   "doc": "save a statement, run it with `routine name`"
+  },
+  "project": {
+   "seg": "meta",
+   "family": "project",
+   "doc": "persistent project stack",
+   "sub": {
+    "new": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      }
+     ],
+     "kw": {
+      "goal": "text"
+     }
+    },
+    "focus": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      }
+     ],
+     "kw": {}
+    },
+    "done": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      }
+     ],
+     "kw": {}
+    },
+    "drop": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      }
+     ],
+     "kw": {
+      "reason": "text"
+     }
+    }
+   }
+  },
+  "milestone": {
+   "seg": "meta",
+   "family": "project",
+   "doc": "milestones of a project; done_when checked by code",
+   "sub": {
+    "add": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      },
+      {
+       "name": "text",
+       "type": "text"
+      }
+     ],
+     "kw": {
+      "project": "name",
+      "done_when": "cond"
+     }
+    },
+    "done": {
+     "args": [
+      {
+       "name": "name",
+       "type": "name"
+      }
+     ],
+     "kw": {}
+    }
+   }
+  },
+  "task": {
+   "seg": "meta",
+   "family": "project",
+   "doc": "small free-form tasks",
+   "sub": {
+    "add": {
+     "args": [
+      {
+       "name": "text",
+       "type": "text"
+      }
+     ],
+     "kw": {
+      "project": "name"
+     }
+    },
+    "done": {
+     "args": [
+      {
+       "name": "i",
+       "type": "int"
+      }
+     ],
+     "kw": {}
+    }
+   }
+  }
+ },
+ "prims": {
+  "palette": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [],
+   "kw": {},
+   "doc": "KEY=BLOCK pairs, KEY = one letter a-z"
+  },
+  "fill": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "solid cuboid"
+  },
+  "hollow": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "shell: floor, walls, ceiling"
+  },
+  "clear": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "air"
+  },
+  "floor": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "fill with a single-height box"
+  },
+  "wall": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "from",
+     "type": "pos"
+    },
+    {
+     "name": "to",
+     "type": "pos"
+    }
+   ],
+   "kw": {
+    "h": "int"
+   },
+   "doc": "vertical wall between two points, h blocks high",
+   "req_kw": [
+    "h"
+   ]
+  },
+  "room": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {
+    "floor": "pblock",
+    "door": "dir",
+    "roof": {
+     "enum": [
+      "flat",
+      "gable",
+      "hip",
+      "none"
+     ]
+    }
+   },
+   "doc": "walls + floor + roof + door gap"
+  },
+  "roof": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "style",
+     "type": "roofstyle"
+    },
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {
+    "axis": {
+     "enum": [
+      "x",
+      "z"
+     ]
+    },
+    "overhang": "int"
+   },
+   "doc": "roof over the box"
+  },
+  "pillar": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "at",
+     "type": "pos"
+    }
+   ],
+   "kw": {
+    "h": "int"
+   },
+   "doc": "column",
+   "req_kw": [
+    "h"
+   ]
+  },
+  "stairs": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "from",
+     "type": "pos"
+    },
+    {
+     "name": "to",
+     "type": "pos"
+    }
+   ],
+   "kw": {},
+   "doc": "staircase, one block up per step"
+  },
+  "window": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "box",
+     "type": "box"
+    }
+   ],
+   "kw": {},
+   "doc": "replace with the window block"
+  },
+  "door": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "block",
+     "type": "pblock"
+    },
+    {
+     "name": "at",
+     "type": "pos"
+    }
+   ],
+   "kw": {
+    "facing": "dir"
+   },
+   "doc": "door, 2 high"
+  },
+  "layer": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "rows",
+     "type": "rows"
+    }
+   ],
+   "kw": {
+    "y": "int"
+   },
+   "doc": "top-down grid: one string per z row (north->south), one char per x; letter = palette key, . = air, _ = keep",
+   "req_kw": [
+    "y"
+   ]
+  },
+  "mirror": {
+   "seg": "prim",
+   "family": "blueprint",
+   "args": [
+    {
+     "name": "axis",
+     "type": "axis"
+    }
+   ],
+   "kw": {},
+   "doc": "mirror everything before it around the plan's middle"
+  }
+ }
+}
