@@ -807,9 +807,9 @@ impl Sim {
                 return fail("danger", "liquid below");
             }
             if !d.blocks[below as usize].solid {
-                self.p.pos = next;
+                // broke into a cave: stop at the edge (do not step onto air), partial if the target y is not reached
                 self.progress += 1;
-                return Ok(()); // broke into a cave
+                return fail("unreachable", format!("cave below at y={}", next[1] - 1));
             }
             self.p.pos = next;
             self.progress += 1;
@@ -1098,6 +1098,7 @@ impl Sim {
         }
         self.take_items(&[blk], 1);
         self.world.set(q[0], q[1], q[2], bid);
+        self.placed.insert(q);
         if bid == d.b.chest && !self.chests.contains(&q) {
             self.chests.push(q);
             self.chest_inv.insert(q, Vec::new());
@@ -1131,6 +1132,23 @@ impl Sim {
                 let cur = self.world.get(q[0], q[1], q[2]);
                 let below = self.world.get(q[0], q[1] - 1, q[2]);
                 if d.passable(cur) && !d.is_liquid(cur) && d.blocks[below as usize].solid {
+                    return Some(q);
+                }
+            }
+        }
+        // no floor-backed spot (e.g. standing in a 1x2 pit): any free cell in reach against a solid face, as in the game
+        for dy in [0, 1, 2, -1] {
+            for (dx, dz) in [(1, 0), (0, 1), (-1, 0), (0, -1), (0, 0)] {
+                let q = [x + dx, y + dy, z + dz];
+                if q == [x, y, z] || q == [x, y + 1, z] {
+                    continue;
+                }
+                let cur = self.world.get(q[0], q[1], q[2]);
+                if !d.passable(cur) || d.is_liquid(cur) {
+                    continue;
+                }
+                let faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+                if faces.iter().any(|(fx, fy, fz)| d.blocks[self.world.get(q[0] + fx, q[1] + fy, q[2] + fz) as usize].solid) {
                     return Some(q);
                 }
             }
@@ -1171,6 +1189,7 @@ impl Sim {
             }
             if upper_half {
                 self.world.set(q[0], q[1], q[2], *b);
+                self.placed.insert(q);
                 continue;
             }
             if !d.passable(cur) || d.is_air(*b) {
@@ -1204,6 +1223,7 @@ impl Sim {
             }
             self.take_items(&[it], 1);
             self.world.set(q[0], q[1], q[2], *b);
+            self.placed.insert(q);
             if *b == d.b.chest && !self.chests.contains(&q) {
                 self.chests.push(q);
                 self.chest_inv.insert(q, Vec::new());

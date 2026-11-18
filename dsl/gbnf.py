@@ -83,7 +83,7 @@ def turn_grammar(ctx=None, mode="any", max_think=2, text_max=200):
         rule("say", f'("<say> " | "<say @" {alt(players)} "> ") line "\\n"')
     else:
         rule("say", '("<say> " | "<say @" [A-Za-z0-9_]{1,16} "> ") line "\\n"')
-    rule("line", f"[^\\n]{{1,{text_max}}}")
+    rule("line", f"[^\\n<]{{1,{text_max}}}")  # no "<": a tag cannot appear inside a text line
     rule("act", '"<act> " stmt " expect: " cond (", " cond)* " in " dur "\\n"')
     rule("q", '"<q> " qcall "\\n"')
     rule("meta", '"<meta> " (metacall | blueprint) "\\n"')

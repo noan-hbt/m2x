@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<act> craft oak_planks n=12 expect: have(oak_planks)>=+12 in 5s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1030,
+"text": "<act> seq[craft crafting_table; place crafting_table; craft stick n=4; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 20s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1066,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

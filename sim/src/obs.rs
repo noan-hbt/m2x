@@ -19,6 +19,9 @@ fn interest(b: BlockId) -> Option<(i32, &'static str)> {
         "coal_ore" => (45, "ore"),
         "copper_ore" => (40, "ore"),
         "water" => (30, "liquid"),
+        // placed / valuable blocks a player notices (bench tasks: "go to the gold block", "break the glass")
+        "gold_block" | "iron_block" | "diamond_block" | "emerald_block" | "lapis_block" | "redstone_block" => (55, "block"),
+        "glass" | "glass_pane" => (20, "block"),
         _ if n.ends_with("_bed") => (80, "station"),
         _ if d.is_log(b) && !n.ends_with("_stem") => (60, "tree"),
         _ => return None,

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> craft crafting_table expect: have(crafting_table)>=1 in 5s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1010,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

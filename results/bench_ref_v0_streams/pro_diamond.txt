@@ -1,0 +1,49 @@
+<obs>
+t 1d 07:00 day ; pos (136,65,56) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 12m below-NW (129,56,52) x5
+$b1 iron_ore 15m below-N (135,53,47) x2
+$b2 iron_ore 15m below-E (144,52,57) x5
+$b3 lapis_ore 17m below-NW (123,55,50) x3
+$b4 coal_ore 15m below-NW (129,58,45) x5
+$b5 coal_ore 19m below-E (152,56,59) x5
+$b6 coal_ore 20m below-SW (121,56,66) x4
+$b7 copper_ore 18m below-S (141,55,70) x4
+$b8 copper_ore 18m below-SE (142,53,68) x5
+$b9 copper_ore 18m below-SW (125,58,69) x4
+$b10 water 16m NW (123,62,48)
+entities
+chests
+</obs>
+<chat Lina> trouve des diamants
+<act> chop n=2 expect: have(tag:logs)>=+6 in 2m
+<eot>
+<res> ok 36s | +oak_log 8
+<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s
+<eot>
+<res> ok 4s | +stick 6, +oak_planks 1, +wooden_pickaxe 1, -oak_log 3
+<act> mine stone n=12 expect: have(cobblestone)>=+12 in 2m
+<eot>
+<res> ok 20s | +cobblestone 12, +dirt 2
+<act> seq[craft stone_pickaxe; craft furnace] expect: have(stone_pickaxe)>=1 in 30s
+<eot>
+<res> ok 1s | +furnace 1, +stone_pickaxe 1, -cobblestone 11, -stick 2
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 4m
+<eot>
+<res> ok 14s | +dirt 5, +raw_iron 3
+<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m
+<eot>
+<res> ok 7s | +coal 2, +cobblestone 2, +dirt 2
+<act> seq[goto crafting_table dist=3; place furnace; smelt raw_iron n=3; craft iron_pickaxe] expect: have(iron_pickaxe)>=1 in 2m
+<eot>
+<res> ok 44s | +dirt 10, +cobblestone 1, +iron_pickaxe 1, -raw_iron 3, -stick 2, -coal 1, -furnace 1
+<act> descend to_y=-54 expect: y<=-50 in 8m
+<eot>
+<res> partial 2m unreachable | +cobblestone 154, +dirt 3, +furnace 1, +sandstone 1 | cave below at y=7
+<ev> surprise y<=-50
+<act> mine diamond_ore expect: have(diamond)>=+1 in 5m
+<eot>
+<res> ok 20s | +cobblestone 18, +diamond 1
+<eot>

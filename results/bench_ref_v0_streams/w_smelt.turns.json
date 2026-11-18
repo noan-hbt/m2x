@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> seq[place furnace; smelt raw_iron n=4] expect: have(iron_ingot)>=+4 in 1m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1806,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

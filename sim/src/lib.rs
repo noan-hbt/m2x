@@ -236,6 +236,14 @@ impl Sim {
         }
         let hostile = self.hostile_dist();
         let night = self.is_night();
+        let mut stored = serde_json::Map::new();
+        for c in &self.chests {
+            for (i, n) in self.chest_inv.get(c).into_iter().flatten() {
+                let e = stored.entry(d.iname(*i).to_string()).or_insert(json!(0));
+                *e = json!(e.as_u64().unwrap_or(0) + *n as u64);
+            }
+        }
+        let placed_alive = self.placed.iter().filter(|q| !d.is_air(self.world.get(q[0], q[1], q[2]))).count();
         let light = self.light();
         json!({
             "pos": self.p.pos,
@@ -254,6 +262,8 @@ impl Sim {
             "hostile": hostile,
             "mobs": self.mobs.len(),
             "chests": self.chests.len(),
+            "stored": stored,
+            "placed": placed_alive,
             "places": self.places.iter().map(|(n, p)| json!([n, p])).collect::<Vec<_>>(),
             "columns": self.world.loaded_columns(),
             "stats": self.stats,

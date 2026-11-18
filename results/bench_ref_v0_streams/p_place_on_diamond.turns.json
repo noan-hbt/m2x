@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> place cobblestone at=(3004,151,2994) expect: ok in 15s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1026,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

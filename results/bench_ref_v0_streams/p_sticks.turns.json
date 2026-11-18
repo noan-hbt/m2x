@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> craft stick n=4 expect: have(stick)>=+4 in 5s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1010,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

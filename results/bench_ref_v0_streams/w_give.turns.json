@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> give #player.Lina iron_ingot n=5 expect: have(iron_ingot)<=~-5 in 20s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1028,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

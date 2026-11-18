@@ -9,3 +9,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Environnements](environments.md) — PC Windows (RTX 4070 8 Go), Rust/maturin, machine vast.ai, ports à ne pas toucher
 - [Simulateur assez bon](feedback-sim-good-enough.md) — ne plus peaufiner sim/banc miroir, avancer vers données et entraînement
 - [Professeurs : identifiants et modèle](teacher-setup.md) — clés sur vast, gpt-6-luna sinon gpt-6.2-sol low ; l'utilisateur ne peut pas taper de commandes
+- [Banc figé](bench-frozen.md) — banc M2X v0 : graines 900000-999999 et pseudos Lina/Tomy/Sam/Kev réservés, jamais dans les données

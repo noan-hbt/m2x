@@ -1,0 +1,8 @@
+[
+{
+"t": 14547,
+"text": "<act> flee #zombie dist=30 expect: hostile>16 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+}
+]

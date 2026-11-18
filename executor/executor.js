@@ -65,6 +65,9 @@ function interest (n) {
     case 'coal_ore': return [45, 'ore']
     case 'copper_ore': return [40, 'ore']
     case 'water': return [30, 'liquid']
+    // placed / valuable blocks a player notices (same list as sim/src/obs.rs)
+    case 'gold_block': case 'iron_block': case 'diamond_block': case 'emerald_block': case 'lapis_block': case 'redstone_block': return [55, 'block']
+    case 'glass': case 'glass_pane': return [20, 'block']
   }
   if (n.endsWith('_bed')) return [80, 'station']
   if (D.isLog(n) && !n.endsWith('_stem')) return [60, 'tree']

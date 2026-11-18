@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (64,78,32) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 8m NW (61,80,25) tree
+$b1 coal_ore 11m below-E (72,71,35) x6
+entities
+$e0 sheep 30m above-NW
+chests
+</obs>
+<chat Lina> go pioche en pierre
+<act> chop n=2 expect: have(tag:logs)>=+6 in 2m
+<eot>
+<res> ok 39s | +oak_log 10
+<d> +$e1 sheep 22m below-W
+<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s
+<eot>
+<res> ok 4s | +stick 6, +oak_planks 1, +wooden_pickaxe 1, -oak_log 3
+<act> mine stone n=12 expect: have(cobblestone)>=+12 in 2m
+<eot>
+<res> ok 20s | +cobblestone 12, +dirt 2
+<act> seq[craft stone_pickaxe; craft furnace] expect: have(stone_pickaxe)>=1 in 30s
+<eot>
+<res> ok 1s | +furnace 1, +stone_pickaxe 1, -cobblestone 11, -stick 2
+<eot>

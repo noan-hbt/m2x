@@ -102,6 +102,8 @@ pub struct Sim {
     /// known chests in $c order
     pub chests: Vec<P>,
     pub chest_inv: FxHashMap<P, Vec<(ItemId, u16)>>,
+    /// positions where the player placed a block (bench metric: base size)
+    pub placed: FxHashSet<P>,
     pub t: u64,
     pub rng: Rng,
     pub next_uid: u32,
@@ -197,6 +199,7 @@ impl Sim {
             drops: Vec::new(),
             chests: Vec::new(),
             chest_inv: FxHashMap::default(),
+            placed: FxHashSet::default(),
             t: 1000,
             rng: Rng::new(seed),
             next_uid: 1,
