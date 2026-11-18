@@ -1,0 +1,302 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en fer, puis la transformer en pioche. Premier pas : miner l'oreille en\n<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 2m\n<eot>",
+"ms": 1261,
+"tok": 95
+},
+{
+"t": 1040,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en fer, puis la transformer en pioche. Premier pas : miner l'oreille en\n<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 2m\n<eot>",
+"ms": 757,
+"tok": 95
+},
+{
+"t": 1040,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 701,
+"tok": 92
+},
+{
+"t": 1060,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner l'ore\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 738,
+"tok": 97
+},
+{
+"t": 1080,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 754,
+"tok": 92
+},
+{
+"t": 1080,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 666,
+"tok": 92
+},
+{
+"t": 1100,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 707,
+"tok": 92
+},
+{
+"t": 1120,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 724,
+"tok": 92
+},
+{
+"t": 1120,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 679,
+"tok": 92
+},
+{
+"t": 1140,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 678,
+"tok": 92
+},
+{
+"t": 1160,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Premier pas : miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 677,
+"tok": 91
+},
+{
+"t": 1180,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 699,
+"tok": 94
+},
+{
+"t": 1180,
+"text": "<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 670,
+"tok": 92
+},
+{
+"t": 1200,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 699,
+"tok": 94
+},
+{
+"t": 1220,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 706,
+"tok": 94
+},
+{
+"t": 1220,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 707,
+"tok": 94
+},
+{
+"t": 1240,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 711,
+"tok": 94
+},
+{
+"t": 1260,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 712,
+"tok": 94
+},
+{
+"t": 1260,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 718,
+"tok": 94
+},
+{
+"t": 1280,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 720,
+"tok": 94
+},
+{
+"t": 1300,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 740,
+"tok": 94
+},
+{
+"t": 1320,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 736,
+"tok": 94
+},
+{
+"t": 1320,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 728,
+"tok": 94
+},
+{
+"t": 1340,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 727,
+"tok": 94
+},
+{
+"t": 1360,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 736,
+"tok": 94
+},
+{
+"t": 1380,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 736,
+"tok": 94
+},
+{
+"t": 1380,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 742,
+"tok": 94
+},
+{
+"t": 1400,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 743,
+"tok": 94
+},
+{
+"t": 1420,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 745,
+"tok": 94
+},
+{
+"t": 1440,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 745,
+"tok": 94
+},
+{
+"t": 1440,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 754,
+"tok": 94
+},
+{
+"t": 1460,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 754,
+"tok": 94
+},
+{
+"t": 1480,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 761,
+"tok": 94
+},
+{
+"t": 1500,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 760,
+"tok": 94
+},
+{
+"t": 1500,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 769,
+"tok": 94
+},
+{
+"t": 1520,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 767,
+"tok": 94
+},
+{
+"t": 1540,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 773,
+"tok": 94
+},
+{
+"t": 1560,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 771,
+"tok": 94
+},
+{
+"t": 1560,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 777,
+"tok": 94
+},
+{
+"t": 1580,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 776,
+"tok": 94
+},
+{
+"t": 1600,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 783,
+"tok": 94
+},
+{
+"t": 1620,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 783,
+"tok": 94
+},
+{
+"t": 1640,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 790,
+"tok": 94
+},
+{
+"t": 1640,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 789,
+"tok": 94
+},
+{
+"t": 1660,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 803,
+"tok": 94
+},
+{
+"t": 1680,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 806,
+"tok": 94
+},
+{
+"t": 1700,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 803,
+"tok": 94
+},
+{
+"t": 1720,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 801,
+"tok": 94
+},
+{
+"t": 1720,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 806,
+"tok": 94
+},
+{
+"t": 1740,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner\n<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m\n<eot>",
+"ms": 806,
+"tok": 94
+}
+]

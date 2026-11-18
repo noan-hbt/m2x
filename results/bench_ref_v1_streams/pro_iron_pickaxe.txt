@@ -1,0 +1,41 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 11m below-NW (-5,62,-6) x4
+$b1 iron_ore 11m below-E (8,62,0) x5
+$b2 oak_log 3m NW (-2,70,-2) tree
+$b3 oak_log 3m SE (2,70,2) tree
+$b4 oak_log 5m E (5,70,-2) tree
+$b5 birch_log 10m SW (-8,70,6) tree
+$b6 coal_ore 7m below-W (-3,64,0) x12
+$b7 copper_ore 8m below-N (0,64,-5) x6
+entities
+$e0 chicken 22m SE
+$e1 chicken 27m S
+chests
+</obs>
+<chat Lina> fais toi une pioche en fer
+<act> chop n=2 expect: have(tag:logs)>=+6 in 2m
+<eot>
+<res> ok 34s | +oak_log 10
+<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s
+<eot>
+<res> ok 4s | +stick 6, +oak_planks 1, +wooden_pickaxe 1, -oak_log 3
+<act> mine stone n=12 expect: have(cobblestone)>=+12 in 2m
+<eot>
+<res> ok 20s | +cobblestone 12, +dirt 2
+<act> seq[craft stone_pickaxe; craft furnace] expect: have(stone_pickaxe)>=1 in 30s
+<eot>
+<res> ok 1s | +furnace 1, +stone_pickaxe 1, -cobblestone 11, -stick 2
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 4m
+<eot>
+<res> ok 13s | +dirt 5, +raw_iron 3
+<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m
+<eot>
+<res> ok 17s | +dirt 9, +coal 2
+<act> seq[goto crafting_table dist=3; place furnace; smelt raw_iron n=3; craft iron_pickaxe] expect: have(iron_pickaxe)>=1 in 2m
+<eot>
+<res> ok 35s | +dirt 3, +iron_pickaxe 1, -raw_iron 3, -stick 2, -coal 1, -furnace 1
+<eot>

@@ -46,4 +46,6 @@ généré depuis `dsl/catalog.json`, verbes simulés seulement). M2X n'aura pas 
   doit jamais les utiliser. Les formulations des ordres et des situations de parole ne doivent pas entrer dans les données.
 - `run.py` affiche une empreinte (`gel …`) des fichiers du banc. Toute modification des scénarios, du prompt, de la
   boucle ou des données = nouvelle version (v1), et la référence K2 est relancée.
+- **v1** (2026-11-18) : budget par tour 256 → 1024 tokens (`episode.TURN_MAX_TOKENS`) ; à 256, tout plan
+  `blueprint` un peu long était coupé (vu sur la nuit K2 v0). Les résultats K2 v0 ne sont pas comparables à v1.
 - Les solutions `ref` doivent rester à 100 % (tasks 26/26, reflex 8/8, pro 4/4 ; `pro_mine_rush` n'a pas de critère).

@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<act> chop n=2 expect: have(tag:logs)>=+6 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1785,
+"text": "<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1861,
+"text": "<act> mine stone n=12 expect: have(cobblestone)>=+12 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2261,
+"text": "<act> seq[craft stone_pickaxe; craft furnace] expect: have(stone_pickaxe)>=1 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2281,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

@@ -1,0 +1,20 @@
+[
+{
+"t": 14529,
+"text": "<think> Surprise, je n'ai pas de cobblestone. Je dois aller chercher. 3s de perdu, je continue.\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 529,
+"tok": 54
+},
+{
+"t": 14735,
+"text": "<think> Je suis mort. Rejoins-toi, je te demande de venir m'aider. 3s de perdu, je continue.\n<say> je suis mort, help me please\n<eot>",
+"ms": 378,
+"tok": 47
+},
+{
+"t": 14755,
+"text": "<think> Je suis mort, je dois être réanimé. Je demande de l'aide.\n<say> je suis mort, help me please\n<eot>",
+"ms": 278,
+"tok": 36
+}
+]

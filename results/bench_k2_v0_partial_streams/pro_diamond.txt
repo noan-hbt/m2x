@@ -1,0 +1,342 @@
+<obs>
+t 1d 07:00 day ; pos (136,65,56) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 12m below-NW (129,56,52) x5
+$b1 iron_ore 15m below-N (135,53,47) x2
+$b2 iron_ore 15m below-E (144,52,57) x5
+$b3 lapis_ore 17m below-NW (123,55,50) x3
+$b4 coal_ore 15m below-NW (129,58,45) x5
+$b5 coal_ore 19m below-E (152,56,59) x5
+$b6 coal_ore 20m below-SW (121,56,66) x4
+$b7 copper_ore 18m below-S (141,55,70) x4
+$b8 copper_ore 18m below-SE (142,53,68) x5
+$b9 copper_ore 18m below-SW (125,58,69) x4
+$b10 water 16m NW (123,62,48)
+entities
+chests
+</obs>
+<chat Lina> trouve des diamants
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<d> +$e0 pig 3m S ; +$e1 pig 6m S ; +$e2 pig 6m E ; +$e3 pig 6m E
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 4s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<d> -$e0 ; -$e1
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<d> -$e2 ; -$e3
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s
+<think> L'ordre de Lina est clair : trouver des diamants. Je dois explorer et chercher. Commençons par un scan pour repérer les diamants et les lieux à visiter.
+<act> explore radius=20 expect: dist(diamond)>=0 in 60s
+<eot>
+<res> ok 3s

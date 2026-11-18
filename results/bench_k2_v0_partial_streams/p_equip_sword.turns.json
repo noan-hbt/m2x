@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ennemi a dit de prendre l'épée en diamant en main. Je dois la mettre dans l'anneau de main. L'épée est en main déjà (cobblestone), je dois la remplacer par l'épée en diamant. Je vais la mettre dans \n<act> equip diamond_sword slot=hand expect: have(diamond_sword)>=+1 in 5s\n<eot>",
+"ms": 921,
+"tok": 92
+},
+{
+"t": 1026,
+"text": "<think> L'ennemi a dit de prendre l'épée en diamant en main. Je dois la mettre dans l'anneau de main. L'épée est en main déjà (cobblestone), je dois la remplacer par l'épée en diamant. Je vais la mettre dans\n<act> equip diamond_sword slot=hand expect: have(diamond_sword)>=+1 in 5s\n<eot>",
+"ms": 701,
+"tok": 91
+}
+]

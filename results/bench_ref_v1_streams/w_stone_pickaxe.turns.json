@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> seq[place crafting_table; mine stone n=3; craft stone_pickaxe] expect: have(stone_pickaxe)>=1 in 1m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1158,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

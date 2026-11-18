@@ -18,6 +18,7 @@ import parse  # noqa: E402
 
 TAGS = ("<think>", "<act>", "<q>", "<meta>", "<say", "<eot>")
 TICKS = 20
+TURN_MAX_TOKENS = 1024   # per-turn generation budget (v1; 256 in v0 cut every long blueprint)
 
 
 def sheet_ctx(stream, state=None, known=None):

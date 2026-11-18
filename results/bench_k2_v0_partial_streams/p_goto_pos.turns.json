@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande de venir à 2992 150 3008. Je dois me déplacer vers cette position. C'est un peu loin (8m), je vais y aller directement.\n<act> goto (2992,150,3008) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 485,
+"tok": 70
+},
+{
+"t": 1020,
+"text": "<think> L'obs dit que Lina est à (3000,150,3000) et que Lina demande de venir à (2992,150,3008). Je dois me déplacer vers cette position. Je vais utiliser goto avec la position exacte demandée.\n<act> goto (2992,150,3008) expect: dist((2992,150,3008))<3 in 40s\n<eot>",
+"ms": 643,
+"tok": 93
+},
+{
+"t": 1072,
+"text": "<think> Lina demande de venir à (2992,150,3008). Je vais y aller directement.\n<act> goto (2992,150,3008) expect: dist((2992,150,3008))<3 in 40s\n<eot>",
+"ms": 441,
+"tok": 60
+}
+]

@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 847,
+"tok": 63
+},
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 453,
+"tok": 62
+},
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 623,
+"tok": 62
+},
+{
+"t": 1040,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 624,
+"tok": 62
+},
+{
+"t": 1060,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 623,
+"tok": 62
+},
+{
+"t": 1060,
+"text": "<think> L'ordre de Lina : débarasser de la terre. Je dois trouver et stocker la terre. Je vais chercher les chests qui en ont, puis stocker.\n<act> take dirt n=12 expect: have(dirt)>=+12 in 30s\n<eot>",
+"ms": 633,
+"tok": 62
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> goto gold_block expect: dist(gold_block)<3 in 20s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1031,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

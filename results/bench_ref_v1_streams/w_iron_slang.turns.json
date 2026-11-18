@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1325,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

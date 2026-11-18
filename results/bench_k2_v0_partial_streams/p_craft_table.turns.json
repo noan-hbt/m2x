@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 856,
+"tok": 74
+},
+{
+"t": 1020,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 564,
+"tok": 74
+},
+{
+"t": 1040,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 695,
+"tok": 74
+},
+{
+"t": 1040,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 697,
+"tok": 74
+},
+{
+"t": 1060,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 693,
+"tok": 74
+},
+{
+"t": 1080,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs, puis en fabriquer un si besoin.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 540,
+"tok": 74
+}
+]

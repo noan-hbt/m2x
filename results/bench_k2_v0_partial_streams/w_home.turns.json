@@ -1,0 +1,20 @@
+[
+{
+"t": 1175,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je vais chercher la base avec une requête.\n<act> goto @base expect: dist(@base)<3 in 40s\n<eot>",
+"ms": 686,
+"tok": 55
+},
+{
+"t": 1195,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je vais chercher la base avec une requête.\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 671,
+"tok": 55
+},
+{
+"t": 1316,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je vais chercher la base avec une requête.\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 605,
+"tok": 55
+}
+]

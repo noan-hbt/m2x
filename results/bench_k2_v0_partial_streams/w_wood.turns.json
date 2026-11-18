@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordure de Lina est prioritaire. 8 buches = 8 oak_log. Je dois aller chercher les arbres (b3, b4, b5) et ramener. 3 arbres suffisent. Je vais chercher b3 (10m NW) puis ramener.\n<act> chop n=3 expect: have(oak_log)>=+8 in 5m\n<eot>",
+"ms": 761,
+"tok": 89
+},
+{
+"t": 2404,
+"text": "<think> 3 buches ramenees, 18 en stock. 8 suffisent. 69s c'est long mais c'est le temps de ramassage. Je vais ramener les 8 buches.\n<act> chop n=3 expect: have(oak_log)>=+8 in 5m\n<eot>",
+"ms": 520,
+"tok": 72
+}
+]

@@ -1,0 +1,24 @@
+<obs>
+t 1d 07:00 day ; pos (-8,68,8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 2m W (-10,68,8) tree
+$b1 oak_log 2m SE (-6,68,9) tree
+$b2 oak_log 3m S (-9,68,11) tree
+$b3 birch_log 5m W (-13,68,7) tree
+$b4 birch_log 11m NE (0,68,0) tree
+entities
+$e0 pig 1m SW
+$e1 cow 21m NW
+chests
+</obs>
+<act> explore dir=east radius=32 expect: ok in 1m
+<res> ok 9s | +oak_sapling 1
+<d> -$e1
+<chat Lina> rentre a la base
+<act> goto @home expect: dist(@home)<3 in 1m
+<eot>
+<res> ok 6s
+<d> +$e2 cow 22m NW
+<eot>

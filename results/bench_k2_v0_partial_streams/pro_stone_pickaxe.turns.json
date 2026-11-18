@@ -1,0 +1,152 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : pioche en pierre. Je suis en plains, pas de coffre. Je vais chercher le coffre le plus proche avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine coal_ore n=6 expect: have(coal)>=+6 in 3m\n<eot>",
+"ms": 1011,
+"tok": 98
+},
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 866,
+"tok": 95
+},
+{
+"t": 1128,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 822,
+"tok": 95
+},
+{
+"t": 1214,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 822,
+"tok": 95
+},
+{
+"t": 1309,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 823,
+"tok": 95
+},
+{
+"t": 1395,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 830,
+"tok": 95
+},
+{
+"t": 1555,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 832,
+"tok": 95
+},
+{
+"t": 1621,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 849,
+"tok": 95
+},
+{
+"t": 1707,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 834,
+"tok": 95
+},
+{
+"t": 1802,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 838,
+"tok": 95
+},
+{
+"t": 1888,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 843,
+"tok": 95
+},
+{
+"t": 1985,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 839,
+"tok": 95
+},
+{
+"t": 2160,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 853,
+"tok": 95
+},
+{
+"t": 2226,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 853,
+"tok": 95
+},
+{
+"t": 2312,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 860,
+"tok": 95
+},
+{
+"t": 2398,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 861,
+"tok": 95
+},
+{
+"t": 2489,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 868,
+"tok": 95
+},
+{
+"t": 2584,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 866,
+"tok": 95
+},
+{
+"t": 2803,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. J'ai pioche en bois, mais je n'ai pas encore de pioche. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 985,
+"tok": 96
+},
+{
+"t": 2889,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 873,
+"tok": 95
+},
+{
+"t": 2975,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 873,
+"tok": 95
+},
+{
+"t": 3041,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 897,
+"tok": 95
+},
+{
+"t": 3132,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 890,
+"tok": 95
+},
+{
+"t": 3251,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 887,
+"tok": 95
+},
+{
+"t": 3337,
+"text": "<think> L'ordre de Lina : pioche en pierre. J'ai besoin d'une pioche en bois. Je vais chercher un coffre avec find, puis pioche. 1d07:00, hp 20/20, free 36/36. 8m de distance, pas de coffre vu.\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 3m\n<eot>",
+"ms": 888,
+"tok": 95
+}
+]

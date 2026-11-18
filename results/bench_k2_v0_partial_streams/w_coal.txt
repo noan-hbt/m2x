@@ -1,0 +1,32 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 6m below-N (0,61,-3)
+$b1 iron_ore 12m below-NE (6,57,-5) x6
+$b2 coal_ore 7m below-SW (-3,60,3) x9
+entities
+chests
+</obs>
+<chat Lina> mine du charbon, genre 4
+<think> Lina veut du charbon, 4 blocs. Je dois aller chercher les 9 blocs de charbon sous SW. Compter le temps de déplacement. Je vais d'abord me rendre à la position du charbon, puis miner. Compter le temps:
+<act> goto (-3,60,3) expect: dist(@home)<3 in 40s
+<eot>
+<res> invalid 0s | unknown place '@home' (no places yet)
+<think> @home inconnu, je dois marquer la position actuelle comme @home d'abord.
+<meta> mark home at=(0,66,0)
+<act> goto (-3,60,3) expect: dist(@home)<3 in 40s
+<eot>
+<res> ok 7s | +dirt 4, +cobblestone 1
+<ev> surprise dist(@home)<3
+<think> J'ai marqué @home, je vais maintenant miner le charbon à (-3,60,3). Compter le temps de déplacement et de minage.
+<act> mine coal_ore n=9 near=(-3,60,3) expect: have(coal_ore)>=+4 in 60s
+<eot>
+<res> ok 13s | +coal 9
+<ev> surprise have(coal_ore)>=+4
+<think> 9 blocs de charbon trouvés, 4 requis. Je vais maintenant stocker le charbon dans une caisse.
+<act> store chest=@home filter=coal expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise free_slots>=+2

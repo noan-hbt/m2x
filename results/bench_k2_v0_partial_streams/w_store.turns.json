@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande de ranger la cobbles dans le coffre. Je dois d'abord voir où est le coffre et combien de cobbles il y a. Le coffre $c0 est à 4m SE. Je vais aller le voir, puis ranger les 40 cobbles. Je n\n<act> goto $c0 expect: dist($c0)<3 in 40s\n<eot>",
+"ms": 927,
+"tok": 92
+},
+{
+"t": 1038,
+"text": "<act> goto $c0 expect: dist($c0)<3 in 40s\n<eot>",
+"ms": 213,
+"tok": 25
+},
+{
+"t": 1038,
+"text": "<act> store chest=$c0 filter=cobblestone expect: stored(cobblestone)>=+40 in 30s\n<eot>",
+"ms": 313,
+"tok": 31
+},
+{
+"t": 1076,
+"text": "<think> Le coffre est à 4m SE. Je vais y aller, puis ranger les 40 cobbles. Le store a fonctionné, 40 cobbles rangés. Je peux retourner. Je vais juste me balader un peu pour ne pas rester bloqué.\n<act> wander radius=8 expect: dist($c0)<3 in 30s\n<eot>",
+"ms": 771,
+"tok": 85
+}
+]

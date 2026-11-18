@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, ~20h — étape 5 à démarrer)
+# Handoff — M2X (mis à jour 2026-11-18, ~21h30 — étape 5 : banc M2X v1, référence K2 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -28,7 +28,37 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
-| 5 | Banc M2X v0 (`M2X_DESIGN.md` §8) | **REPRENDRE ICI** |
+| 5 | Banc M2X (`M2X_DESIGN.md` §8) | v1 FAIT (`bench/`, solutions de référence 100 %) ; **référence K2 v1 en cours** (tmux `bench`, `results/bench_k2_v1.log`) |
+| — | Phase 2 : moteur de données | **REPRENDRE ICI** (commencée pendant le run K2) |
+
+### Étape 5 — banc M2X v0 → v1 (2026-11-18, machine vast.ai) — détails dans `bench/README.md`
+`bench/` : `run.py` (lanceur), `episode.py` (boucle du flux : validation `parse.py`, `<eot>` avant les résultats,
+temps de réflexion mesuré passé dans le simulateur), `brains.py` (`k2` = llama-server + GBNF typée, `k2:nogbnf`,
+`ref` = solutions scriptées), `prompt.py` (persona + aide-mémoire DSL pour les modèles non entraînés),
+`scenarios.py` (26 tâches, 8 réflexes, 5 pro), `night.py` (3 graines × 8 h, 2 500 décisions max), `speech.py`
+(30 situations + juge Sol low + fichier de notes pour l'utilisateur), `general.py` (75 items GSM8K/ARC/MGSM-fr +
+suites `llm_bench.py`), `data/`.
+- Lancer : llama-server K2 sur :8090 (tmux `llm`, commande plus bas, avec le spéculatif n-gram), puis `sim/.venv/bin/python -u bench/run.py --brain k2 --tag X`
+  (tout le banc ≈ 1,5-2 h, tmux `bench`). Vérifier les scénarios : `--brain ref --suites tasks,reflex,pro` → 26/26, 8/8, 4/4.
+- **Figé** : graines 900000-999999 + pseudos Lina/Tomy/Sam/Kev réservés (`memory/bench-frozen.md`).
+- Changements faits pour que le banc soit juste (tests `sim` et `dsl` verts) :
+  - simulateur : état `placed` (blocs posés encore debout) et `stored` (contenu des coffres) ; `place` sans `at=`
+    pose aussi contre une paroi (avant : « no free spot » dans un trou 1×2) ; `descend` s'arrête au bord d'une grotte
+    (`partial`/`unreachable`, avant : « ok » au-dessus du vide puis chute mortelle) ; la fiche montre les blocs
+    notables posés (`gold_block`, `diamond_block`, `glass`…), **même liste dans `executor/executor.js`**.
+    L'exécuteur ne gère pas encore le cas « grotte sous `descend` » comme le simulateur (non vérifié, banc miroir non relancé).
+  - `dsl/gbnf.py` : une ligne de texte (`<think>`, `<say>`) ne peut plus contenir `<` (K2 y glissait `</ifm|think>`).
+- Constaté : `mine iron_ore` échoue en `no_path` sur ~20 % des graines (A* du simulateur) → à surveiller pour les données.
+
+- **v1** (demandé par l'utilisateur) : budget par tour 256 → 1024 tokens (`bench/episode.py` `TURN_MAX_TOKENS`).
+  En v0, K2 tournait en boucle sur un `blueprint` coupé à 256 tokens (nuit 900302 : 842 tours `invalid` sur 889).
+  `--brain ref` v1 : 26/26, 8/8, 4/4. Run K2 v0 arrêté en cours (partiel gardé dans `results/bench_k2_v0_partial*` :
+  tasks 12/26, reflex 3/8, pro 0/5, nuit 900301 = 2 494 tours en boucle sur `retreat`, 0,43 h de jeu, base 0).
+- **Accélération K2 mesurée** (31 tours réels du banc, GBNF, RTX 3090) : décodage spéculatif n-gram de llama-server
+  (`--spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 16`) **550 → 260 ms/tour**
+  (125 → 255 tok/s) ; sorties pas strictement identiques (2 069 vs 2 124 tokens). `-np 4` en parallèle : ×1,4 seulement.
+  Contexte long (~16k) : 86 tok/s au lieu de 125. La référence K2 v1 est mesurée **avec** le spéculatif.
+- Référence K2 v1 : RESULTATS_K2 (à remplir à la fin du run)
 
 ### Étape 4 — état (2026-11-18, machine vast.ai)
 `teacher/` (Python, `httpx` installé dans `sim/.venv`) :
@@ -54,7 +84,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   est discutable. Le quota n'a pas bougé (77 %) pour 64 requêtes.
   **Choix (règle de l'utilisateur « Luna si suffisant, sinon Sol low »)** : `TEACHERS` dans `client.py` =
   langage → `gpt-6-luna` high, jugement/cas durs → `gpt-6.2-sol` low. Échantillon petit : à revoir si les données déçoivent.
-- **Prochaine étape** : étape 5, banc M2X v0 (`M2X_DESIGN.md` §8).
+- Étape suivante faite : banc M2X v0 (étape 5, plus haut).
 
 ### Étape 3 — état (2026-11-18, machine vast.ai)
 `executor/` (Node, mineflayer) : même interface que `sim/` (AST de `dsl/parse.js` → même `Outcome`
@@ -135,7 +165,8 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 - Serveur Minecraft vanilla 1.21.11, port **25570**, hors ligne : `cd server && java -Xmx2G -jar server.jar nogui`.
   Le bot s'appelle `KevBot` (nom historique, op) ; le joueur de l'utilisateur **ZeiK_0** est op.
 - llama-server K2 (port 8090) :
-  `llama-server -m K2-Horizon-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8090 -ngl 99 -fa on -c 8192 -np 1 --jinja --reasoning-format deepseek --reasoning off`
+  `llama-server -m K2-Horizon-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8090 -ngl 99 -fa on -c 16384 -np 1 --jinja --reasoning-format deepseek --reasoning off --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 16`
+  (sur vast : `/root/llama.cpp/build/bin/llama-server`, modèle `/root/models/compare/`)
 - Bot : `node agent.js --free --tpto ZeiK_0` ; chat `!do <ordre>`, `!tp`.
 - Exécuteur DSL : `python executor/client.py` (REPL : lignes `<act> …`, `:obs`, `:state`, `:setup {json}`) ; banc miroir `executor/mirror.py`.
 - Sur vast.ai : serveur dans tmux `mc` (`tmux attach -t mc`), bancs dans tmux `exec`.

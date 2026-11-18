@@ -1,0 +1,92 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande une pioche en bois. J'ai des logs d'oak et de birch près de moi. Je vais couper un arbre et faire la pioche.\n<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 616,
+"tok": 62
+},
+{
+"t": 1330,
+"text": "<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 216,
+"tok": 26
+},
+{
+"t": 1614,
+"text": "<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 202,
+"tok": 26
+},
+{
+"t": 2026,
+"text": "<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 214,
+"tok": 26
+},
+{
+"t": 2290,
+"text": "<think> J'ai chopé un arbre mais je n'ai pas encore de pioche. Je vais couper un autre arbre et faire la pioche.\n<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 431,
+"tok": 57
+},
+{
+"t": 2554,
+"text": "<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 219,
+"tok": 26
+},
+{
+"t": 2918,
+"text": "<think> J'ai chopé un arbre mais je n'ai pas encore de pioche. Je vais couper un autre arbre et faire la pioche.\n<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 418,
+"tok": 57
+},
+{
+"t": 3260,
+"text": "<think> J'ai chopé des arbres mais je n'ai pas encore de pioche. Je vais couper un arbre et faire la pioche.\n<act> chop n=1 expect: have(oak_log)>=+1 in 2m\n<eot>",
+"ms": 412,
+"tok": 56
+},
+{
+"t": 3657,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft stick n=1 expect: have(wooden_pickaxe)>=+1 in 5m\n<eot>",
+"ms": 503,
+"tok": 60
+},
+{
+"t": 3657,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 454,
+"tok": 61
+},
+{
+"t": 3687,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 451,
+"tok": 61
+},
+{
+"t": 3697,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 456,
+"tok": 61
+},
+{
+"t": 3727,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 453,
+"tok": 61
+},
+{
+"t": 3737,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 449,
+"tok": 61
+},
+{
+"t": 3747,
+"text": "<think> J'ai chopé un arbre et j'ai un stick. Je vais faire la pioche en bois avec le stick et un autre log.\n<act> craft oak_planks n=2 expect: have(oak_planks)>=+2 in 5m\n<eot>",
+"ms": 446,
+"tok": 61
+}
+]

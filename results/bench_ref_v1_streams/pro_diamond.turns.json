@@ -1,0 +1,62 @@
+[
+{
+"t": 1000,
+"text": "<act> chop n=2 expect: have(tag:logs)>=+6 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1726,
+"text": "<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1802,
+"text": "<act> mine stone n=12 expect: have(cobblestone)>=+12 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2205,
+"text": "<act> seq[craft stone_pickaxe; craft furnace] expect: have(stone_pickaxe)>=1 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2225,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 4m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2500,
+"text": "<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2646,
+"text": "<act> seq[goto crafting_table dist=3; place furnace; smelt raw_iron n=3; craft iron_pickaxe] expect: have(iron_pickaxe)>=1 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 3529,
+"text": "<act> descend to_y=-54 expect: y<=-50 in 8m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 6106,
+"text": "<act> mine diamond_ore expect: have(diamond)>=+1 in 5m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 6504,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

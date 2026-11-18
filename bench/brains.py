@@ -44,7 +44,7 @@ class Brain:
 class LlamaBrain(Brain):
     """Prompted baseline through llama-server's OpenAI-compatible API (greedy, deterministic)."""
 
-    def __init__(self, name="k2", url=LLAMA_URL, grammar=True, max_tokens=256, system=SYSTEM):
+    def __init__(self, name="k2", url=LLAMA_URL, grammar=True, max_tokens=1024, system=SYSTEM):
         self.name, self.url, self.grammar, self.max_tokens, self.system = name, url, grammar, max_tokens, system
         self._gcache = {}
 
@@ -95,10 +95,10 @@ class RefBrain(Brain):
         return Turn(t if t.rstrip().endswith("<eot>") else t + "\n<eot>", 0.0)
 
 
-def make_brain(spec):
+def make_brain(spec, max_tokens=1024):
     name, _, opt = spec.partition(":")
     if name == "ref":
         return RefBrain()
     if name in ("k2", "llama"):
-        return LlamaBrain(name=spec, grammar=(opt != "nogbnf"))
+        return LlamaBrain(name=spec, grammar=(opt != "nogbnf"), max_tokens=max_tokens)
     raise ValueError(f"unknown brain {spec}")

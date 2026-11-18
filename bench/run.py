@@ -22,10 +22,10 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 from brains import make_brain  # noqa: E402
-from episode import run_task  # noqa: E402
+from episode import run_task, TURN_MAX_TOKENS  # noqa: E402
 import scenarios as S  # noqa: E402
 
-VERSION = "v0"
+VERSION = "v1"   # v1: per-turn budget 256 -> 1024 tokens (episode.TURN_MAX_TOKENS)
 FROZEN_FILES = ["scenarios.py", "night.py", "speech.py", "general.py", "prompt.py", "episode.py", "data/general.jsonl",
                 "data/speech_cases.jsonl"]
 SUITES = ["tasks", "reflex", "pro", "night", "speech", "general", "decide"]
@@ -146,7 +146,7 @@ def main():
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     streams = os.path.join(ROOT, "results", f"bench_{tag}_streams")
     os.makedirs(streams, exist_ok=True)
-    brain = make_brain(args.brain)
+    brain = make_brain(args.brain, max_tokens=TURN_MAX_TOKENS)
     fh = frozen_hash()
     try:
         import subprocess

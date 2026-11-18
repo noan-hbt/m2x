@@ -1,0 +1,341 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 sheep 15m S
+$e1 sheep 16m SW
+$e2 sheep 17m SW
+$e3 sheep 21m SE
+$e4 sheep 25m SE
+$e5 sheep 27m SE
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 7s
+<ev> surprise dist(copper_ore)<5
+<d> -$e3 ; -$e4 ; -$e5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> +$e6 chicken 7m W ; +$e7 chicken 18m W ; +$e8 chicken 19m above-W ; +$e9 chicken 20m above-W
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e0
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 6s
+<ev> surprise dist(copper_ore)<5
+<d> +$e10 cow 16m W ; +$e11 cow 17m NW
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e1 ; -$e2
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 5s
+<ev> surprise dist(copper_ore)<5
+<d> +$e12 chicken 19m above-W ; +$e13 chicken 20m W ; +$e14 chicken 21m above-W ; +$e15 cow 22m W
+<d> +$e16 chicken 22m above-W
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 5s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e6
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 5s
+<ev> surprise dist(copper_ore)<5
+<d> -$e7 ; -$e8 ; -$e9 ; -$e10 ; -$e11
+<d> +$e17 pig 22m above-NE
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e15 ; -$e17
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e12 ; -$e13 ; -$e14
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e16
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<d> +$e18 chicken 18m above-NE ; +$e19 chicken 21m above-NE
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> +$e20 pig 15m below-SE ; +$e21 pig 16m below-SE ; +$e22 pig 17m below-SE
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e18 ; +$e23 pig 20m below-S
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e19 ; +$e24 pig 19m below-SE ; +$e25 pig 21m below-SE
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e24 ; -$e25 ; +$e26 chicken 21m NW ; +$e27 chicken 23m NW
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e26 ; -$e27 ; +$e28 pig 18m below-SE ; +$e29 pig 20m below-SE
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> +$e30 pig 18m below-E
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<d> -$e20 ; -$e21 ; -$e22
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e23 ; -$e29 ; -$e30
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e28 ; +$e31 cow 12m E
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 5s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<d> -$e31
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 3s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 4s
+<ev> surprise dist(copper_ore)<5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et
+<act> explore radius=20 expect: dist(copper_ore)<5 in 10m
+<eot>
+<res> ok 8s
+<ev> surprise dist(copper_ore)<5

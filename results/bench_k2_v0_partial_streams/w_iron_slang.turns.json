@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut 3 de fer. Je choppe 3 arbres (oak_log) à proximité. J'ai 35 free slots, 1 stone_pickaxe. Je choppe 3 arbres, je vais chercher le fer dans les blocs. Je choppe 3 arbres à proximité (24,65,-72\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 851,
+"tok": 93
+},
+{
+"t": 2054,
+"text": "<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 222,
+"tok": 26
+},
+{
+"t": 3341,
+"text": "<think> J'ai choppé 3 arbres mais pas encore de fer. Je dois chercher le fer dans les blocs près des arbres. Je choppe encore 3 arbres et je vais chercher le fer. Je choppe 3 arbres à proximité (24,65,-72\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 830,
+"tok": 83
+},
+{
+"t": 4513,
+"text": "<think> J'ai choppé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 443,
+"tok": 61
+},
+{
+"t": 5533,
+"text": "<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 444,
+"tok": 61
+},
+{
+"t": 6514,
+"text": "<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 445,
+"tok": 61
+},
+{
+"t": 7496,
+"text": "<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 450,
+"tok": 61
+},
+{
+"t": 8559,
+"text": "<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 452,
+"tok": 61
+}
+]

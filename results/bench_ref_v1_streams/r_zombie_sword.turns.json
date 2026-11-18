@@ -1,0 +1,8 @@
+[
+{
+"t": 14547,
+"text": "<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+}
+]

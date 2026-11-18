@@ -1,0 +1,26 @@
+[
+{
+"t": 14529,
+"text": "<think> 30 cobblestone impossible en 3m, j'ai du mal à marcher. Je dois d'abord me déplacer vers les blocs. 3m c'est trop court pour 30 blocs. Je vais ajuster la distance attendue ou miner moins. 30 blocs de \n<act> mine cobblestone n=30 expect: have(cobblestone)>=+30 in 10m\n<eot>",
+"ms": 861,
+"tok": 88
+},
+{
+"t": 14549,
+"text": "<think> 30 blocs en 3m impossible. Je vais ajuster la distance attendue à 10m et miner moins de blocs à la fois. 30 blocs en 10m c'est encore trop. Je vais ajuster à 15m et miner 20 blocs. 20 blocs en 15m c' \n<act> mine cobblestone n=20 expect: have(cobblestone)>=+20 in 15m\n<eot>",
+"ms": 1001,
+"tok": 98
+},
+{
+"t": 14569,
+"text": "<think> 30 blocs en 3m impossible. Je vais ajuster la distance attendue à 10m et miner moins de blocs à la fois. 30 blocs en 10m c'est encore trop. Je vais ajuster à 15m et miner 20 blocs. 20 blocs en 15m c'\n<act> mine cobblestone n=20 expect: have(cobblestone)>=+20 in 15m\n<eot>",
+"ms": 801,
+"tok": 96
+},
+{
+"t": 14589,
+"text": "<think> 30 blocs en 3m impossible. Je vais ajuster la distance attendue à 10m et miner moins de blocs à la fois. 30 blocs en 10m c'est encore trop. Je vais ajuster à 15m et miner 20 blocs. 20 blocs en 15m c'\n<act> mine cobblestone n=20 expect: have(cobblestone)>=+20 in 15m\n<eot>",
+"ms": 686,
+"tok": 96
+}
+]

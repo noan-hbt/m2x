@@ -1,0 +1,19 @@
+<obs>
+t 1d 07:00 day ; pos (-80,65,48) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, stick 4 ; free 34/36
+blocks
+$b0 coal_ore 9m below-E (-74,59,47)
+$b1 coal_ore 9m below-E (-74,58,48) x4
+$b2 water 12m NE (-72,62,40)
+entities
+chests
+</obs>
+<chat Lina> fais des torches
+<think> L'instruction est claire : faire des torches. J'ai du charbon (2) et des bâtons (4). Je vais les transformer en torches. 2 torches max avec 2 charbons. Je vais les placer près du charbon. 2 torches, 2
+<act> craft torch n=2 expect: have(torch)>=+2 in 10s
+<eot>
+<res> ok 1s | +torch 4, -coal 1, -stick 1
+<act> place torch at=(-74,59,47) expect: built(torch)>=2 in 5s
+<eot>
+<res> invalid 0s | unknown blueprint 'torch' (no blueprints yet)

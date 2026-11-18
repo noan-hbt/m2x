@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> 30 cobblestone impossible en 3m, j'ai du mal à marcher. Je dois aller chercher les blocs en premier.\n<act> mine coal_ore n=3 expect: have(coal)>=+3 in 10m\n<eot>",
+"ms": 541,
+"tok": 56
+},
+{
+"t": 14783,
+"text": "<think> hp 4, zombie en face. Je dois fuir et revenir. Le zombie est à 9m E, je suis à (-96,66,-96). Je vais fuir vers l'est puis revenir.\n<act> flee #evoker dist=20 expect: hp>=+5 in 30s\n<eot>",
+"ms": 764,
+"tok": 75
+},
+{
+"t": 14783,
+"text": "<think> hp 1, zombie à 9m E. Je dois fuir et revenir. Zombie à (-87,66,-96), je suis à (-96,66,-96). Je vais fuir vers l'est puis revenir.\n<act> flee #zombie dist=20 expect: hp>=+5 in 30s\n<eot>",
+"ms": 548,
+"tok": 76
+},
+{
+"t": 14823,
+"text": "<think> zombie a tué mon personnage, je suis mort. Je dois revenir sur le serveur et me resynchroniser. Je vais attendre un peu puis reprendre.\n<act> wait 60s expect: hp>=+1 in 60s\n<eot>",
+"ms": 514,
+"tok": 56
+}
+]

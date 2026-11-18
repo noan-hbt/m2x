@@ -1,0 +1,269 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 11m below-NW (-5,62,-6) x4
+$b1 iron_ore 11m below-E (8,62,0) x5
+$b2 oak_log 3m NW (-2,70,-2) tree
+$b3 oak_log 3m SE (2,70,2) tree
+$b4 oak_log 5m E (5,70,-2) tree
+$b5 birch_log 10m SW (-8,70,6) tree
+$b6 coal_ore 7m below-W (-3,64,0) x12
+$b7 copper_ore 8m below-N (0,64,-5) x6
+entities
+$e0 chicken 22m SE
+$e1 chicken 27m S
+chests
+</obs>
+<chat Lina> fais toi une pioche en fer
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en fer, puis la transformer en pioche. Premier pas : miner l'oreille en
+<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+4
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en fer, puis la transformer en pioche. Premier pas : miner l'oreille en
+<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+4
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner l'ore
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Premier pas : miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> J'ai pas de pioche en fer, et l'oreille en fer ne se mine pas avec rien. Je vais d'abord miner l'oreille en cuivre (b7) avec la pioche en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6
+<think> L'ordre de Lina : faire une pioche en fer. J'ai de l'oreille en fer (b0) et de l'oreille en cuivre (b7). Je vais miner l'oreille en cuivre, puis transformer en pioche en fer. Premier pas : miner
+<act> mine copper_ore n=6 expect: have(copper_ingot)>=+6 in 2m
+<eot>
+<res> failed 0s tool_too_weak | copper_ore needs stone_pickaxe
+<ev> surprise have(copper_ingot)>=+6

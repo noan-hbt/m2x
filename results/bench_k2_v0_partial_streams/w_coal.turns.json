@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut du charbon, 4 blocs. Je dois aller chercher les 9 blocs de charbon sous SW. Compter le temps de déplacement. Je vais d'abord me rendre à la position du charbon, puis miner. Compter le temps:\n<act> goto (-3,60,3) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 957,
+"tok": 84
+},
+{
+"t": 1020,
+"text": "<think> @home inconnu, je dois marquer la position actuelle comme @home d'abord.\n<meta> mark home at=(0,66,0)\n<act> goto (-3,60,3) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 573,
+"tok": 61
+},
+{
+"t": 1189,
+"text": "<think> J'ai marqué @home, je vais maintenant miner le charbon à (-3,60,3). Compter le temps de déplacement et de minage.\n<act> mine coal_ore n=9 near=(-3,60,3) expect: have(coal_ore)>=+4 in 60s\n<eot>",
+"ms": 581,
+"tok": 71
+},
+{
+"t": 1450,
+"text": "<think> 9 blocs de charbon trouvés, 4 requis. Je vais maintenant stocker le charbon dans une caisse.\n<act> store chest=@home filter=coal expect: free_slots>=+2 in 10s\n<eot>",
+"ms": 603,
+"tok": 56
+}
+]

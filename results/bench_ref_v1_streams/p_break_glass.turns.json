@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> break (2995,150,3003) expect: ok in 15s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1028,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

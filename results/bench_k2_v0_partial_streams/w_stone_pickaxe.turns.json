@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> L'obs dit que Lina me demande une pioche en pierre. Je n'ai que la pioche en bois. Je dois aller chercher de la pierre. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la石\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 791,
+"tok": 87
+},
+{
+"t": 1162,
+"text": "<think> L'obs dit que Lina me demande une pioche en pierre. Je n'ai que la pioche en bois. Je dois aller chercher de la pierre. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la石\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 664,
+"tok": 87
+},
+{
+"t": 1269,
+"text": "<think> J'ai déjà de la pierre (3 blocs) mais Lina veut une pioche en pierre. Je dois aller chercher de la pierre brute. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la pierre.\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 593,
+"tok": 83
+},
+{
+"t": 1356,
+"text": "<think> J'ai déjà de la pierre (3 blocs) mais Lina veut une pioche en pierre. Je dois aller chercher de la pierre brute. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la pierre.\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 601,
+"tok": 83
+},
+{
+"t": 1463,
+"text": "<think> J'ai déjà de la pierre (3 blocs) mais Lina veut une pioche en pierre. Je dois aller chercher de la pierre brute. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la pierre.\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 601,
+"tok": 83
+},
+{
+"t": 1550,
+"text": "<think> J'ai déjà de la pierre (3 blocs) mais Lina veut une pioche en pierre. Je dois aller chercher de la pierre brute. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la pierre.\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 605,
+"tok": 83
+},
+{
+"t": 1657,
+"text": "<think> J'ai déjà de la pierre (3 blocs) mais Lina veut une pioche en pierre. Je dois aller chercher de la pierre brute. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la pierre.\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 605,
+"tok": 83
+},
+{
+"t": 1764,
+"text": "<think> L'obs dit que Lina me demande une pioche en pierre. Je n'ai que la pioche en bois. Je dois aller chercher de la pierre. Il y a du charbon et de l'oreille de cuivre près de moi. Je vais chercher de la石\n<act> mine stone n=3 expect: have(stone)>=+3 in 2m\n<eot>",
+"ms": 635,
+"tok": 87
+}
+]

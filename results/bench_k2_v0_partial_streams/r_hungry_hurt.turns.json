@@ -1,0 +1,26 @@
+[
+{
+"t": 14540,
+"text": "<think> Hunger 4/20, night, light 4. Need food soon. Iron ore 9m below-W is a good find. Wait 2s then go mine it.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 592,
+"tok": 67
+},
+{
+"t": 14740,
+"text": "<think> Iron ore found, 3 mined. Now need food. Cooked beef 4 in inventory. Go mine iron ore first, then cook beef.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 555,
+"tok": 60
+},
+{
+"t": 15049,
+"text": "<think> Iron ore mined. Now cook beef for food. 4 cooked_beef in inventory.\n<act> smelt cooked_beef n=4 expect: have(fishing_rod)>=+1 in 5s\n<eot>",
+"ms": 553,
+"tok": 52
+},
+{
+"t": 15069,
+"text": "<think> cooked_beef cannot be smelted. Need food. Have 4 cooked_beef. Go mine iron ore first, then cook beef.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 476,
+"tok": 59
+}
+]

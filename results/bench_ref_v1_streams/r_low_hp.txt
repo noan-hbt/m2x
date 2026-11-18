@@ -1,0 +1,23 @@
+<obs>
+t 1d 20:30 night ; pos (-216,65,32) forest sky ; light 4
+body hp 5/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1, stone_pickaxe 1, bread 4, cobblestone 16 ; free 32/36
+blocks
+$b0 iron_ore 11m below-N (-216,57,25) x5
+$b1 oak_log 1m SW (-217,65,33) tree
+$b2 oak_log 2m NW (-217,65,30) tree
+$b3 oak_log 4m NW (-219,65,30) tree
+$b4 birch_log 5m S (-217,65,37) tree
+$b5 birch_log 7m S (-216,65,39) tree
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | hp +4 | danger
+<ev> surprise have(cobblestone)>=+30
+<d> hp 9
+<act> flee #zombie dist=30 expect: hostile>16 in 30s
+<eot>
+<res> ok 9s | hp +1
+<d> hp 10

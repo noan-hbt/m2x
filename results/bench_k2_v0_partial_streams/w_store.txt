@@ -1,0 +1,33 @@
+<obs>
+t 1d 07:00 day ; pos (-40,65,40) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 40, bread 3 ; free 34/36
+blocks
+$b0 chest 4m SE (-37,65,43)
+$b1 iron_ore 7m below-NW (-42,60,36) x3
+$b2 birch_log 4m NW (-44,65,38) tree
+$b3 oak_log 5m W (-45,65,39) tree
+$b4 birch_log 5m E (-35,65,39) tree
+$b5 oak_log 6m NW (-44,65,35) tree
+$b6 oak_log 6m NE (-36,65,35) tree
+$b7 coal_ore 6m below-N (-40,60,37) x5
+entities
+chests
+$c0 4m "torch 8" 1/27
+</obs>
+<chat Lina> range ta cobble dans le coffre
+<think> Lina demande de ranger la cobbles dans le coffre. Je dois d'abord voir où est le coffre et combien de cobbles il y a. Le coffre $c0 est à 4m SE. Je vais aller le voir, puis ranger les 40 cobbles. Je n
+<act> goto $c0 expect: dist($c0)<3 in 40s
+<eot>
+<res> ok 1s
+<act> goto $c0 expect: dist($c0)<3 in 40s
+<eot>
+<res> ok 0s
+<act> store chest=$c0 filter=cobblestone expect: stored(cobblestone)>=+40 in 30s
+<eot>
+<res> ok 1s | -cobblestone 40
+<think> Le coffre est à 4m SE. Je vais y aller, puis ranger les 40 cobbles. Le store a fonctionné, 40 cobbles rangés. Je peux retourner. Je vais juste me balader un peu pour ne pas rester bloqué.
+<act> wander radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 2s
+<ev> surprise dist($c0)<3

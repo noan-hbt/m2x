@@ -1,0 +1,8 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande combien de fer j'ai. J'ai 7 fer en main, 20 en inv. Je réponds en une ligne et je termine. Pas besoin d'act. Je ne fais rien d'autre, juste répondre. Je ne dois pas faire d'act inutile. J\n<say> tkt j'ai 7 fer en main et 20 en inv. tkt\n<eot>",
+"ms": 1004,
+"tok": 86
+}
+]

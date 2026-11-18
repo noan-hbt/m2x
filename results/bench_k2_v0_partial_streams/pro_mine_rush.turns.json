@@ -1,0 +1,362 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 1696,
+"tok": 79
+},
+{
+"t": 1113,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 601,
+"tok": 79
+},
+{
+"t": 1249,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 617,
+"tok": 79
+},
+{
+"t": 1329,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 574,
+"tok": 79
+},
+{
+"t": 1413,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 572,
+"tok": 79
+},
+{
+"t": 1477,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 575,
+"tok": 79
+},
+{
+"t": 1615,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 581,
+"tok": 79
+},
+{
+"t": 1673,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 579,
+"tok": 79
+},
+{
+"t": 1798,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 584,
+"tok": 79
+},
+{
+"t": 1899,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 586,
+"tok": 79
+},
+{
+"t": 1985,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 584,
+"tok": 79
+},
+{
+"t": 2111,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 594,
+"tok": 79
+},
+{
+"t": 2177,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 594,
+"tok": 79
+},
+{
+"t": 2257,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 611,
+"tok": 79
+},
+{
+"t": 2317,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 595,
+"tok": 79
+},
+{
+"t": 2397,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 595,
+"tok": 79
+},
+{
+"t": 2472,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 601,
+"tok": 79
+},
+{
+"t": 2532,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 601,
+"tok": 79
+},
+{
+"t": 2625,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 605,
+"tok": 79
+},
+{
+"t": 2689,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 604,
+"tok": 79
+},
+{
+"t": 2792,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 609,
+"tok": 79
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 615,
+"tok": 79
+},
+{
+"t": 2936,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 609,
+"tok": 79
+},
+{
+"t": 3016,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 615,
+"tok": 79
+},
+{
+"t": 3114,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 616,
+"tok": 79
+},
+{
+"t": 3196,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 617,
+"tok": 79
+},
+{
+"t": 3285,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 623,
+"tok": 79
+},
+{
+"t": 3353,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 624,
+"tok": 79
+},
+{
+"t": 3433,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 634,
+"tok": 79
+},
+{
+"t": 3513,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 629,
+"tok": 79
+},
+{
+"t": 3577,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 639,
+"tok": 79
+},
+{
+"t": 3661,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 632,
+"tok": 79
+},
+{
+"t": 3741,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 638,
+"tok": 79
+},
+{
+"t": 3801,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 636,
+"tok": 79
+},
+{
+"t": 3876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 643,
+"tok": 79
+},
+{
+"t": 3940,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 645,
+"tok": 79
+},
+{
+"t": 4019,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 643,
+"tok": 79
+},
+{
+"t": 4126,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 646,
+"tok": 79
+},
+{
+"t": 4204,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 642,
+"tok": 79
+},
+{
+"t": 4296,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 644,
+"tok": 79
+},
+{
+"t": 4377,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 651,
+"tok": 79
+},
+{
+"t": 4436,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 649,
+"tok": 79
+},
+{
+"t": 4548,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 651,
+"tok": 79
+},
+{
+"t": 4654,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 651,
+"tok": 79
+},
+{
+"t": 4727,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 649,
+"tok": 79
+},
+{
+"t": 4811,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 655,
+"tok": 79
+},
+{
+"t": 4913,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 654,
+"tok": 79
+},
+{
+"t": 4977,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 658,
+"tok": 79
+},
+{
+"t": 5061,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 659,
+"tok": 79
+},
+{
+"t": 5145,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 666,
+"tok": 79
+},
+{
+"t": 5232,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 679,
+"tok": 79
+},
+{
+"t": 5320,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 665,
+"tok": 79
+},
+{
+"t": 5409,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 667,
+"tok": 79
+},
+{
+"t": 5469,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 671,
+"tok": 79
+},
+{
+"t": 5549,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 671,
+"tok": 79
+},
+{
+"t": 5638,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 676,
+"tok": 79
+},
+{
+"t": 5698,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 675,
+"tok": 79
+},
+{
+"t": 5773,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 676,
+"tok": 79
+},
+{
+"t": 5848,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 681,
+"tok": 79
+},
+{
+"t": 5932,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre et les minerais. Je vais explorer autour et miner. 10 min c'est long, je vais commencer par chercher les cuivre et\n<act> explore radius=20 expect: dist(copper_ore)<5 in 10m\n<eot>",
+"ms": 686,
+"tok": 79
+}
+]

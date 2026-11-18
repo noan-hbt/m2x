@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<meta> blueprint cab size=(5,5,5) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; hollow w ((0,1,0),(4,3,4)) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<act> build cab at=(~3,~-1,~3) facing=south expect: built(cab)>=100 in 5m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 2906,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

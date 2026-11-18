@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : aller au bloc d'or. Je dois d'abord trouver le bloc d'or (b2 à 7m SE). Je vais le suivre.\n<act> follow $e2 expect: dist($e2)<3 in 60s\n<eot>",
+"ms": 1459,
+"tok": 62
+},
+{
+"t": 2233,
+"text": "<think> L'ordre de Lina : aller au bloc d'or. Je dois d'abord trouver le bloc d'or (b2 à 7m SE). Je vais le suivre.\n<act> follow $e2 expect: dist($e2)<3 in 60s\n<eot>",
+"ms": 448,
+"tok": 62
+}
+]

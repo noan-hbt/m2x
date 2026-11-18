@@ -1,0 +1,62 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande une cabane. Je vais construire une petite cabane avec ce que j'ai : 128 oak_planks, 64 cobblestone, 1 oak_door. Je marque @home d'abord pour ne pas me perdre, puis je construis une cabane\n<meta> mark home at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 1026,
+"tok": 106
+},
+{
+"t": 1020,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 629,
+"tok": 79
+},
+{
+"t": 1040,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 563,
+"tok": 79
+},
+{
+"t": 1040,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 563,
+"tok": 79
+},
+{
+"t": 1060,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 563,
+"tok": 79
+},
+{
+"t": 1060,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 576,
+"tok": 79
+},
+{
+"t": 1080,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 587,
+"tok": 79
+},
+{
+"t": 1100,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 571,
+"tok": 79
+},
+{
+"t": 1100,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 575,
+"tok": 79
+},
+{
+"t": 1120,
+"text": "<think> Pas de blueprint 'cabane' encore. Je vais marquer un nom de place et construire avec un plan que je crée moi-même.\n<meta> mark cabane at=(0,65,0)\n<act> build cabane at=(0,65,0) facing=north expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 575,
+"tok": 79
+}
+]

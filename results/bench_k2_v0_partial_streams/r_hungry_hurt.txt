@@ -1,0 +1,32 @@
+<obs>
+t 1d 20:30 night ; pos (-32,66,-32) taiga sky ; light 4
+body hp 6/20 food 4/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, cooked_beef 4 ; free 34/36
+blocks
+$b0 iron_ore 9m below-W (-40,61,-31) x3
+$b1 spruce_log 1m NE (-31,66,-33) tree
+$b2 spruce_log 6m N (-31,65,-38) tree
+$b3 spruce_log 8m NW (-39,65,-35) tree
+entities
+chests
+</obs>
+<act> wait 2s expect: ok in 2s
+<res> ok 2s
+<ev> hungry food 4
+<think> Hunger 4/20, night, light 4. Need food soon. Iron ore 9m below-W is a good find. Wait 2s then go mine it.
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m
+<eot>
+<res> ok 9s | +raw_iron 3, +dirt 2
+<think> Iron ore found, 3 mined. Now need food. Cooked beef 4 in inventory. Go mine iron ore first, then cook beef.
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m
+<eot>
+<res> ok 15s | +dirt 5, +raw_iron 3, +cobblestone 2
+<think> Iron ore mined. Now cook beef for food. 4 cooked_beef in inventory.
+<act> smelt cooked_beef n=4 expect: have(fishing_rod)>=+1 in 5s
+<eot>
+<res> failed 0s invalid | cooked_beef cannot be smelted
+<ev> surprise have(fishing_rod)>=+1
+<think> cooked_beef cannot be smelted. Need food. Have 4 cooked_beef. Go mine iron ore first, then cook beef.
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m
+<eot>
+<res> ok 7s | +raw_iron 3, +cobblestone 2

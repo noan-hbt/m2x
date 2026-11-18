@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 888,
+"tok": 96
+},
+{
+"t": 1112,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 715,
+"tok": 96
+},
+{
+"t": 1132,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 709,
+"tok": 96
+},
+{
+"t": 1152,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 725,
+"tok": 96
+},
+{
+"t": 1152,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 691,
+"tok": 96
+},
+{
+"t": 1172,
+"text": "<think> L'ordre de Lina : faire des bâtons. J'ai 16 blocs de pierre et 8 planches. Je peux faire des bâtons en les coupant. 16 bâtons de pierre = 16 bâtons. 8 planches = 8 bâtons. Total 24 bâtons. Je vais les\n<act> chop n=2 expect: have(oak_planks)>=+8 in 1m\n<eot>",
+"ms": 686,
+"tok": 96
+}
+]

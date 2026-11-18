@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 258,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> Le diamant est sur le bloc cible, pas sous. Je dois poser le cobble sur le diamant lui-même, ou sur un bloc adjacent. Le diamant est à (3004,150,2994), j'ai déjà un cobble à (3004,150,2994) dans l'inv\n<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 864,
+"tok": 103
+},
+{
+"t": 1020,
+"text": "<think> Le diamant est sur le bloc cible, pas sous. Je dois poser le cobble sur le diamant lui-même, ou sur un bloc adjacent. Le diamant est à (3004,150,2994), j'ai déjà un cobble à (3004,150,2994) dans l'inv\n<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 721,
+"tok": 103
+},
+{
+"t": 1040,
+"text": "<think> Le diamant est sur le bloc cible, pas sous. Je dois poser le cobble sur le diamant lui-même, ou sur un bloc adjacent. Le diamant est à (3004,150,2994), j'ai déjà un cobble à (3004,150,2994) dans l'inv\n<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 720,
+"tok": 103
+},
+{
+"t": 1060,
+"text": "<think> Le diamant est sur le bloc cible, pas sous. Je dois poser le cobble sur le diamant lui-même, ou sur un bloc adjacent. Le diamant est à (3004,150,2994), j'ai déjà un cobble à (3004,150,2994) dans l'inv\n<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 729,
+"tok": 103
+},
+{
+"t": 1080,
+"text": "<think> Le diamant est sur le bloc cible, pas sous. Je dois poser le cobble sur le diamant lui-même, ou sur un bloc adjacent. Le diamant est à (3004,150,2994), j'ai déjà un cobble à (3004,150,2994) dans l'inv\n<act> place cobblestone at=(3004,150,2994) expect: dist($b1)<2 in 5s\n<eot>",
+"ms": 733,
+"tok": 103
+}
+]

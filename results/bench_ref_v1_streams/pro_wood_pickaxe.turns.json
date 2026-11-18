@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<act> chop n=2 expect: have(tag:logs)>=+6 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1594,
+"text": "<act> seq[craft oak_planks n=12; craft crafting_table; place crafting_table; craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1670,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

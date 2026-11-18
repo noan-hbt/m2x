@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> store chest=$c0 filter=cobblestone expect: have(cobblestone)==0 in 20s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1025,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

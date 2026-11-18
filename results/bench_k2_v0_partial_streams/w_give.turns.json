@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande 5 lingots de fer. J'ai 9 dans l'inventaire. Je dois aller chercher 5 de plus. Je vais regarder les coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 787,
+"tok": 73
+},
+{
+"t": 1020,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b1 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 590,
+"tok": 58
+},
+{
+"t": 1020,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b2 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 426,
+"tok": 58
+},
+{
+"t": 1040,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 530,
+"tok": 58
+},
+{
+"t": 1060,
+"text": "<think> J'ai deja 9 lingots, je dois en trouver 5 de plus. Les coffres $b0-$b2 ne contiennent pas de fer. Je vais chercher les autres coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 874,
+"tok": 78
+},
+{
+"t": 1060,
+"text": "<think> J'ai deja 9 lingots, je dois en trouver 5 de plus. Les coffres $b0-$b2 ne contiennent pas de fer. Je vais chercher les autres coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 787,
+"tok": 78
+},
+{
+"t": 1080,
+"text": "<think> J'ai deja 9 lingots, je dois en trouver 5 de plus. Les coffres $b0-$b2 ne contiennent pas de fer. Je vais chercher les autres coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 775,
+"tok": 78
+},
+{
+"t": 1100,
+"text": "<think> J'ai deja 9 lingots, je dois en trouver 5 de plus. Les coffres $b0-$b2 ne contiennent pas de fer. Je vais chercher les autres coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 731,
+"tok": 78
+}
+]

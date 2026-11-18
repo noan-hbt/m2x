@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> descend to_y=12 expect: y<=14 in 2m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 3776,
+"text": "<act> branch_mine len=60 y=12 expect: ok in 8m\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 11521,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 11521,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 11521,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 11521,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

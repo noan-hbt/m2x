@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> fight #pig expect: near(pig)==0 in 30s\n<eot>",
+"ms": 0,
+"tok": 0
+},
+{
+"t": 1064,
+"text": "<eot>",
+"ms": 0,
+"tok": 0
+}
+]

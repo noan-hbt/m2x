@@ -1,0 +1,45 @@
+<obs>
+t 1d 07:00 day ; pos (24,65,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1 ; free 35/36
+blocks
+$b0 oak_log 2m S (24,65,-70) tree
+$b1 birch_log 3m E (27,65,-72) tree
+$b2 oak_log 7m E (31,65,-72) tree
+$b3 oak_log 9m E (32,65,-69) tree
+entities
+chests
+</obs>
+<chat Lina> vsy chope 3 de fer stp
+<think> Lina veut 3 de fer. Je choppe 3 arbres (oak_log) à proximité. J'ai 35 free slots, 1 stone_pickaxe. Je choppe 3 arbres, je vais chercher le fer dans les blocs. Je choppe 3 arbres à proximité (24,65,-72
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 52s | +oak_log 11, +birch_log 4
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 64s | +oak_log 12, +birch_log 6
+<think> J'ai choppé 3 arbres mais pas encore de fer. Je dois chercher le fer dans les blocs près des arbres. Je choppe encore 3 arbres et je vais chercher le fer. Je choppe 3 arbres à proximité (24,65,-72
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 58s | +oak_log 17
+<think> J'ai choppé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 51s | +oak_log 14, +stick 2
+<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 48s | +oak_log 14
+<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 49s | +oak_log 10, +birch_log 4
+<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 52s | +oak_log 9, +birch_log 5, +apple 1, +birch_sapling 1
+<think> J'ai chopé 3 arbres mais pas de fer. Je choppe encore 3 arbres et je vais chercher le fer dans les blocs près des arbres.
+<act> chop n=3 expect: have(oak_log)>=+3 in 2m
+<eot>
+<res> ok 57s | +oak_log 10, +birch_log 6, +oak_sapling 1
+<d> +$e0 cow 16m N ; +$e1 cow 17m NW

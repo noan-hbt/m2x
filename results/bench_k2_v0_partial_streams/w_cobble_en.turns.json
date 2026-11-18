@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Sam demande 16 blocs de pierre. Je dois aller chercher. 16 blocs c'est beaucoup, je vais d'abord chercher des coffres près de chez moi, puis miner si besoin. Je vais d'abord regarder les coffres et le\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 1024,
+"tok": 80
+},
+{
+"t": 1020,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et les miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 573,
+"tok": 55
+},
+{
+"t": 1020,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 402,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 400,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 447,
+"tok": 54
+},
+{
+"t": 1060,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 401,
+"tok": 54
+},
+{
+"t": 1060,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 405,
+"tok": 54
+},
+{
+"t": 1080,
+"text": "<think> Pas de coffre avec 16 blocs de pierre. Je vais chercher les coffres connus et miner si besoin.\n<act> take cobblestone n=16 expect: have(cobblestone)>=+16 in 5m\n<eot>",
+"ms": 407,
+"tok": 54
+}
+]

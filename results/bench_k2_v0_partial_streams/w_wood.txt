@@ -1,0 +1,39 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 9m below-SE (2,57,2) x5
+$b1 iron_ore 10m below-W (-9,61,-1) x2
+$b2 iron_ore 17m below-NE (6,52,-7) x3
+$b3 oak_log 10m NW (-5,66,-9) tree
+$b4 oak_log 10m SE (5,66,9) tree
+$b5 oak_log 12m NW (-11,67,-5) tree
+$b6 lapis_ore 20m below-N (-6,55,-15) x4
+$b7 lapis_ore 20m below-S (-6,58,17) x4
+$b8 coal_ore 13m below-NE (8,57,-5) x5
+$b9 coal_ore 14m below-SE (5,60,12) x10
+$b10 coal_ore 14m below-W (-12,58,1) x7
+$b11 copper_ore 11m below-NE (5,57,-3) x4
+$b12 copper_ore 13m below-NE (9,58,-5) x5
+$b13 copper_ore 15m below-N (0,51,-2) x9
+entities
+$e0 chicken 9m NW
+$e1 chicken 14m NW
+$e2 chicken 27m S
+$e3 chicken 28m SW
+$e4 chicken 28m S
+$e5 chicken 30m SW
+chests
+</obs>
+<chat Lina> ramene moi 8 buches stp
+<think> L'ordure de Lina est prioritaire. 8 buches = 8 oak_log. Je dois aller chercher les arbres (b3, b4, b5) et ramener. 3 arbres suffisent. Je vais chercher b3 (10m NW) puis ramener.
+<act> chop n=3 expect: have(oak_log)>=+8 in 5m
+<eot>
+<res> ok 69s | +oak_log 18
+<d> +$e6 chicken 23m SE
+<think> 3 buches ramenees, 18 en stock. 8 suffisent. 69s c'est long mais c'est le temps de ramassage. Je vais ramener les 8 buches.
+<act> chop n=3 expect: have(oak_log)>=+8 in 5m
+<eot>
+<res> ok 68s | +oak_log 17
+<d> -$e0 ; -$e1 ; -$e2 ; -$e3 ; -$e4 ; -$e5

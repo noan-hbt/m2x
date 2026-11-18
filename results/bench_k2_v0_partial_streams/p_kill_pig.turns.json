@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre est clair : tuer le cochon. Je vais l'attaquer directement.\n<act> attack $e2 expect: hp>=~-2 in 10s\n<eot>",
+"ms": 455,
+"tok": 44
+},
+{
+"t": 1052,
+"text": "<think> L'ordre est clair : tuer le cochon. Je vais l'attaquer directement.\n<act> attack $e2 expect: hp>=~-2 in 10s\n<eot>",
+"ms": 331,
+"tok": 44
+},
+{
+"t": 1162,
+"text": "<think> L'ordre est clair : tuer le cochon. Je vais l'attaquer directement.\n<act> attack $e2 expect: hp>=~-2 in 10s\n<eot>",
+"ms": 326,
+"tok": 44
+},
+{
+"t": 1254,
+"text": "<think> Cochon tué, j'ai le cuir. L'ordre est fini.\n<eot>",
+"ms": 193,
+"tok": 22
+},
+{
+"t": 1254,
+"text": "<say> cochon mort, cuir en poche. ordre fini. eot\n<eot>",
+"ms": 339,
+"tok": 22
+}
+]

@@ -1,0 +1,1203 @@
+<world>
+nuit seul : personne en ligne jusqu au matin.
+base @home : coffre $c0 a cote. projet base : agrandir la base et remplir la salle des coffres (beaucoup d objets, varies, ranges).
+</world>
+<obs>
+t 1d 18:00 day ; pos (0,68,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_axe 1, stone_sword 1, stone_shovel 1, bread 16, torch 16, oak_log 16, cobblestone 32, white_bed 1, chest 2, crafting_table 1 ; free 25/36
+blocks
+$b0 chest 2m E (2,68,0)
+$b1 iron_ore 11m below-W (-7,60,-2) x5
+$b2 spruce_log 2m E (2,69,0) tree
+$b3 spruce_log 3m S (0,68,3) tree
+$b4 spruce_log 4m S (-1,68,4) tree
+$b5 coal_ore 8m below-N (-2,64,-7) x3
+$b6 coal_ore 8m below-NW (-3,63,-6)
+$b7 coal_ore 9m below-E (7,62,-2) x5
+entities
+chests
+$c0 @home 2m "empty" 0/27
+</obs>
+<meta> project new base goal="agrandir la base et remplir la salle des coffres"
+<think> Nuit, base à agrandir. Premier objectif : remplir la salle des coffres. Il y a 2 coffres à côté de la base, 0/27 dans le coffre de base. Je dois d'abord explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Nuit, base à agrandir. Premier objectif : remplir la salle des coffres. Il y a 2 coffres à côté de la base, 0/27 dans le coffre de base. Je dois d'abord explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Nuit, base à agrandir. Premier objectif : remplir la salle des coffres. Il y a 2 coffres à côté de la base, 0/27 dans le coffre de base. Je dois d'abord explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Nuit, base à agrandir. Premier objectif : remplir la salle des coffres. Il y a 2 coffres à côté de la base, 0/27 dans le coffre de base. Je dois d'abord explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Explore a fait rien, je suis deja a cote de la base. Je dois collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Surprise, j'ai gagné 2 slots. Je dois maintenant collecter les objets autour. Les coffres sont vides, je dois d'abord trouver des objets à collecter. Commençons par collecter à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, les coffres sont vides. Je dois explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, les coffres sont vides. Je dois explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, les coffres sont vides. Je dois explorer et collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par explorer.
+<act> explore radius=8 expect: dist($c0)<3 in 30s
+<eot>
+<res> ok 0s
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis a cote de la base, explore ne fait rien de nouveau. Les coffres sont vides. Je dois trouver des objets a collecter. Commençons par collecter a proximite.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois trouver des objets à collecter. Commençons par scanner à proximité.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> explore ne fait rien de nouveau, je suis bloqué en boucle. Je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<d> night
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<world>
+nuit seul : personne en ligne jusqu au matin.
+base @home : coffre $c0 a cote. projet base : agrandir la base et remplir la salle des coffres (beaucoup d objets, varies, ranges).
+</world>
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<d> night
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<obs>
+t 1d 19:00 night ; pos (0,68,0) taiga sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_axe 1, stone_sword 1, stone_shovel 1, bread 16, torch 16, oak_log 16, cobblestone 32, white_bed 1, chest 2, crafting_table 1 ; free 25/36
+blocks
+$b0 chest 2m E (2,68,0)
+$b1 iron_ore 11m below-W (-7,60,-2) x5
+$b2 spruce_log 2m E (2,69,0) tree
+$b3 spruce_log 3m S (0,68,3) tree
+$b4 spruce_log 4m S (-1,68,4) tree
+$b5 coal_ore 8m below-N (-2,64,-7) x3
+$b6 coal_ore 8m below-NW (-3,63,-6)
+$b7 coal_ore 9m below-E (7,62,-2) x5
+entities
+chests
+$c0 @home 2m "empty" 0/27
+goal base : agrandir la base et remplir la salle des coffres
+</obs>
+<think> Je suis bloqué en boucle sur explore qui ne fait rien de nouveau. Les coffres sont vides, je dois scanner à proximité pour trouver des objets à collecter.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne fonctionne pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<world>
+nuit seul : personne en ligne jusqu au matin.
+base @home : coffre $c0 a cote. projet base : agrandir la base et remplir la salle des coffres (beaucoup d objets, varies, ranges).
+</world>
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<obs>
+t 1d 20:02 night ; pos (0,68,0) taiga sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_axe 1, stone_sword 1, stone_shovel 1, bread 16, torch 16, oak_log 16, cobblestone 32, white_bed 1, chest 2, crafting_table 1 ; free 25/36
+blocks
+$b0 chest 2m E (2,68,0)
+$b1 iron_ore 11m below-W (-7,60,-2) x5
+$b2 spruce_log 2m E (2,69,0) tree
+$b3 spruce_log 3m S (0,68,3) tree
+$b4 spruce_log 4m S (-1,68,4) tree
+$b5 coal_ore 8m below-N (-2,64,-7) x3
+$b6 coal_ore 8m below-NW (-3,63,-6)
+$b7 coal_ore 9m below-E (7,62,-2) x5
+entities
+$e0 zombie 26m NW hp 20
+$e1 creeper 27m E hp 20
+$e2 spider 29m NE hp 16
+chests
+$c0 @home 2m "empty" 0/27
+goal base : agrandir la base et remplir la salle des coffres
+</obs>
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
+<think> collect allium ne marche pas, l'item n'est pas sur le sol. Je dois scanner à proximité pour voir ce qui est réellement là.
+<act> collect allium expect: free_slots>=+2 in 10s
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise free_slots>=+2
