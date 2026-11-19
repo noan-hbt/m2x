@@ -1,7 +1,58 @@
-# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données ; réveil v0 FAIT ; constructeur SFT v0 FAIT)
+﻿# Handoff — M2X (mis à jour 2026-11-19 midi — pilote SFT local FAIT ; prochaine session : finir les données puis SFT vast)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
+
+## ▶ SESSION SUIVANTE (Claude, décidé 2026-11-19 midi) : finir les données, puis SFT sur vast
+L'utilisateur a atteint sa limite Antigravity : **Claude termine le travail de données (à la place de Gemini), puis
+lance le SFT sur vast.ai** (accord de l'utilisateur pour louer ; A100 80 Go ≈ 0,87 $/h, crédit 1,36 $ le 19/11 →
+vérifier `vastai show user` ; couper l'instance dès l'adaptateur récupéré).
+
+**Où sont les choses**
+- Code des données : branche `gemini/datagen`, worktree `Desktop/realtimeai/m2x-datagen` (journal `datagen/GEMINI_LOG.md`,
+  sessions 4-8 = nouvelles familles). **Changements NON committés** d'Antigravity dans ce worktree :
+  `families.rand_time(rng, night)` (jour 1-15 + heure variée) appliqué seulement à `diversity.py` utility/tactics,
+  et `utility:swim_up` expect `!in_water` → `ok, y>=+2`. À finir puis committer sur `gemini/datagen`.
+- **Les lots sont dans `m2x/data/` (dépôt principal, non versionné), pas dans le worktree** : `data/gen/*.jsonl`
+  (expert_v1, fam_v2, fam_v3, fam_p1_v1, fam_p2_v1, fam_reactive_v1, fam_chat_luna, her_v1/v2, nights_v1,
+  sessions_v1, sessions_v2_mood), `data/know/mc_knowledge_v1.jsonl`, `data/know/mc_guides_v1.jsonl`, `data/wake/wake_v0.jsonl`.
+  Les générateurs prennent `--out m2x/data/gen/...` depuis le worktree (voir commandes dans `GEMINI_LOG.md`).
+- Constructeur/entraîneur : branche `claude/sft` (ce worktree `m2x`), `sft/build.py`, `sft/train.py`, `sft/mix.json`.
+- Script d'audit (refaire après régénération) : par fichier, types, pseudos, graines banc, erreurs `parse_segment`,
+  `<think>`/`<say>` distincts, humeurs, verbes ; `<res> ok` suivi de `<ev> surprise` par type ; heures de départ ;
+  accents dans les `<say>`. Base : `sim/.venv/Scripts/python sft/audit_data.py data/gen/X.jsonl ...` (depuis la racine ; compléter avec surprises/heures/accents).
+
+**Audit du 2026-11-19 midi** (`sft/build.py stats` : ~30,7 M tokens bruts, 0 invalide, 0 fuite banc, mêmes chiffres
+que Gemini). Contenu relu : cohérent (silence entre joueurs, refus de grief, « oe jsuis une ia », arrêt propre,
+guides de joueur crédibles). **À corriger avant le SFT :**
+1. **Gabarits** : `fam_p1_v1`, `fam_p2_v1`, `fam_reactive_v1` n'ont **pas** reçu la banque Luna
+   (`datagen/vary_lang.py` + `lang_bank_luna.json`, en cache, 0 appel API) : `<think>` distincts reactive 15/4 574,
+   p2 38/7 486, p1 35/2 045 ; `<say>` 10/721, 19/2 461, 43/598. Appliquer la variation (et étendre la banque aux
+   nouveaux gabarits si besoin : professeur Luna, demander à l'utilisateur avant un gros lot, quota ChatGPT).
+2. **Attente fausse** : `swim_up expect: !in_water` contredite 100 % (`reflex_fast:drown_fast` 318/318 dans
+   `priority1.py`, `utility:swim_up` 125/125 → déjà corrigé non committé). Corriger `priority1.py` pareil.
+   (`surprise_adapt:chest_short_surprise` 324/324 = voulu.) `combat` : `hostile>16` contredit 240/1 525 → à regarder.
+3. **Heure** : 76-89 % des épisodes courts partent à `1d 07:00` (p1 4 heures distinctes, p2 2, reactive 4,
+   fam_v3 56). Utiliser `rand_time` partout (families, priority1/2, diversity reactive) sauf scénarios qui exigent une heure.
+4. **Accents** : `fam_chat_luna` 223/374 `<say>` accentués alors que `PERSONA.md` = « pas d'accents la plupart du
+   temps, pas d'apostrophes » → normaliser (garder ~10-15 % d'accents) ; `<think>` idem. Guides `knowledge` : OK accentués.
+5. **Mélange** : `knowledge` (295k tokens) bride le total à 9,34 M (cible 6,3 %) alors que `families` a 10,7 M →
+   baisser `knowledge` à ~3 % dans `sft/mix.json` (ou max_repeat) ; `general` toujours vide (0).
+6. Mineur : pseudo `Lyna` très proche de `Lina` (banc) → le retirer de `NAMES`.
+
+**Ordre de travail** : corriger 1-4, 6 dans `m2x-datagen` → `test_families.py`, `test_sessions.py`, `--brain ref`
+(26/26, 8/8, 4/5) → régénérer les lots touchés (mêmes graines, `--jobs 24`, PC 32 threads) → ré-auditer → commit
+`gemini/datagen` + push → fusionner dans `claude/sft` (puis `main`) → régler `sft/mix.json` (point 5) →
+`sim/.venv/Scripts/python sft/build.py build --out data/sft/v1` → SFT vast.
+
+**SFT sur vast** (rien loué encore) : `vastai search offers 'gpu_name in [A100_SXM4,A100_PCIE,H100_SXM] num_gpus=1 gpu_ram>=79 reliability>0.98 inet_down>500' -o 'dph+'`,
+image PyTorch (ex. `pytorch/pytorch` CUDA 12.x), `pip install "transformers>=5.4" peft accelerate safetensors huggingface_hub`
+(pas besoin de bitsandbytes avec `--bf16`), modèle téléchargé **sur l'instance** depuis HF (`IFM/K2-Horizon-3.7B`,
+7,5 Go, rapide), envoyer en scp `sft/train.py` + `data/sft/v1` (petit). Clé SSH vast : `~/.ssh/vast_m2x`. Lancer dans tmux :
+`python sft/train.py --data data/sft/v1 --out runs/sft_v1 --bf16 --max-len 16384 --tok-budget 16384 --val-limit 256 --eval-every 50`
+(vérifier d'abord quelques pas avec `--log-mb` : vitesse, mémoire ; sous Linux la flash SDPA existe, le correctif
+`use_gqa_in_sdpa=False` reste valable). Récupérer `runs/sft_v1/{lora,wake_head.pt,log.jsonl}` puis **détruire
+l'instance** (`vastai destroy instance ID`). Ensuite : cerveau HF dans `bench/brains.py` et comparaison à K2 v1.
 
 ## Objectif
 **M2X** : notre propre modèle qui joue à Minecraft Java 1.21.11 en temps réel et en autonomie (une nuit entière :
@@ -122,10 +173,8 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
     à 4k → OOM). `--log-mb` = journal par micro-lot ; `--bf16` = base non quantifiée (grosse carte, sans bitsandbytes).
   - **Jeu complet `data/sft/v0` construit** (`sim/.venv/Scripts/python sft/build.py build --out data/sft/v0`) :
     train 24 888 éch. / 9,15 M tokens, val 763 / 653k ; 12,4k étiquettes de réveil ; `general` absent (0).
-  - **Décidé (2026-11-19)** : pas de location pour l'instant ; l'utilisateur ajoute beaucoup de données (Antigravity,
-    GPT) et le prochain SFT se fera **quand il aura fini** (reconstruire alors `data/sft/v0`). Il juge bien que la
-    tête de réveil choisisse moins souvent « rien ».
-  - **Prochaine étape (après les données)** : vrai essai sur vast (A100 80 Go, `--bf16 --max-len 16384 --tok-budget 16384`, ~45 min
+  - L'utilisateur juge bien que la tête de réveil choisisse moins souvent « rien » (rappel none 0,89 → 0,66 au profit de act/say).
+  - **Prochaine étape : voir la section « SESSION SUIVANTE » en tête de ce fichier**, puis vrai essai sur vast (A100 80 Go, `--bf16 --max-len 16384 --tok-budget 16384`, ~45 min
     estimées, ~0,65 $ ; crédit vast 1,36 $ le 19/11) : instance avec image PyTorch, modèle téléchargé depuis HF sur
     l'instance, `sft/train.py` + `data/sft/v0` envoyés en scp. Puis brancher l'adaptateur sur le banc (cerveau HF)
     et comparer à K2 v1 sur un sous-ensemble.

@@ -13,6 +13,9 @@ Répartition : **Gemini supervise le moteur de données** (`datagen/`, branche `
 journal `datagen/GEMINI_LOG.md`) ; **Claude avance sur le reste** (étiquettes de la tête de réveil, constructeur du
 jeu SFT avec mélange, intuition), relit et fusionne, et tient `HANDOFF.md`.
 
+**Mise à jour 2026-11-19 midi** : l'utilisateur a atteint sa limite Antigravity → **Claude reprend `datagen/`**
+(corrections de l'audit dans `HANDOFF.md`, régénération, fusion) puis lance le SFT sur vast (location approuvée).
+
 **Why:** un modèle entraîné surtout sur des nuits serait surentraîné sur ce mode et mauvais ailleurs ; le
 parallélisme fait avancer plus vite.
 **How to apply:** au mélange SFT, compter en tokens et plafonner les longs épisodes (~25-30 % du flux), garder
