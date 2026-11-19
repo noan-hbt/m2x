@@ -158,7 +158,7 @@ def gate_text(text, task, fam):
     for i, l in enumerate(lines):
         if l.startswith("<act> chop") and logs_held("\n".join(lines[:i])) >= 16:
             return "chop_rich", l[:60]
-        if l.startswith("<say") and RX_LIE.search(l):
+        if l.startswith("<say") and RX_LIE.search(l) and not task.get("her_from"):  # HER: goal = what was got
             prev = next((x for x in reversed(lines[max(0, i - 8):i]) if x.startswith("<res")), None)
             if prev is not None and res_code(prev) not in ("ok", "", "interrupted") and not lines[i - 1].startswith("<chat"):
                 # the claim follows a failure with no new order in between
