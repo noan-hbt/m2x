@@ -170,6 +170,34 @@ Avant ajout : 12 verbes simulés absents (`attack`, `avoid`, `blast`, `bridge`, 
 
 Note : le plafond « sans répéter > 2× » (3,29 M tokens) est limité uniquement par la petite taille actuelle de `knowledge` (104k tokens pour 6,3 % visé) ; il suffira d'augmenter `knowledge` (ou de baisser son poids) lors du passage aux gros lots SFT.
 
+---
+
+## 2026-11-19 — Session 5 : passage qualité (passage à ~25 M tokens bruts) + 200 discussions libres Maax via Luna
+
+### 1. Passage qualité & montée en volume (`m2x/data/`)
+- **`knowledge`** ([knowledge.py](knowledge.py) enrichi → `m2x/data/know/mc_knowledge_v1.jsonl`) : recettes + maths de lots, cuisson + calculs de charbon, comparaisons combustibles/nourriture/armes/armures, coups nécessaires par mob, tags → **4 808 fiches uniques** (**258k tokens**, ×2,5).
+- **`families`** (`gen.py --family all --n 15000 --start 210000 --jobs 24 --out m2x/data/gen/fam_v3.jsonl`) : **14 296 / 15 000 ok en 55 s**, puis variation via la banque Luna en cache (0 appel API, 17 835 lignes réécrites).
+- **`her`** (`her.py --n 10000 --start 310000 --jobs 24 --out m2x/data/gen/her_v2.jsonl`) : **670 épisodes HER** (100 s), puis variation via la banque Luna en cache (3 586 lignes réécrites).
+
+### 2. Discussions libres Maax via Luna (`datagen/free_chat.py` → `m2x/data/gen/fam_chat_luna.jsonl`)
+- **200 / 200 épisodes multi-tours** (20 lots `gpt-6-luna high`, **0 % de quota hebdo consommé** — toujours à 77 %), chacun ancré dans une vraie fiche `<obs>` issue de `sim/` avec 1–2 joueurs (`NAMES`, hors `BENCH_NAMES` et graines `700000+`).
+- 10 thèmes équilibrés (20 épisodes chacun) : `banter`, `identity` (IA honnête), `emotions`, `taste_build`, `plans_coop`, `provocation` (humour pince-sans-rire), `silence_multi` (deux joueurs parlent entre eux → Maax se tait `<eot>`), `morning_recap`, `limits` (refus grief/hors-sujet), `english` (bascule anglais familier).
+
+### 3. Contrôle final `sft/build.py stats --config sft/mix.json`
+| Source | Échantillons | Tokens | Cibles | Rejets |
+|---|---:|---:|---:|---|
+| `session` | 784 | 6 681 487 | 61 % | `loop_cut 35` (4,4 %) |
+| `night` | 632 | 5 847 507 | 60 % | `loop_cut 47`, `loop 10`, `broken 1` |
+| `families` (incl. `fam_chat_luna`) | **19 269** | **7 195 467** | 29 % | `loop 1` (sur 19 270) |
+| `get` | 4 599 | 2 449 318 | 45 % | 0 |
+| `her` | **1 027** | **657 412** | 49 % | 0 |
+| `wake` (Claude) | 4 829 | 2 081 351 | 29 % | `no_target 160`, `loop_cut 23`, `loop 11` |
+| `knowledge` | **4 808** | **257 977** | 100 % | `duplicate 34` |
+| **Total brut vérifié** | **35 948** | **~25,2 M** | — | **0 invalide, 0 fuite banc** |
+
+**Total max sans répéter > 2× : 8,17 M tokens** (×2,5 vs 3,29 M avant).
+
+
 
 
 
