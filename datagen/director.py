@@ -104,6 +104,18 @@ def chest_rows(w):
     return out
 
 
+STACK16 = ("ender_pearl", "egg", "snowball", "sign", "bucket")
+
+
+def slots(inv):
+    """Inventory slots in use (stacks of 64, tools 1)."""
+    n = 0
+    for k, v in inv.items():
+        unstack = k.endswith(("_pickaxe", "_axe", "_shovel", "_sword", "_hoe", "_bed", "_helmet", "_chestplate", "_leggings", "_boots")) or k == "shield"
+        n += v if unstack else math.ceil(v / (16 if k.endswith(STACK16) else 64))
+    return n
+
+
 def progress(s, seen):
     """Same as bench/night.py: blocks placed and standing + items stored + item kinds ever held."""
     seen.update(k for k, v in s["inv"].items() if v > 0)
@@ -138,7 +150,7 @@ FR_ITEM = {"cobblestone": "de la cobble", "oak_log": "du bois", "coal": "du char
            "iron_pickaxe": "une pioche en fer", "stone_pickaxe": "une pioche en pierre", "wooden_pickaxe": "une pioche en bois",
            "stone_sword": "une epee en pierre", "iron_sword": "une epee en fer", "chest": "des coffres", "sand": "du sable",
            "raw_copper": "du cuivre", "glass": "du verre", "torch": "des torches", "furnace": "un four", "LOG": "du bois",
-           "iron_chestplate": "un plastron en fer", "shield": "un bouclier", "bucket": "un seau"}
+           "iron_chestplate": "un plastron en fer", "LOG_": "", "shield": "un bouclier", "bucket": "un seau"}
 DIRS = ["north", "south", "east", "west"]
 ANIMALS = ("cow", "pig", "chicken", "sheep")
 RAW_MEAT = {"beef": "cooked_beef", "porkchop": "cooked_porkchop", "chicken": "cooked_chicken", "mutton": "cooked_mutton"}
@@ -216,6 +228,28 @@ class Get(Job):
         return out
 
 
+class Gear(Job):
+    """Make a piece of armor (exact planner) and wear it."""
+    kind = "gear"
+
+    def __init__(self, d, item):
+        super().__init__(d, fr(item))
+        self.item = item
+
+    def step(self, s, stream, ctx):
+        if self.item in (s.get("armor") or []):
+            return self.finish(True)
+        if s["inv"].get(self.item):
+            if self.turns > 30:
+                return self.finish(False)
+            self.turns += 5
+            return f"<think> {pick(self.rng, ['je le mets', 'hop je lenfile', 'je m equipe'])}\n<act> equip {self.item} expect: armor>=+1 in 10s"
+        out = self.expert(self.item, 1, stream, self.label)
+        if out is None:
+            return self.finish(False)
+        return out or self.step(self.w.state(), stream, ctx)
+
+
 class Collect(Job):
     """Build materials: exact items (wood species matter for planks and logs), absolute targets."""
     kind = "collect"
@@ -225,14 +259,22 @@ class Collect(Job):
         self.targets = targets
         self.ladder = 0
         self.explores = 0
+        self.took = set()
 
     def step(self, s, stream, ctx):
         inv = s["inv"]
         miss = {k: t - inv.get(k, 0) for k, t in self.targets.items() if inv.get(k, 0) < t}
         if not miss:
             return self.finish(True)
-        item = sorted(miss, key=lambda k: (not k.endswith("_planks"), k))[0]
+        item = sorted(miss, key=lambda k: (k.endswith(("_planks", "_log")), k))[0]   # wood last: crafting stations eat planks
         n = miss[item]
+        stored = {k: v for k, v in s["stored"].items() if k in miss and k not in self.took}
+        if stored:                        # already in the chests: take it back first
+            it = sorted(stored)[0]
+            self.took.add(it)
+            k = min(miss[it], stored[it])
+            th = pick(self.rng, [f"jai du {it.replace('_', ' ')} au coffre, je le prends", "y en a dans les coffres, je reprends ca", "je recup ce quil faut dans les coffres"])
+            return f"<think> {th}\n<act> take {it} n={k} expect: have({it})>=+{k} in {dur(dist(s['pos'], self.d.home) / 3 + 20)}"
         if item.endswith("_planks") or item.endswith("_log"):
             sp = item.rsplit("_", 1)[0]
             logs = inv.get(f"{sp}_log", 0)
@@ -247,11 +289,11 @@ class Collect(Job):
                     return self.finish(False)
                 d = DIRS[(self.ladder + self.rng.randrange(4)) % 4]
                 self.ladder += 1
-                if not sees_sky(self.w):
+                if not sees_sky(self.w) and "ascend" not in act and s["pos"][1] < self.d.home[1] - 4:
                     return "<think> je remonte chercher des arbres\n<act> ascend expect: sky in 3m"
                 th = pick(self.rng, [f"plus de {sp} par ici, je bouge", "plus darbres de ce bois ici, je cherche plus loin", f"faut du {sp}, je vais voir ailleurs"])
                 return f"<think> {th}\n<act> explore dir={d} radius=48 expect: ok in 2m"
-            trees = max(1, min(4, math.ceil(need_logs / 5)))
+            trees = max(1, min(4, math.ceil(need_logs / 5) + 1))
             return (f"<think> {pick(self.rng, ['pas assez de bois, je coupe', 'faut du bois', 'je coupe des arbres'])}\n"
                     f"<act> chop n={trees} species={sp}_log expect: have({sp}_log)>=+{trees * 3} in {trees + 1}m")
         out = self.expert(item, inv.get(item, 0) + n if self.sub is None else self.sub.n, stream)
@@ -346,6 +388,11 @@ class Store(Job):
             if r.startswith("<res> ok") or "-" in r.split("|", 1)[-1]:
                 return self.finish(True)
             if self.sent >= 2:
+                return self.finish(False)
+            if "chest full" in r:          # the chest it aimed at is full: more chests needed
+                for name in re.findall(r"chest=@(\w+)", last_line(stream, "<act>")):
+                    self.d.full.add(name)
+                self.d.need_chests = max(self.d.need_chests, 1)
                 return self.finish(False)
             if "no_path" in r or "no chest" in r:
                 self.sent += 1
@@ -442,6 +489,8 @@ class Sleep(Job):
             return self.finish(False)
         bed = next((k for k in s["inv"] if k.endswith("_bed")), None)
         far = dist(s["pos"], self.d.home) > 20
+        if self.d.bed_pos is not None and not self.w.sim.block(*self.d.bed_pos).endswith("_bed"):
+            self.d.bed_pos = None          # the bed was never placed (interrupted) or is gone
         if self.d.bed_pos is None and bed:
             p = self.d.layout.bed_spot()
             if p is not None:
@@ -456,6 +505,24 @@ class Sleep(Job):
             self.d.bed_pos = None
             return self.finish(False)
         return "<act> sleep expect: day in 30s"
+
+
+class Shelter(Job):
+    """Wait for the day at home (inside the first building when there is one)."""
+    kind = "shelter"
+    night = True
+    max_turns = 12
+    max_idle_s = 900
+
+    def step(self, s, stream, ctx):
+        if not s["night"]:
+            return self.finish(True)
+        if dist(s["pos"], self.d.home) > 6 and self.turns < 3 and not self.d.home_blocked:
+            if self.failed(stream) and "goto @home" in last_line(stream, "<act>"):
+                self.d.home_blocked = True     # cannot get home tonight: wait where it is
+                return "<think> jarrive pas a rentrer, jattends ici\n<act> wait 3m until(day) expect: hp>=~-4 in 3m"
+            return f"<act> goto @home expect: dist(@home)<4 in {dur(dist(s['pos'], self.d.home) / 3 + 20)}"
+        return "<act> wait 3m until(day) expect: hp>=~-4 in 3m"
 
 
 class Mine(Job):
@@ -480,16 +547,22 @@ class Mine(Job):
             if y <= self.ty + 6:
                 self.phase = "mine"
             else:
+                if bad and "descend" in last_line(stream, "<act>") and y <= self.d.home[1] - 10:
+                    self.phase = "mine"            # cave below: mine at this depth instead
+                    self.ty = y
+                    return self.step(s, stream, ctx)
                 if bad and "descend" in last_line(stream, "<act>"):
                     self.side += 1
                     if self.side > 4:
                         self.phase = "up"
                         return self.step(s, stream, ctx)
                     d = DIRS[(self.side + self.rng.randrange(4)) % 4]
+                    if "strip_mine" in last_line(stream, "<act>") or "cave below" in self.res(stream) and self.side > 1:
+                        return f"<think> {pick(self.rng, ['grotte en dessous, je vais creuser plus loin', 'ca tombe dans une grotte, je bouge'])}\n<act> explore dir={d} radius=24 expect: ok in 1m"
                     return f"<think> ca bloque en dessous, je me decale\n<act> strip_mine {d} len=8 expect: ok in 1m"
                 return f"<think> {pick(self.rng, TH['mine'])}\n<act> descend to_y={self.ty} expect: y<={self.ty + 4} in {dur((y - self.ty) * 0.6 + 40)}"
         if self.phase == "mine":
-            stop = self.done_rounds >= self.rounds or s["inv"] and 36 - len(s["inv"]) < 5
+            stop = self.done_rounds >= self.rounds or slots(s["inv"]) > 30
             if self.until_day:
                 stop = (not s["night"] and self.done_rounds >= 1) or self.done_rounds >= self.rounds
             if stop:
@@ -513,7 +586,7 @@ class Mine(Job):
             self.phase = "home"
         if self.phase == "home":
             if dist(s["pos"], self.d.home) < 8:
-                return self.finish(True)
+                return self.finish(self.done_rounds > 0)
             if self.turns > self.max_turns - 2 or (bad and "goto" in last_line(stream, "<act>") and self.fails > 1):
                 return self.finish(False)
             if bad:
@@ -653,6 +726,8 @@ class Director(Brain):
         self.milestones = {}           # name -> dict(kind, args, text, cond, done, project)
         self.started = False
         self.night_day = None          # day index of the last night decision
+        self.night_mine = None
+        self.home_blocked = False
         self.cool = {}                 # job key -> game time until which it is not retried
         self.labels = []               # (t, event, job) for the training labels
         self.n_build = 0
@@ -678,7 +753,7 @@ class Director(Brain):
             names = ["home"] + names
         for n in names:
             r = rows.get(n)
-            if r and r["used"] < 24:
+            if r and r["used"] < 24 and n not in self.full:
                 return n
             if r:
                 self.full.add(n)
@@ -724,7 +799,10 @@ class Director(Brain):
         for _ in range(6):
             name, size, prims, label = blueprint(self.rng, kind)
             sp = self.wood_here()
-            prims = [p.replace("WOOD", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in prims]
+            if sp is None:                # no trees around: a stone build
+                prims = [p.replace("WOOD", "cobblestone").replace("oak_planks", "cobblestone").replace("l=oak_log", "l=cobblestone") for p in prims]
+            else:
+                prims = [p.replace("WOOD", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in prims]
             name = name if name not in self.known_bp and name not in self.milestones else f"{name}{self.n_build + 2}"
             facing = pick(self.rng, DIRS)
             origin = self.layout.site(size, facing)
@@ -738,8 +816,8 @@ class Director(Brain):
         for k, n in self.w.state()["inv"].items():
             if k.endswith("_log"):
                 trees[k[:-4]] += n / 4
-        ok = [k for k, _ in trees.most_common() if k in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove")]
-        return ok[0] if ok else getattr(self, "wood", "oak")
+        ok = [k for k, n in trees.most_common() if n >= 2 and k in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove")]
+        return ok[0] if ok else None
 
     def init_lines(self, s):
         """First turn: project (unless the code already wrote it), keep list, the first milestones."""
@@ -749,7 +827,7 @@ class Director(Brain):
             self.project = name
             lines.append(f'<meta> project new {name} goal="{goal}"')
         self.projects[name] = dict(goal=goal)
-        self.wood = self.wood_here()
+        self.wood = self.wood_here() or "oak"
         hut = self.new_build("hut")
         self.plan = []
         if hut:
@@ -758,6 +836,8 @@ class Director(Brain):
         self.plan.append(("salle_coffres", f"{n_ch} coffres a la base", f"chests>={n_ch}", "chests", n_ch))
         if not any(k in s["inv"] for k in ("iron_pickaxe", "diamond_pickaxe")) and self.rng.random() < 0.7:
             self.plan.append(("pioche_fer", "une pioche en fer", "have(iron_pickaxe)>=1", "tool", "iron_pickaxe"))
+        if not any(a for a in s.get("armor", []) if a) and self.rng.random() < 0.8:
+            self.plan.append(("armure", "un plastron en fer", "armor>=6", "gear", "iron_chestplate"))
         st = self.rng.choice([32, 48, 64])
         self.plan.append(("stock", "remplir les coffres", f"stored(cobblestone)>={st} & stored(tag:logs)>={st // 2} & stored(coal)>=8", "stock",
                           {"cobblestone": st, "LOG": st // 2, "coal": 8}))
@@ -830,6 +910,8 @@ class Director(Brain):
             return Chests(self, cats[:min(k, 3)])
         if kind == "tool":
             return Get(self, args, 1)
+        if kind == "gear":
+            return Gear(self, args)
         if kind == "stock":
             need = {}
             for i, n in args.items():
@@ -844,7 +926,7 @@ class Director(Brain):
             if i in ("raw_iron", "raw_copper", "redstone") and self.rng.random() < 0.5:
                 return Mine(self, 16 if i != "redstone" else -50, rounds=2, label="miner")
             item = "oak_log" if i == "LOG" else i
-            return Get(self, item, inv.get(i, 0) + n, label=fr(item))
+            return Get(self, item, inv.get(i, 0) + n, label="le stock")
         return None
 
     def choose(self, s, stream):
@@ -858,13 +940,26 @@ class Director(Brain):
             if bed and (self.rng.random() < 0.7 or not pickaxe):
                 return pick(self.rng, TH["night_sleep"]), [], Sleep(self, "dormir")
             if pickaxe:
-                return pick(self.rng, TH["night_mine" if bed else "night_nobed"]), [], Mine(self, pick(self.rng, [16, 16, 0, -20]), rounds=6, label="miner la nuit", until_day=True)
+                self.night_mine = s["day"]
+                return pick(self.rng, TH["night_mine" if bed else "night_nobed"]), [], Mine(self, pick(self.rng, [16, 16, 0, -20]), rounds=20, label="miner la nuit", until_day=True)
+        if s["night"] and self.night_day == s["day"] and any(k in inv for k in ("wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe")):
+            if slots(inv) > 26 and dist(s["pos"], self.home) < 12 and self.cool.get("store:ranger", 0) <= t:
+                return pick(self.rng, TH["store"]), [], Store(self)
+            self.night_mine = s["day"]       # not asleep: the night is safer underground
+            if self.cool.get("mine:miner la nuit", 0) > t:
+                return pick(self.rng, ["je reste a labri en attendant le jour", "je me pose a la base jusqua ce quil fasse jour"]), [], Shelter(self, "abri")
+            return pick(self.rng, ["jarrive pas a dormir, je passe la nuit sous terre", "pas moyen de dormir, je descends miner en attendant le jour"]), [], \
+                Mine(self, pick(self.rng, [16, 0]), rounds=20, label="miner la nuit", until_day=True)
         if self.food_units(inv) < 3 and self.cool.get("food:bouffe", 0) <= t:
             return pick(self.rng, TH["food"]), [], Food(self)
-        if (36 - len(inv) < 7 or self.storable(s) > 150) and self.cool.get("store:ranger", 0) <= t:
+        if (slots(inv) > 26 or self.storable(s) > 400) and self.cool.get("store:ranger", 0) <= t:
             return pick(self.rng, TH["store"]), [], Store(self)
         if not any(k in inv for k in ("wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe")) and self.cool.get("get:pioche", 0) <= t:
             return pick(self.rng, TH["tool"]).format(x="une pioche"), [], Get(self, "stone_pickaxe", 1, label="pioche")
+        if not any(k in inv for k in ("wooden_sword", "stone_sword", "iron_sword", "diamond_sword", "stone_axe", "iron_axe")) \
+                and self.cool.get("get:epee", 0) <= t:
+            return pick(self.rng, ["plus darme, je me refais une epee", "sans epee je vais crever, jen fais une", "faut une arme"]), [], \
+                Get(self, "stone_sword", 1, label="epee")
         if self.after_gather and self.storable(s) > 20:
             self.after_gather = False
             return pick(self.rng, TH["store_after"]), [], Store(self)
@@ -893,7 +988,7 @@ class Director(Brain):
                 reason = pick(self.rng, TH["abri"])
             elif m["kind"] == "build":
                 reason = pick(self.rng, TH["start_build"]).format(x=m["args"]["label"])
-            elif m["kind"] == "tool":
+            elif m["kind"] in ("tool", "gear"):
                 reason = pick(self.rng, TH["tool"]).format(x=fr(m["args"]))
             elif m["kind"] == "chests":
                 reason = pick(self.rng, TH["chests"])
@@ -909,11 +1004,13 @@ class Director(Brain):
                 and self.cool.get("mine:miner", 0) <= s["t"]:
             return pick(self.rng, TH["poor"]), [], Mine(self, pick(self.rng, [16, 16, 40, 0]), rounds=2)
         item = pick(self.rng, ["cobblestone", "oak_log", "coal", "sand", "raw_copper", "raw_iron"])
+        if item == "oak_log" and self.wood_here() is None:
+            item = "cobblestone"
         inv = canon_inv(s["inv"]) if item == "oak_log" else s["inv"]
         have = inv.get("LOG" if item == "oak_log" else item, 0)
         n = {"cobblestone": 32, "oak_log": 12, "coal": 8, "sand": 12, "raw_copper": 8, "raw_iron": 6}[item]
         self.after_gather = True
-        return pick(self.rng, TH["poor"]), [], Get(self, item, have + n, label=fr(item))
+        return pick(self.rng, TH["poor"]), [], Get(self, item, have + n, label="le stock")
 
     # ----------------------------------------------------------------- one turn
     def forget(self):
@@ -957,7 +1054,7 @@ class Director(Brain):
         for _ in range(4):
             if self.job is not None:
                 j = self.job
-                if s["night"] and not j.night and self.night_day != s["day"] and getattr(j, "phase", "") not in ("build", "check"):
+                if s["night"] and not j.night and getattr(j, "phase", "") not in ("build", "check"):
                     self.label(s, "interrupt", j)
                     self.job = None
                     continue
@@ -1152,9 +1249,13 @@ def run_night(task, max_wall_s=900, max_calls=2500, log=None):
     turns = []
     t_wall = time.time()
     idle_waits = 0
+    broken = False
     while True:
         s = w.state()
         if s["t"] >= end_t or time.time() - t_wall > max_wall_s or ep.m["calls"] >= max_calls:
+            break
+        if s["stats"].get("deaths", 0) >= 25:      # death loop (e.g. respawn in a pit): broken night, not data
+            broken = True
             break
         r = ep.turn(mode="any")
         if r == "idle":
@@ -1182,7 +1283,7 @@ def run_night(task, max_wall_s=900, max_calls=2500, log=None):
     m.pop("trace", None)
     game_h = (s1["t"] - s0["t"]) / TICKS / 3600
     ev = Counter(e[1] for e in director.labels)
-    res = dict(seed=task["seed"], hours=round(game_h, 2), complete=s1["t"] >= end_t, placed=s1["placed"],
+    res = dict(seed=task["seed"], broken=broken, hours=round(game_h, 2), complete=s1["t"] >= end_t, placed=s1["placed"],
                stored_total=sum(s1["stored"].values()), stored_kinds=len(s1["stored"]), chests=s1["chests"],
                deaths=s1["stats"].get("deaths", 0), stagnant_frac=round(1 - sum(windows) / len(windows), 3) if windows else 1.0,
                idle_waits=idle_waits, wall_s=round(time.time() - t_wall, 1), jobs=dict(ev),

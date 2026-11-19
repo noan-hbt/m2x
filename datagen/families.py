@@ -159,6 +159,7 @@ class Guard(Brain):
         self.fights = 0
         self.fled = False
         self.skip = 0
+        self.zero = 0
         self.last_res = self.last_act = ""
 
     def arm(self, on):
@@ -173,11 +174,14 @@ class Guard(Brain):
 
     def react(self, s):
         hs = [e for e in entities(self.w) if e["kind"] in HOSTILE and e["dist"] <= 14]
-        if self.busy and "no_path" in self.last_res and "fight" in self.last_act:
-            self.skip = 3                 # cannot reach it: let the work go on for a few turns (unless it comes close)
+        zero = self.busy and re.match(r"<res> \w+ 0s", self.last_res or "") and ("fight" in self.last_act or "flee" in self.last_act)
+        self.zero = self.zero + 1 if zero else 0
+        if self.busy and "no_path" in self.last_res and "fight" in self.last_act or self.zero >= 2:
+            self.skip = 3                 # cannot reach it / run from it: let the work go on for a few turns (unless it comes close)
+            self.zero = 0
         if self.skip:
             self.skip -= 1
-            hs = [e for e in hs if e["dist"] <= 3]
+            hs = []
         if not hs:
             return None
         e = min(hs, key=lambda e: e["dist"])
@@ -189,12 +193,17 @@ class Guard(Brain):
         inv, hp = s["inv"], s["hp"]
         weapon = weapon_in(inv)
         n = len(hs)
-        low = hp < 8 or (hp < 12 and (not weapon or n > 1)) or (k == "creeper" and not (weapon and hp >= 16))
+        low = hp < 8 or (hp < 12 and (not weapon or n > 1)) or (k == "creeper" and not (weapon and hp >= 16)) \
+            or (not weapon and k != "spider" and (n > 1 or hp < 16))
+        cornered = "nowhere to run" in self.last_res or ("flee" in self.last_act and ("no_path" in self.last_res or self.zero))
+        if cornered:                      # cannot run: fight back
+            low = False
+            self.fled = False
         if low or (self.fled and self.rng.random() < 0.5):
             self.fled = True
             th = pick(self.rng, TH_FLEE_CREEPER if k == "creeper" and hp >= 8 else TH_FLEE).format(hp=round(hp))
             return T(f"<think> {th}\n<act> flee #{k} dist=24 expect: hostile>16 in 30s")
-        th = pick(self.rng, TH_FIGHT[k])
+        th = "je peux pas fuir, je me bats" if cornered else pick(self.rng, TH_FIGHT[k])
         lose = 6 if weapon else 10
         say = pick(self.rng, SAY_ATTACK).format(m=k) if self.fights == 1 else ""
         pre = f"<act> fight #{k} expect: near({k})==0, hp>=~-{lose} in 40s"
