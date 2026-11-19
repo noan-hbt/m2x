@@ -68,8 +68,10 @@ pub fn run_value(sim: &mut Sim, v: &J) -> Outcome {
     }
     match ast::segment(v) {
         Ok(seg) => {
-            let out = sim.run_segment(&seg);
+            let mut out = sim.run_segment(&seg);
+            let ev0 = sim.events.len();
             sim.check_milestones();
+            out.events.extend(sim.events[ev0..].iter().cloned()); // milestone events reach the stream
             out
         }
         Err(e) => err_outcome(e),

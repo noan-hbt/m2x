@@ -158,6 +158,8 @@ class Guard(Brain):
         self.busy = False
         self.fights = 0
         self.fled = False
+        self.skip = 0
+        self.last_res = self.last_act = ""
 
     def arm(self, on):
         self.w.setup(cmd="interrupts", hurt=on, hostile=5 if on else 0)
@@ -171,6 +173,11 @@ class Guard(Brain):
 
     def react(self, s):
         hs = [e for e in entities(self.w) if e["kind"] in HOSTILE and e["dist"] <= 14]
+        if self.busy and "no_path" in self.last_res and "fight" in self.last_act:
+            self.skip = 3                 # cannot reach it: let the work go on for a few turns (unless it comes close)
+        if self.skip:
+            self.skip -= 1
+            hs = [e for e in hs if e["dist"] <= 3]
         if not hs:
             return None
         e = min(hs, key=lambda e: e["dist"])
@@ -197,6 +204,7 @@ class Guard(Brain):
 
     def turn(self, stream, ctx, mode="any", scenario=None):
         s = self.w.state()
+        self.last_res, self.last_act = last_line(stream, "<res>"), last_line(stream, "<act>")
         t = self.react(s)
         if t:
             return t
