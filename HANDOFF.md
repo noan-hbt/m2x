@@ -122,7 +122,10 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
     à 4k → OOM). `--log-mb` = journal par micro-lot ; `--bf16` = base non quantifiée (grosse carte, sans bitsandbytes).
   - **Jeu complet `data/sft/v0` construit** (`sim/.venv/Scripts/python sft/build.py build --out data/sft/v0`) :
     train 24 888 éch. / 9,15 M tokens, val 763 / 653k ; 12,4k étiquettes de réveil ; `general` absent (0).
-  - **Prochaine étape** : vrai essai sur vast (A100 80 Go, `--bf16 --max-len 16384 --tok-budget 16384`, ~45 min
+  - **Décidé (2026-11-19)** : pas de location pour l'instant ; l'utilisateur ajoute beaucoup de données (Antigravity,
+    GPT) et le prochain SFT se fera **quand il aura fini** (reconstruire alors `data/sft/v0`). Il juge bien que la
+    tête de réveil choisisse moins souvent « rien ».
+  - **Prochaine étape (après les données)** : vrai essai sur vast (A100 80 Go, `--bf16 --max-len 16384 --tok-budget 16384`, ~45 min
     estimées, ~0,65 $ ; crédit vast 1,36 $ le 19/11) : instance avec image PyTorch, modèle téléchargé depuis HF sur
     l'instance, `sft/train.py` + `data/sft/v0` envoyés en scp. Puis brancher l'adaptateur sur le banc (cerveau HF)
     et comparer à K2 v1 sur un sous-ensemble.
