@@ -1,8 +1,34 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~15 h 30 Paris — tableau de bord live, diagnostic du live)
+# Handoff — M2X (mis à jour 2026-11-19 soir Paris — audit de couverture des données)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ Nouveau (2026-11-19 soir, Claude) : audit de couverture des données (`datagen/audit_coverage.py`)
+
+`python datagen/audit_coverage.py` → `results/coverage.md` (recettes, verbes, 1res actions, bois, dialogue, pensées,
+résultats, situations, longueurs, familles ; `--glob` pour un seul fichier). Constats sur `data/gen/*` (42 750 épisodes,
+355 k tours ; SFT v1 = 17,5 M tokens seulement) :
+- **Recettes** : 886 fabricables, l'Expert en planifie 326 (37 %), **22 apparaissent dans les données**. Absents :
+  armures, outils fer/diamant sauf pioche/épée, portes, escaliers, dalles, échelles, barrières, bateau, lit (cycle),
+  pain, verre (four), arc/canne (pas de `string`), livre/papier (pas de `sugar_cane`)… Bloquants Expert :
+  176 « recursion » (cycles bloc↔lingot, laine/ficelle…), sources manquantes (drops de mobs, plantes, gravier/silex).
+- **Verbes** : 20/79 du catalogue non implémentés (sim ET exécuteur) : plant, harvest, breed, feed, shear, milk,
+  tame, lead, trade, enchant, repair, brew, smith, stonecut, use, shoot, shield, extinguish, bonemeal,
+  water_bucket_save → **agriculture/élevage/enchantement/villageois impossibles aujourd'hui**. `follow` jamais vu.
+- **Source principale du « singe à bois »** : sessions + nuits (directeur) = **28 % des tokens du SFT v1** et > la moitié
+  des actions ; ~30 % de leurs tours échouent (`no_path` 12 k, `no_target_known` 7 k), `chop n=1 → no_target_known`
+  ×3 329, `chop` avec déjà ≥ 4 bois 35 %, pensées 1-2 % distinctes (« jarrive pas a rentrer tout droit… » ×600-900
+  chacune), boucles A/B/A/B 5 %. Le modèle a appris un agent autonome qui erre, explore, rate et recoupe du bois.
+- **Ordres** : 1ers messages = cobble/pierre 17 %, minerai 13 %, coffre 13 %, craft 11 %, bois 9 % ; 33 % « autre ».
+  Top : « coupe du bois » ×668, « ramene des buches » ×487…
+- **Dialogue** : 29 % des tours après un message ont un `<say>`. Pensées 2 % distinctes (« jy vais » ×1 047…).
+- **Épisodes courts** : 89 % ≤ 4 actions ; faim 5,6 % ; échec dans 9,5 % des épisodes courts ; aucune mort.
+- **Bugs de données** : `survival/night_bed` 195/408 sans action ni parole (marqués réussis) ; `data/general/` absent
+  (0 token de texte général dans v1 → risque d'oubli) ; `memory` 16/40 au test.
+- **Priorités** : (1) refaire/filtrer sessions+nuits (couper les boucles d'échecs, pas de `chop` sans besoin) ;
+  (2) Expert : sources mobs/plantes/gravier + casser les cycles → catalogue de recettes ; (3) implémenter les verbes
+  manquants (agriculture, élevage, enchant, villageois) dans sim + exécuteur ; (4) diversité de langage.
 
 ## ▶ Nouveau (2026-11-19 ~15 h 30, Claude) : tableau de bord live, chat en jeu nettoyé, diagnostic du live
 
