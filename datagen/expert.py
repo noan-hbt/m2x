@@ -317,6 +317,11 @@ class Expert(Brain):
         self.ladder += 1
         k, d = self.ladder, DIRS[self.ladder % 4]
         if item in ("LOG", "sand") and not self.sky:
+            if self.cause == "tool_too_weak":
+                places = [p[0] for p in self.w.state().get("places", [])]
+                if "home" in places:
+                    return "goto @home expect: dist(@home)<6 in 3m"
+                return f"explore dir={d} radius=32 expect: ok in 2m"
             return "ascend expect: sky in 3m"
         if item in ("LOG", "COBBLE", "sand"):
             opts = [f"explore dir={d} radius=48 expect: ok in 2m", f"explore dir={DIRS[(k + 1) % 4]} radius=64 expect: ok in 3m",

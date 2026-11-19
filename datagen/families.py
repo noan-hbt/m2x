@@ -185,6 +185,11 @@ class Guard(Brain):
         if not hs:
             return None
         e = min(hs, key=lambda e: e["dist"])
+        fs = food_in(s["inv"])
+        if s["hp"] <= 10 and s["food"] < 18 and fs and e["dist"] >= 10:
+            self.arm(False)
+            self.hand_over()
+            return T(f"<think> {pick(self.rng, TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
         k = e["kind"]
         self.arm(False)
         self.hand_over()
@@ -219,22 +224,22 @@ class Guard(Brain):
             return t
         pre = ""
         died = re.search(r"<ev> died \w+ at \((-?\d+),(-?\d+),(-?\d+)\)", last_line(stream, "<ev> died")) if self.busy else None
-        if died and "died" in last_line(stream, "<res>"):
+        if died and "died" in last_line(stream, "<res>") and not s["night"]:
             self.hand_over()
             x, y, z = died.groups()
             return T(f"<think> {pick(self.rng, TH_DIED)}\n<act> goto ({x},{y},{z}) expect: dist(({x},{y},{z}))<3 in 2m")
         if self.busy:
             self.busy = False
             fs = food_in(s["inv"])
-            if s["hp"] <= 12 and fs and s["food"] < 20:
+            if s["hp"] <= 14 and fs and s["food"] < 20:
                 self.hand_over()
                 return T(f"<think> {pick(self.rng, TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
             self.fled = False
             pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if 'flee' in last_line(stream, '<act>') else TH_AFTER)}\n"
         fs = food_in(s["inv"])
-        if s["food"] <= 6 and fs:
+        if (s["food"] <= 6 or (s["hp"] <= 14 and s["food"] < 18)) and fs:
             self.hand_over()
-            return T(f"<think> {pick(self.rng, TH_EAT)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
+            return T(f"<think> {pick(self.rng, TH_EAT if s['food'] <= 6 else TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
         self.arm(True)
         t = self.inner.turn(stream, ctx, mode=mode, scenario=scenario)
         if pre and "<act>" in t.text:
