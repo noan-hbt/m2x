@@ -43,6 +43,8 @@ def canon_inv(inv):
 
 RECIPES = {}   # canon out -> list of (inputs {canon: n}, out_n, table)
 for r in MC["recipes"]:
+    if r["n"] <= 0 or r["out"] == "air":
+        continue
     out = canon(r["out"])
     ins = {}
     for i, c in r["in"]:
@@ -54,6 +56,10 @@ RECIPES["PLANKS"] = [({"LOG": 1}, 4, False)]
 
 SMELT = {"iron_ingot": "raw_iron", "gold_ingot": "raw_gold", "copper_ingot": "raw_copper", "glass": "sand",
          "stone": "COBBLE", "charcoal": "LOG", "smooth_stone": "stone"}
+for _src, _out, _food, _ore in MC["smelt"]:      # every other furnace recipe (cooked food, brick, dyes...), one source
+    if _ore or canon(_out) in SMELT or "stripped_" in _src or _src.endswith("_wood"):
+        continue
+    SMELT[canon(_out)] = canon(_src)
 
 PICK_TIER = {"wooden_pickaxe": 1, "golden_pickaxe": 1, "stone_pickaxe": 2, "copper_pickaxe": 2,
              "iron_pickaxe": 3, "diamond_pickaxe": 4, "netherite_pickaxe": 4}
@@ -69,7 +75,21 @@ SOURCES = {
     "raw_gold": ("gold_ore", 3, 1, 45, None),
     "diamond": ("diamond_ore", 3, 1, 60, -50),
     "sand": ("sand", 0, 1, 8, None),
+    "redstone": ("redstone_ore", 3, 4, 30, 10),
+    "lapis_lazuli": ("lapis_ore", 2, 6, 30, None),
+    "gravel": ("gravel", 0, 1, 6, None),
+    "flint": ("gravel", 0, 0.1, 6, None),       # 10 % drop: mine ~10 gravel per flint
+    "dirt": ("dirt", 0, 1, 4, None),
 }
+# animal drops: canon item -> (mob, mean drops per kill); hostile drops (string, bone, gunpowder) need night/caves,
+# they are planned only with Planner(hostile=True)
+HUNT = {}
+for _m in MC["mobs"]:
+    _name, _hostile, _drops = _m[0], _m[4], _m[5]
+    for _it, _lo, _hi in _drops:
+        _mean = (_lo + _hi) / 2
+        if _mean > 0 and (_it not in HUNT or HUNT[_it][1] < _mean):
+            HUNT[_it] = (_name, _mean, _hostile)
 PREFER = ["COBBLE", "PLANKS", "LOG", "stick", "iron_ingot", "coal"]   # recipe inputs we like (cheap, common)
 
 
@@ -95,7 +115,9 @@ def recipe_cost(ins):
 
 
 class Planner:
-    def __init__(self, inv, stations=(), y=64):
+    def __init__(self, inv, stations=(), y=64, hostile=False):
+        self.hostile = hostile
+        self.making = []                    # items being expanded (cycle guard: iron_block -> iron_ingot -> ...)
         self.v = canon_inv(inv)
         self.stations = set(stations)       # stations known within reach ("crafting_table", "furnace")
         self.y = y
@@ -128,26 +150,63 @@ class Planner:
             return
         rem = n - have
         self.v[item] = 0
-        if item in SMELT:
-            src = SMELT[item]
-            self.need(src, rem)
-            self.fuel(rem)
-            self.station("furnace")
-            self.steps.append(("smelt", src, rem))
-        elif item in SOURCES:            # raw resources are mined, never crafted back from storage blocks
-            self.gather(item, rem)
-        elif item in RECIPES:
-            ins, out_n, table = min(RECIPES[item], key=lambda r: recipe_cost(r[0]))
-            k = math.ceil(rem / out_n)
-            for i, c in ins.items():
-                self.need(i, c * k)
-            if table:
-                self.station("crafting_table")
-            self.steps.append(("craft", item, k * out_n))
-            self.v[item] = self.v.get(item, 0) + k * out_n - rem
-        else:
-            raise Unplannable(f"no way to get {item}")
+        if item in self.making:
+            raise Unplannable(f"cycle on {item}")
+        self.making.append(item)
+        try:
+            self._make(item, rem)
+        finally:
+            self.making.pop()
         self.depth -= 1
+
+    def _snap(self):
+        return dict(self.v), list(self.steps), set(self.stations), self.y
+
+    def _restore(self, s):
+        self.v, self.steps, self.stations, self.y = dict(s[0]), list(s[1]), set(s[2]), s[3]
+
+    def _make(self, item, rem):
+        """Try every way to get `rem` of item (cheapest first); backtrack on cycles / missing sources."""
+        ways = []
+        if item in SOURCES:              # raw resources are mined, never crafted back from storage blocks
+            ways.append(("gather", None))
+        if item in HUNT and (self.hostile or not HUNT[item][2]):
+            ways.append(("hunt", None))
+        if item in SMELT:
+            ways.append(("smelt", SMELT[item]))
+        if item in RECIPES and item not in SOURCES:
+            for r in sorted(RECIPES[item], key=lambda r: recipe_cost(r[0])):
+                ways.append(("craft", r))
+        if not ways:
+            raise Unplannable(f"no way to get {item}")
+        err = None
+        for kind, arg in ways:
+            snap, depth = self._snap(), self.depth
+            try:
+                if kind == "gather":
+                    self.gather(item, rem)
+                elif kind == "hunt":
+                    self.steps.append(("hunt", item, rem))
+                elif kind == "smelt":
+                    self.need(arg, rem)
+                    self.fuel(rem)
+                    self.station("furnace")
+                    self.steps.append(("smelt", arg, rem))
+                else:
+                    ins, out_n, table = arg
+                    k = math.ceil(rem / out_n)
+                    for i, c in ins.items():
+                        self.need(i, c * k)
+                    if table:
+                        self.station("crafting_table")
+                    self.steps.append(("craft", item, k * out_n))
+                    self.v[item] = self.v.get(item, 0) + k * out_n - rem
+                return
+            except Unplannable as e:
+                self._restore(snap)
+                self.depth = depth
+                err = e
+        raise err
 
     def fuel(self, n):
         k = math.ceil(n / 8)
@@ -167,8 +226,8 @@ class Planner:
         self.steps.append(("gather", item, n))
 
 
-def plan(inv, item, n, stations=(), y=64):
-    p = Planner(inv, stations, y)
+def plan(inv, item, n, stations=(), y=64, hostile=False):
+    p = Planner(inv, stations, y, hostile)
     p.need(canon(item), n)
     return p.steps
 
@@ -187,7 +246,7 @@ def act_gather(item, n, rng):
         return f"chop n={trees} expect: have(tag:logs)>=+{min(n, trees * 3)} in {max(1, round(trees * sec / 60 + 0.5))}m"
     k = max(1, min(16, math.ceil(n / per)))
     got = "cobblestone" if item == "COBBLE" else item
-    exp = min(n, k * per) if item != "raw_copper" else k * 2
+    exp = max(1, int(min(n, k * per))) if item != "raw_copper" else k * 2
     t = k * sec + 30
     dur = f"{math.ceil(t / 60)}m" if t > 90 else f"{t}s"
     return f"mine {block} n={k} expect: have({got})>=+{exp} in {dur}"
@@ -217,10 +276,15 @@ def product(step, inv):
 
 
 FR = {"LOG": "du bois", "COBBLE": "de la pierre", "coal": "du charbon", "raw_iron": "du fer", "raw_copper": "du cuivre",
-      "raw_gold": "de lor", "diamond": "des diams", "sand": "du sable"}
+      "raw_gold": "de lor", "diamond": "des diams", "sand": "du sable", "redstone": "de la redstone",
+      "lapis_lazuli": "du lapis", "gravel": "du gravier", "flint": "du silex", "dirt": "de la terre"}
 THINK_GATHER = ["faut {fr} pour {goal}", "il me manque {fr}", "jai pas assez, faut {fr}", "dabord {fr}",
                 "pour {goal} il me faut {fr}", "je vais chercher {fr}"]
-THINK_CRAFT = ["jai tout ce quil faut, je craft", "ok je peux faire {goal}", "go craft", "bon je fabrique"]
+THINK_HUNT = ["faut du {fr}, je vais chercher un {mob}", "un {mob} pour avoir du {fr}", "il me faut du {fr}, je chasse un {mob}",
+              "{fr} pour {goal}, je tape un {mob}"]
+THINK_NO_MOB = ["pas de {mob} en vue, je vais voir plus loin", "aucun {mob} par ici, je bouge", "faut trouver un {mob}, jexplore",
+                "pour le {fr} faut un {mob}, y en a pas ici"]
+THINK_CRAFT =["jai tout ce quil faut, je craft", "ok je peux faire {goal}", "go craft", "bon je fabrique"]
 THINK_DESCEND = ["les diams cest en bas, je descends", "faut descendre vers y -54", "je creuse vers le fond"]
 SAY_DONE = ["cest bon jai {goal}", "voila {goal}", "fini, jai {goal}", "tiens cest fait", "ok cest fait"]
 
@@ -229,7 +293,7 @@ def goal_fr(item, n):
     return item.replace("_", " ") if n == 1 else f"{n} {item.replace('_', ' ')}"
 
 
-ORE_Y = {"coal": 40, "raw_iron": 16, "raw_copper": 40, "raw_gold": -16, "diamond": -54}
+ORE_Y = {"coal": 40, "raw_iron": 16, "raw_copper": 40, "raw_gold": -16, "diamond": -54, "redstone": -54, "lapis_lazuli": 0}
 THINK_RETRY = {
     "no_path": ["pas de chemin, je tente autrement", "ca passe pas, autre plan", "bloqué, je fais autrement"],
     "no_target_known": ["rien par ici, je bouge", "trouve rien ici, je vais voir ailleurs", "y en a pas autour, je cherche plus loin"],
@@ -291,6 +355,12 @@ class Expert(Brain):
         self.last = None      # last emitted gathering item
         self.fails = 0
         self.ladder = -1
+        self.heading = self.rng.randrange(4)   # keep one search direction; turn only when blocked (no N/S/E/W tour)
+
+    def turn_if_blocked(self):
+        if self.cause == "no_path":
+            self.heading = (self.heading + self.rng.choice((1, 3))) % 4
+        return DIRS[self.heading]
 
     def have(self, inv):
         return canon_inv(inv).get(canon(self.item), 0) if canon(self.item) != self.item else inv.get(self.item, 0)
@@ -311,13 +381,15 @@ class Expert(Brain):
         ok = res.startswith("<res> ok") and (not act.startswith(("<act> mine ", "<act> chop ")) or gained)
         self.cause = res_cause(res)
         self.no_room = "no free spot" in res
+        if self.cause == "no_path" and act.startswith(("<act> seq[", "<act> craft ", "<act> smelt ")):
+            self.tables = []          # our station is unreachable from here: plan to place a new one
         if self.last is not None:
             self.fails = 0 if ok else self.fails + 1
 
     def fallback(self, item, y):
         """Alternative to a gathering action that just failed; each new failure moves down the ladder."""
         self.ladder += 1
-        k, d = self.ladder, DIRS[self.ladder % 4]
+        k, d = self.ladder, self.turn_if_blocked()
         if item in ("LOG", "sand") and not self.sky:
             if self.cause == "tool_too_weak":
                 places = [p[0] for p in self.w.state().get("places", [])]
@@ -326,8 +398,8 @@ class Expert(Brain):
                 return f"explore dir={d} radius=32 expect: ok in 2m"
             return "ascend expect: sky in 3m"
         if item in ("LOG", "COBBLE", "sand"):
-            opts = [f"explore dir={d} radius=48 expect: ok in 2m", f"explore dir={DIRS[(k + 1) % 4]} radius=64 expect: ok in 3m",
-                    "wander radius=32 expect: ok in 1m"]
+            opts = [f"explore dir={d} radius=48 expect: ok in 2m", f"explore dir={d} radius=64 expect: ok in 3m",
+                    "explore radius=64 expect: ok in 3m"]
             return opts[k % len(opts)]
         target = ORE_Y.get(item, 16)
         opts = []
@@ -358,6 +430,20 @@ class Expert(Brain):
         if not steps:
             return Turn("<eot>", 0.0)
         first = steps[0]
+        if first[0] == "hunt":
+            item = first[1]
+            mob = HUNT[item][0]
+            seen = any(l.startswith("$e") and l.split()[1:2] == [mob] for l in self.w.obs().split("\n"))
+            if not seen or (self.fails and self.last == ("hunt", item)):
+                self.last = ("hunt", item)
+                think = (self.rng.choice(THINK_RETRY[self.cause]) if self.fails and self.cause
+                         else self.rng.choice(THINK_NO_MOB).format(mob=mob, fr=item.replace("_", " ")))
+                d = self.turn_if_blocked()
+                r = self.rng.choice((48, 64, 64, 96))
+                return Turn(f"<think> {think}\n<act> explore dir={d} radius={r} expect: ok in 2m\n<eot>", 0.0)
+            self.last = ("hunt", item)
+            think = self.rng.choice(THINK_HUNT).format(fr=item.replace("_", " "), mob=mob, goal=g)
+            return Turn(f"<think> {think}\n<act> fight #{mob} expect: have({item})>=+1 in 40s\n<eot>", 0.0)
         if first[0] == "gather":
             item = first[1]
             if self.fails and self.last == item:

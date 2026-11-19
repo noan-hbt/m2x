@@ -10,7 +10,17 @@
   mécaniques, connaissances au-delà des recettes, texte général, auto-correction sur ses erreurs (`memory/data-v2-decision.md`).
 - Odyssey téléchargé dans `data/ext/odyssey/qa.json` (non versionné, `data/ext/` ignoré) : 390 129 Q/R, ~23 %
   historique/éditions, ~2 % technique, contenus de mods → filtre règles + juge local à écrire.
-- Prochaine étape : Expert (sources manquantes, cycles) → verbes manquants sim/exécuteur → générateur de tâches longues.
+- **Expert (fait)** : retour arrière sur les recettes (cycles bloc↔lingot, variantes), toutes les fontes de `mc.json`,
+  chasse (`HUNT` : butin des animaux ; monstres avec `plan(..., hostile=True)`), silex (gravier), redstone, lapis,
+  gravier, terre. **326 → 375 objets planifiables (394 avec monstres)** sur 903. Recherche : garde un cap (`heading`),
+  ne tourne que sur `no_path` (avant : tour N/S/E/O qui revenait au départ = errance des sessions) ; chasse seulement
+  si l'animal est sur la fiche, sinon exploration ; station inatteignable (`no_path`) → oubliée, nouvelle posée.
+  Essais sim (6 graines) : lit 6/6, vitre 6/6, briquet 6/6, viande cuite 5/6, hache fer 5/6, cuir 3/6 (plafond 60 tours),
+  boussole 3/6 (coincé au-dessus d'une grotte). Famille `get` : 565/600, 0 action répétée après échec.
+- Encore bloqués (monde du sim trop pauvre) : blé/pain, canne à sucre (papier, livres, carte), fleurs/teintures,
+  argile (briques), pommes, obsidienne, abeilles, bambou ; ficelle/os/poudre seulement la nuit.
+- Prochaine étape : enrichir le monde du sim (herbe → graines, fleurs, canne à sucre, argile, citrouilles/pastèques,
+  pommes) + verbes manquants (agriculture, élevage…) sim/exécuteur → générateur de tâches longues.
 
 ## ▶ Nouveau (2026-11-19 soir, Claude) : audit de couverture des données (`datagen/audit_coverage.py`)
 
