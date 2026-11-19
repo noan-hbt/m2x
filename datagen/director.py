@@ -368,6 +368,8 @@ class Build(Job):
                     return self.finish(False)
             self.phase = "build"
         if self.phase == "build":
+            if self.done():
+                return self.finish(True)
             o = b["origin"]
             if not sees_sky(self.w) and s["pos"][1] < o[1] - 4:
                 return f"<think> {pick(self.rng, ['je remonte pour construire', 'dabord je remonte'])}\n<act> ascend expect: sky in 3m"
@@ -384,6 +386,8 @@ class Build(Job):
         # check
         if self.done():
             return self.finish(True)
+        if re.match(r"<res> ok 0s\b", self.res(stream)):
+            return self.finish(False)
         self.rebuilds += 1
         if self.rebuilds > 2:
             return self.finish(False)
@@ -540,12 +544,15 @@ class Shelter(Job):
     def step(self, s, stream, ctx):
         if not s["night"]:
             return self.finish(True)
+        if self.turns >= 2 and "interrupted" in self.res(stream) and "wait" in last_line(stream, "<act>"):
+            d = pick(self.rng, DIRS)
+            return f"<think> je me fais taper ici, je me decale\n<act> explore dir={d} radius=16 expect: ok in 1m"
         if dist(s["pos"], self.d.home) > 6 and self.turns < 3 and not self.d.home_blocked:
             if self.failed(stream) and "goto @home" in last_line(stream, "<act>"):
                 self.d.home_blocked = True     # cannot get home tonight: wait where it is
-                return "<think> jarrive pas a rentrer, jattends ici\n<act> wait 3m until(day) expect: hp>=~-4 in 3m"
+                return "<think> jarrive pas a rentrer, jattends ici\n<act> wait 6m until(day) expect: hp>=~-4 in 6m"
             return f"<act> goto @home expect: dist(@home)<4 in {dur(dist(s['pos'], self.d.home) / 3 + 20)}"
-        return "<act> wait 3m until(day) expect: hp>=~-4 in 3m"
+        return "<act> wait 6m until(day) expect: hp>=~-4 in 6m"
 
 
 class Mine(Job):
@@ -775,6 +782,7 @@ class Director(Brain):
         self.just_done = []
         self.last_deaths = s["stats"].get("deaths", 0)
         self.stone_cliff = False
+        self.home_no_path_until = -1
 
     # ----------------------------------------------------------------- helpers
     def food_units(self, inv):
@@ -1079,13 +1087,14 @@ class Director(Brain):
         if j.turns >= j.max_turns:
             return True
         act, res = last_line(stream, "<act>"), last_line(stream, "<res>")
-        failed = res and not res.startswith(("<res> ok", "<res> q"))
-        if failed and act == self.rep_act:
+        norm_res = re.sub(r"\d+(s|m|h)\b", "T", res)
+        no_gain = bool(res) and not res.startswith("<res> q") and " +" not in res and "| +" not in res
+        if no_gain and (act, norm_res) == self.rep_act:
             self.rep += 1
         else:
             self.rep = 0
-        self.rep_act = act if failed else None
-        if self.rep >= 2:                 # the same action failed three times in a row
+        self.rep_act = (act, norm_res) if no_gain else None
+        if self.rep >= 2:                 # 3 identical no-gain turns in a row (failed OR ok 0s / no item gained)
             self.rep, self.rep_act = 0, None
             return True
         return (s["t"] - self.progress_t) / TICKS > j.max_idle_s and (s["t"] - self.job_t0) / TICKS > j.max_idle_s
@@ -1109,6 +1118,8 @@ class Director(Brain):
             if pr and pr != self.task["project"] and all(x["done"] or x.get("dropped") for x in self.milestones.values() if x["project"] == pr):
                 pre_meta.append(f"<meta> project done {pr}")
                 pre_th = [pick(self.rng, TH["done_proj"]).format(x=pr)]
+        if "no_path" in last_line(stream, "<res>") and "goto @home" in last_line(stream, "<act>"):
+            self.home_no_path_until = s["t"] + 120 * TICKS
         deaths_now = s["stats"].get("deaths", 0)
         if deaths_now > self.last_deaths:
             self.last_deaths = deaths_now
@@ -1133,12 +1144,20 @@ class Director(Brain):
                 out = j.step(s, stream, ctx)
                 j.turns += 1
                 if out is not None:
-                    if self.stone_cliff and "mine stone" in out and dist(s["pos"], self.home) < 22 and s["pos"][1] >= self.home[1] - 4:
+                    if s["t"] < self.home_no_path_until and "goto @home" in out:
+                        d = pick(self.rng, DIRS)
+                        out = f"<think> jarrive pas a rentrer tout droit, je contourne\n<act> explore dir={d} radius=24 expect: ok in 1m"
+                    elif self.stone_cliff and "mine stone" in out and dist(s["pos"], self.home) < 22 and s["pos"][1] >= self.home[1] - 4:
                         d = pick(self.rng, DIRS)
                         out = f"<think> la pierre a cote de la base est au bord dun trou, je vais plus loin\n<act> explore dir={d} radius=36 expect: ok in 2m"
                     return self.emit(pre_th, pre_meta, out)
                 self.label(s, "done" if j.ok else "failed", j)
-                if not j.ok:
+                if j.ok:
+                    ms = getattr(j, "milestone", None)
+                    if ms and ms in self.milestones and not self.milestones[ms]["done"] and j.kind in ("build", "chests", "tool", "gear"):
+                        self.milestones[ms]["done"] = True
+                        self.just_done.append(ms)
+                else:
                     self.give_up(j, s, pre_th, pre_meta, failed=True)
                 self.job = None
                 s = self.w.state()

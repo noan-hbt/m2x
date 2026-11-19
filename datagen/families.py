@@ -34,12 +34,19 @@ WEAPONS = ["wooden_sword", "stone_sword", "iron_sword", "diamond_sword", "stone_
 TICKS = 20
 NAMES = ["Nolan", "Jade", "Raph", "Ines", "Yanis", "Lou", "Matteo", "Chloe", "Enzo", "Lea", "Theo", "Manon", "Hugo",
          "Zoe", "Noah", "Ambre", "Sacha", "Mila", "Nael", "Emma", "xX_Dark_Xx", "pepito", "Bubu", "Frost", "Kaio",
-         "Lyna", "Axel", "Nina", "Tim", "Mael"]
+         "Axel", "Nina", "Tim", "Mael"]
 DIRS = ["north", "south", "east", "west"]
 
 
 def pick(rng, xs):
     return rng.choice(xs)
+
+
+def rand_time(rng, night=False):
+    """Varied Minecraft tick (day 1..15 + varied hour) so short episodes don't all start at day 1 07:00."""
+    day = rng.randint(0, 14) * 24000
+    tod = rng.choice([13500, 14500, 16500, 18500, 20000]) if night else rng.choice([500, 1500, 3500, 6000, 8000, 10000])
+    return day + tod
 
 
 def T(text):
@@ -140,6 +147,14 @@ TH_AFTER = ["bon cest regle, je reprends", "ok il est mort, je reprends", "tranq
 TH_EAT = ["jai faim, je mange", "faut que je mange un truc", "petit creux, je mange", "ma bouffe est basse, je mange"]
 TH_HEAL = ["je mange pour regen", "peu de vie, je mange et je souffle", "je me soigne un peu"]
 SAY_ATTACK = ["wsh il ma attaque", "jme suis fait agresser", "un {m} ma saute dessus", "", "", ""]
+SAY_AFTER_NOTABLE = [
+    "cest bon jai fume le {m}", "ouf le {m} est mort", "regle, le {m} ma fait peur",
+    "bon {m} elimine, je reprends", "cest bon il est mort je continue",
+]
+SAY_AFTER_WAVE = [
+    "bon jai gere les mobs cest calme", "cest bon les deux sont morts je reprends",
+    "ouf vague de mobs reglee", "tranquille ils sont tous morts",
+]
 SAY_OK = ["ok", "ca marche", "jy vais", "go", "vas y", "ok jmen occupe", "ouais", "pas de souci"]
 
 
@@ -160,6 +175,8 @@ class Guard(Brain):
         self.fled = False
         self.skip = 0
         self.zero = 0
+        self.eats = 0
+        self.last_mob = None
         self.last_res = self.last_act = ""
 
     def arm(self, on):
@@ -195,6 +212,7 @@ class Guard(Brain):
         self.hand_over()
         self.busy = True
         self.fights += 1
+        self.last_mob = k
         inv, hp = s["inv"], s["hp"]
         weapon = weapon_in(inv)
         n = len(hs)
@@ -210,15 +228,17 @@ class Guard(Brain):
             return T(f"<think> {th}\n<act> flee #{k} dist=24 expect: hostile>16 in 30s")
         th = "je peux pas fuir, je me bats" if cornered else pick(self.rng, TH_FIGHT[k])
         lose = 6 if weapon else 10
-        say = pick(self.rng, SAY_ATTACK).format(m=k) if self.fights == 1 else ""
+        has_player = any(e["kind"] == "player" for e in entities(self.w))
+        say = pick(self.rng, SAY_ATTACK).format(m=k) if (self.fights == 1 and has_player) else ""
         pre = f"<act> fight #{k} expect: near({k})==0, hp>=~-{lose} in 40s"
         if weapon and s.get("held") != weapon and self.rng.random() < 0.3:
             pre = f"<act> seq[equip {weapon}; fight #{k}] expect: near({k})==0, hp>=~-{lose} in 40s"
-        return T(f"<think> {th}\n{pre}" + (f"\n<say> {say}" if say and self.rng.random() < 0.5 else ""))
+        return T(f"<think> {th}\n{pre}" + (f"\n<say> {say}" if say and self.rng.random() < 0.25 else ""))
 
     def turn(self, stream, ctx, mode="any", scenario=None):
         s = self.w.state()
         self.last_res, self.last_act = last_line(stream, "<res>"), last_line(stream, "<act>")
+        self.eats = self.eats + 1 if self.last_act.startswith("<act> eat ") else 0
         t = self.react(s)
         if t:
             return t
@@ -231,13 +251,22 @@ class Guard(Brain):
         if self.busy:
             self.busy = False
             fs = food_in(s["inv"])
-            if s["hp"] <= 14 and fs and s["food"] < 20:
+            if s["hp"] <= 12 and fs and s["food"] < 16 and self.eats < 2:
                 self.hand_over()
                 return T(f"<think> {pick(self.rng, TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
+            fled_last = "flee" in last_line(stream, "<act>")
             self.fled = False
-            pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if 'flee' in last_line(stream, '<act>') else TH_AFTER)}\n"
+            # Speak after clearing a threat ONLY if a player is online AND it was notable (creeper / wave / low hp) — rarely!
+            has_player = any(e["kind"] == "player" for e in entities(self.w))
+            notable = not fled_last and (self.last_mob == "creeper" or self.fights >= 2 or s["hp"] <= 10)
+            after_say = ""
+            if has_player and notable and self.rng.random() < 0.3:
+                bank = SAY_AFTER_WAVE if self.fights >= 2 else SAY_AFTER_NOTABLE
+                after_say = f"<say> {pick(self.rng, bank).format(m=self.last_mob or 'mob')}\n"
+            self.fights = 0
+            pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if fled_last else TH_AFTER)}\n{after_say}"
         fs = food_in(s["inv"])
-        if (s["food"] <= 6 or (s["hp"] <= 14 and s["food"] < 18)) and fs:
+        if (s["food"] <= 6 or (s["hp"] <= 12 and s["food"] < 16)) and fs and self.eats < 2:
             self.hand_over()
             return T(f"<think> {pick(self.rng, TH_EAT if s['food'] <= 6 else TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
         self.arm(True)
@@ -428,7 +457,7 @@ class Survival(Script):
 
 def survival_scenario(task):
     k, rng = task["kind"], random.Random(task["seed"] + 7)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     pre_do, prompt, post = [], [], None
     give = {}
     if k in ("hungry", "hungry_chest", "hunt", "heal"):
@@ -637,7 +666,7 @@ class Storage(Script):
 
 def storage_scenario(task):
     rng = random.Random(task["seed"] + 11)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     setup += [dict(cmd="give", item=k, n=v) for k, v in task["inv"].items()]
     spots = [[3, 0, 3], [-3, 0, 3], [3, 0, -3], [-4, 0, -2], [5, 0, 0]]
     rng.shuffle(spots)
@@ -677,16 +706,19 @@ def blueprint(rng, kind):
     """(name, size, prims, label) of a procedural plan."""
     w, s = pick(rng, WOOD), pick(rng, STONE)
     if kind == "hut":
-        X, Y, Z = rng.randint(5, 8), rng.randint(4, 5), rng.randint(5, 8)
-        roof = pick(rng, ["flat", "gable", "hip", "flat"])
-        wall, floor = (w, s) if rng.random() < 0.6 else (s, w)
+        roof = pick(rng, ["gable", "hip", "gable", "flat"])
+        X, Y, Z = rng.randint(5, 8), (4 if roof in ("gable", "hip") else rng.randint(4, 5)), rng.randint(5, 8)
+        wall, floor = (w, s) if rng.random() < 0.65 else (s, w)
         prims = [f"palette w={wall} f={floor}", f"room w ((0,0,0),({X - 1},{Y - 1},{Z - 1})) floor=f door=south roof={roof}"]
-        if rng.random() < 0.4:
+        if rng.random() < 0.55:    # corner log pillars for depth (PERSONA.md §3)
+            prims[0] += " l=oak_log"
+            prims += [f"pillar l (0,0,0) h={Y}", "mirror x", "mirror z"]
+        if rng.random() < 0.5:
             prims[0] += " g=glass"
             prims.append(f"window g ((0,2,{Z // 2}),(0,2,{Z // 2}))")
             prims.append(f"window g (({X - 1},2,{Z // 2}),({X - 1},2,{Z // 2}))")
-        name = pick(rng, ["cabane", "hut", "maison", "abri", "cab"])
-        label = pick(rng, ["une petite cabane", "une cabane", "une petite maison", "un abri"])
+        name = pick(rng, ["cabane", "hut", "maison", "abri", "cab", "chalet"])
+        label = pick(rng, ["une petite cabane", "une cabane", "une petite maison", "un abri", "un petit chalet"])
         if rng.random() < 0.3:
             label += f" de {X} sur {Z}"
         return name, (X, Y + (2 if roof in ("gable", "hip") else 0), Z), prims, label
@@ -694,7 +726,9 @@ def blueprint(rng, kind):
         S, H = rng.randint(3, 5), rng.randint(4, 6)       # the builder has no scaffolding: ~6 blocks of reach
         prims = [f"palette c={s} l=oak_log", f"hollow c ((0,0,0),({S - 1},{H - 1},{S - 1}))", f"pillar l (0,0,0) h={H}", "mirror x", "mirror z",
                  f"clear ((1,1,0),(1,2,0))"]
-        return pick(rng, ["tour", "tower", "tourelle"]), (S, H, S), prims, pick(rng, ["une tour", f"une tour de {H} blocs", "une petite tour"])
+        if S >= 4 and H >= 5 and rng.random() < 0.5:      # upper lookout windows
+            prims.append(f"clear ((1,{H - 2},{S - 1}),({S - 2},{H - 2},{S - 1}))")
+        return pick(rng, ["tour", "tower", "tourelle", "guet"]), (S, H, S), prims, pick(rng, ["une tour", f"une tour de guet de {H} blocs", "une petite tour"])
     if kind == "wall":
         L, H = rng.randint(6, 14), rng.randint(2, 4)
         b = pick(rng, [s, w, "cobblestone"])
@@ -799,13 +833,13 @@ class Builder(Script):
 
 def build_scenario(task):
     rng = random.Random(task["seed"] + 13)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
 
     def post(w):
         trees = re.findall(r"^\$b\d+ (\w+)_log .* tree$", peek(w), re.M)
         sp = trees[0] if trees and trees[0] in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak") else "oak"
-        task["prims"] = [p.replace("WOOD", f"{sp}_planks") for p in task["prims"]]
+        task["prims"] = [p.replace("WOOD", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in task["prims"]]
         need = materials(w, task["name"], task["size"], task["prims"])
         for item, n in need.items():
             if task["supply"] == "full" or item not in GATHERABLE:
@@ -955,7 +989,7 @@ class Social(Script):
 def social_scenario(task):
     rng = random.Random(task["seed"] + 17)
     k = task["kind"]
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     pre_do = []
     if k == "give_have":
         setup.append(dict(cmd="give", item=task["item"], n=task["have"]))
@@ -1067,7 +1101,7 @@ class Multi(Script):
 
 def multi_scenario(task):
     rng = random.Random(task["seed"] + 19)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     setup += [dict(cmd="give", item=a, n=b) for a, b in task["kit"].items()]
     first = multi_text(task, 0)
     if task["mode"] == "one":
@@ -1137,3 +1171,11 @@ FAMILIES = {
     "multi": (2, multi_sample, multi_scenario, multi_brain),
     "get_danger": (2, get_danger_sample, get_danger_scenario, get_danger_brain),
 }
+
+from diversity import DIVERSITY_FAMILIES  # noqa: E402
+from priority1 import PRIORITY1_FAMILIES  # noqa: E402
+from priority2 import PRIORITY2_FAMILIES  # noqa: E402
+
+FAMILIES.update(DIVERSITY_FAMILIES)
+FAMILIES.update(PRIORITY1_FAMILIES)
+FAMILIES.update(PRIORITY2_FAMILIES)

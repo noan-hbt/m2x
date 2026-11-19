@@ -306,7 +306,9 @@ class Expert(Brain):
                 self.tables.append((name, pos))
             self.pending = None
         res = last_res(stream)
-        ok = res.startswith("<res> ok")
+        act = next((l for l in reversed(stream) if l.startswith("<act> ")), "")
+        gained = " +" in res or "| +" in res
+        ok = res.startswith("<res> ok") and (not act.startswith(("<act> mine ", "<act> chop ")) or gained)
         self.cause = res_cause(res)
         self.no_room = "no free spot" in res
         if self.last is not None:

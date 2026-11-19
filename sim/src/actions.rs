@@ -1729,7 +1729,30 @@ impl Sim {
                     .collect::<Vec<_>>()
                     .join(", ")
             }
-            "recall" => "not simulated (memory head)".into(),
+            "recall" => {
+                let q = match args.get("query") {
+                    Some(Val::Text(t)) => t.to_lowercase(),
+                    Some(Val::Name(n)) => n.to_lowercase(),
+                    _ => String::new(),
+                };
+                let lim = args.get("n").and_then(|v| v.as_num()).unwrap_or(5.0) as usize;
+                let hits: Vec<String> = self
+                    .notes
+                    .iter()
+                    .rev()
+                    .filter(|(k, v)| {
+                        q.is_empty()
+                            || k.as_deref().unwrap_or("").to_lowercase().contains(&q)
+                            || v.to_lowercase().contains(&q)
+                    })
+                    .take(lim)
+                    .map(|(k, v)| match k {
+                        Some(key) if !key.is_empty() => format!("{key}: {v}"),
+                        _ => v.clone(),
+                    })
+                    .collect();
+                if hits.is_empty() { "nothing found".into() } else { hits.join(" ; ") }
+            }
             v => format!("unknown query {v}"),
         }
     }

@@ -1540,7 +1540,15 @@ class Executor {
         }
         return [...need].sort((p, q) => q[1] - p[1]).map(([i, n]) => `${i} ${Math.min(this.count1(i), n)}/${n}`).join(', ')
       }
-      case 'recall': return 'not simulated (memory head)'
+      case 'recall': {
+        const q = (a.query?.text ?? asName(a.query) ?? '').toLowerCase()
+        const lim = nArg(a, 'n', 5)
+        const hits = [...this.notes].reverse()
+          .filter(([k, v]) => !q || (k || '').toLowerCase().includes(q) || (v || '').toLowerCase().includes(q))
+          .slice(0, lim)
+          .map(([k, v]) => k ? `${k}: ${v}` : v)
+        return hits.length ? hits.join(' ; ') : 'nothing found'
+      }
     }
     return `unknown query ${s.verb}`
   }
@@ -1949,6 +1957,27 @@ class Executor {
         return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 300)
       }
       case 'clear_mobs': return this.cmd('/kill @e[type=!player,type=!item]', 300)
+      case 'move_player': {
+        const p = P('pos'); if (!p) throw new Error('move_player needs pos')
+        return this.cmd(`/tp ${v.name} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 200)
+      }
+      case 'despawn_player': return
+      case 'player_hp': return
+      case 'chest_add': {
+        const p = P('pos'); if (!p) throw new Error('chest_add needs pos')
+        const k = pkey(p)
+        const inv = this.chestInv.get(k) || []
+        const delta = Number(v.n ?? 1)
+        if (delta > 0) inv.push([v.item, delta])
+        else if (delta < 0) {
+          let rem = -delta
+          for (const slot of inv) {
+            if (slot[0] === v.item && rem > 0) { const t = Math.min(rem, slot[1]); slot[1] -= t; rem -= t }
+          }
+        }
+        this.chestInv.set(k, inv.filter(s => s[1] > 0))
+        return
+      }
       case 'setblock': {
         const p = P('pos'); if (!p) throw new Error('setblock needs pos')
         await this.cmd(`/setblock ${p.join(' ')} ${v.block}`)
