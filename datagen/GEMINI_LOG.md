@@ -197,6 +197,14 @@ Note : le plafond « sans répéter > 2× » (3,29 M tokens) est limité uniquem
 
 **Total max sans répéter > 2× : 8,17 M tokens** (×2,5 vs 3,29 M avant).
 
+### 4. Retour utilisateur : ton « joueur Minecraft » & bonnes pratiques pro
+Retour utilisateur : les fiches `knowledge` faisaient trop « base de données » et certains `<think>` de `fam_chat_luna.jsonl` sonnaient trop « agent IA » (`répondre franchement, sans en faire trop`).
+- **Nouveau générateur [mc_guides.py](mc_guides.py) → `m2x/data/know/mc_guides_v1.jsonl`** : **350 fiches de vraies bonnes pratiques, techniques et réflexes de joueur Minecraft 1.21** via `gpt-6-luna high` sur 14 thèmes (couches de minage & sécurité sous terre, progression jour 1, combat PvE, MLG/survie, Nether, End, goût construction, organisation base, enchantements/villageois, fermes, étiquette multi, décisions critiques, redstone).
+- **[free_chat.py](free_chat.py) corrigé → `m2x/data/gen/fam_chat_luna.jsonl` régénéré (200/200)** : interdiction stricte des méta-pensées d'agent IA dans `<think>` (`il a choisi la voie rapide`, `chaud le coffre a tenu`, `on mine pareil au final`) et orthographe chat gamer naturelle.
+- Quota hebdo ChatGPT toujours à 77 % (1 % sur la fenêtre 5 h).
+- Contrôle `sft/build.py stats` : `knowledge` à **5 158 fiches (295k tokens)**, **total max sans répéter > 2× : 9,34 M tokens** (~25,2 M tokens bruts vérifiés, 0 invalide, 0 fuite banc).
+
+
 
 
 
