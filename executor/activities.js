@@ -93,7 +93,7 @@ async function runActivity (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
     if (!crop) fail('invalid', 'item cannot be planted')
     const suitable = p => table().crops[seed] ? name(p) === 'farmland'
       : seed === 'sugar_cane' ? soilForCane(p) : ['dirt', 'grass_block'].includes(name(p))
-    const soil = q
+    const soil = suitable(q) ? q : down(q)
     if (!suitable(soil) || !D.isAir(name(up(soil)))) fail('no_target_known', 'needs empty space above suitable soil')
     await useBlock(soil, need(seed))
     await confirmed(() => name(up(soil)) === crop, 'planting failed')

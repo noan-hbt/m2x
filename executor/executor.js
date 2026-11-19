@@ -69,9 +69,9 @@ function interest (n) {
     case 'chipped_anvil': case 'damaged_anvil': case 'brewing_stand': return [85, 'station']
     case 'short_grass': case 'tall_grass': case 'dandelion': case 'poppy': case 'cornflower':
     case 'oxeye_daisy': case 'azure_bluet': case 'allium': case 'red_tulip': case 'orange_tulip':
-    case 'white_tulip': case 'pink_tulip': case 'lily_of_the_valley': case 'sweet_berry_bush':
-    case 'cactus': case 'dead_bush': case 'brown_mushroom': case 'red_mushroom': case 'pumpkin':
-    case 'melon': case 'sugar_cane': case 'clay': case 'kelp': case 'seagrass': return [48, 'resource']
+    case 'white_tulip': case 'pink_tulip': case 'lily_of_the_valley': return [48, 'resource']
+    case 'sweet_berry_bush': case 'cactus': case 'dead_bush': case 'brown_mushroom': case 'red_mushroom':
+    case 'pumpkin': case 'melon': case 'sugar_cane': case 'clay': case 'kelp': case 'seagrass': return [65, 'resource']
     case 'gold_ore': return [80, 'ore']
     case 'lava': return [75, 'liquid']
     case 'iron_ore': return [70, 'ore']
@@ -1818,17 +1818,17 @@ class Executor {
       while (stack.length) {
         const q = stack.pop()
         members.push(q)
-        if (members.length > 64) break
+        if (kind === 'crop' || members.length > 64) break
         for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
           const n = [q[0] + dx, q[1] + dy, q[2] + dz]
           if (used.has(pkey(n)) || this.blockName(n) !== b) continue
-          if (kind === 'crop' || (kind === 'tree' && dy === 0)) continue
+          if (kind === 'tree' && dy === 0) continue
           used.add(pkey(n)); stack.push(n)
         }
       }
       const k = (perKind.get(b) || 0) + 1
       perKind.set(b, k)
-      if (k > (kind === 'liquid' ? 1 : 3)) continue
+      if (k > (['liquid', 'resource'].includes(kind) ? 1 : 3)) continue
       const rep = kind === 'tree' ? members.reduce((x, y) => y[1] < x[1] ? y : x) : members.reduce((x, y) => bdist(y, me) < bdist(x, me) ? y : x)
       if (b === 'chest') this.addChest(rep)
       groups.push([score, bdist(rep, me), rep, b, kind === 'liquid' ? 1 : members.length, kind])
@@ -1962,7 +1962,10 @@ class Executor {
     const me = bot.username
     const P = k => v[k] && v[k].length === 3 ? v[k].map(Number) : null
     switch (v.cmd) {
-      case 'give': return this.cmd(`/give ${me} ${v.item} ${v.n ?? 1}`, 250)
+      case 'give': {
+        const item = v.item === 'potion' ? 'potion[potion_contents={potion:"minecraft:water"}]' : v.item
+        return this.cmd(`/give ${me} ${item} ${v.n ?? 1}`, 250)
+      }
       case 'clear_inv': return this.cmd(`/clear ${me}`, 250)
       case 'armor': {
         const ar = D.armor.get(v.item)
@@ -1978,7 +1981,7 @@ class Executor {
         await sleep(300)
         return
       }
-      case 'xp': return this.cmd(`/experience set ${me} ${Math.max(0, Math.trunc(v.level ?? 0))} levels`, 250)
+      case 'xp': return this.cmd(`/experience set ${me} ${Math.min(1000, Math.max(0, Math.trunc(v.level ?? 0)))} levels`, 250)
       case 'spawn_point': { const p = P('pos') ?? this.me(); return this.cmd(`/spawnpoint ${me} ${p.join(' ')}`) }
       case 'hp': {
         await this.cmd(`/effect give ${me} instant_health 1 10 true`, 400)

@@ -72,9 +72,6 @@ async function runStation (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
       })
       return await guarded(Promise.race([pending, limit]))
     } catch (err) {
-      pending.then(w => {
-        if (bot.currentWindow === w) w.close()
-      }, () => {})
       if (bot.currentWindow) bot.currentWindow.close()
       throw err
     } finally { clearTimeout(timer) }
@@ -261,7 +258,10 @@ async function runStation (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
         } finally {
           for (const slot of staged) {
             if (bot.currentWindow === w && w.slots[slot]) {
-              try { await bot.putAway(slot) } catch {}
+              let timer
+              try {
+                await Promise.race([bot.putAway(slot), new Promise(resolve => { timer = setTimeout(resolve, 1000) })])
+              } catch {} finally { clearTimeout(timer) }
             }
           }
         }
