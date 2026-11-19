@@ -19,7 +19,12 @@
   boussole 3/6 (coincé au-dessus d'une grotte). Famille `get` : 565/600, 0 action répétée après échec.
 - Encore bloqués (monde du sim trop pauvre) : blé/pain, canne à sucre (papier, livres, carte), fleurs/teintures,
   argile (briques), pommes, obsidienne, abeilles, bambou ; ficelle/os/poudre seulement la nuit.
-- Prochaine étape : enrichir le monde du sim (herbe → graines, fleurs, canne à sucre, argile, citrouilles/pastèques,
+- **Délégué à Codex (gpt-6.2-sol medium, demandé par l'utilisateur)** : monde du sim + verbes manquants, brief
+  `CODEX_TASK.md`, worktree `../m2x-codex` branche `codex/world-verbs` (venv propre, pas de push, compte rendu
+  `sim/CODEX_REPORT.md`). Lancé par `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium -s workspace-write
+  -C ../m2x-codex "<consigne>" < /dev/null` (le mode sans bac à sable est refusé par Claude Code ; sans `< /dev/null`,
+  codex attend stdin). Journal : `runs/codex_world_verbs.log`. À la fin : relire, tests, banc miroir, fusion.
+- Prochaine étape (ensuite) : enrichir le monde du sim (herbe → graines, fleurs, canne à sucre, argile, citrouilles/pastèques,
   pommes) + verbes manquants (agriculture, élevage…) sim/exécuteur → générateur de tâches longues.
 
 ## ▶ Nouveau (2026-11-19 soir, Claude) : audit de couverture des données (`datagen/audit_coverage.py`)
