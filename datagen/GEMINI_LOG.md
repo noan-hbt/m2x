@@ -241,6 +241,25 @@ Enregistrée dans `families.FAMILIES` (poids 2). Épisodes de jeu continu avec r
 - `datagen/test_sessions.py` : `OK` (`crashes=0, broken=0, invalid=0`)
 - Lots générés dans `m2x/data/gen/` : `fam_p1_v1.jsonl` (6 000 épisodes `refs,reflex_fast,traps`), `fam_chat_luna.jsonl` (200 avec `<mood>`), `sessions_v2_mood.jsonl` (60 sessions avec `<mood>`).
 
+---
+
+## 2026-11-19 — Session 8 : Priorité 2 (mémoire `note`+`recall`, `<ev> surprise`, plans `blueprint` plus riches)
+
+### 1. Support réel de `<q> recall` (`sim/src/actions.rs` + `executor/executor.js`)
+- Implémenté à l'identique dans le simulateur et l'exécuteur : `<q> recall QUERY [n=5]` recherche désormais réellement dans `notes` (clé ou contenu, insensible à la casse) au lieu de répondre `not simulated (memory head)`. Aucun impact sur le banc (`--brain ref` 26/26, 8/8, 4/5 ; `test_sim.py` 27/27 ; `node --check executor.js` OK).
+
+### 2. Nouvelles familles `memory` & `surprise_adapt` (`datagen/priority2.py` → `m2x/data/gen/fam_p2_v1.jsonl`)
+- **`memory`** (`40/40`) : `<meta> note "..." key=K` → travail intermédiaire → `<q> recall K` → réponse exacte ou tenue d'une promesse (`give` des torches promises).
+- **`surprise_adapt`** (`39/40`) : gestion explicite de `<ev> surprise` (coffre moins rempli que prévu, filon plus petit que prévu, coup imprévu pendant le minage) → `<think>` lisant la surprise + plan B.
+
+### 3. Plans `blueprint` plus riches (`datagen/families.py`)
+- Cabanes/chalets avec piliers d'angle en bûches locales (`mirror x ; mirror z`), toits à pente (`gable`/`hip`, hauteur bornée à 6 blocs), fenêtres ; tours de guet avec meurtrières en haut → `build 39/40` dans `test_families.py`.
+
+### 4. Lot & contrôle `sft/build.py stats`
+- **`fam_p2_v1.jsonl`** : **2 840 / 3 000 ok en 7 s** (`memory:note_recall_fact` 563/563, `memory:note_recall_promise` 275/278, `surprise_adapt` 881/884, `build` 1 121/1 275), **0 invalide, 0 `loop_cut`**.
+- `families` passe à **29 747 échantillons / 10,70 M tokens** ; total brut vérifié **~30,7 M tokens** (0 invalide, 0 fuite banc).
+
+
 
 
 

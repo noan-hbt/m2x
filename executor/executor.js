@@ -1540,7 +1540,15 @@ class Executor {
         }
         return [...need].sort((p, q) => q[1] - p[1]).map(([i, n]) => `${i} ${Math.min(this.count1(i), n)}/${n}`).join(', ')
       }
-      case 'recall': return 'not simulated (memory head)'
+      case 'recall': {
+        const q = (a.query?.text ?? asName(a.query) ?? '').toLowerCase()
+        const lim = nArg(a, 'n', 5)
+        const hits = [...this.notes].reverse()
+          .filter(([k, v]) => !q || (k || '').toLowerCase().includes(q) || (v || '').toLowerCase().includes(q))
+          .slice(0, lim)
+          .map(([k, v]) => k ? `${k}: ${v}` : v)
+        return hits.length ? hits.join(' ; ') : 'nothing found'
+      }
     }
     return `unknown query ${s.verb}`
   }

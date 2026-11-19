@@ -699,16 +699,19 @@ def blueprint(rng, kind):
     """(name, size, prims, label) of a procedural plan."""
     w, s = pick(rng, WOOD), pick(rng, STONE)
     if kind == "hut":
-        X, Y, Z = rng.randint(5, 8), rng.randint(4, 5), rng.randint(5, 8)
-        roof = pick(rng, ["flat", "gable", "hip", "flat"])
-        wall, floor = (w, s) if rng.random() < 0.6 else (s, w)
+        roof = pick(rng, ["gable", "hip", "gable", "flat"])
+        X, Y, Z = rng.randint(5, 8), (4 if roof in ("gable", "hip") else rng.randint(4, 5)), rng.randint(5, 8)
+        wall, floor = (w, s) if rng.random() < 0.65 else (s, w)
         prims = [f"palette w={wall} f={floor}", f"room w ((0,0,0),({X - 1},{Y - 1},{Z - 1})) floor=f door=south roof={roof}"]
-        if rng.random() < 0.4:
+        if rng.random() < 0.55:    # corner log pillars for depth (PERSONA.md §3)
+            prims[0] += " l=oak_log"
+            prims += [f"pillar l (0,0,0) h={Y}", "mirror x", "mirror z"]
+        if rng.random() < 0.5:
             prims[0] += " g=glass"
             prims.append(f"window g ((0,2,{Z // 2}),(0,2,{Z // 2}))")
             prims.append(f"window g (({X - 1},2,{Z // 2}),({X - 1},2,{Z // 2}))")
-        name = pick(rng, ["cabane", "hut", "maison", "abri", "cab"])
-        label = pick(rng, ["une petite cabane", "une cabane", "une petite maison", "un abri"])
+        name = pick(rng, ["cabane", "hut", "maison", "abri", "cab", "chalet"])
+        label = pick(rng, ["une petite cabane", "une cabane", "une petite maison", "un abri", "un petit chalet"])
         if rng.random() < 0.3:
             label += f" de {X} sur {Z}"
         return name, (X, Y + (2 if roof in ("gable", "hip") else 0), Z), prims, label
@@ -716,7 +719,9 @@ def blueprint(rng, kind):
         S, H = rng.randint(3, 5), rng.randint(4, 6)       # the builder has no scaffolding: ~6 blocks of reach
         prims = [f"palette c={s} l=oak_log", f"hollow c ((0,0,0),({S - 1},{H - 1},{S - 1}))", f"pillar l (0,0,0) h={H}", "mirror x", "mirror z",
                  f"clear ((1,1,0),(1,2,0))"]
-        return pick(rng, ["tour", "tower", "tourelle"]), (S, H, S), prims, pick(rng, ["une tour", f"une tour de {H} blocs", "une petite tour"])
+        if S >= 4 and H >= 5 and rng.random() < 0.5:      # upper lookout windows
+            prims.append(f"clear ((1,{H - 2},{S - 1}),({S - 2},{H - 2},{S - 1}))")
+        return pick(rng, ["tour", "tower", "tourelle", "guet"]), (S, H, S), prims, pick(rng, ["une tour", f"une tour de guet de {H} blocs", "une petite tour"])
     if kind == "wall":
         L, H = rng.randint(6, 14), rng.randint(2, 4)
         b = pick(rng, [s, w, "cobblestone"])
@@ -827,7 +832,7 @@ def build_scenario(task):
     def post(w):
         trees = re.findall(r"^\$b\d+ (\w+)_log .* tree$", peek(w), re.M)
         sp = trees[0] if trees and trees[0] in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak") else "oak"
-        task["prims"] = [p.replace("WOOD", f"{sp}_planks") for p in task["prims"]]
+        task["prims"] = [p.replace("WOOD", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in task["prims"]]
         need = materials(w, task["name"], task["size"], task["prims"])
         for item, n in need.items():
             if task["supply"] == "full" or item not in GATHERABLE:
@@ -1162,6 +1167,8 @@ FAMILIES = {
 
 from diversity import DIVERSITY_FAMILIES  # noqa: E402
 from priority1 import PRIORITY1_FAMILIES  # noqa: E402
+from priority2 import PRIORITY2_FAMILIES  # noqa: E402
 
 FAMILIES.update(DIVERSITY_FAMILIES)
 FAMILIES.update(PRIORITY1_FAMILIES)
+FAMILIES.update(PRIORITY2_FAMILIES)
