@@ -1,28 +1,97 @@
-# Handoff — M2X (mis à jour 2026-11-19 après-midi — données corrigées, jeu SFT v1 construit ; prochaine étape : SFT vast)
+# Handoff — M2X (mis à jour 2026-11-19 ~13 h 35 Paris — SFT v1 EN COURS sur vast ; design v2 écrit)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
+> Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
-## ▶ ÉTAT 2026-11-19 après-midi (Claude) : corrections de l'audit FAITES, `data/sft/v1` construit
-- Points 1-4 et 6 de l'audit ci-dessous corrigés sur `gemini/datagen` (commit `1020902`, détails et commandes :
-  `datagen/GEMINI_LOG.md` « Session 9 »), fusionné dans `claude/sft`. Lots régénérés (mêmes graines) dans
-  `data/gen/` ; anciens lots sauvegardés dans `data/gen/old_20261119/`. 23 appels Luna (accord utilisateur).
-- Point 5 : `sft/mix.json` knowledge 5 → 2,5 (3,3 %). `general` toujours vide.
-- `sft/build.py build --out data/sft/v1` : **train 40 364 échantillons / 17,5 M tokens, val 973 / 0,74 M**, aucun
-  manque (avant : plafonné à 9,3 M). Rapport : `data/sft/v1/report.md`.
-- Attention : `gen.py`/`her.py` écrivent en **ajout** → supprimer la sortie avant de régénérer.
-- **SFT v1 en cours** (2026-11-19, vast instance 61435516, A100 SXM4 40 Go 0,51 $/h, tmux `sft`, `/root/m2x/runs/sft_v1`,
-  SSH `ssh -i ~/.ssh/vast_m2x -p 44236 root@108.41.48.36`) : 402 étapes, ~3,2 k tok/s, pic 18 Go, ~2 h. Val LM
-  1,04 → 0,64 (50) → 0,50 (100). Points de sauvegarde `runs/sft_v1/ckpt/` toutes les 50 étapes. Défaut connu : val =
-  128 premiers exemples, sans exemple de réveil (`wake_n 0`) → mesurer la tête de réveil à part après.
-- **Optimisations pour les runs suivants (qualité inchangée)** : `--bucket-pool 4096` (remplissage 17,9 % → 2,1 %,
-  ~−16 % de calcul ; garder `--accum 3` pour un nombre d'étapes proche), val tirée au hasard (`--val-limit` mélange
-  les sources), `--eval-every 100`. Mesuré : sans recalcul (gradient checkpointing) ~10 Mo d'activations/token →
-  impossible au-delà de ~2,5 k tokens sur 40 Go, piste abandonnée. Attention flash déjà utilisée (pas de fenêtre
-  glissante). À tester au début du prochain run (Linux) : noyaux Liger (RMSNorm/SwiGLU, ~5-15 %).
-- **Prochaine étape : SFT sur vast** (section ci-dessous), après vérification du crédit (17,5 M tokens).
+## ▶ À FAIRE EN PREMIER (session suivante) : finir SFT v1 sur vast, puis le mesurer
 
-## (historique) SESSION précédente : finir les données, puis SFT sur vast
+### 1. Le run en cours (à surveiller dès l'ouverture de la session)
+- **Instance vast `61435516`** : A100 SXM4 40 Go, **0,51 $/h**, image `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel`.
+  SSH : `ssh -i ~/.ssh/vast_m2x -p 44236 root@108.41.48.36` (hôte proxy `ssh7.vast.ai:35352` aussi possible).
+- tmux `sft`, dossier `/root/m2x`, sortie `/root/m2x/runs/sft_v1/` (**lire `log.jsonl`**, pas `runs_sft_v1.out` :
+  ce dernier est vide tant que `grep` bufferise). Commande lancée à 11 h 26 UTC :
+  `python sft/train.py --data data/sft/v1 --out runs/sft_v1 --bf16 --max-len 16384 --tok-budget 16384 --val-limit 128 --eval-every 50 --save-every 50`
+- 402 étapes (accum 4, 1 607 micro-lots), ~3,2 k tok/s, pic VRAM 18 Go, ~14-16 s/étape + ~1,5 min par éval.
+  **Fin prévue ~13 h 20 UTC = 14 h 20 Paris.** À 12 h 34 UTC : étape 235.
+- Courbe (val LM sur 128 exemples) : 1,04 (0) → 0,64 (50) → 0,50 (100) → 0,40 (150) → 0,358 (200) ; train LM ~0,22-0,35.
+  Saine, pas de sur-apprentissage. **Défaut connu** : ces 128 exemples de val n'ont aucun exemple de réveil
+  (`wake_n 0`, `wake_acc 0`) → la tête de réveil doit être mesurée à part (point 3).
+- Sauvegardes intermédiaires : `runs/sft_v1/ckpt/{lora,wake_head.pt}` toutes les 50 étapes. Final : `runs/sft_v1/{lora,wake_head.pt}` + `{"ev": "done"}` dans `log.jsonl`.
+- **Crédit vast** : 0,708 $ à 12 h 34 UTC, ~0,40 $ de calcul restant → marge ~0,25-0,30 $. Vérifier :
+  `vastai show user --raw | python -c "import json,sys;print(json.load(sys.stdin)['credit'])"`. Une instance sans crédit
+  s'arrête : si le crédit passe sous ~0,15 $ avant la fin, rapatrier `ckpt/` et détruire.
+- Vérifier l'état : `ssh ... 'tail -3 /root/m2x/runs/sft_v1/log.jsonl; tmux ls'`. La tâche de fond de surveillance
+  de la session précédente est perdue au `/clear` → en relancer une si besoin (boucle ssh toutes les 2 min).
+
+### 2. Dès `"ev": "done"` (dans cet ordre, l'instance coûte ~0,5 $/h)
+1. Rapatrier : `scp -i ~/.ssh/vast_m2x -P 44236 -r root@108.41.48.36:/root/m2x/runs/sft_v1 runs/` (depuis `m2x/`,
+   `runs/` non versionné). Contenu attendu : `lora/` (adapter_model.safetensors + adapter_config.json), `wake_head.pt`, `log.jsonl`, `ckpt/`.
+2. **Test Liger** (~5 min, ~0,05 $ ; tout est déjà installé sur l'instance : liger-kernel 0.8.5, triton 3.3.1,
+   `sft/train_next.py` = trainer actuel, `sft/liger_check.py` importe `train_next`) :
+   `ssh ... 'cd /root/m2x && python sft/liger_check.py --data data/sft/v1'` → affiche tok/s réf vs Liger, mémoire,
+   écart de perte max. **Adopter `--liger` seulement si l'écart ≤ ~1e-2 et le gain réel.** Noter le résultat ici.
+3. **Détruire l'instance** : `vastai destroy instance 61435516` puis `vastai show instances` (doit être vide).
+
+### 3. Mesurer SFT v1 (objectif : battre K2 au banc ; voir `M2X_DESIGN.md` §8 et §9)
+- **Référence K2 v1** (`results/bench_k2_v1.txt`) : tâches 9/26, réflexes 6/8 (618 ms), pro 0/5, nuits 0 bloc,
+  parole naturelle 2,3/5 (gêne 23/30), ARC-C 19/25, GSM8K 24/25, MGSM-fr 15/25.
+- À faire : un cerveau HF dans `bench/brains.py` (aujourd'hui `Brain`, `LlamaBrain` (llama-server + GBNF),
+  `RefBrain`, `make_brain(spec)`). Deux voies : (a) PyTorch direct : K2 bf16/4 bits + adaptateur PEFT
+  (`PeftModel.from_pretrained`) — simple mais lent sur la 4070 8 Go ; (b) **fusionner LoRA → GGUF Q4** (`merge_and_unload`,
+  `convert_hf_to_gguf.py` de llama.cpp, quantifier Q4_K_M) puis `LlamaBrain` existant avec GBNF + spéculatif :
+  même chaîne que la référence K2 → comparaison juste. Recommandé : (b) pour le banc, (a) pour la tête de réveil.
+  Vérifier que llama.cpp accepte `k2_horizon` (le GGUF `IFM/K2-Horizon-3.7B-GGUF` existe déjà, donc oui).
+- Tête de réveil : l'évaluer sur `data/sft/v1/val.jsonl` complet (973 ex.) avec `sft/train.py` en mode éval ou un petit
+  script (précision, rappel par classe none/think/act/say ; pilote local : précision 0,73).
+- Puis décider avec l'utilisateur : SFT v2 (corriger les données selon les échecs du banc) ou suite du plan.
+
+### 4. Prochain SFT : réglages déjà prêts (commits `dc1fff3`, `21e8457` sur `claude/sft`)
+`python sft/train.py --data data/sft/vN --out runs/sft_vN --bf16 --max-len 16384 --tok-budget 16384 --bucket-pool 4096 --accum 3 --val-limit 128 --eval-every 100 --save-every 50 [--liger]`
+- `--bucket-pool 4096` : remplissage 17,9 % → 2,1 % (mesuré sur v1), ~−16 % de calcul ; lots remélangés → qualité
+  inchangée ; `--accum 3` garde ~le même nombre d'étapes (1 281 micro-lots → 427).
+- Val désormais tirée au hasard dans toutes les sources (contient du réveil). `--save-every N` sauvegarde dans `out/ckpt/`.
+- **Reprise depuis `ckpt/` pas encore implémentée** (à ajouter : recharger LoRA + tête + optimiseur + étape).
+- Mesuré (local, 4070) : sans recalcul des activations ~10 Mo/token → impossible au-delà de ~2,5 k tokens sur 40 Go ;
+  garder le gradient checkpointing. Attention flash OK (pas de fenêtre glissante dans K2).
+- GPU : A100 = meilleur rapport sur vast (5090/L40S plus lents ; H100 SXM ~2,33 $/h, ×2-2,5 plus rapide, ~2× plus
+  cher/run). L'utilisateur n'a que des A100 sur Colab. Décision : A100 par défaut (`memory/design-v2-decisions.md`).
+- Recherche d'offres : `vastai search offers 'gpu_name in [A100_SXM4,A100_PCIE] num_gpus=1 reliability>0.98 inet_down>500 disk_space>=60' -o 'dph+'` ;
+  création : `vastai create instance ID --image pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel --disk 60 --ssh --direct` ;
+  sur l'instance : `pip install "transformers>=5.4" peft accelerate safetensors huggingface_hub hf_transfer` puis
+  `HF_HUB_ENABLE_HF_TRANSFER=1 python -c "from huggingface_hub import snapshot_download as s; s('IFM/K2-Horizon-3.7B')"`
+  (~1 min), envoyer `tar czf sft_vN.tgz sft/train.py data/sft/vN` (~12 Mo), essai `--max-steps 6 --log-mb` avant le run.
+
+## ▶ Fait le 2026-11-19 après-midi (Claude)
+- **Corrections de l'audit des données** (branche `gemini/datagen`, commit `1020902`, journal `datagen/GEMINI_LOG.md`
+  « Session 9 » avec toutes les commandes) : heures de départ variées (`families.rand_time`, partout sauf heures
+  imposées et `gen.py` get/HER), `swim_up` → `expect: ok, y>=+2`, `Lyna` retirée (renommée `Elsa` dans les lots non
+  régénérés), style Maax (`datagen/style.py`, ~88 % des `<think>`/`<say>` sans accents ni apostrophes) dans
+  `vary_lang.py` (+ `--offline`, `--style-only`) et `free_chat.py`, banque Luna étendue (23 appels, accord utilisateur).
+  `combat flee … hostile>16` contredit ~16 % = surprise réaliste, gardé.
+- Lots régénérés avec les mêmes graines (`data/gen/`, anciens dans `data/gen/old_20261119/`) : fam_v2 4 779, fam_v3
+  14 381, fam_p1 5 794, fam_p2 2 931, reactive 1 865, expert_v1 4 590, her_v1 374, her_v2 674. Audit après :
+  `<think>` distincts p1 35→274, p2 38→367, reactive 15→193 ; accents 3-6 % ; 160-220 heures de départ distinctes ;
+  0 Lyna ; 0 surprise `swim_up`. Tests : `test_families` OK, `test_sessions` OK, `test_sim` all passed.
+  **Piège** : `gen.py`/`her.py` écrivent en **ajout** → supprimer la sortie avant de régénérer.
+- Fusion `gemini/datagen` → `claude/sft`. `sft/mix.json` : knowledge 5 → 2,5. `data/sft/v1` : **train 40 364 /
+  17,5 M tokens, val 973 / 0,74 M**, aucun manque (avant : bridé à 9,3 M). Rapport `data/sft/v1/report.md`.
+- Trainer (`sft/train.py`) : `--save-every`, `--bucket-pool`, val aléatoire, `--liger` + `sft/liger_check.py`, `set_gc`.
+- **`M2X_DESIGN.md` v2** (commit `d2baf37`) : objectif recentré (autonomie, proactivité, tâches longues, multi-joueurs),
+  ordre SFT de test → chirurgie → SFT complet, humeur = segment `<mood>`, plan de calcul A100, état réel des données,
+  référence K2 au banc. Décisions dans `memory/design-v2-decisions.md`.
+- Restent ouverts côté données : 38 think / 33 say / 53 chat des lots de base hors banque Luna (~10 appels) ;
+  expert/HER toujours à `1d 07:00` ; source `general` vide ; pas de données en anglais ; auto-amélioration non faite.
+
+## Branches et dossiers
+- `claude/sft` (worktree `Desktop/realtimeai/m2x`, poussé, dernier commit `d2baf37`) : tout le travail courant,
+  `gemini/datagen` fusionné dedans. **`main` pas encore mis à jour** (fusionner `claude/sft` → `main` quand l'utilisateur valide).
+- `gemini/datagen` (worktree `Desktop/realtimeai/m2x-datagen`, commit `1020902`) : code des données.
+- Données non versionnées : `m2x/data/gen/`, `data/know/`, `data/wake/`, `data/sft/v1/`. Runs : `m2x/runs/`.
+- Pythons : `sim/.venv/Scripts/python` (simulateur, données, `sft/build.py`), `sft/.venv/Scripts/python` (torch,
+  transformers 5.23, peft 0.21 ; GPU local RTX 4070 Laptop 8 Go, pas de triton → pas de Liger en local).
+
+## (historique, 2026-11-19 midi — FAIT depuis) plan « finir les données, puis SFT sur vast »
 L'utilisateur a atteint sa limite Antigravity : **Claude termine le travail de données (à la place de Gemini), puis
 lance le SFT sur vast.ai** (accord de l'utilisateur pour louer ; A100 80 Go ≈ 0,87 $/h, crédit 1,36 $ le 19/11 →
 vérifier `vastai show user` ; couper l'instance dès l'adaptateur récupéré).
