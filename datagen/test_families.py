@@ -15,7 +15,7 @@ from families import FAMILIES  # noqa: E402
 from gen import BENCH_SEEDS, run_one, sample_task  # noqa: E402
 
 N = 40
-MIN_OK = {"combat": 0.75, "get_danger": 0.8}
+MIN_OK = {"combat": 0.75, "get_danger": 0.8, "danger_seen": 0.75}
 
 
 def main():

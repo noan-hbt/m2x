@@ -28,6 +28,20 @@
   même avec `--temp 0.4`. **À mettre dans les données du SFT v2** : interruption par un message (`<res> interrupted`
   puis `<chat>` → `<say>` + action liée), contre-ordres, questions en pleine tâche avec réponse factuelle,
   échec → action différente (jamais la même après le même code d'échec).
+- **Audit du lot 1 `ground_lang`** (2 219 épisodes réécrits, `data/gen/grounded/`) : `<think>` distincts 36 % → 98 %,
+  pensées après échec citant un fait 0 → 42-75 %, aucune annonce de réussite après un échec, longueur ×2 (28 → 56
+  car.). Mais les sources n'ont presque pas d'échecs (26 pensées après échec sur 868 épisodes `fam_v3`, 0 en p1/reactive).
+- **Nouvelles familles `datagen/priority3.py`** (lot `data/gen/fam_p3_v1.jsonl`, graines 700000-706999, 6 567
+  épisodes, 0 erreur, 0 fuite banc ; `gen.py --family fail_fix,danger_seen,hunger_solo,chat_mid --n 7000 --start 700000 --jobs 24`) :
+  `fail_fix` (outil trop faible / matériaux manquants / pas de coffre à @home : 1er essai naïf qui échoue, pensée
+  qui cite l'échec et l'inventaire, outil fabriqué avec ce qu'il a, puis réessai), `danger_seen` (monstre déjà sur
+  la fiche, sans interruption ; 1re action = combat/fuite réussi), `hunger_solo` (personne ne parle, faim basse :
+  manger ce qu'il a ou chasser), `chat_mid` (message en pleine action, 75 % juste après `<res> interrupted` via
+  `probe at=` ; quoi / combien / inventaire / salut d'un autre / stop / contre-ordre / discussion entre deux autres
+  = silence / demande vague = question / impossible = explication / question sur lui). Texte encore en gabarits
+  (`<think>` 8 % distincts) → passe `ground_lang` à faire (accord utilisateur, quota Luna).
+  `test_families.py` : seuil `danger_seen` 0,75 ; `memory` 16/40 échoue **déjà avant** ces changements (à regarder).
+  `test_sessions.py` plante sur `chest_add` (module simulateur compilé plus ancien que `sim/src` → `maturin develop`).
 - **Diagnostic large `bench/diag.py`** (hors banc figé, graines 910001+, pseudos du banc ; 60 scénarios : craft,
   recover, inv, chat, auto, danger, build, long ; détecteurs de défauts ; rapport `results/diag_<tag>.md`, flux
   rejouables dans `bench/dash.py`). `sim/.venv/Scripts/python bench/diag.py --brain m2x --tag m2x_v1` :
