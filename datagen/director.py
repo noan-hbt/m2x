@@ -36,7 +36,7 @@ sys.path.insert(0, HERE)
 import parse  # noqa: E402
 from brains import Brain, Turn  # noqa: E402
 from episode import Episode, TICKS  # noqa: E402
-from expert import Expert, canon_inv  # noqa: E402
+from expert import Expert, canon_inv, wood_act  # noqa: E402
 from families import (FOODS, Guard, blueprint, bp_text, entities, food_in, ground, last_line, materials, peek,  # noqa: E402
                       pick, protected, sees_sky)
 
@@ -298,7 +298,7 @@ class Collect(Job):
                 return f"<think> il me manque des planches, je craft\n<act> craft {item} n={k} expect: have({item})>=+{n} in 20s"
             need_logs = math.ceil(n / 4) - logs if item.endswith("_planks") else n
             act = last_line(stream, "<act>")
-            if self.failed(stream) and "chop" in act:
+            if self.failed(stream) and re.search(r"<act> (mine \w*(_log|logs)|chop)", act):
                 self.explores += 1
                 if self.explores > 3:
                     return self.finish(False)
@@ -308,9 +308,8 @@ class Collect(Job):
                     return "<think> je remonte chercher des arbres\n<act> ascend expect: sky in 3m"
                 th = pick(self.rng, [f"plus de {sp} par ici, je bouge", "plus darbres de ce bois ici, je cherche plus loin", f"faut du {sp}, je vais voir ailleurs"])
                 return f"<think> {th}\n<act> explore dir={d} radius=48 expect: ok in 2m"
-            trees = max(1, min(4, math.ceil(need_logs / 5) + 1))
-            return (f"<think> {pick(self.rng, ['pas assez de bois, je coupe', 'faut du bois', 'je coupe des arbres'])}\n"
-                    f"<act> chop n={trees} species={sp}_log expect: have({sp}_log)>=+{trees * 3} in {trees + 1}m")
+            return (f"<think> {pick(self.rng, [f'il me manque {need_logs} buches de {sp}', f'faut {need_logs} buches de {sp} pour la suite', f'pas assez de {sp}, jen prends {need_logs}'])}\n"
+                    f"<act> {wood_act(need_logs, sp)}")
         out = self.expert(item, inv.get(item, 0) + n if self.sub is None else self.sub.n, stream)
         if out == "":
             s2 = self.d.w.state()

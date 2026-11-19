@@ -245,7 +245,7 @@ class TacticsBrain(Script):
         if k == "if_combat":
             return "<think> si jai peu de vie je mange sinon je tape le zombie\n<act> if(hp<12) eat else fight #zombie expect: ok in 40s"
         if k == "repeat_chop":
-            return "<think> je coupe deux arbres daffilee\n<act> repeat(2) chop n=1 expect: have(tag:logs)>=+4 in 3m"
+            return "<think> je prends 4 buches, deux fois\n<act> repeat(2) mine tag:logs n=4 expect: have(tag:logs)>=+8 in 2m"
         return None
 
 
@@ -303,7 +303,7 @@ def tactics_scenario(task):
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     else:   # repeat_chop
         setup += [dict(cmd="give", item="stone_axe", n=1)]
-        order = "coupe deux arbres daffilee stp"
+        order = pick(rng, ["ramene 8 buches en deux fois stp", "fais deux tours de 4 buches"])
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
 
     return dict(name=f"tactics_{k}_{task['seed']}", seed=task["seed"], setup=setup, post_setup=post,
@@ -369,7 +369,7 @@ class MetaQBrain(Script):
             return f"<think> jefface ce repere\n<meta> forget {t['place']}\n<say> ok jai oublie @{t['place']}"
         if k == "routine":
             if self.i == 0:
-                return "<think> je cree la routine bois et je la lance\n<meta> save_routine bois chop n=1\n<act> routine bois expect: have(tag:logs)>=+3 in 2m"
+                return "<think> je cree la routine bois et je la lance\n<meta> save_routine bois mine tag:logs n=4\n<act> routine bois expect: have(tag:logs)>=+4 in 1m"
             return None
         if k == "task":
             if self.i == 0:
@@ -491,7 +491,7 @@ class ReactiveBrain(Script):
                 if logs >= 4:
                     return say + "<say> voila le bois" if (t["with_player"] and not say) else (say.strip() or None)
                 th = "cest regle, je coupe le bois" if self.wave_cleared else "je coupe un arbre"
-                return f"<think> {th}\n{say}<act> chop n=2 expect: have(tag:logs)>=+4 in 2m"
+                return f"<think> {th}\n{say}<act> mine tag:logs n=4 expect: have(tag:logs)>=+4 in 1m"
 
         if k == "creeper_build":
             if hs:
@@ -566,7 +566,7 @@ def reactive_scenario(task):
                 d = w.sim.delta()
                 return [d] if d else []
             return []
-        pre_do = ["<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m"] if task["goal"] == "cobblestone" else ["<act> chop n=2 expect: have(tag:logs)>=+4 in 2m"]
+        pre_do = ["<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m"] if task["goal"] == "cobblestone" else ["<act> mine tag:logs n=4 expect: have(tag:logs)>=+4 in 1m"]
         prompt = [f"<chat {task['who']}> ramene un peu de {'cobble' if task['goal'] == 'cobblestone' else 'bois'} stp"] if task["with_player"] else []
         def check(s, s0, ep):
             if deaths(s) > deaths(s0) or not spawned2:

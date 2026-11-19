@@ -1,6 +1,7 @@
 """The turn grammar must accept the canonical text (fmt.py) of every valid golden case, and reject some invalid
 outputs that only a typed grammar can catch.   python test_gbnf.py"""
 import json
+import re
 import os
 import sys
 import time
@@ -57,6 +58,11 @@ def main():
             continue
         txt = wrap(c["kind"], c["ast"])
         n += 1
+        if re.search(r"\bchop\b", txt):            # deprecated verb (2026-11-19): parsed, but the model may not write it
+            if accepts(g, txt):
+                fails += 1
+                print(f"WRONGLY ACCEPTED (deprecated): {txt!r}")
+            continue
         if not accepts(g, txt):
             fails += 1
             print(f"NOT ACCEPTED: {txt!r}")

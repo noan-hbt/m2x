@@ -19,6 +19,24 @@ sys.path.insert(0, os.path.join(ROOT, "bench"))
 from brains import Brain, Turn  # noqa: E402
 
 MC = json.load(open(os.path.join(ROOT, "sim", "data", "mc.json")))
+FR_NAMES = json.load(open(os.path.join(ROOT, "sim", "data", "fr_names.json"), encoding="utf-8"))
+CANON_FR = {"LOG": "buches", "PLANKS": "planches", "COBBLE": "cobble"}
+SHORT_FR = {"stick": "batons", "iron_ingot": "lingots de fer", "gold_ingot": "lingots dor", "coal": "charbon",
+            "raw_iron": "fer brut", "copper_ingot": "lingots de cuivre", "diamond": "diams", "string": "ficelle",
+            "redstone": "redstone", "leather": "cuir", "sand": "sable", "glass": "verre", "flint": "silex"}
+
+
+def fr(item):
+    """Short French name as players type it (no accents)."""
+    import unicodedata
+    if item in CANON_FR:
+        return CANON_FR[item]
+    if item.startswith("tag:"):
+        return CANON_FR.get(item[4:].upper().rstrip("S"), item[4:])
+    t = SHORT_FR.get(item) or FR_NAMES.get(item, item.replace("_", " ")).lower()
+    return unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+COMMON = {"crafting_table", "stick", "PLANKS", "wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "furnace", "chest",
+          "torch", "stone_sword", "iron_sword", "iron_ingot", "coal", "COBBLE", "glass", "bucket", "stone_axe"}
 ITEMS = {i["name"] for i in MC["items"]}
 
 
@@ -65,7 +83,7 @@ PICK_TIER = {"wooden_pickaxe": 1, "golden_pickaxe": 1, "stone_pickaxe": 2, "copp
              "iron_pickaxe": 3, "diamond_pickaxe": 4, "netherite_pickaxe": 4}
 TIER_PICK = {1: "wooden_pickaxe", 2: "stone_pickaxe", 3: "iron_pickaxe"}
 
-# canon item -> (block to mine or None for chop, pickaxe tier, items per block/tree, seconds per unit, min depth y)
+# canon item -> (block to mine or None for logs (any species), pickaxe tier, items per block/tree, seconds per unit, min depth y)
 SOURCES = {
     "LOG": (None, 0, 4, 25, None),
     "COBBLE": ("stone", 1, 1, 6, None),
@@ -233,17 +251,43 @@ def plan(inv, item, n, stations=(), y=64, hostile=False):
 
 
 # ---------------------------------------------------------------- steps -> DSL
-def species(inv, suffix):
-    """Wood species the bot actually holds (most logs first)."""
-    logs = sorted(((n, k[: -len("_log")]) for k, n in inv.items() if k.endswith("_log") and not k.startswith("stripped_")), reverse=True)
-    return logs[0][1] if logs else "oak"
+WOOD_SPECIES = ["pale_oak", "dark_oak", "oak", "birch", "spruce", "jungle", "acacia", "mangrove", "cherry", "bamboo"]
+
+
+def wood_of(item):
+    for w in WOOD_SPECIES:
+        if item.startswith(w + "_"):
+            return w
+    return None
+
+
+def species(inv, suffix, prefer=None):
+    """Wood species the bot actually holds as `suffix` (_log to craft planks, _planks for wooden ingredients; the
+    goal's species first, then the most held)."""
+    held = {}
+    for k, n in inv.items():
+        if k.endswith(suffix) and not k.startswith("stripped_"):
+            w = wood_of(k)
+            if w:
+                held[w] = held.get(w, 0) + n
+    if prefer and held.get(prefer):
+        return prefer
+    return max(held, key=held.get) if held else (prefer or "oak")
+
+
+def wood_act(n, species=None):
+    """Logs are mined like any block (`chop` is deprecated since 2026-11-19): exactly the logs needed, no more."""
+    n = max(1, min(16, int(n)))
+    what = f"{species.removesuffix('_log')}_log" if species else "tag:logs"
+    t = 4 * n + 20
+    dur = f"{math.ceil(t / 60)}m" if t > 90 else f"{t}s"
+    return f"mine {what} n={n} expect: have({what})>=+{n} in {dur}"
 
 
 def act_gather(item, n, rng):
     block, _, per, sec, _ = SOURCES[item]
     if item == "LOG":
-        trees = max(1, min(3, math.ceil(n / per)))
-        return f"chop n={trees} expect: have(tag:logs)>=+{min(n, trees * 3)} in {max(1, round(trees * sec / 60 + 0.5))}m"
+        return wood_act(n)
     k = max(1, min(16, math.ceil(n / per)))
     got = "cobblestone" if item == "COBBLE" else item
     exp = max(1, int(min(n, k * per))) if item != "raw_copper" else k * 2
@@ -252,10 +296,15 @@ def act_gather(item, n, rng):
     return f"mine {block} n={k} expect: have({got})>=+{exp} in {dur}"
 
 
-def stmt(step, inv):
+def stmt(step, inv, goal=None):
     kind, item, n = step
     if kind == "craft":
-        name = f"{species(inv, '_log')}_planks" if item == "PLANKS" else item
+        prefer = wood_of(goal or "")
+        name = f"{species(inv, '_log', prefer)}_planks" if item == "PLANKS" else item
+        w = wood_of(name)
+        if w and item != "PLANKS" and name != goal:     # wooden slab / fence... as an ingredient: any species works
+            sp = species(inv, "_planks", prefer) if any(k.endswith("_planks") for k in inv) else species(inv, "_log", prefer)
+            name = sp + name[len(w):]
         return (f"craft {name} n={n}" if n > 1 else f"craft {name}"), 0.5 * n + 3
     if kind == "place":
         return f"place {item}", 4
@@ -280,11 +329,22 @@ FR = {"LOG": "du bois", "COBBLE": "de la pierre", "coal": "du charbon", "raw_iro
       "lapis_lazuli": "du lapis", "gravel": "du gravier", "flint": "du silex", "dirt": "de la terre"}
 THINK_GATHER = ["faut {fr} pour {goal}", "il me manque {fr}", "jai pas assez, faut {fr}", "dabord {fr}",
                 "pour {goal} il me faut {fr}", "je vais chercher {fr}"]
-THINK_HUNT = ["faut du {fr}, je vais chercher un {mob}", "un {mob} pour avoir du {fr}", "il me faut du {fr}, je chasse un {mob}",
-              "{fr} pour {goal}, je tape un {mob}"]
-THINK_NO_MOB = ["pas de {mob} en vue, je vais voir plus loin", "aucun {mob} par ici, je bouge", "faut trouver un {mob}, jexplore",
-                "pour le {fr} faut un {mob}, y en a pas ici"]
-THINK_CRAFT =["jai tout ce quil faut, je craft", "ok je peux faire {goal}", "go craft", "bon je fabrique"]
+MOB_ART = {"cow": "une vache", "pig": "un cochon", "sheep": "un mouton", "chicken": "une poule", "rabbit": "un lapin",
+           "spider": "une araignee", "skeleton": "un squelette", "zombie": "un zombie", "creeper": "un creeper"}
+THINK_HUNT = ["faut du {fr}, je vais chercher {amob}", "{amob} pour avoir du {fr}", "il me faut du {fr}, je chasse",
+              "{fr} pour {goal}, je tape {amob}", "{amob} juste la, cest du {fr}"]
+THINK_NO_MOB = ["pas de {mob} en vue, je vais voir plus loin", "rien comme {mob} par ici, je bouge", "faut trouver {amob}, jexplore",
+                "pour le {fr} faut {amob}, y en a pas ici"]
+THINK_CRAFT = ["jai tout ce quil faut, je craft", "ok je peux faire {goal}", "go craft", "bon je fabrique"]
+# grounded craft thoughts: {ins} = ingredients actually held, {out} = what this batch makes, {k} = steps in the batch
+THINK_CRAFT_G = ["jai {ins}, ca suffit pour {out}", "avec {ins} je fais {out}", "{ins} sur moi, je passe a {out}",
+                 "ok {ins}, je lance {out}", "tout est la ({ins}), je craft {out}", "{ins} : de quoi faire {out}"]
+THINK_CRAFT_SEQ = ["{k} crafts daffilee jusqua {out}", "je fais tout dun coup : {chain}", "{chain}, dans lordre",
+                   "jenchaine {chain}"]
+THINK_GATHER_G = ["pour {goal} il me manque {n} {x}", "jai {have} {x}, il en faut {need}, je vais en chercher",
+                  "faut encore {n} {x} pour {goal}", "{n} {x} et je pourrai continuer", "pas assez de {x} ({have}/{need})"]
+THINK_ASK_RECIPE = ["cest quoi deja la recette de {x} ? je verifie", "je sais plus trop ce quil faut pour {x}, je regarde",
+                    "{x}... faut quoi deja ? je check la recette", "avant de foncer je regarde la recette de {x}"]
 THINK_DESCEND = ["les diams cest en bas, je descends", "faut descendre vers y -54", "je creuse vers le fond"]
 SAY_DONE = ["cest bon jai {goal}", "voila {goal}", "fini, jai {goal}", "tiens cest fait", "ok cest fait"]
 
@@ -341,7 +401,9 @@ class Expert(Brain):
     fallback (explore for trees/stone, descend + branch mine for ores), which is useful recovery data."""
     name = "expert"
 
-    def __init__(self, world, item, n, rng=None, max_seq=6, label=None, max_fail=10, reserve=None):
+    def __init__(self, world, item, n, rng=None, max_seq=6, label=None, max_fail=10, reserve=None, ask_p=0.3):
+        self.ask_p = ask_p
+        self.max_hunt_explores = 4
         self.w, self.item, self.n = world, item, n
         self.reserve = reserve or {}     # items already promised (earlier goals of the same order): never spent
         self.label = label
@@ -355,7 +417,9 @@ class Expert(Brain):
         self.last = None      # last emitted gathering item
         self.fails = 0
         self.ladder = -1
-        self.heading = self.rng.randrange(4)   # keep one search direction; turn only when blocked (no N/S/E/W tour)
+        self.heading = self.rng.randrange(4)
+        self.asked = False
+        self.hunt_explores = 0   # keep one search direction; turn only when blocked (no N/S/E/W tour)
 
     def turn_if_blocked(self):
         if self.cause == "no_path":
@@ -382,7 +446,7 @@ class Expert(Brain):
         self.cause = res_cause(res)
         self.no_room = "no free spot" in res
         if self.cause == "no_path" and act.startswith(("<act> seq[", "<act> craft ", "<act> smelt ")):
-            self.tables = []          # our station is unreachable from here: plan to place a new one
+            self.tables.clear()          # our station is unreachable from here: plan to place a new one
         if self.last is not None:
             self.fails = 0 if ok else self.fails + 1
 
@@ -423,6 +487,11 @@ class Expert(Brain):
             return Turn(f"<say> {self.rng.choice(SAY_DONE).format(goal=g)}\n<eot>", 0.0)
         if self.fails >= self.max_fail:
             return Turn("<eot>", 0.0)
+        if not self.asked and canon(self.item) not in COMMON and self.rng.random() < self.ask_p \
+                and not any(l.startswith("<res q>") for l in stream):
+            self.asked = True
+            th = self.rng.choice(THINK_ASK_RECIPE).format(x=fr(self.item))
+            return Turn(f"<think> {th}\n<q> recipe {self.item}", 0.0)
         try:
             steps = plan(inv, self.item, self.n, self.near_stations(pos), pos[1])
         except Unplannable:
@@ -436,13 +505,16 @@ class Expert(Brain):
             seen = any(l.startswith("$e") and l.split()[1:2] == [mob] for l in self.w.obs().split("\n"))
             if not seen or (self.fails and self.last == ("hunt", item)):
                 self.last = ("hunt", item)
+                self.hunt_explores += 1
+                if self.hunt_explores > self.max_hunt_explores:          # no such animal around: give up (episode dropped), no wandering data
+                    return Turn("<eot>", 0.0)
                 think = (self.rng.choice(THINK_RETRY[self.cause]) if self.fails and self.cause
-                         else self.rng.choice(THINK_NO_MOB).format(mob=mob, fr=item.replace("_", " ")))
+                         else self.rng.choice(THINK_NO_MOB).format(mob=MOB_ART.get(mob, " " + fr(mob)).split(" ", 1)[1], amob=MOB_ART.get(mob, fr(mob)), fr=fr(item)))
                 d = self.turn_if_blocked()
                 r = self.rng.choice((48, 64, 64, 96))
                 return Turn(f"<think> {think}\n<act> explore dir={d} radius={r} expect: ok in 2m\n<eot>", 0.0)
             self.last = ("hunt", item)
-            think = self.rng.choice(THINK_HUNT).format(fr=item.replace("_", " "), mob=mob, goal=g)
+            think = self.rng.choice(THINK_HUNT).format(fr=fr(item), mob=MOB_ART.get(mob, " " + fr(mob)).split(" ", 1)[1], amob=MOB_ART.get(mob, fr(mob)), goal=g)
             return Turn(f"<think> {think}\n<act> fight #{mob} expect: have({item})>=+1 in 40s\n<eot>", 0.0)
         if first[0] == "gather":
             item = first[1]
@@ -451,8 +523,16 @@ class Expert(Brain):
                 return Turn(f"<think> {think}\n<act> {self.fallback(item, pos[1])}\n<eot>", 0.0)
             self.last = item
             total = sum(st[2] for st in steps if st[0] == "gather" and st[1] == item)
-            think = self.rng.choice(THINK_GATHER).format(fr=FR.get(item, item), goal=g)
-            return Turn(f"<think> {think}\n<act> {act_gather(item, total, self.rng)}\n<eot>", 0.0)
+            have = canon_inv(inv).get(item, 0)
+            if self.rng.random() < 0.7:
+                think = self.rng.choice(THINK_GATHER_G).format(goal=g, n=math.ceil(total), x=fr(item), have=have,
+                                                               need=have + math.ceil(total))
+            else:
+                think = self.rng.choice(THINK_GATHER).format(fr=FR.get(item, item), goal=g)
+            act = act_gather(item, total, self.rng)
+            if item == "LOG" and wood_of(self.item) in ("oak", "birch", "spruce"):
+                act = wood_act(total, wood_of(self.item))
+            return Turn(f"<think> {think}\n<act> {act}\n<eot>", 0.0)
         if self.no_room and self.fails:          # a place failed for lack of room: dig a small room
             self.last = "room"
             return Turn(f"<think> {self.rng.choice(THINK_ROOM)}\n<act> strip_mine {self.rng.choice(DIRS)} len=3 expect: ok in 30s\n<eot>", 0.0)
@@ -478,7 +558,7 @@ class Expert(Brain):
         merged += [st for st in prefix if not (st[0] == "craft" and st[1] in ("PLANKS", "stick"))]
         seq, dur, last, places = [], 0, None, []
         for st in merged[: self.max_seq]:
-            text, d = stmt(st, inv)
+            text, d = stmt(st, inv, self.item)
             seq.append(text)
             dur += d
             if st[0] == "place":
@@ -491,5 +571,26 @@ class Expert(Brain):
         dur = math.ceil(dur + 15)
         dur_s = f"{math.ceil(dur / 60)}m" if dur > 90 else f"{dur}s"
         exp = f"have({last[0]})>=+{last[1]}" if last else "ok"
-        think = self.rng.choice(THINK_CRAFT).format(goal=g)
+        think = self.craft_think(merged[: self.max_seq], inv, g)
         return Turn(f"<think> {think}\n<act> {body} expect: {exp} in {dur_s}\n<eot>", 0.0)
+
+    def craft_think(self, batch, inv, g):
+        """A thought that says why this batch is possible: the ingredients actually held, or the chain of crafts."""
+        outs = [st[1] for st in batch if st[0] in ("craft", "smelt")]
+        final = outs[-1] if outs else None
+        r = self.rng.random()
+        if final and len(outs) >= 3 and r < 0.35:
+            chain = " puis ".join(fr(o) for o in dict.fromkeys(outs))
+            return self.rng.choice(THINK_CRAFT_SEQ).format(k=len(outs), out=fr(final), chain=chain)
+        if final and r < 0.85:
+            ins = set()
+            for recipe in RECIPES.get(final, []):
+                ins |= set(recipe[0])
+            if final in SMELT:
+                ins.add(SMELT[final])
+            cinv = canon_inv(inv)
+            held = [f"{cinv[i]} {fr(i)}" for i in sorted(ins, key=lambda i: -cinv.get(i, 0)) if cinv.get(i, 0) > 0][:3]
+            if held:
+                k_out = next((st[2] for st in reversed(batch) if st[1] == final), 1)
+                return self.rng.choice(THINK_CRAFT_G).format(ins=", ".join(held), out=f"{k_out} {fr(final)}", k=len(outs))
+        return self.rng.choice(THINK_CRAFT).format(goal=g)

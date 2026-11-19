@@ -1,0 +1,83 @@
+{
+ "_doc": "Mélange FINAL (données v3, 2026-11-19 nuit) : `datagen/regen_v3.sh` -> data/clean_v3/ (sans `chop`, get sur toutes les recettes, tâches longues). weight = part visée des tokens (renormalisée sur les sources présentes ; sources absentes ignorées, ex. guides Luna/Odyssey seulement sur le PC ou Colab). Pistes DATA_V2 : A tâches longues ~35 %, B sessions/nuits ~8 %, C+D familles (réflexes, imprévus, dialogue) ~22 %, get ~10 %, G HER 4 %, réveil 6 %, E connaissances ~8 %, F général 7 %. Bois : quality.py plafonne les épisodes qui commencent par du bois à 5 % et rejette le bois récolté quand il en a assez ; vérifier `python sft/audit_mix.py` après build.",
+ "seed": 0,
+ "val_frac": 0.02,
+ "max_repeat": 2,
+ "max_seq_tokens": 16384,
+ "ratios": "sft/token_ratio.json",
+ "group_caps": {
+  "long": 0.5
+ },
+ "sources": [
+  {
+   "name": "long",
+   "kind": "long",
+   "group": "long",
+   "weight": 35,
+   "path": "data/clean_v3/long_*.jsonl"
+  },
+  {
+   "name": "session",
+   "kind": "long",
+   "group": "long",
+   "weight": 5,
+   "path": "data/clean_v3/sessions_*.jsonl"
+  },
+  {
+   "name": "night",
+   "kind": "long",
+   "group": "long",
+   "weight": 3,
+   "path": "data/clean_v3/nights_*.jsonl"
+  },
+  {
+   "name": "families",
+   "kind": "short",
+   "weight": 22,
+   "key_cap": 0.1,
+   "path": "data/clean_v3/fam_*.jsonl"
+  },
+  {
+   "name": "get",
+   "kind": "short",
+   "weight": 10,
+   "key_cap": 0.05,
+   "path": "data/clean_v3/expert_*.jsonl"
+  },
+  {
+   "name": "her",
+   "kind": "short",
+   "weight": 4,
+   "key_cap": 0.15,
+   "path": "data/clean_v3/her_*.jsonl"
+  },
+  {
+   "name": "wake",
+   "kind": "wake",
+   "weight": 6,
+   "path": "data/wake/wake_v2.jsonl"
+  },
+  {
+   "name": "knowledge",
+   "kind": "text",
+   "weight": 3,
+   "key_cap": 0.25,
+   "path": [
+    "data/clean_v3/mc_knowledge_*.jsonl",
+    "data/clean_v3/mc_guides_*.jsonl"
+   ]
+  },
+  {
+   "name": "odyssey",
+   "kind": "text",
+   "weight": 5,
+   "path": "data/know/odyssey_*.jsonl"
+  },
+  {
+   "name": "general",
+   "kind": "text",
+   "weight": 7,
+   "path": "data/clean_v3/txt360_*.jsonl"
+  }
+ ]
+}

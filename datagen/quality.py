@@ -12,7 +12,12 @@ Stream sources (`stream` or `windows`) are rejected when (reason names in the re
 - `same_fail`    an action repeated right after it failed with the same code (not `interrupted`): the model
                  must never learn "same action after the same failure";
 - `abab`         A/B/A/B over more than 2 cycles without any gain;
-- `chop_rich`    `chop` while already holding >= 16 logs (the "wood monkey" of SFT v1);
+- `chop`         any `chop` action: the verb is deprecated (2026-11-19), logs are mined like any block;
+- `wood_rich`    log gathering (`mine *_log` / `mine tag:logs`) while already holding >= 16 logs, or >= 6 when
+                 the order is not about wood (the "wood monkey" of SFT v1);
+- `wood_first`   (per file, after the other gates) episodes whose first action gathers logs are capped at
+                 `--wood-first-cap` (5 %) of the kept episodes: SFT v1 had 19 % and learned "start with wood";
+- `wander`       4 `explore`/`wander` in a row without any item gained (searching aimlessly is not a lesson);
 - `lie`          a `<say>` claiming success right after a failed `<res>`;
 - `dup`          same normalised stream (coordinates, numbers, seeds removed) as an earlier episode;
 - `sig_cap`      more than `--sig-cap` episodes with the same (family, order, action sequence) signature;
@@ -38,7 +43,11 @@ RX_NUM = re.compile(r"(?<![$\w])-?\d+(?:\.\d+)?")  # keeps $b3/$e1 refs and item
 RX_POS = re.compile(r"\(-?\d+,-?\d+,-?\d+\)")
 RX_LIE = re.compile(r"\b(c ?est bon|cest fait|c est fait|fini|termine|jai (?:fini|fait|tout)|voila|done|tout est|"
                     r"cest range|c est range)\b", re.I)
+RX_HONEST = re.compile(r"pas pu|jai pas reussi|impossible|par contre|mais pas", re.I)
 RX_LOGS = re.compile(r"\b(\w+_log) (\d+)")
+RX_PLANKS = re.compile(r"\b\w+_planks (\d+)")
+RX_WOOD_ACT = re.compile(r"^<act> (?:repeat\(\d+\) )?(?:seq\[)?(?:chop\b|mine (?:\w+_log|tag:logs)\b)")
+RX_WOOD_ORDER = re.compile(r"bois|buche|log|planche|arbre|wood", re.I)
 
 
 def norm_stream(text):
@@ -87,7 +96,8 @@ def logs_held(text_upto):
     last_inv = max((i for i, l in enumerate(lines) if l.startswith("inv ")), default=None)
     if last_inv is None:
         return 0
-    n = sum(int(c) for _, c in RX_LOGS.findall(lines[last_inv]))
+    n = sum(int(c) for _, c in RX_LOGS.findall(lines[last_inv])) \
+        + sum(int(c) for c in RX_PLANKS.findall(lines[last_inv])) // 4
     for l in lines[last_inv + 1:]:
         if l.startswith("<res"):
             for sign, c in re.findall(r"([+-])\w+_log (\d+)", l):
@@ -154,18 +164,36 @@ def gate_text(text, task, fam):
         if w[0] == w[2] == w[4] and w[1] == w[3] == w[5] and w[0] != w[1] \
                 and not any(gained(r) for _, r in a[k:k + 6]):
             return "abab", f"{w[0][:40]} / {w[1][:40]}"
+    run = 0
+    for x, rr in a:
+        run = run + 1 if re.match(r"<act> (explore|wander)\b", x) and not gained(rr) else 0
+        if run >= 4:
+            return "wander", x[:60]
     pos = 0
     for i, l in enumerate(lines):
-        if l.startswith("<act> chop") and logs_held("\n".join(lines[:i])) >= 16:
-            return "chop_rich", l[:60]
+        if l.startswith("<act>") and re.match(r"<act> (?:repeat\(\d+\) )?(?:seq\[)?chop\b", l):
+            return "chop", l[:60]
+        if RX_WOOD_ACT.match(l):
+            held = logs_held("\n".join(lines[:i]))
+            if held >= 16 or (held >= 6 and not RX_WOOD_ORDER.search(order)):
+                return "wood_rich", f"{held} logs: {l[:60]}"
         if l.startswith("<say") and RX_LIE.search(l) and not task.get("her_from"):  # HER: goal = what was got
-            prev = next((x for x in reversed(lines[max(0, i - 8):i]) if x.startswith("<res")), None)
+            if RX_HONEST.search(l):          # reports what failed ("par contre X jai pas pu"): not a lie
+                continue
+            prev = next((x for x in reversed(lines[max(0, i - 8):i]) if x.startswith("<res") and not x.startswith("<res q")), None)
             if prev is not None and res_code(prev) not in ("ok", "", "interrupted") and not lines[i - 1].startswith("<chat"):
                 # the claim follows a failure with no new order in between
                 between = lines[lines.index(prev, max(0, i - 8)):i]
                 if not any(x.startswith("<act>") for x in between):
                     return "lie", f"{prev[:50]} || {l[:60]}"
     return None
+
+
+def wood_first(rec):
+    for text in texts_of(rec):
+        for l, _ in acts(text):
+            return bool(RX_WOOD_ACT.match(l))
+    return False
 
 
 def signature(rec, fam):
@@ -192,7 +220,7 @@ def near_key(text):
     return " ".join(t.split()[:40])
 
 
-def run(paths, out_dir, dry, sig_cap, line_cap, seed):
+def run(paths, out_dir, dry, sig_cap, line_cap, seed, wood_cap=0.05):
     rng = random.Random(seed)
     report = []
     seen_stream, seen_text = set(), set()
@@ -277,6 +305,11 @@ def run(paths, out_dir, dry, sig_cap, line_cap, seed):
             for x in ll:
                 line_n[x] += 1
             keep[i] = True
+        wf = [i for i in order if keep[i] and "stream" in recs[i] and wood_first(recs[i])]
+        allowed = int(wood_cap * sum(1 for i in order if keep[i] and "stream" in recs[i]))
+        for i in wf[allowed:]:
+            keep[i] = False
+            why["wood_first"] += 1
         n_keep = sum(keep)
         total["in"] += len(recs)
         total["keep"] += n_keep
@@ -313,8 +346,9 @@ def main():
     ap.add_argument("--sig-cap", type=int, default=20, help="max episodes per (family, order, action sequence)")
     ap.add_argument("--line-cap", type=int, default=150, help="a think/say line seen this often no longer counts as new")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--wood-first-cap", type=float, default=0.05, help="max share of kept episodes starting with logs")
     args = ap.parse_args()
-    run(args.paths, args.out, args.dry, args.sig_cap, args.line_cap, args.seed)
+    run(args.paths, args.out, args.dry, args.sig_cap, args.line_cap, args.seed, args.wood_first_cap)
 
 
 if __name__ == "__main__":

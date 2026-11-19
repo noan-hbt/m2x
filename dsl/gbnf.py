@@ -89,9 +89,9 @@ def turn_grammar(ctx=None, mode="any", max_think=2, text_max=200):
     rule("meta", '"<meta> " (metacall | blueprint) "\\n"')
 
     # ---------- statements ----------
-    act_verbs = [v for v, s in VERBS.items() if s["seg"] == "act"]
-    q_verbs = [v for v, s in VERBS.items() if s["seg"] == "q"]
-    meta_verbs = [v for v, s in VERBS.items() if s["seg"] == "meta"]
+    act_verbs = [v for v, s in VERBS.items() if s["seg"] == "act" and not s.get("deprecated")]
+    q_verbs = [v for v, s in VERBS.items() if s["seg"] == "q" and not s.get("deprecated")]
+    meta_verbs = [v for v, s in VERBS.items() if s["seg"] == "meta" and not s.get("deprecated")]
     rule("stmt", '(call | "seq[" stmt ("; " stmt)* "]") until? | "if(" cond ") " stmt (" else " stmt)? '
                  '| "repeat(" [1-9] [0-9]{0,2} ") " stmt | "routine " name')
     rule("until", '" until(" cond ")"')

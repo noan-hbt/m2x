@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "bench"))
 from brains import Brain, Turn  # noqa: E402
-from expert import Expert, canon, canon_inv, goal_fr  # noqa: E402
+from expert import Expert, canon, canon_inv, goal_fr, wood_act  # noqa: E402
 
 HOSTILE = ("zombie", "skeleton", "spider", "creeper")
 _MC = json.load(open(os.path.join(ROOT, "sim", "data", "mc.json")))
@@ -303,7 +303,7 @@ class Script(Brain):
 
 
 # ================================================================ combat
-BG = ["mine stone n=24 expect: have(cobblestone)>=+24 in 3m", "chop n=3 expect: have(tag:logs)>=+9 in 2m",
+BG = ["mine stone n=24 expect: have(cobblestone)>=+24 in 3m", "mine tag:logs n=9 expect: have(tag:logs)>=+9 in 1m",
       "explore dir={d} radius=48 expect: ok in 2m", "wander radius=24 expect: ok in 1m", "wait 1m expect: ok in 1m",
       "mine coal_ore n=4 expect: have(coal)>=+4 in 2m"]
 COMBAT_KITS = [{"stone_sword": 1}, {"iron_sword": 1}, {"diamond_sword": 1}, {"stone_axe": 1}, {}, {"wooden_sword": 1},
@@ -807,16 +807,15 @@ class Builder(Script):
                 if logs * 4 >= n:
                     k = math.ceil(n / 4) * 4
                     return f"<think> il me manque des planches, je craft\n<act> craft {item} n={k} expect: have({item})>=+{n} in 20s"
-                trees = max(1, min(4, math.ceil((n - logs * 4) / 16)))
-                return f"<think> pas assez de bois, je coupe\n<act> chop n={trees} species={sp}_log expect: have({sp}_log)>=+{trees * 3} in {trees + 1}m"
+                k = math.ceil((n - logs * 4) / 4)
+                return f"<think> il me manque {n - logs * 4} planches, donc {k} buches de {sp}\n<act> {wood_act(k, sp)}"
             if item == "cobblestone":
                 if not any(inv.get(p) for p in ("wooden_pickaxe", "stone_pickaxe", "iron_pickaxe")):
                     return None
                 k = min(64, n)
                 return f"<think> il me faut de la cobble\n<act> mine stone n={k} expect: have(cobblestone)>=+{k} in {math.ceil(k * 6 / 60) + 1}m"
             if item == "oak_log":
-                trees = max(1, min(4, math.ceil(n / 4)))
-                return f"<think> faut des buches\n<act> chop n={trees} expect: have(tag:logs)>=+{trees * 3} in {trees + 1}m"
+                return f"<think> il me faut {n} buches\n<act> {wood_act(n)}"
             return None
         p = s["pos"]
         dur = max(1, math.ceil(sum(materials(self.w, t["name"], t["size"], t["prims"]).values()) * 0.6 / 60) + 1)

@@ -16,3 +16,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Décisions design v2](design-v2-decisions.md) — SFT test avant chirurgie, humeur = segment <mood>, A100 par défaut (2026-11-19)
 - [Données v2 : refaire de zéro](data-v2-decision.md) — spec datagen/DATA_V2.md ; pertinent et varié, pas de données inutiles (2026-11-19)
 - [SFT v2 sur Colab](sft-v2-colab.md) — données nettoyées (quality.py), texte général TxT360, notebook Colab avec reprise (2026-11-19)
+- [Données v3 sans chop](data-v3-no-chop.md) — chop supprimé, bois plafonné à 5 %, get 352 recettes, tâches longues (2026-11-19 nuit)

@@ -22,7 +22,7 @@ import re
 
 from families import (NAMES, DIRS, HOSTILE, FOODS, Guard, Script, T, pick, rand_time, entities, spawn_near, deaths,
                       food_in, last_line)
-from expert import Expert
+from expert import Expert, wood_act
 
 SOLO = ["<world>", "personne de connecte, tu joues seul.", "</world>"]
 NAT = lambda rng: [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
@@ -156,7 +156,7 @@ class FixBrain(Script):
                 if act.startswith("<act> mine stone"):
                     have = pick(rng, ["il me faut 3 cobble pour la faire, ma pioche en bois suffit pour ca",
                                       "dabord 3 cobble pour la pioche", "je prends 3 cobble et je la craft"])
-                elif act.startswith(("<act> chop", "<act> explore", "<act> wander")):
+                elif act.startswith(("<act> chop", "<act> mine tag:logs", "<act> explore", "<act> wander")) or "_log n=" in act:
                     have = pick(rng, TH_NO_WOOD)
                 else:
                     have = pick(rng, TH_HAVE_WOOD).format(n=n, w=fr(w)) if w else "jai de quoi la faire"
@@ -368,8 +368,8 @@ def hunger_brain(w, task, rng):
 CHAT_KINDS = ["what_doing", "count", "inv_list", "greet_other", "stop", "stop", "counter", "between", "vague",
               "impossible", "self_q"]
 BG_WORK = [  # (order, act, kit, label of the work)
-    ("coupe du bois", "chop n=3 expect: have(tag:logs)>=+9 in 2m", {}, "je coupe du bois"),
-    ("ramene des buches", "chop n=3 expect: have(tag:logs)>=+9 in 2m", {"stone_axe": 1}, "je coupe des buches"),
+    ("coupe du bois", "mine tag:logs n=10 expect: have(tag:logs)>=+10 in 1m", {}, "je coupe du bois"),
+    ("ramene des buches", "mine tag:logs n=8 expect: have(tag:logs)>=+8 in 1m", {"stone_axe": 1}, "je coupe des buches"),
     ("mine de la pierre", "mine stone n=32 expect: have(cobblestone)>=+32 in 4m", {"stone_pickaxe": 1}, "je mine de la pierre"),
     ("fais de la cobble", "mine stone n=24 expect: have(cobblestone)>=+24 in 3m", {"wooden_pickaxe": 1}, "je fais de la cobble"),
     ("cherche du charbon", "mine coal_ore n=8 expect: have(coal)>=+8 in 3m", {"stone_pickaxe": 1}, "je cherche du charbon"),
@@ -389,8 +389,10 @@ MSG = {
 }
 COUNTER = {"sable": ("sand", "mine sand n=8 expect: have(sand)>=+8 in 2m", {}),
            "pierre": ("cobblestone", "mine stone n=8 expect: have(cobblestone)>=+8 in 1m", {"wooden_pickaxe": 1}),
-           "buches": ("logs", "chop n=1 expect: have(tag:logs)>=+3 in 1m", {}),
+           "buches": ("logs", "mine tag:logs n=4 expect: have(tag:logs)>=+4 in 40s", {}),
            "terre": ("dirt", "mine dirt n=8 expect: have(dirt)>=+8 in 1m", {})}
+LACHE = {"coupe du bois": "le bois", "ramene des buches": "les buches", "mine de la pierre": "la pierre",
+         "fais de la cobble": "la cobble", "cherche du charbon": "le charbon"}
 SAY_STOP = ["ok jarrete", "ok je stop", "ca marche jarrete", "dac, je bouge plus", "ok, je laisse tomber"]
 SAY_VAGUE = ["ouais, tu veux quoi ? du bois, de la pierre ?", "grave, tu as besoin de quoi ?", "ok, je fais quoi ?",
              "oui, dis moi ce quil te faut"]
@@ -463,7 +465,7 @@ class ChatBrain(Script):
             if k == "counter":
                 item, cact, _ = COUNTER[t["counter"]]
                 self.stage = 3
-                return f"<think> {t['who']} change davis, je lache {label.split(' ', 1)[1]}\n<say> {pick(rng, ['ok', 'ca marche', 'dac', 'ok jy vais'])}\n<act> {cact}"
+                return f"<think> {t['who']} change davis, je laisse tomber {LACHE.get(BG_WORK[t['bg']][0], 'ce que je faisais')}\n<say> {pick(rng, ['ok', 'ca marche', 'dac', 'ok jy vais'])}\n<act> {cact}"
             if k == "between":
                 return f"<think> {t['sender']} parle a {t['third']}, je continue\n{resume}"
             if k == "vague":

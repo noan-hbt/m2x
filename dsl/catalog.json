@@ -316,7 +316,8 @@
     "species": "block",
     "at": "blockref"
    },
-   "doc": "fell n trees (whole trunk)"
+   "doc": "DEPRECATED (2026-11-19): use `mine <species>_log n=` ; kept only to parse old/bench streams",
+   "deprecated": true
   },
   "strip_mine": {
    "seg": "act",

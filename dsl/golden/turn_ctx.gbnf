@@ -8,7 +8,7 @@ q ::= "<q> " qcall "\n"
 meta ::= "<meta> " (metacall | blueprint) "\n"
 stmt ::= (call | "seq[" stmt ("; " stmt)* "]") until? | "if(" cond ") " stmt (" else " stmt)? | "repeat(" [1-9] [0-9]{0,2} ") " stmt | "routine " name
 until ::= " until(" cond ")"
-call ::= v-goto | v-follow | v-flee | v-explore | v-descend | v-ascend | v-pillar-up | v-bridge | v-swim-up | v-look | v-wander | v-mine | v-chop | v-strip-mine | v-branch-mine | v-dig | v-break | v-collect | v-harvest | v-fish | v-shear | v-milk | v-craft | v-smelt | v-blast | v-smoke | v-enchant | v-repair | v-brew | v-stonecut | v-smith | v-trade | v-place | v-use | v-build | v-attack | v-fight | v-shoot | v-shield | v-retreat | v-avoid | v-eat | v-sleep | v-equip-best | v-set-spawn | v-water-bucket-save | v-extinguish | v-equip | v-drop | v-store | v-take | v-sort | v-toss-junk | v-plant | v-bonemeal | v-breed | v-lead | v-tame | v-feed | v-say | v-whisper | v-give | v-come-to | v-wait | v-stop
+call ::= v-goto | v-follow | v-flee | v-explore | v-descend | v-ascend | v-pillar-up | v-bridge | v-swim-up | v-look | v-wander | v-mine | v-strip-mine | v-branch-mine | v-dig | v-break | v-collect | v-harvest | v-fish | v-shear | v-milk | v-craft | v-smelt | v-blast | v-smoke | v-enchant | v-repair | v-brew | v-stonecut | v-smith | v-trade | v-place | v-use | v-build | v-attack | v-fight | v-shoot | v-shield | v-retreat | v-avoid | v-eat | v-sleep | v-equip-best | v-set-spawn | v-water-bucket-save | v-extinguish | v-equip | v-drop | v-store | v-take | v-sort | v-toss-junk | v-plant | v-bonemeal | v-breed | v-lead | v-tame | v-feed | v-say | v-whisper | v-give | v-come-to | v-wait | v-stop
 qcall ::= v-recall | v-find | v-recipe | v-scan | v-materials | v-path-cost
 metacall ::= v-note | v-mark | v-forget | v-keep | v-save-routine | v-project | v-milestone | v-task
 v-goto ::= "goto" " " t-target (" dist=" t-num)? (" timeout=" t-duration)? (" max=" t-int)?
@@ -23,7 +23,6 @@ v-swim-up ::= "swim_up" (" timeout=" t-duration)? (" max=" t-int)?
 v-look ::= "look" " " t-target (" timeout=" t-duration)? (" max=" t-int)?
 v-wander ::= "wander" (" radius=" t-int)? (" timeout=" t-duration)? (" max=" t-int)?
 v-mine ::= "mine" " " t-blockref (" n=" t-int)? (" near=" t-target)? (" tool=" t-item)? (" timeout=" t-duration)? (" max=" t-int)?
-v-chop ::= "chop" (" n=" t-int)? (" species=" t-block)? (" at=" t-blockref)? (" timeout=" t-duration)? (" max=" t-int)?
 v-strip-mine ::= "strip_mine" " " t-dir (" len=" t-int)? (" y=" t-int)? (" timeout=" t-duration)? (" max=" t-int)?
 v-branch-mine ::= "branch_mine" (" len=" t-int)? (" spacing=" t-int)? (" y=" t-int)? (" timeout=" t-duration)? (" max=" t-int)?
 v-dig ::= "dig" " " t-box (" timeout=" t-duration)? (" max=" t-int)?

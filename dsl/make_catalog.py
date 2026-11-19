@@ -35,7 +35,9 @@ verbs = {
     # gathering
     "mine": V("act", "gathering", ["block:blockref"], {"n": "int", "near": "target", "tool": "item"},
               "find and mine n blocks (default 1), collects drops"),
-    "chop": V("act", "gathering", [], {"n": "int", "species": "block", "at": "blockref"}, "fell n trees (whole trunk)"),
+    "chop": dict(V("act", "gathering", [], {"n": "int", "species": "block", "at": "blockref"},
+                   "DEPRECATED (2026-11-19): use `mine <species>_log n=` ; kept only to parse old/bench streams"),
+                 deprecated=True),
     "strip_mine": V("act", "gathering", ["dir:dir"], {"len": "int", "y": "int"}, "straight 1x2 tunnel"),
     "branch_mine": V("act", "gathering", [], {"len": "int", "spacing": "int", "y": "int"}, "main tunnel with side branches"),
     "dig": V("act", "gathering", ["area:box"], {}, "clear every block in a cuboid"),

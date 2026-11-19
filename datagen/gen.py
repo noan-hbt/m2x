@@ -81,7 +81,16 @@ KITS = [{}, {}, {}, {"oak_log": 4}, {"birch_log": 6}, {"oak_planks": 8, "stick":
 NATURAL = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
 
 
-def sample_task(rng, seed, item=None):
+def sample_task(rng, seed, item=None, catalog="v2"):
+    if catalog == "v2":           # every plannable item (datagen/goals.py), progression-stage kits
+        import goals as G
+        if item:
+            n = rng.randint(*G.GOALS[item][1]) if item in G.GOALS else 1
+        else:
+            item, n = G.sample_goal(rng)
+        order, label = G.order_for(rng, item, n)
+        return dict(seed=seed, item=item, n=n, kit=G.sample_kit(rng, item), who=rng.choice(NAMES), order=order,
+                    label=label)
     items = list(GOALS)
     item = item or rng.choices(items, [GOALS[i][0] for i in items])[0]
     w, (lo, hi), names = GOALS[item]
@@ -163,6 +172,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "gen", "expert_v0.jsonl"))
     ap.add_argument("--keep-fail", action="store_true")
     ap.add_argument("--only", default="", help="comma list of goal items (family get)")
+    ap.add_argument("--catalog", default="v2", help="get goals: v2 (datagen/goals.py, all recipes) | v1 (19 items)")
     ap.add_argument("--family", default="get", help="get (v0) | all | comma list of families (datagen/families.py)")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     args = ap.parse_args()
@@ -178,7 +188,7 @@ def main():
     for i in range(args.n):
         fam = rng.choices(fams, [FAMILIES[f][0] if f in FAMILIES else 3 for f in fams])[0]
         if fam == "get":
-            tasks.append(sample_task(rng, args.start + i, rng.choice(only) if only else None))
+            tasks.append(sample_task(rng, args.start + i, rng.choice(only) if only else None, args.catalog))
         else:
             tasks.append(FAMILIES[fam][1](rng, args.start + i))
     with open(args.out, "a", encoding="utf-8") as f, Pool(args.jobs) as pool:

@@ -1020,13 +1020,22 @@ impl Sim {
         if recipes.is_empty() {
             return fail("invalid", format!("{} cannot be crafted", val_label(a.get("item"))));
         }
+        // planks of any species (mixed too) work for species-neutral outputs (chest, shield, stick...), as in game;
+        // outputs named after a species (oak_door, birch_slab...) need that species' planks
+        const WOODS: [&str; 11] = ["oak_", "spruce_", "birch_", "jungle_", "acacia_", "dark_oak_", "mangrove_", "cherry_",
+                                   "pale_oak_", "bamboo_", "crimson_"];
+        let planks: Vec<ItemId> = (0..d.items.len() as ItemId).filter(|&i| d.iname(i).ends_with("_planks")).collect();
+        let neutral = |out: ItemId| !WOODS.iter().any(|w| d.iname(out).starts_with(w)) && !d.iname(out).starts_with("warped_");
+        let group = |i: ItemId, out: ItemId| -> Vec<ItemId> {
+            if neutral(out) && planks.contains(&i) { planks.clone() } else { vec![i] }
+        };
         let mut made = 0u32;
         let mut at_table = false;
         while made < want {
-            let r = recipes.iter().find(|r| r.inp.iter().all(|(i, c)| self.count1(*i) >= *c as u32));
+            let r = recipes.iter().find(|r| r.inp.iter().all(|(i, c)| self.count(&group(*i, r.out)) >= *c as u32));
             let Some(r) = r else {
                 let missing = |r: &crate::data::Recipe| -> u32 {
-                    r.inp.iter().map(|(i, c)| (*c as u32).saturating_sub(self.count1(*i))).sum()
+                    r.inp.iter().map(|(i, c)| (*c as u32).saturating_sub(self.count(&group(*i, r.out)))).sum()
                 };
                 let r0 = *recipes.iter().min_by_key(|r| missing(r)).unwrap();
                 let miss: Vec<String> = r0
@@ -1042,7 +1051,8 @@ impl Sim {
                 at_table = true;
             }
             for (i, c) in &r.inp {
-                self.take_items(&[*i], *c as u32);
+                let g = group(*i, r.out);
+                self.take_items(&g, *c as u32);
             }
             // tools that are part of the recipe (e.g. buckets) are ignored in v0
             self.give(r.out, r.n as u32);
