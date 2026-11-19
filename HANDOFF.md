@@ -88,8 +88,10 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   - Corrigés hors `datagen/` : **simulateur** `lib.rs` émet enfin `<ev> milestone X done` (perdu avant) ;
     **`path.rs` : l'A* ne creuse plus les blocs posés par le bot ni coffres/fours/tables/lits** (il cassait les
     coffres de la base en passant → stock à 0 sur 40001). `test_sim` vert, `--brain ref` toujours 26/26, 8/8, 4/4
-    (`pro_mine_rush` = mesure, « -- » avant comme après), `test_families` OK. **La mesure des nuits après ce correctif
-    A* n'a pas encore été relancée** (commande ci-dessus).
+    (`pro_mine_rush` = mesure, « -- » avant comme après), `test_families` OK. **Mesure après correctif A*** (mêmes
+    graines) : 7/8 nuits complètes, base moy 256 (méd 230), coffres moy 3 329 (méd 3 432, ~16 sortes), stagnation méd
+    49 %, morts 8/nuit, 0 invalide. **40001 a toujours 0 objet en coffre** (coffres perdus autrement qu'en creusant ?
+    à investiguer en premier : chercher dans le flux quand la section `chests` de `<obs>` se vide).
   - `families.Guard` : acculé (`nowhere to run`/fuite à 0 s) → se bat ; 2 réactions à 0 s ou monstre inaccessible
     → ignore la menace 3 tours ; sans arme → fuit (sauf araignée seule, PV ≥ 16).
   - **Reste à faire** : relancer la mesure ; trop de morts (≈10/nuit, surtout la nuit en surface pendant des
