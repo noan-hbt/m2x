@@ -58,6 +58,26 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   qu'un cas). **Claude** fait le reste en parallèle : étiquettes de la tête de réveil (point 3 ci-dessous),
   constructeur du jeu SFT avec mélange en tokens (longs épisodes plafonnés ~25-30 %), plan de l'intuition (point 4),
   puis réflexes (point 2) après fusion du travail de Gemini sur `Guard`. Claude relit et fusionne, tient ce fichier.
+- **PROCHAINE SESSION (Claude) : tête de réveil** — plan proposé à l'utilisateur le 2026-11-19 soir, qui veut le
+  faire dans la session suivante (le lui résumer en 3 lignes au début et partir dessus) :
+  - **Constat** : aujourd'hui, le réveil est simulé par une règle codée (`setup interrupts hurt=true hostile=5`,
+    `sim/src/sim.rs` vers l. 419 ; utilisée par `families.Guard`, `bench/scenarios.py` réflexes, `get_danger`) et
+    le simulateur regroupe tous les `<d>`/`<ev>` d'une action à la fin (`<res>` puis événements). Les flux actuels
+    n'ont donc aucun vrai point de décision en cours d'action : en extraire des étiquettes copierait la règle des 5 m.
+  - **Plan** : (1) mode « sonde » du simulateur (désactivé par défaut → banc inchangé ; même règle dans
+    `executor/executor.js`) : l'action s'arrête à chaque nouvel événement = point de réveil candidat, et peut
+    reprendre ; (2) à chaque point, **contrefactuel** sur deux clones du monde : A « rien » (l'action continue) vs
+    B « réveil » (l'expert joue un tour maintenant), comparés sur 30-60 s de jeu (PV perdus, mort, progrès, délai de
+    réponse à un joueur) ; réveil si B nettement meilleur, type tiré du tour de B (act sans `<think>` = agir vite,
+    `<think>` = réfléchir, `<say>` = parler), sinon « rien » ; (3) `<chat>` adressé à Maax → l'expert social répond ;
+    chat entre autres joueurs → « rien » sauf si le contrefactuel montre qu'intervenir aide.
+  - **Où** : nouveau dossier `heads/wake/` + petit ajout `sim/`/`executor/`. **Ne pas modifier `datagen/`** (domaine
+    de Gemini) : on réutilise ses experts/`Guard` en lecture ; ses générateurs pourront activer la sonde ensuite.
+  - **Sortie** : étiquettes par ligne écrite par le code (position = dernier token de la ligne), JSONL prêt pour le
+    SFT, statistiques d'équilibre (« rien » dominera → rééquilibrer), mesure de latence de réaction visée (~200 ms).
+  - Vérifier ensuite : `test_sim`, `--brain ref` 26/26, 8/8, 4/5, `test_families`.
+  - Échantillon v1 pour regarder le format : `gen.py --family all --n 300 --start 30000 --jobs 24 --out data/gen/sample_v1.jsonl`
+    (déjà généré sur le PC, non versionné).
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
      déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs
