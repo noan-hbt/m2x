@@ -1,4 +1,4 @@
-﻿# Handoff — M2X (mis à jour 2026-11-19 midi — pilote SFT local FAIT ; prochaine session : finir les données puis SFT vast)
+# Handoff — M2X (mis à jour 2026-11-19 midi — pilote SFT local FAIT ; prochaine session : finir les données puis SFT vast)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
