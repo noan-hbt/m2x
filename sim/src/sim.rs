@@ -4,6 +4,7 @@ use crate::data::{data, BlockId, ItemId};
 use crate::path::{self, Ctx, Path, P};
 use crate::rng::Rng;
 use crate::world::{World, YMIN};
+use crate::interactions::{Plant, Animal, ItemState};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub const INV: usize = 36;
@@ -19,8 +20,10 @@ pub struct Player {
     pub xp: u32,
     pub air: f32,
     pub inv: Vec<Option<(ItemId, u16)>>,
+    pub item_state: Vec<ItemState>,
     pub held: usize,
     pub armor: [Option<ItemId>; 4],
+    pub armor_state: [ItemState; 4],
     pub spawn: P,
     pub fire: f32,
     regen_t: f32,
@@ -37,6 +40,14 @@ pub struct Mob {
     pub cd: f32,
     pub fuse: f32,
     pub aggro: bool,
+    pub animal: Animal,
+}
+
+impl Mob {
+    pub fn new(uid: u32, kind: u8, pos: [f32; 3]) -> Self {
+        let hp = if kind == 255 { 20.0 } else { data().mobs[kind as usize].hp };
+        Self { uid, kind, name: None, pos, hp, cd: 0.0, fuse: 0.0, aggro: false, animal: Animal::default() }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -46,7 +57,10 @@ pub struct DropItem {
     pub n: u16,
     pub pos: P,
     pub age: f32,
+    pub state: ItemState,
 }
+
+pub type StoredStack = (ItemId, u16, ItemState);
 
 #[derive(Clone, Debug)]
 pub struct Blueprint {
@@ -109,10 +123,14 @@ pub struct Sim {
     pub drops: Vec<DropItem>,
     /// known chests in $c order
     pub chests: Vec<P>,
-    pub chest_inv: FxHashMap<P, Vec<(ItemId, u16)>>,
+    pub chest_inv: FxHashMap<P, Vec<StoredStack>>,
     /// positions where the player placed a block (bench metric: base size)
     pub placed: FxHashSet<P>,
     pub t: u64,
+    pub elapsed: u64,
+    pub plants: FxHashMap<P, Plant>,
+    pub shield_dir: Option<[f32; 2]>,
+    pub pending_fall: Option<i32>,
     pub rng: Rng,
     pub next_uid: u32,
     pub places: Vec<(String, P)>,
@@ -199,8 +217,10 @@ impl Sim {
             xp: 0,
             air: 300.0,
             inv: vec![None; INV],
+            item_state: vec![ItemState::default(); INV],
             held: 0,
             armor: [None; 4],
+            armor_state: Default::default(),
             spawn,
             fire: 0.0,
             regen_t: 0.0,
@@ -215,6 +235,10 @@ impl Sim {
             chest_inv: FxHashMap::default(),
             placed: FxHashSet::default(),
             t: 1000,
+            elapsed: 0,
+            plants: FxHashMap::default(),
+            shield_dir: None,
+            pending_fall: None,
             rng: Rng::new(seed),
             next_uid: 1,
             places: Vec::new(),
@@ -279,8 +303,7 @@ impl Sim {
         let sp = std::mem::take(&mut self.world.spawns);
         for (k, pos) in sp {
             let uid = self.uid();
-            let hp = data().mobs[k as usize].hp;
-            self.mobs.push(Mob { uid, kind: k, name: None, pos: pf(pos), hp, cd: 0.0, fuse: 0.0, aggro: false });
+            self.mobs.push(Mob::new(uid, k, pf(pos)));
         }
     }
 
@@ -339,7 +362,12 @@ impl Sim {
     }
 
     fn step(&mut self, dt: f32) -> Res<()> {
-        self.t += (dt * 20.0).round() as u64;
+        let ticks = (dt * 20.0).round() as u64;
+        self.t += ticks;
+        self.elapsed += ticks;
+        if !self.plants.is_empty() && self.elapsed % 200 < ticks {
+            self.grow_plants();
+        }
         let hp0 = self.p.hp;
         // hunger
         self.p.exh += self.activity * dt;
@@ -386,7 +414,10 @@ impl Sim {
             self.p.fire = 8.0;
             self.hurt(4.0 * dt * 2.0, "lava", false)?;
         }
-        if head == d.b.water {
+        if feet == d.b.fire || head == d.b.fire {
+            self.p.fire = 8.0;
+        }
+        if d.is_water(head) {
             self.p.air -= 20.0 * dt;
             if self.p.air <= 0.0 {
                 self.p.air = 0.0;
@@ -396,7 +427,7 @@ impl Sim {
             self.p.air = (self.p.air + 100.0 * dt).min(300.0);
         }
         if self.p.fire > 0.0 {
-            if feet == d.b.water {
+            if d.is_water(feet) {
                 self.p.fire = 0.0;
             } else {
                 self.p.fire -= dt;
@@ -475,27 +506,36 @@ impl Sim {
     /// Apply damage (armor-reduced when `armored`). Kills -> Halt::Died after respawn.
     /// Drop the player onto the first support below when the block under the feet is gone (fall damage as `walk`).
     pub fn settle(&mut self) -> Res<()> {
+        let saved_fall = self.pending_fall.take();
         let d = data();
         let [x, y, z] = self.p.pos;
         let (feet, below) = (self.world.get(x, y, z), self.world.get(x, y - 1, z));
-        if d.is_liquid(feet) || d.is_liquid(below) || !d.passable(below) {
+        if saved_fall.is_none() && (d.is_liquid(feet) || d.is_water(feet) || d.is_liquid(below) ||
+            d.is_water(below) || !d.passable(below)) {
             return Ok(());
         }
-        let mut ny = y - 1;
-        while ny > y - 384 {
-            let b = self.world.get(x, ny - 1, z);
-            if !d.passable(b) || d.is_liquid(b) {
-                break;
-            }
-            ny -= 1;
-        }
-        let into_water = self.world.get(x, ny - 1, z) == d.b.water || self.world.get(x, ny, z) == d.b.water;
+        let ny = saved_fall.unwrap_or_else(|| self.landing_y());
+        let into_water = d.is_water(self.world.get(x, ny - 1, z)) || d.is_water(self.world.get(x, ny, z));
         self.p.pos = [x, ny, z];
         let fall = y - ny;
         if fall > 3 && !into_water {
             self.hurt((fall - 3) as f32, "fall", false)?;
         }
         Ok(())
+    }
+
+    pub(crate) fn landing_y(&mut self) -> i32 {
+        let d = data();
+        let [x, y, z] = self.p.pos;
+        let mut ny = y;
+        while ny > YMIN {
+            let b = self.world.get(x, ny - 1, z);
+            if !d.passable(b) || d.is_liquid(b) || d.is_water(b) {
+                break;
+            }
+            ny -= 1;
+        }
+        ny
     }
 
     pub fn hurt(&mut self, dmg: f32, by: &str, armored: bool) -> Res<()> {
@@ -526,15 +566,15 @@ impl Sim {
     fn die(&mut self, by: &str) {
         let pos = self.p.pos;
         for slot in 0..INV {
-            if let Some((it, n)) = self.p.inv[slot].take() {
-                let uid = self.uid();
-                self.drops.push(DropItem { uid, item: it, n, pos, age: 0.0 });
+            if let Some((item, n)) = self.p.inv[slot].take() {
+                let state = std::mem::take(&mut self.p.item_state[slot]);
+                self.spawn_drop(item, n, pos, state);
             }
         }
-        for a in self.p.armor.iter_mut() {
-            if let Some(it) = a.take() {
-                self.next_uid += 1;
-                self.drops.push(DropItem { uid: self.next_uid, item: it, n: 1, pos, age: 0.0 });
+        for slot in 0..self.p.armor.len() {
+            if let Some(item) = self.p.armor[slot].take() {
+                let state = std::mem::take(&mut self.p.armor_state[slot]);
+                self.spawn_drop(item, 1, pos, state);
             }
         }
         self.events.push(format!("died {} at ({},{},{})", by.trim_start_matches('#'), pos[0], pos[1], pos[2]));
@@ -582,20 +622,25 @@ impl Sim {
         let mut i = 0;
         let mut boom: Option<(usize, f32)> = None;
         while i < self.mobs.len() {
-            let m = self.mobs[i].clone();
-            if m.kind == 255 {
+            let kind = self.mobs[i].kind;
+            if kind == 255 {
                 i += 1;
                 continue;
             }
-            let info = &d.mobs[m.kind as usize];
-            let dist = fdist(m.pos, pp);
+            let info = &d.mobs[kind as usize];
             if !info.hostile {
+                if self.mobs[i].animal.active() {
+                    self.animal_step(i, dt);
+                }
                 i += 1;
                 continue;
             }
+            let m = &self.mobs[i];
+            let (pos, aggro) = (m.pos, m.aggro);
+            let dist = fdist(pos, pp);
             // burn undead in daylight
             if !night && (info.name == "zombie" || info.name == "skeleton") {
-                let mp = [m.pos[0].floor() as i32, m.pos[1].floor() as i32, m.pos[2].floor() as i32];
+                let mp = pos.map(|v| v.floor() as i32);
                 if self.world.sky(mp[0], mp[1], mp[2]) {
                     self.mobs[i].hp -= 1.0 * dt;
                     if self.mobs[i].hp <= 0.0 {
@@ -609,7 +654,7 @@ impl Sim {
                 continue;
             }
             let spider_calm = info.name == "spider" && !night && self.world.sky(self.p.pos[0], self.p.pos[1], self.p.pos[2]);
-            let sees = dist < 16.0 && (m.aggro || self.los(m.pos, pp));
+            let sees = dist < 16.0 && (aggro || self.los(pos, pp));
             if sees && !spider_calm {
                 self.mobs[i].aggro = true;
             }
@@ -644,12 +689,14 @@ impl Sim {
                     let hit = self.rng.chance(0.55);
                     if hit {
                         let dmg = self.rng.range(2, 4) as f32;
-                        self.hurt(dmg, "#skeleton", true)?;
+                        if !self.shield_blocks(pos) {
+                            self.hurt(dmg, "#skeleton", true)?;
+                        }
                     }
                 }
             } else if dist < 1.6 && mm.cd <= 0.0 {
                 mm.cd = 1.0;
-                let dmg = info.dmg;
+                let dmg = if self.shield_blocks(pos) { info.dmg * 0.2 } else { info.dmg };
                 let name = format!("#{}", info.name);
                 self.hurt(dmg, &name, true)?;
             }
@@ -730,7 +777,7 @@ impl Sim {
             let kinds = ["zombie", "zombie", "skeleton", "spider", "creeper"];
             let k = d.mob_id[kinds[self.rng.range(0, 4) as usize]];
             let uid = self.uid();
-            self.mobs.push(Mob { uid, kind: k, name: None, pos: pf([x, y, z]), hp: d.mobs[k as usize].hp, cd: 0.0, fuse: 0.0, aggro: false });
+            self.mobs.push(Mob::new(uid, k, pf([x, y, z])));
             return;
         }
     }
@@ -746,33 +793,65 @@ impl Sim {
     pub fn free_slots(&self) -> usize {
         self.p.inv.iter().filter(|s| s.is_none()).count()
     }
-    /// Add items; returns how many did not fit (dropped on the ground).
+    pub fn spawn_drop(&mut self, item: ItemId, n: u16, pos: P, state: ItemState) {
+        let uid = self.uid();
+        self.drops.push(DropItem { uid, item, n, pos, age: 0.0, state });
+    }
+
+    /// Add items and drop any that do not fit.
     pub fn give(&mut self, id: ItemId, n: u32) -> u32 {
-        let stack = data().items[id as usize].stack as u32;
-        let mut left = n;
-        for s in self.p.inv.iter_mut().flatten() {
-            if s.0 == id && (s.1 as u32) < stack && left > 0 {
-                let k = (stack - s.1 as u32).min(left);
-                s.1 += k as u16;
-                left -= k;
-            }
-        }
-        for s in self.p.inv.iter_mut() {
-            if left == 0 {
-                break;
-            }
-            if s.is_none() {
-                let k = stack.min(left);
-                *s = Some((id, k as u16));
-                left -= k;
-            }
-        }
+        self.give_state(id, n, ItemState::default())
+    }
+
+    pub fn give_state(&mut self, id: ItemId, n: u32, state: ItemState) -> u32 {
+        let left = self.insert_stack(id, n, &state);
         if left > 0 {
-            let uid = self.uid();
-            self.drops.push(DropItem { uid, item: id, n: left as u16, pos: self.p.pos, age: 0.0 });
+            self.spawn_drop(id, left.min(u16::MAX as u32) as u16, self.p.pos, state);
         }
         left
     }
+
+    /// Add as much as fits, returning the amount that remains with the caller.
+    pub(crate) fn insert_stack(&mut self, id: ItemId, n: u32, state: &ItemState) -> u32 {
+        let stack = data().items[id as usize].stack as u32;
+        let mut left = n;
+        if stack > 1 {
+            for (slot, item) in self.p.inv.iter_mut().enumerate() {
+                if left == 0 { return 0; }
+                if let Some((existing, count)) = item {
+                    if *existing == id && (*count as u32) < stack && self.p.item_state[slot] == *state {
+                        let k = (stack - *count as u32).min(left);
+                        *count += k as u16;
+                        left -= k;
+                    }
+                }
+            }
+        }
+        for (slot, item) in self.p.inv.iter_mut().enumerate() {
+            if left == 0 { break; }
+            if item.is_none() {
+                let k = stack.min(left);
+                *item = Some((id, k as u16));
+                self.p.item_state[slot] = state.clone();
+                left -= k;
+            }
+        }
+        left
+    }
+
+    pub(crate) fn take_stack(&mut self, slot: usize, limit: u16) -> Option<StoredStack> {
+        let (id, count) = self.p.inv[slot]?;
+        let n = count.min(limit);
+        let state = if n == count {
+            self.p.inv[slot] = None;
+            std::mem::take(&mut self.p.item_state[slot])
+        } else {
+            self.p.inv[slot] = Some((id, count - n));
+            self.p.item_state[slot].clone()
+        };
+        Some((id, n, state))
+    }
+
     /// Remove up to n of any of `ids`; returns removed count.
     pub fn take_items(&mut self, ids: &[ItemId], n: u32) -> u32 {
         let mut left = n;
@@ -789,6 +868,7 @@ impl Sim {
                     left -= k;
                     let rest = c - k as u16;
                     self.p.inv[i] = if rest == 0 { None } else { Some((id, rest)) };
+                    if rest == 0 { self.p.item_state[i] = ItemState::default(); }
                 }
             }
         }
@@ -818,6 +898,7 @@ impl Sim {
         } else {
             let h = self.p.held;
             self.p.inv.swap(h, slot);
+            self.p.item_state.swap(h, slot);
         }
         true
     }
@@ -1069,12 +1150,24 @@ impl Sim {
     pub fn break_block(&mut self, q: P, tool: Option<ItemId>) -> Vec<(ItemId, u32)> {
         let d = data();
         let b = self.world.get(q[0], q[1], q[2]);
+        if let Some(got) = self.break_plant(q, b) {
+            return got;
+        }
         self.world.set(q[0], q[1], q[2], d.b.air);
         self.p.exh += 0.005;
         *self.stats.entry("blocks_broken").or_insert(0) += 1;
         let mut got = Vec::new();
         if !d.can_harvest(b, tool) {
             return got;
+        }
+        if d.is_ore(b) {
+            let mut xp_rng = Rng::new(crate::rng::hash3(self.world.seed ^ self.elapsed, q[0], q[1], q[2]));
+            self.p.xp += match d.bname(b).trim_start_matches("deepslate_") {
+                "coal_ore" => xp_rng.range(0, 2) as u32,
+                "redstone_ore" | "lapis_ore" | "nether_quartz_ore" => xp_rng.range(2, 5) as u32,
+                "diamond_ore" | "emerald_ore" => xp_rng.range(3, 7) as u32,
+                _ => 0,
+            };
         }
         for dr in &d.blocks[b as usize].drops {
             if self.rng.chance(dr.p) {
@@ -1085,8 +1178,8 @@ impl Sim {
         }
         if b == d.b.chest {
             if let Some(items) = self.chest_inv.remove(&q) {
-                for (i, n) in items {
-                    self.give(i, n as u32);
+                for (i, n, state) in items {
+                    self.give_state(i, n as u32, state);
                 }
             }
             self.chests.retain(|c| *c != q);
@@ -1097,10 +1190,15 @@ impl Sim {
 
     pub fn pickup_near(&mut self, r: i32) {
         let pp = self.p.pos;
-        let near: Vec<DropItem> = self.drops.iter().filter(|d| bdist(d.pos, pp) <= r as f32 + 0.5).cloned().collect();
-        for dr in near {
-            self.drops.retain(|x| x.uid != dr.uid);
-            self.give(dr.item, dr.n as u32);
+        let mut i = 0;
+        while i < self.drops.len() {
+            if bdist(self.drops[i].pos, pp) <= r as f32 + 0.5 {
+                let dr = self.drops.remove(i);
+                let left = self.insert_stack(dr.item, dr.n as u32, &dr.state);
+                if left == 0 { continue; }
+                self.drops.insert(i, DropItem { n: left as u16, ..dr });
+            }
+            i += 1;
         }
     }
 
@@ -1198,8 +1296,8 @@ impl Sim {
                         .iter()
                         .filter_map(|c| self.chest_inv.get(c))
                         .flatten()
-                        .filter(|(i, _)| ids.contains(i))
-                        .map(|(_, n)| *n as f64)
+                        .filter(|(i, _, _)| ids.contains(i))
+                        .map(|(_, n, _)| *n as f64)
                         .sum()
                 }
             }

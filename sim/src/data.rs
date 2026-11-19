@@ -32,6 +32,10 @@ struct RawRecipe {
 struct RawItem {
     name: String,
     stack: u16,
+    #[serde(default)]
+    durability: u32,
+    #[serde(default)]
+    repair_with: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +51,19 @@ struct Raw {
     mobs: Vec<(String, f32, f32, f32, bool, Vec<(String, u8, u8)>)>,
     item_tags: FxHashMap<String, Vec<String>>,
     block_tags: FxHashMap<String, Vec<String>>,
+    #[serde(default)]
+    farm: Interactions,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct Interactions {
+    pub crops: FxHashMap<String, (String, u8, String)>,
+    pub feed: FxHashMap<String, Vec<String>>,
+    pub trades: FxHashMap<String, Vec<(String, u32, String, u32)>>,
+    pub brew: FxHashMap<String, Vec<String>>,
+    pub enchant: FxHashMap<String, Vec<(String, u32)>>,
+    pub stonecut: FxHashMap<String, FxHashMap<String, u32>>,
 }
 
 pub struct Drop {
@@ -73,6 +90,8 @@ pub struct BlockInfo {
 pub struct ItemInfo {
     pub name: String,
     pub stack: u16,
+    pub durability: u32,
+    pub repair_with: Vec<ItemId>,
     /// block placed by this item (same name), if any
     pub block: Option<BlockId>,
 }
@@ -113,6 +132,7 @@ pub struct Data {
     pub item_tags: FxHashMap<String, Vec<ItemId>>,
     pub block_tags: FxHashMap<String, Vec<BlockId>>,
     pub b: Common,
+    pub interactions: Interactions,
 }
 
 /// Frequently used block ids.
@@ -121,6 +141,10 @@ pub struct Common {
     pub cave_air: BlockId,
     pub water: BlockId,
     pub lava: BlockId,
+    pub fire: BlockId,
+    pub kelp: BlockId,
+    pub kelp_plant: BlockId,
+    pub seagrass: BlockId,
     pub bedrock: BlockId,
     pub stone: BlockId,
     pub deepslate: BlockId,
@@ -183,7 +207,13 @@ fn load() -> Data {
     let items: Vec<ItemInfo> = raw
         .items
         .iter()
-        .map(|i| ItemInfo { name: i.name.clone(), stack: i.stack.max(1), block: block_id.get(&i.name).copied() })
+        .map(|i| ItemInfo {
+            name: i.name.clone(),
+            stack: i.stack.max(1),
+            durability: i.durability,
+            repair_with: i.repair_with.iter().filter_map(|s| it_opt(s)).collect(),
+            block: block_id.get(&i.name).copied(),
+        })
         .collect();
     let mut recipes: FxHashMap<ItemId, Vec<Recipe>> = FxHashMap::default();
     for r in &raw.recipes {
@@ -242,6 +272,10 @@ fn load() -> Data {
         cave_air: bk("cave_air"),
         water: bk("water"),
         lava: bk("lava"),
+        fire: bk("fire"),
+        kelp: bk("kelp"),
+        kelp_plant: bk("kelp_plant"),
+        seagrass: bk("seagrass"),
         bedrock: bk("bedrock"),
         stone: bk("stone"),
         deepslate: bk("deepslate"),
@@ -260,10 +294,15 @@ fn load() -> Data {
         dandelion: bk("dandelion"),
         poppy: bk("poppy"),
     };
-    Data { blocks, block_id, items, item_id, recipes, smelt, fuel, food, weapon, armor, mobs, mob_id, item_tags, block_tags, b }
+    Data { blocks, block_id, items, item_id, recipes, smelt, fuel, food, weapon, armor, mobs, mob_id, item_tags, block_tags, b,
+        interactions: raw.farm }
 }
 
 impl Data {
+    #[inline]
+    pub fn is_water(&self, b: BlockId) -> bool {
+        b == self.b.water || b == self.b.kelp || b == self.b.kelp_plant || b == self.b.seagrass
+    }
     pub fn bname(&self, b: BlockId) -> &str {
         &self.blocks[b as usize].name
     }
