@@ -14,3 +14,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Priorité des données](data-focus.md) — autonomie/proactivité/tâches longues/multi-joueurs ; nuits secondaires ; Gemini = datagen, Claude = le reste
 - [Calcul du SFT](sft-compute.md) — pilote QLoRA sur le PC, vrai essai vast.ai, Colab réservé chirurgie + SFT final
 - [Décisions design v2](design-v2-decisions.md) — SFT test avant chirurgie, humeur = segment <mood>, A100 par défaut (2026-11-19)
+- [Données v2 : refaire de zéro](data-v2-decision.md) — spec datagen/DATA_V2.md ; pertinent et varié, pas de données inutiles (2026-11-19)

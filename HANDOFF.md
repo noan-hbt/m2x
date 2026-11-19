@@ -4,6 +4,14 @@
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
+## ▶ Nouveau (2026-11-19 soir) : données v2 décidées — tout refaire (spec `datagen/DATA_V2.md`)
+
+- L'utilisateur valide : données refaites de zéro, pertinentes et variées, tâches longues, toutes les recettes et
+  mécaniques, connaissances au-delà des recettes, texte général, auto-correction sur ses erreurs (`memory/data-v2-decision.md`).
+- Odyssey téléchargé dans `data/ext/odyssey/qa.json` (non versionné, `data/ext/` ignoré) : 390 129 Q/R, ~23 %
+  historique/éditions, ~2 % technique, contenus de mods → filtre règles + juge local à écrire.
+- Prochaine étape : Expert (sources manquantes, cycles) → verbes manquants sim/exécuteur → générateur de tâches longues.
+
 ## ▶ Nouveau (2026-11-19 soir, Claude) : audit de couverture des données (`datagen/audit_coverage.py`)
 
 `python datagen/audit_coverage.py` → `results/coverage.md` (recettes, verbes, 1res actions, bois, dialogue, pensées,
