@@ -28,14 +28,19 @@
   boussole 3/6 (coincé au-dessus d'une grotte). Famille `get` : 565/600, 0 action répétée après échec.
 - Encore bloqués (monde du sim trop pauvre) : blé/pain, canne à sucre (papier, livres, carte), fleurs/teintures,
   argile (briques), pommes, obsidienne, abeilles, bambou ; ficelle/os/poudre seulement la nuit.
-- **Délégué à Codex (gpt-6.2-sol medium, demandé par l'utilisateur)** : monde du sim + verbes manquants, brief
-  `CODEX_TASK.md`, worktree `../m2x-codex` branche `codex/world-verbs` (venv propre, pas de push, compte rendu
-  `sim/CODEX_REPORT.md`). Lancé par `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium -s workspace-write
-  -C ../m2x-codex "<consigne>" < /dev/null` (le mode sans bac à sable est refusé par Claude Code ; sans `< /dev/null`,
-  codex attend stdin). Journal : `runs/codex_world_verbs.log`. Le bac à sable l'empêche de commiter
-  (index du worktree dans `.git/` du dépôt principal) : ses changements restent non commités dans `../m2x-codex`. À la fin : relire, tests, banc miroir, fusion.
-- Prochaine étape (ensuite) : enrichir le monde du sim (herbe → graines, fleurs, canne à sucre, argile, citrouilles/pastèques,
-  pommes) + verbes manquants (agriculture, élevage…) sim/exécuteur → générateur de tâches longues.
+- **Fait par Codex (gpt-6.2-sol medium, 2026-11-19), fusionné (`3ca9bde`)** : rapport `sim/CODEX_REPORT.md`.
+  Monde : herbes (→ graines), fleurs par biome, cactus/buisson mort, baies (taïga), champignons, citrouilles/pastèques,
+  canne à sucre, argile, varech/herbiers ; mobs `rabbit`, `wolf`, `squid`, `villager` (scénarios) ; fiche : âge des
+  cultures, bébés, laine, loups apprivoisés, laisse. **20 verbes** sim + exécuteur : `use plant harvest bonemeal breed
+  feed shear milk lead tame shoot shield water_bucket_save extinguish stonecut smith enchant repair brew trade`
+  (`follow` testé). `setup` : `spawn mob=villager profession=…`, `spawn … baby=true`, `setblock block=wheat age=7`,
+  `xp level=`, `fire seconds=`. Vérifié par Claude : build, `test_sim.py` tout vert, `node --check`, `test_families` OK
+  (`memory` 40/40 désormais), `test_sessions` OK (le crash `chest_add` venait du module périmé), famille `get` 548/600
+  (565 avant). Débit : 304 act/s (−4 %), VecSim×64 1 857 (+12 %). **Non vérifié sur vrai serveur** (exécuteur :
+  `node --check` seulement) → banc miroir + scénarios des nouveaux verbes à faire. Codex en bac à sable ne peut pas
+  commiter dans un worktree : il a livré un bundle (`sim/.venv/*.bundle` du worktree), récupéré avec `git fetch` + `reset`.
+- Prochaine étape : sources Expert pour les nouvelles ressources (blé par culture, canne, fleurs/teintures, argile,
+  pommes) → générateur de tâches longues (piste A) avec imprévus et barrières de qualité ; tests serveur des nouveaux verbes.
 
 ## ▶ Nouveau (2026-11-19 soir, Claude) : audit de couverture des données (`datagen/audit_coverage.py`)
 
