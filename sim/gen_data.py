@@ -3,11 +3,11 @@
 The Rust crate embeds the result (include_str!), so rerun this then rebuild after any change:
     python sim/gen_data.py
 """
-import json, os, sys
+import json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MC = os.path.join(HERE, "..")
-D = os.path.join(MC, "node_modules", "minecraft-data", "minecraft-data", "data")
+D = os.environ.get("M2X_MINECRAFT_DATA", os.path.join(MC, "node_modules", "minecraft-data", "minecraft-data", "data"))
 VER = "1.21.11"
 
 # Vanilla interaction tables where minecraft-data has no corresponding recipes.
@@ -39,8 +39,39 @@ FARM = {
         "water_breathing": ["nether_wart", "pufferfish"], "weakness": ["fermented_spider_eye"],
     },
 }
+# Stonecutter recipes are exact input/output pairs, independent of hand crafting.
+STONECUT = {}
+for base, stem in {
+    "stone": "stone", "cobblestone": "cobblestone", "mossy_cobblestone": "mossy_cobblestone",
+    "stone_bricks": "stone_brick", "mossy_stone_bricks": "mossy_stone_brick",
+    "granite": "granite", "diorite": "diorite", "andesite": "andesite",
+    "cobbled_deepslate": "cobbled_deepslate", "polished_deepslate": "polished_deepslate",
+    "deepslate_bricks": "deepslate_brick", "deepslate_tiles": "deepslate_tile",
+    "tuff": "tuff", "polished_tuff": "polished_tuff", "tuff_bricks": "tuff_brick",
+    "sandstone": "sandstone", "red_sandstone": "red_sandstone", "blackstone": "blackstone",
+    "bricks": "brick", "mud_bricks": "mud_brick", "quartz_block": "quartz",
+    "nether_bricks": "nether_brick", "red_nether_bricks": "red_nether_brick",
+    "prismarine": "prismarine", "prismarine_bricks": "prismarine_brick",
+    "dark_prismarine": "dark_prismarine", "purpur_block": "purpur", "end_stone_bricks": "end_stone_brick",
+}.items():
+    STONECUT[base] = {f"{stem}_{shape}": count for shape, count in (("slab", 2), ("stairs", 1), ("wall", 1))}
+for base, variants in {
+    "stone": ["stone_bricks", "chiseled_stone_bricks"],
+    "granite": ["polished_granite"], "diorite": ["polished_diorite"], "andesite": ["polished_andesite"],
+    "cobbled_deepslate": ["polished_deepslate", "deepslate_bricks", "deepslate_tiles", "chiseled_deepslate"],
+    "tuff": ["polished_tuff", "tuff_bricks", "chiseled_tuff", "chiseled_tuff_bricks"],
+    "sandstone": ["cut_sandstone", "chiseled_sandstone"],
+    "red_sandstone": ["cut_red_sandstone", "chiseled_red_sandstone"],
+    "blackstone": ["polished_blackstone", "polished_blackstone_bricks", "chiseled_polished_blackstone"],
+    "quartz_block": ["quartz_bricks", "quartz_pillar", "chiseled_quartz_block"],
+    "end_stone": ["end_stone_bricks"],
+}.items():
+    target = STONECUT.setdefault(base, {})
+    for variant in variants:
+        target[variant] = 1
+        target.update(STONECUT.get(variant, {}))
 EXTRA_MOBS = {
-    "rabbit": [3, 0, 2.0, False, [["rabbit", 0, 1], ["rabbit_hide", 0, 1]]],
+    "rabbit": [3, 0, 2.0, False, [["rabbit", 0, 1], ["rabbit_hide", 0, 1], ["rabbit_foot", 1, 1]]],
     "wolf": [8, 4, 3.0, False, []],
     "squid": [10, 0, 1.0, False, [["ink_sac", 1, 3]]],
     "villager": [20, 0, 1.5, False, []],
@@ -52,58 +83,11 @@ def add_interactions(data):
         *data["mobs"], *([name, *row] for name, row in EXTRA_MOBS.items())
     ]}.values())
     data["farm"] = FARM
-    # Blocks such as clay and gravel use mutually exclusive loot in vanilla.
-    drops = {"clay": [["clay_ball", 1, 4, 4]], "sugar_cane": [["sugar_cane", 1, 1, 1]],
-             "sweet_berry_bush": [["sweet_berries", 1, 2, 3]], "kelp_plant": [["kelp", 1, 1, 1]]}
-    for block in data["blocks"]:
-        if block["name"] in drops:
-            block["drops"] = drops[block["name"]]
-
-
-p = os.path.join(HERE, "data", "mc.json")
-if sys.argv[1:] == ["--refresh-interactions"]:
-    with open(p, encoding="utf-8") as source:
-        data = json.load(source)
-    add_interactions(data)
-    with open(p, "w", encoding="utf-8") as output:
-        json.dump(data, output, separators=(",", ":"))
-    sys.exit()
-
-
-def load(kind, ver=VER):
-    paths = json.load(open(os.path.join(D, "dataPaths.json")))["pc"][VER]
-    return json.load(open(os.path.join(D, paths[kind], kind + ".json")))
-
-
-def registry_data():
-    return {
-        "version": VER,
-        "blocks": out_blocks,
-        "items": [{"name": x["name"], "stack": x["stackSize"]} for x in items],
-        "recipes": out_recipes,
-        "smelt": [[k, v, k in FOOD_IN, k in ORE_IN] for k, v in sorted(SMELT.items())],
-        "fuel": sorted(FUEL.items()),
-        "food": sorted([k, *v] for k, v in food.items()),
-        "weapons": sorted([k, *v] for k, v in WEAPON.items()),
-        "armor": sorted([k, *v] for k, v in ARMOR.items()),
-        "item_tags": itags,
-        "block_tags": btags,
+    items = {item["name"] for item in data["items"]}
+    data["farm"]["stonecut"] = {
+        base: {out: count for out, count in recipes.items() if out in items}
+        for base, recipes in STONECUT.items()
     }
-
-
-MOBS = {
-    "rabbit": [3, 0, 2.0, False, [["rabbit", 0, 1], ["rabbit_hide", 0, 1]]],
-    "wolf": [8, 4, 3.0, False, []],
-    "squid": [10, 0, 1.0, False, [["ink_sac", 1, 3]]],
-    "villager": [20, 0, 1.5, False, []],
-}
-
-
-def add_interactions(data):
-    data["mobs"] = sorted({row[0]: row for row in [
-        *data["mobs"], *([name, *row] for name, row in EXTRA_MOBS.items())
-    ]}.values())
-    data["farm"] = FARM
     # Blocks such as clay and gravel use mutually exclusive loot in vanilla.
     drops = {"clay": [["clay_ball", 1, 4, 4]], "sugar_cane": [["sugar_cane", 1, 1, 1]],
              "sweet_berry_bush": [["sweet_berries", 1, 2, 3]], "kelp_plant": [["kelp", 1, 1, 1]]}
@@ -111,15 +95,6 @@ def add_interactions(data):
         if block["name"] in drops:
             block["drops"] = drops[block["name"]]
 
-
-p = os.path.join(HERE, "data", "mc.json")
-if sys.argv[1:] == ["--refresh-interactions"]:
-    with open(p, encoding="utf-8") as source:
-        data = json.load(source)
-    add_interactions(data)
-    with open(p, "w", encoding="utf-8") as output:
-        json.dump(data, output, separators=(",", ":"))
-    sys.exit()
 
 
 def load(kind, ver=VER):
@@ -129,6 +104,7 @@ def load(kind, ver=VER):
 
 blocks = load("blocks")
 items = load("items")
+enchantments = [row for row in load("enchantments") if row["discoverable"] and not row["treasureOnly"]]
 recipes = load("recipes")
 foods = load("foods")
 materials = load("materials")
@@ -137,6 +113,19 @@ names = json.load(open(os.path.join(MC, "dsl", "names.json")))
 btags, itags = names["block_tags"], names["item_tags"]
 
 iname = {x["id"]: x["name"] for x in items}
+
+# Enchant categories also include anvil-only items such as shields and shears.
+table_suffixes = {"sword", "axe", "pickaxe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots", "spear"}
+table_items = {"bow", "crossbow", "fishing_rod", "trident", "mace", "book"}
+FARM["enchant"] = {}
+for item in items:
+    name = item["name"]
+    if name not in table_items and name.rsplit("_", 1)[-1] not in table_suffixes:
+        continue
+    choices = [[e["name"], e["maxLevel"]] for e in enchantments
+               if name == "book" or e["category"] in item.get("enchantCategories", [])]
+    if choices:
+        FARM["enchant"][name] = choices
 
 # ---------------------------------------------------------------- blocks
 LEAF_DROPS = {  # vanilla: sapling 5 %, stick 2 % (1-2), apple 0.5 % for oak / dark oak
@@ -296,170 +285,28 @@ MOBS = {  # name: hp, damage, speed m/s, hostile, drops [[item, min, max]]
     "chicken": [4, 0, 1.5, False, [["chicken", 1, 1], ["feather", 0, 2]]],
 }
 
-# Vanilla gameplay tables absent from minecraft-data's crafting/loot registry.
-MOBS.update({
-    "rabbit": [3, 0, 1.5, False, [["rabbit", 0, 1], ["rabbit_hide", 0, 1]]],
-    "wolf": [8, 4, 2.0, False, []],
-    "squid": [10, 0, 1.0, False, [["ink_sac", 1, 3]]],
-    "villager": [20, 0, 1.3, False, []],
-})
-CROPS = {  # seed -> [block, max age, produce, min produce, max produce]
-    "wheat_seeds": ["wheat", 7, "wheat", 1, 1],
-    "carrot": ["carrots", 7, "carrot", 2, 5],
-    "potato": ["potatoes", 7, "potato", 2, 5],
-    "beetroot_seeds": ["beetroots", 3, "beetroot", 1, 1],
+data = {
+    "version": VER,
+    "blocks": out_blocks,
+    "items": [{"name": x["name"], "stack": x["stackSize"],
+               **({"durability": x["maxDurability"]} if x.get("maxDurability") else {}),
+               **({"repair_with": x["repairWith"]} if x.get("repairWith") else {})} for x in items],
+    "recipes": out_recipes,
+    "smelt": [[k, v, k in FOOD_IN, k in ORE_IN] for k, v in sorted(SMELT.items())],
+    "fuel": sorted(FUEL.items()),
+    "food": sorted([k, *v] for k, v in food.items()),
+    "weapons": sorted([k, *v] for k, v in WEAPON.items()),
+    "armor": sorted([k, *v] for k, v in ARMOR.items()),
+    "mobs": sorted([k, *v] for k, v in MOBS.items()),
+    "item_tags": itags,
+    "block_tags": btags,
 }
-ANIMAL_FOOD = {
-    "cow": ["wheat"], "sheep": ["wheat"],
-    "pig": ["carrot", "potato", "beetroot"],
-    "chicken": ["wheat_seeds", "beetroot_seeds", "melon_seeds", "pumpkin_seeds", "torchflower_seeds", "pitcher_pod"],
-    "rabbit": ["carrot", "golden_carrot", "dandelion"],
-    "wolf": ["beef", "cooked_beef", "chicken", "cooked_chicken", "porkchop", "cooked_porkchop",
-             "mutton", "cooked_mutton", "rabbit", "cooked_rabbit", "rotten_flesh"],
-}
-TRADES = {  # representative novice offers, zero-based in setup villagers
-    "farmer": [[20, "wheat", 1, "emerald"], [1, "emerald", 6, "bread"]],
-    "librarian": [[24, "paper", 1, "emerald"], [9, "emerald", 1, "bookshelf"]],
-    "fletcher": [[32, "stick", 1, "emerald"], [1, "emerald", 16, "arrow"]],
-    "toolsmith": [[15, "coal", 1, "emerald"], [1, "emerald", 1, "stone_pickaxe"]],
-}
-BREWS = {  # result -> [ingredient, prerequisite potion]; one batch holds up to three bottles
-    "awkward": ["nether_wart", "water"],
-    "healing": ["glistering_melon_slice", "awkward"],
-    "swiftness": ["sugar", "awkward"],
-    "strength": ["blaze_powder", "awkward"],
-    "fire_resistance": ["magma_cream", "awkward"],
-    "water_breathing": ["pufferfish", "awkward"],
-    "night_vision": ["golden_carrot", "awkward"],
-    "regeneration": ["ghast_tear", "awkward"],
-    "poison": ["spider_eye", "awkward"],
-    "leaping": ["rabbit_foot", "awkward"],
-    "weakness": ["fermented_spider_eye", "water"],
-}
-ENCHANTMENTS = {  # subsets of valid vanilla table rolls by item family
-    "sword": ["sharpness", "unbreaking", "looting"],
-    "axe": ["efficiency", "unbreaking", "sharpness"],
-    "pickaxe": ["efficiency", "unbreaking", "fortune"],
-    "shovel": ["efficiency", "unbreaking", "fortune"],
-    "hoe": ["efficiency", "unbreaking", "fortune"],
-    "helmet": ["protection", "unbreaking", "respiration"],
-    "chestplate": ["protection", "unbreaking", "blast_protection"],
-    "leggings": ["protection", "unbreaking", "fire_protection"],
-    "boots": ["protection", "unbreaking", "feather_falling"],
-    "bow": ["power", "unbreaking", "punch"],
-    "crossbow": ["quick_charge", "unbreaking", "multishot"],
-    "fishing_rod": ["luck_of_the_sea", "unbreaking", "lure"],
-    "book": ["protection", "sharpness", "efficiency"],
-}
-REPAIR = {  # equipment material prefix -> anvil ingredient
-    "wooden": "tag:planks", "stone": "cobblestone", "iron": "iron_ingot",
-    "copper": "copper_ingot", "golden": "gold_ingot", "diamond": "diamond",
-    "netherite": "netherite_ingot", "leather": "leather", "chainmail": "iron_ingot",
-    "turtle": "turtle_scute",
-}
-
-
-def stonecut_recipes(items):
-    # Hand-written vanilla families and their permitted intermediate forms.
-    available = {item["name"] for item in items}
-    rows = {}
-
-    def add(source, output, count=1):
-        if source in available and output in available:
-            rows[source, output] = count
-
-    def shapes(source, stem, kinds):
-        for kind in kinds.split():
-            add(source, f"{stem}_{kind}", 2 if kind == "slab" else 1)
-
-    for source, stem, kinds in [
-        ("stone", "stone", "slab stairs"), ("stone", "stone_brick", "slab stairs wall"),
-        ("stone_bricks", "stone_brick", "slab stairs wall"),
-        ("cobblestone", "cobblestone", "slab stairs wall"),
-        ("mossy_cobblestone", "mossy_cobblestone", "slab stairs wall"),
-        ("mossy_stone_bricks", "mossy_stone_brick", "slab stairs wall"),
-        ("bricks", "brick", "slab stairs wall"), ("mud_bricks", "mud_brick", "slab stairs wall"),
-        ("nether_bricks", "nether_brick", "slab stairs wall"),
-        ("red_nether_bricks", "red_nether_brick", "slab stairs wall"),
-        ("end_stone_bricks", "end_stone_brick", "slab stairs wall"),
-        ("purpur_block", "purpur", "slab stairs"),
-        ("quartz_block", "quartz", "slab stairs"),
-        ("smooth_quartz", "smooth_quartz", "slab stairs"),
-        ("prismarine", "prismarine", "slab stairs wall"),
-        ("prismarine_bricks", "prismarine_brick", "slab stairs"),
-        ("dark_prismarine", "dark_prismarine", "slab stairs"),
-        ("smooth_stone", "smooth_stone", "slab"),
-    ]:
-        shapes(source, stem, kinds)
-    for stone in ("granite", "diorite", "andesite", "blackstone", "tuff", "cobbled_deepslate"):
-        polished = "polished_" + stone.removeprefix("cobbled_")
-        add(stone, polished)
-        shapes(stone, stone, "slab stairs wall")
-        for source in (stone, polished):
-            shapes(source, polished, "slab stairs wall" if stone in ("blackstone", "tuff", "cobbled_deepslate") else "slab stairs")
-    for stone in ("sandstone", "red_sandstone"):
-        for variant in ("cut_", "chiseled_"):
-            add(stone, variant + stone)
-        shapes(stone, stone, "slab stairs wall")
-        shapes(stone, "cut_" + stone, "slab")
-        shapes("cut_" + stone, "cut_" + stone, "slab")
-        shapes("smooth_" + stone, "smooth_" + stone, "slab stairs")
-    for base, target, stem in [
-        ("stone", "stone_bricks", "stone_brick"),
-        ("end_stone", "end_stone_bricks", "end_stone_brick"),
-        ("blackstone", "polished_blackstone_bricks", "polished_blackstone_brick"),
-        ("tuff", "tuff_bricks", "tuff_brick"),
-        ("cobbled_deepslate", "deepslate_bricks", "deepslate_brick"),
-        ("cobbled_deepslate", "deepslate_tiles", "deepslate_tile"),
-    ]:
-        sources = [base, target]
-        if base in ("blackstone", "tuff", "cobbled_deepslate"):
-            sources.append("polished_" + base.removeprefix("cobbled_"))
-        for source in sources:
-            if source != target:
-                add(source, target)
-            shapes(source, stem, "slab stairs wall")
-    for base, out in [
-        ("stone", "chiseled_stone_bricks"), ("stone_bricks", "chiseled_stone_bricks"),
-        ("quartz_block", "quartz_pillar"), ("quartz_block", "chiseled_quartz_block"),
-        ("purpur_block", "purpur_pillar"), ("blackstone", "chiseled_polished_blackstone"),
-        ("polished_blackstone", "chiseled_polished_blackstone"),
-        ("cobbled_deepslate", "chiseled_deepslate"), ("tuff", "chiseled_tuff"),
-        ("tuff", "chiseled_tuff_bricks"), ("tuff_bricks", "chiseled_tuff_bricks"),
-    ]:
-        add(base, out)
-    for wax in ("", "waxed_"):
-        for oxidation in ("", "exposed_", "weathered_", "oxidized_"):
-            prefix = wax + oxidation
-            block = prefix + ("copper_block" if not oxidation else "copper")
-            cut = prefix + "cut_copper"
-            add(block, cut, 4)
-            add(block, cut + "_stairs", 4)
-            add(block, cut + "_slab", 8)
-            shapes(cut, cut, "slab stairs")
-            add(block, prefix + "copper_grate", 4)
-            add(block, prefix + "chiseled_copper", 4)
-            add(cut, prefix + "chiseled_copper")
-    return [[a, b, n] for (a, b), n in sorted(rows.items())]
-
-
-if __name__ == "__main__":
-    from pathlib import Path
-
-    path = Path(HERE) / "data" / "mc.json"
-    # In a worktree without node_modules, keep the checked-in 1.21.11 registry
-    # and regenerate the hand-written tables without accessing the network.
-    if os.path.isfile(os.path.join(D, "dataPaths.json")):
-        data = registry_data()
-    else:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    data.update(mobs=sorted([k, *v] for k, v in MOBS.items()), crops=CROPS,
-                animal_food=ANIMAL_FOOD, trades=TRADES, brews=BREWS, enchantments=ENCHANTMENTS,
-                repair=REPAIR, stonecut=stonecut_recipes(data["items"]))
-    for block in data["blocks"]:
-        for drop in block["drops"]:
-            assert 0 <= drop[2] <= drop[3] <= 255, (block["name"], drop)
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
-    print(path, path.stat().st_size // 1024, "KB", len(data["blocks"]), "blocks",
-          len(data["recipes"]), "recipes", len(data["food"]), "foods")
+add_interactions(data)
+for b in out_blocks:  # the Rust loader wants u8 ranges
+    for dr in b["drops"]:
+        assert 0 <= dr[2] <= dr[3] <= 255, (b["name"], dr)
+os.makedirs(os.path.join(HERE, "data"), exist_ok=True)
+p = os.path.join(HERE, "data", "mc.json")
+p = os.path.join(HERE, "data", "mc.json")
+json.dump(data, open(p, "w"), separators=(",", ":"))
+print(p, os.path.getsize(p) // 1024, "KB", len(out_blocks), "blocks", len(out_recipes), "recipes", len(food), "foods")

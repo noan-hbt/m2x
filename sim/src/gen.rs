@@ -141,13 +141,13 @@ impl Builder {
 }
 
 /// Tree at world (wx, wz)? Returns (kind 0 oak 1 birch 2 spruce 3 cactus, height).
-fn tree_at(seed: u64, wx: i32, wz: i32) -> Option<(u8, i32, i32)> {
+fn tree_at(seed: u64, wx: i32, wz: i32, local_surface: Option<(i32, u8)>) -> Option<(u8, i32, i32)> {
     let h = hash3(seed ^ 0x7EE, wx, 0, wz);
     let r = unit(h);
     if r >= 0.045 {
         return None; // cheap reject before evaluating the terrain (max density = forest)
     }
-    let (gy, biome) = terrain(seed, wx, wz);
+    let (gy, biome) = local_surface.unwrap_or_else(|| terrain(seed, wx, wz));
     if gy <= SEA {
         return None;
     }
@@ -306,9 +306,8 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
             let (tx, tz) = ((lx % 4) as f32 / 4.0, (lz % 4) as f32 / 4.0);
             let mut y = YMIN + 5;
             while y <= top {
-                let gyf = (y as f32 / 4.0) - gy0 as f32;
-                let gyi = gyf.floor() as usize;
-                let ty = gyf - gyi as f32;
+                let gyi = ((y >> 2) - gy0) as usize;
+                let ty = (y & 3) as f32 * 0.25;
                 if gyi + 1 >= ny {
                     break;
                 }
@@ -330,9 +329,9 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
                     let cur = b.get(lx, y, lz);
                     if cur != bb.bedrock && cur != bb.water {
                         let mut carved = if y <= -55 { bb.lava } else { cave_air };
-                        if y > -54 && d.blocks[b.get(lx, y - 1, lz) as usize].solid {
+                        if y > -54 && b.get(lx, y - 1, lz) != cave_air {
                             let roll = hash3(seed ^ 0xCAFE, x0 + lx, y, z0 + lz);
-                            if roll & 511 == 0 {
+                            if roll & 511 == 0 && d.blocks[b.get(lx, y - 1, lz) as usize].solid {
                                 carved = mushrooms[(roll >> 9 & 1) as usize];
                             }
                         }
@@ -350,19 +349,14 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
     let spruce = (d.block("spruce_log").unwrap(), d.block("spruce_leaves").unwrap());
     for wz in z0 - 3..z0 + 19 {
         for wx in x0 - 3..x0 + 19 {
-            let Some((kind, gy, th)) = tree_at(seed, wx, wz) else { continue };
             let (lx, lz) = (wx - x0, wz - z0);
-            let inside = (0..16).contains(&lx) && (0..16).contains(&lz);
+            let inside = inside_any(lx, lz);
+            let local = inside.then(|| (heights[lz as usize][lx as usize], biome[(lz * 16 + lx) as usize]));
+            let Some((kind, gy, th)) = tree_at(seed, wx, wz, local) else { continue };
             if inside {
                 let ground = b.get(lx, gy, lz);
                 let ok = if kind == 3 { ground == bb.sand } else { ground == bb.grass_block || ground == bb.dirt };
                 if !ok {
-                    continue;
-                }
-            } else {
-                // neighbour tree: trust the heightmap (same rule, deterministic)
-                let (_, bi) = terrain(seed, wx, wz);
-                if (kind == 3) != (bi == DESERT) {
                     continue;
                 }
             }
