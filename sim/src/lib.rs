@@ -157,6 +157,14 @@ impl Sim {
                 self.interrupts.hurt = v.get("hurt").and_then(|x| x.as_bool()).unwrap_or(false);
                 self.interrupts.hostile = n("hostile", 0.0) as f32;
             }
+            "probe" => {
+                // wake-head labelling (off by default): see sim::Interrupts
+                let i = &mut self.interrupts;
+                i.probe = v.get("on").and_then(|x| x.as_bool()).unwrap_or(true);
+                i.halt = n("halt", 0.0) as u32;
+                i.at = n("at", 0.0) as u64;
+                i.after = v.get("after").and_then(|x| x.as_u64()).unwrap_or(0);
+            }
             "spawn" => {
                 let kind = s("mob");
                 let p = match pos("pos") {

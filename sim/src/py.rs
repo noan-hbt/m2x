@@ -54,6 +54,11 @@ impl PySim {
         std::mem::take(&mut self.inner.events)
     }
 
+    /// Probe mode: lines logged at the candidate wake-up points of the last action, as (tick, line).
+    fn probe_log(&self) -> Vec<(u64, String)> {
+        self.inner.probe_log.clone()
+    }
+
     fn take_chat(&mut self) -> Vec<String> {
         std::mem::take(&mut self.inner.chat)
     }

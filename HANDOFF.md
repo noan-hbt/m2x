@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-19 soir — phase 2 : moteur de données, directeur des nuits autonomes EN COURS)
+# Handoff — M2X (mis à jour 2026-11-19 nuit — phase 2 : moteur de données ; étiquettes de la tête de réveil v0 FAITES)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -30,6 +30,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
 | 5 | Banc M2X (`M2X_DESIGN.md` §8) | FAIT : v1 (`bench/`, solutions de référence 100 %) + **référence K2 v1 mesurée** (`results/bench_k2_v1.txt`) |
 | — | Phase 2 : moteur de données | **EN COURS** : v0 expert + HER + v1 familles faits ; **directeur des nuits (autonomie) en cours** (`datagen/director.py`, voir plus bas) |
+| — | Tête de réveil : étiquettes | **FAIT v0** (Claude) : sonde du simulateur + contrefactuels, `heads/wake/` (voir plus bas) |
 
 ### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
 - `datagen/expert.py` (planificateur exact + cerveau expert en boucle fermée avec solutions de repli) et
@@ -58,26 +59,24 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   qu'un cas). **Claude** fait le reste en parallèle : étiquettes de la tête de réveil (point 3 ci-dessous),
   constructeur du jeu SFT avec mélange en tokens (longs épisodes plafonnés ~25-30 %), plan de l'intuition (point 4),
   puis réflexes (point 2) après fusion du travail de Gemini sur `Guard`. Claude relit et fusionne, tient ce fichier.
-- **PROCHAINE SESSION (Claude) : tête de réveil** — plan proposé à l'utilisateur le 2026-11-19 soir, qui veut le
-  faire dans la session suivante (le lui résumer en 3 lignes au début et partir dessus) :
-  - **Constat** : aujourd'hui, le réveil est simulé par une règle codée (`setup interrupts hurt=true hostile=5`,
-    `sim/src/sim.rs` vers l. 419 ; utilisée par `families.Guard`, `bench/scenarios.py` réflexes, `get_danger`) et
-    le simulateur regroupe tous les `<d>`/`<ev>` d'une action à la fin (`<res>` puis événements). Les flux actuels
-    n'ont donc aucun vrai point de décision en cours d'action : en extraire des étiquettes copierait la règle des 5 m.
-  - **Plan** : (1) mode « sonde » du simulateur (désactivé par défaut → banc inchangé ; même règle dans
-    `executor/executor.js`) : l'action s'arrête à chaque nouvel événement = point de réveil candidat, et peut
-    reprendre ; (2) à chaque point, **contrefactuel** sur deux clones du monde : A « rien » (l'action continue) vs
-    B « réveil » (l'expert joue un tour maintenant), comparés sur 30-60 s de jeu (PV perdus, mort, progrès, délai de
-    réponse à un joueur) ; réveil si B nettement meilleur, type tiré du tour de B (act sans `<think>` = agir vite,
-    `<think>` = réfléchir, `<say>` = parler), sinon « rien » ; (3) `<chat>` adressé à Maax → l'expert social répond ;
-    chat entre autres joueurs → « rien » sauf si le contrefactuel montre qu'intervenir aide.
-  - **Où** : nouveau dossier `heads/wake/` + petit ajout `sim/`/`executor/`. **Ne pas modifier `datagen/`** (domaine
-    de Gemini) : on réutilise ses experts/`Guard` en lecture ; ses générateurs pourront activer la sonde ensuite.
-  - **Sortie** : étiquettes par ligne écrite par le code (position = dernier token de la ligne), JSONL prêt pour le
-    SFT, statistiques d'équilibre (« rien » dominera → rééquilibrer), mesure de latence de réaction visée (~200 ms).
-  - Vérifier ensuite : `test_sim`, `--brain ref` 26/26, 8/8, 4/5, `test_families`.
-  - Échantillon v1 pour regarder le format : `gen.py --family all --n 300 --start 30000 --jobs 24 --out data/gen/sample_v1.jsonl`
-    (déjà généré sur le PC, non versionné).
+- **Tête de réveil — étiquettes v0 FAITES (2026-11-19 nuit, Claude, branche `main`)** — détails `heads/wake/README.md` :
+  - **Sonde** (sim + exécuteur, désactivée par défaut → banc inchangé) : `setup probe on halt=k at=TICK after=TICK`.
+    Pendant une action, chaque nouvelle ligne `<d>`/`<ev>` = point de réveil candidat (journal `probe_log()`) ; en
+    mode sonde `<d>` signale aussi un monstre observé qui passe sous 16/8/4 m (`$e3 zombie 6m NW hp 20`) et seulement
+    les baisses de PV ; arrêt `interrupted` au k-ième point ou à l'heure `at` ; `after` = règle hurt/hostile coupée
+    avant ce tick. Exécuteur : même règle + op `probe_log` (`node --check` seulement, **non testé sur serveur**).
+  - `heads/wake/label.py` : rejeu déterministe depuis le clone d'avant l'action ; à chaque point, A « rien » (action
+    continue, vieille règle au plus tôt 5 s après) vs B « réveil » (l'expert joue maintenant) sur 45 s ; score
+    −100·morts + 20·tâche + PV + 0,25·objets (+ temps de survie) ; réveil si B ≥ A + 4 ; type tiré du tour de B
+    (fight/flee de `Guard` = `act` réflexe, `<think>` retiré). `chat.py` : message pendant une action (ordre/question
+    → réveil si l'attente dépasserait 5 s ; bavardage entre autres joueurs → rien). Fin d'action : type du tour suivant.
+  - Lot `data/wake/wake_v0.jsonl` (non versionné) : 5 000 épisodes (graines 60000-64999) en 56 s ; 25 240 étiquettes :
+    none 49 %, think 42 %, act 7 %, say 1 %. Réveil : chat 56 %, monstre qui approche 29 %, ≤ 4 m 21 %, hurt 11 %.
+  - Vérifié : `test_sim` vert, `--brain ref` 26/26, 8/8, 4/5 (inchangé), `test_families` OK.
+  - Limites : étiquettes aussi bonnes que l'expert (`Guard` qui combat une araignée à 10 PV → « rien » gagne) ;
+    nuits du directeur pas encore étiquetées (Gemini : activer `setup probe` + `WakeEpisode`) ; pas de « parler »
+    spontané (professeurs plus tard). **Suite Claude** : constructeur du jeu SFT avec mélange en tokens (étiquettes de
+    réveil incluses), plan de l'intuition (à proposer avant d'implémenter), puis réflexes après fusion de `Guard`.
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
      déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs
@@ -89,7 +88,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   2. **Réflexes** : dangers variés (lave, chute, noyade, nuit qui tombe en minant, inventaire plein, faim pendant
      une longue tâche, creeper pendant une construction) ; format réflexe court (action immédiate sans `<think>`,
      cible 100-200 ms).
-  3. **Tête de réveil** : étiquettes {rien, réfléchir, agir vite, parler} sur chaque événement, tirées des flux générés.
+  3. **Tête de réveil** : étiquettes {rien, réfléchir, agir vite, parler} sur chaque événement — **v0 faite** (`heads/wake/`).
   4. **Intuition** (demandé par l'utilisateur, à concevoir) : M2X doit « sentir » la bonne action sans tout
      raisonner. Pistes : réponses directes sans `<think>` quand la situation est claire (le `<think>` réservé aux cas
      durs), tête critique/valeur et tête d'imagination (prédire `<res>` avant d'agir, entraînées sur les `expect` et

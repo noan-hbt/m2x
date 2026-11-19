@@ -37,6 +37,9 @@ API brute (`import m2x_sim`) :
 Commandes `setup` : `give clear_inv armor time tp spawn_point hp food sat rain peaceful spawning interrupts spawn
 clear_mobs fill setblock chest mark clear_events` (`spawning on=false` : pas d'apparition naturelle de monstres). `interrupts` (`hurt`, `hostile=distance`) simule la tête de réveil :
 l'action s'arrête en `interrupted` (`danger`/`interrupted`).
+`probe` (`on`, `halt=k`, `at=tick`, `after=tick`, désactivé par défaut) : mode sonde pour étiqueter la tête de
+réveil — chaque nouvelle ligne `<d>`/`<ev>` pendant une action est un point candidat (`Sim.probe_log()`), arrêt au
+k-ième point ou à l'heure `at`, règle `interrupts` coupée avant `after`. Voir `heads/wake/README.md`.
 
 ## Modèle du monde
 | Partie | v0 |

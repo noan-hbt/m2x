@@ -102,6 +102,14 @@ class Executor {
     this.events = []
     this.chat = []
     this.interrupts = { hurt: false, hostile: 0 }
+    // probe mode (wake-head labelling, same rule as sim/src/sim.rs check_halts): every new <d>/<ev> during an
+    // action is a candidate wake-up point, logged; halt at point `halt` (1-based, 0 = never) or at tick `at`;
+    // the hurt/hostile rule only from tick `after` on
+    this.probe = { on: false, halt: 0, at: 0, after: 0 }
+    this.probeN = 0
+    this.probeLog = []
+    this.probeEv0 = 0
+    this.obsHb = new Map()      // probe: closest distance bucket reported per observed hostile
     this.untils = []
     this.untilId = 0
     this.deadline = null
@@ -267,6 +275,22 @@ class Executor {
       const [id, c, base] = this.untils[i]
       if (this.eval(c, base, { k: 0 })) throw new Halt('until', null, id)
     }
+    if (this.probe.on && !this.idle) {
+      const lines = []
+      const d = this.delta(true)
+      if (d) lines.push(d)
+      for (const e of this.events.slice(this.probeEv0)) lines.push(`<ev> ${e}`)
+      this.probeEv0 = this.events.length
+      let halt = this.probe.at > 0 && this.now() >= this.probe.at
+      if (lines.length) {
+        this.probeN++
+        const t = this.now()
+        for (const l of lines) this.probeLog.push([t, l])
+        halt = halt || this.probeN === this.probe.halt
+      }
+      if (halt) throw new Halt('interrupted', null, 'wake')
+    }
+    if (this.now() < this.probe.after) { this.hurtFlag = false; return }
     if (this.interrupts.hurt && this.hurtFlag) { this.hurtFlag = false; throw new Halt('interrupted', null, 'hurt') }
     if (this.interrupts.hostile > 0 && this.hostileDist() < this.interrupts.hostile) throw new Halt('interrupted', null, 'danger')
   }
@@ -464,6 +488,9 @@ class Executor {
     this.idle = false
     this.hurtFlag = false
     this.progress = 0
+    this.probeN = 0
+    this.probeLog = []
+    this.probeEv0 = this.events.length
     this.died = null
     const old = this.deadline
     this.deadline = t0 + 20 * 60 * 20   // 20 game minutes max per <act>
@@ -478,7 +505,7 @@ class Executor {
     if (!r || (r instanceof Halt && r.kind === 'until')) status = 'ok'
     else if (!(r instanceof Halt)) { status = this.progress > 0 ? 'partial' : 'failed'; cause = 'server_refused'; note = String(r.message || r).slice(0, 120); this.log({ err: String(r.stack || r) }) }
     else if (r.kind === 'died') { status = 'failed'; cause = 'died'; note = `killed by ${r.note}` }
-    else if (r.kind === 'interrupted') { status = 'interrupted'; cause = r.note === 'danger' ? 'danger' : 'interrupted'; note = r.note }
+    else if (r.kind === 'interrupted') { status = 'interrupted'; cause = r.note === 'danger' ? 'danger' : 'interrupted'; note = r.note === 'wake' ? '' : r.note }
     else if (r.kind === 'timeout') { status = this.progress > 0 ? 'partial' : 'failed'; cause = 'timeout' }
     else { status = this.progress > 0 && r.cause !== 'invalid' ? 'partial' : 'failed'; cause = r.cause; note = r.note }
     if (cause === 'died') await this.waitRespawn()
@@ -1804,7 +1831,15 @@ class Executor {
     return out.join('\n')
   }
 
-  delta () {
+  // mid (probe mode, during an action): HP only when it drops; an observed hostile getting closer (16/8/4 m) is
+  // reported again (`$e3 zombie 6m NW hp 20`)
+  hostileBucket (e, mp) {
+    if (!e || !LIVING.has(e.type) || !D.hostile.has(e.name)) return null
+    const d = e.position.distanceTo(mp)
+    return d <= 4 ? 3 : d <= 8 ? 2 : d <= 16 ? 1 : 0
+  }
+
+  delta (mid = false) {
     const mp = this.bot.entity.position
     const parts = []
     for (let i = 0; i < this.obsEnts.length; i++) {
@@ -1821,11 +1856,24 @@ class Executor {
       const i = this.obsEnts.length
       this.obsEnts.push(e.id)
       parts.push(`+$e${i} ${this.entText(e)}`)
+      const b = this.hostileBucket(e, mp)
+      if (b != null) this.obsHb.set(e.id, b)
+    }
+    if (mid) {
+      for (let i = 0; i < this.obsEnts.length; i++) {
+        const id = this.obsEnts[i]
+        if (id == null) continue
+        const e = this.bot.entities[id]
+        const b = this.hostileBucket(e, mp)
+        if (b == null) continue
+        const old = this.obsHb.get(id) ?? 0
+        if (b > old) { parts.push(`$e${i} ${this.entText(e)}`); this.obsHb.set(id, b) } else if (b + 1 < old) this.obsHb.set(id, b)
+      }
     }
     const night = this.isNight()
     if (night !== this.obsNight) { parts.push(night ? 'night' : 'day'); this.obsNight = night }
     const hp = Math.ceil(this.bot.health)
-    if (Math.abs(hp - this.obsHp) >= 1) { parts.push(`hp ${hp}`); this.obsHp = hp }
+    if (Math.abs(hp - this.obsHp) >= 1 && (!mid || hp < this.obsHp)) { parts.push(`hp ${hp}`); this.obsHp = hp }
     return parts.length ? `<d> ${parts.join(' ; ')}` : null
   }
 
@@ -1893,6 +1941,7 @@ class Executor {
       case 'peaceful': return this.cmd(`/difficulty ${v.on === false ? 'easy' : 'peaceful'}`, 300)
       case 'spawning': return this.cmd(`/gamerule spawn_monsters ${v.on !== false}`, 200)
       case 'interrupts': this.interrupts = { hurt: !!v.hurt, hostile: Number(v.hostile ?? 0) }; return
+      case 'probe': this.probe = { on: v.on ?? true, halt: Number(v.halt ?? 0), at: Number(v.at ?? 0), after: Number(v.after ?? 0) }; return
       case 'spawn': {
         if (v.mob === 'player') throw new Error('cannot spawn a player on the server')
         let p = P('pos')

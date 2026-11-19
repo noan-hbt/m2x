@@ -10,3 +10,4 @@ server/
 *.gguf
 .env
 data/gen/
+data/wake/

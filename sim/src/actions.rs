@@ -126,6 +126,9 @@ impl Sim {
         self.idle = false;
         self.hurt_flag = false;
         self.progress = 0;
+        self.probe_n = 0;
+        self.probe_log.clear();
+        self.probe_ev0 = self.events.len();
         let cap = self.t + 20 * 60 * 20; // 20 game minutes max per <act>
         let old_deadline = self.deadline.replace(cap);
         let r = self.exec(stmt);
@@ -136,7 +139,7 @@ impl Sim {
         let (status, cause, note) = match r {
             Ok(()) | Err(Halt::Until(_)) => ("ok", None, String::new()),
             Err(Halt::Died(by)) => ("failed", Some("died".to_string()), format!("killed by {by}")),
-            Err(Halt::Interrupted(c)) => ("interrupted", Some(if c == "danger" { "danger".to_string() } else { "interrupted".to_string() }), c),
+            Err(Halt::Interrupted(c)) => ("interrupted", Some(if c == "danger" { "danger".to_string() } else { "interrupted".to_string() }), if c == "wake" { String::new() } else { c }),
             Err(Halt::Timeout) => (if self.progress > 0 { "partial" } else { "failed" }, Some("timeout".to_string()), String::new()),
             Err(Halt::Fail(c, n)) => (if self.progress > 0 && c != "invalid" { "partial" } else { "failed" }, Some(c.to_string()), n),
         };

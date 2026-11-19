@@ -53,6 +53,10 @@ class Real:
     def state(self):
         return self.call("state")["state"]
 
+    def probe_log(self):
+        """Probe mode (setup cmd=probe): (tick, line) of the last action's candidate wake-up points."""
+        return [tuple(x) for x in self.call("probe_log")["log"]]
+
     def close(self):
         try:
             self.call("quit")

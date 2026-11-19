@@ -91,6 +91,14 @@ pub struct Interrupts {
     pub hurt: bool,
     /// interrupt when a hostile gets closer than this (0 = off)
     pub hostile: f32,
+    /// the hurt/hostile rule only applies from this tick on (wake-head labelling: u64::MAX = rule off)
+    pub after: u64,
+    /// probe mode (wake-head labelling, off by default): every new <d>/<ev> during an action is a candidate
+    /// wake-up point, logged in `probe_log`; the action halts (`interrupted`, note `wake`) at point number `halt`
+    /// (1-based, 0 = never) or once the clock reaches `at` (0 = off)
+    pub probe: bool,
+    pub halt: u32,
+    pub at: u64,
 }
 
 #[derive(Clone)]
@@ -132,6 +140,12 @@ pub struct Sim {
     pub deadline: Option<u64>,
     pub interrupts: Interrupts,
     pub hurt_flag: bool,
+    /// probe mode: candidate points seen in the current action, their lines (tick, line), first unlogged event
+    pub probe_n: u32,
+    pub probe_log: Vec<(u64, String)>,
+    pub probe_ev0: usize,
+    /// probe mode: closest distance bucket reported per observed hostile (uid -> 0 far, 1 <=16, 2 <=8, 3 <=4)
+    pub obs_hb: FxHashMap<u32, u8>,
     pub explored: FxHashSet<(i32, i32)>,
     pub stats: FxHashMap<&'static str, u64>,
     spawn_t: f32,
@@ -228,6 +242,10 @@ impl Sim {
             deadline: None,
             interrupts: Interrupts::default(),
             hurt_flag: false,
+            probe_n: 0,
+            probe_log: Vec::new(),
+            probe_ev0: 0,
+            obs_hb: FxHashMap::default(),
             explored: FxHashSet::default(),
             stats: FxHashMap::default(),
             spawn_t: 0.0,
@@ -415,6 +433,30 @@ impl Sim {
             if self.eval(&c, &base, &mut k) {
                 return Err(Halt::Until(id));
             }
+        }
+        if self.interrupts.probe && !self.idle {
+            let mut lines = Vec::new();
+            if let Some(d) = self.delta_ex(true) {
+                lines.push(d);
+            }
+            for e in &self.events[self.probe_ev0.min(self.events.len())..] {
+                lines.push(format!("<ev> {e}"));
+            }
+            self.probe_ev0 = self.events.len();
+            let mut halt = self.interrupts.at > 0 && self.t >= self.interrupts.at;
+            if !lines.is_empty() {
+                self.probe_n += 1;
+                let t = self.t;
+                self.probe_log.extend(lines.into_iter().map(|l| (t, l)));
+                halt |= self.probe_n == self.interrupts.halt;
+            }
+            if halt {
+                return Err(Halt::Interrupted("wake".into()));
+            }
+        }
+        if self.t < self.interrupts.after {
+            self.hurt_flag = false;
+            return Ok(());
         }
         if self.interrupts.hurt && self.hurt_flag {
             self.hurt_flag = false;

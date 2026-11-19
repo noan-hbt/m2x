@@ -227,6 +227,12 @@ impl Sim {
 
     /// <d> line describing what changed since the last <obs>/<d>, keeping existing refs stable.
     pub fn delta(&mut self) -> Option<String> {
+        self.delta_ex(false)
+    }
+
+    /// `mid` (probe mode, during an action): HP only reported when it drops, and an observed hostile getting
+    /// closer (16/8/4 m) is reported again (`$e3 zombie 6m NW hp 20`).
+    pub fn delta_ex(&mut self, mid: bool) -> Option<String> {
         let me = self.p.pos;
         let pp = pf(me);
         let mut parts = Vec::new();
@@ -259,6 +265,22 @@ impl Sim {
             let i = self.obs_ents.len();
             self.obs_ents.push(Some(uid));
             parts.push(format!("+$e{i} {}", self.ent_text(uid)));
+            if let Some(b) = self.hostile_bucket(uid, pp) {
+                self.obs_hb.insert(uid, b);
+            }
+        }
+        if mid {
+            for i in 0..self.obs_ents.len() {
+                let Some(uid) = self.obs_ents[i] else { continue };
+                let Some(b) = self.hostile_bucket(uid, pp) else { continue };
+                let old = self.obs_hb.get(&uid).copied().unwrap_or(0);
+                if b > old {
+                    parts.push(format!("$e{i} {}", self.ent_text(uid)));
+                    self.obs_hb.insert(uid, b);
+                } else if b + 1 < old {
+                    self.obs_hb.insert(uid, b); // moved well away: a new approach is reported again
+                }
+            }
         }
         let night = self.is_night();
         if night != self.obs_night {
@@ -266,7 +288,7 @@ impl Sim {
             self.obs_night = night;
         }
         let hp = self.p.hp.ceil();
-        if (hp - self.obs_hp).abs() >= 1.0 {
+        if (hp - self.obs_hp).abs() >= 1.0 && (!mid || hp < self.obs_hp) {
             parts.push(format!("hp {hp}"));
             self.obs_hp = hp;
         }
@@ -275,5 +297,15 @@ impl Sim {
         } else {
             Some(format!("<d> {}", parts.join(" ; ")))
         }
+    }
+
+    /// Distance bucket of a live hostile mob (None for other entities).
+    fn hostile_bucket(&self, uid: u32, pp: [f32; 3]) -> Option<u8> {
+        let m = self.mob_by_uid(uid)?;
+        if m.kind == 255 || !data().mobs[m.kind as usize].hostile {
+            return None;
+        }
+        let d = ((m.pos[0] - pp[0]).powi(2) + (m.pos[1] - pp[1]).powi(2) + (m.pos[2] - pp[2]).powi(2)).sqrt();
+        Some(if d <= 4.0 { 3 } else if d <= 8.0 { 2 } else if d <= 16.0 { 1 } else { 0 })
     }
 }

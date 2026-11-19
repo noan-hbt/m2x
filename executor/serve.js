@@ -27,6 +27,7 @@ async function handle (m) {
     case 'run': return { out: await ex.runSegment(m.ast.ast ?? m.ast) }
     case 'obs': return { obs: ex.obs() }
     case 'delta': return { delta: ex.delta() }
+    case 'probe_log': return { log: ex.probeLog }   // probe mode: (tick, line) of the last action's wake points
     case 'state': return { state: ex.state() }
     case 'blocks': return { blocks: m.pos.map(p => ex.blockName(p)) }   // debug: block names at positions
     case 'setup': await ex.setup(m.cmd); return {}
