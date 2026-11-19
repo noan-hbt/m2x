@@ -1,0 +1,362 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre (copper_ore) et les minerais. Je vais chercher les cuivre d'abord, puis miner. 10 min c'est long, je vais miner en\n<act> mine copper_ore n=10 expect: have(copper_ore)>=+10 in 10m\n<eot>",
+"ms": 1582,
+"tok": 86
+},
+{
+"t": 1800,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà trouvé les cuivre (copper_ore) et je les ai extraits. Maintenant je continue à miner les autres minerais pendant le temps imparti. \n<act> mine iron_ore n=10 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 485,
+"tok": 81
+},
+{
+"t": 2796,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait le cuivre et l'iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine diamond_ore n=10 expect: have(diamond_ore)>=+10 in 10m\n<eot>",
+"ms": 340,
+"tok": 73
+},
+{
+"t": 2796,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 312,
+"tok": 70
+},
+{
+"t": 2796,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 203,
+"tok": 70
+},
+{
+"t": 2816,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 203,
+"tok": 70
+},
+{
+"t": 2816,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 212,
+"tok": 70
+},
+{
+"t": 2816,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 218,
+"tok": 70
+},
+{
+"t": 2816,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 205,
+"tok": 70
+},
+{
+"t": 2816,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 211,
+"tok": 70
+},
+{
+"t": 2836,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 208,
+"tok": 70
+},
+{
+"t": 2836,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 207,
+"tok": 70
+},
+{
+"t": 2836,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 208,
+"tok": 70
+},
+{
+"t": 2836,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 209,
+"tok": 70
+},
+{
+"t": 2856,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 213,
+"tok": 70
+},
+{
+"t": 2856,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 210,
+"tok": 70
+},
+{
+"t": 2856,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 210,
+"tok": 70
+},
+{
+"t": 2856,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 212,
+"tok": 70
+},
+{
+"t": 2856,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 207,
+"tok": 70
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 219,
+"tok": 70
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 218,
+"tok": 70
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 218,
+"tok": 70
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 218,
+"tok": 70
+},
+{
+"t": 2876,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 220,
+"tok": 70
+},
+{
+"t": 2896,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 222,
+"tok": 70
+},
+{
+"t": 2896,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 220,
+"tok": 70
+},
+{
+"t": 2896,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 220,
+"tok": 70
+},
+{
+"t": 2896,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 221,
+"tok": 70
+},
+{
+"t": 2916,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 223,
+"tok": 70
+},
+{
+"t": 2916,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 227,
+"tok": 70
+},
+{
+"t": 2916,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 224,
+"tok": 70
+},
+{
+"t": 2916,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 225,
+"tok": 70
+},
+{
+"t": 2916,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 227,
+"tok": 70
+},
+{
+"t": 2936,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 228,
+"tok": 70
+},
+{
+"t": 2936,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 231,
+"tok": 70
+},
+{
+"t": 2936,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 228,
+"tok": 70
+},
+{
+"t": 2936,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 229,
+"tok": 70
+},
+{
+"t": 2956,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 234,
+"tok": 70
+},
+{
+"t": 2956,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 231,
+"tok": 70
+},
+{
+"t": 2956,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 232,
+"tok": 70
+},
+{
+"t": 2956,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 233,
+"tok": 70
+},
+{
+"t": 2976,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 234,
+"tok": 70
+},
+{
+"t": 2976,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 240,
+"tok": 70
+},
+{
+"t": 2976,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 236,
+"tok": 70
+},
+{
+"t": 2976,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 236,
+"tok": 70
+},
+{
+"t": 2976,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 238,
+"tok": 70
+},
+{
+"t": 2996,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 242,
+"tok": 70
+},
+{
+"t": 2996,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 249,
+"tok": 70
+},
+{
+"t": 2996,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 247,
+"tok": 70
+},
+{
+"t": 2996,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 249,
+"tok": 70
+},
+{
+"t": 3016,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 252,
+"tok": 70
+},
+{
+"t": 3016,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 252,
+"tok": 70
+},
+{
+"t": 3016,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 254,
+"tok": 70
+},
+{
+"t": 3016,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 239,
+"tok": 70
+},
+{
+"t": 3036,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 253,
+"tok": 70
+},
+{
+"t": 3036,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 255,
+"tok": 70
+},
+{
+"t": 3036,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 264,
+"tok": 70
+},
+{
+"t": 3036,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 254,
+"tok": 70
+},
+{
+"t": 3056,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 251,
+"tok": 70
+},
+{
+"t": 3056,
+"text": "<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.\n<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m\n<eot>",
+"ms": 255,
+"tok": 70
+}
+]

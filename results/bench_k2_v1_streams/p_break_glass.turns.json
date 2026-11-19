@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> L'instruction est claire : casser la vitre. Je dois trouver et casser le bloc de verre (b3) à (2995,150,3003). Je vais y aller et casser le bloc.\n<act> break below until(air==0) expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 935,
+"tok": 75
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est de casser la vitre. Je vais aller à b3 (2995,150,3003) et casser le bloc de verre.\n<act> break (2995,150,3003) expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 342,
+"tok": 63
+},
+{
+"t": 1020,
+"text": "<act> break below expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 189,
+"tok": 23
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est de casser la vitre. Je vais aller à b3 (2995,150,3003) et casser le bloc de verre.\n<act> break (2995,150,3003) expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 181,
+"tok": 63
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est de casser la vitre. Je vais aller à b3 (2995,150,3003) et casser le bloc.\n<act> break (2995,150,3003) expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 201,
+"tok": 61
+},
+{
+"t": 1040,
+"text": "<think> L'ordre est de casser la vitre. Je vais aller à b3 (2995,150,3003) et casser le bloc.\n<act> break (2995,150,3003) expect: built(glass)>=1 in 10s\n<eot>",
+"ms": 187,
+"tok": 61
+}
+]

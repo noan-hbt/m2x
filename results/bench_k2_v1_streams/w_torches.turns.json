@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'instruction est claire : faire des torches. J'ai du charbon (2) et des bâtons (4). Je vais les transformer en torches. 2 torches max avec 2 charbons. Je vais les placer près du charbon. 2 torches, 2\n<act> craft torch n=2 expect: have(torch)>=+2 in 10s\n<eot>",
+"ms": 822,
+"tok": 90
+},
+{
+"t": 1030,
+"text": "<act> place torch at=(-74,59,47) expect: built(torch)>=2 in 5s\n<eot>",
+"ms": 265,
+"tok": 29
+}
+]

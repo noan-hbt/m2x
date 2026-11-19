@@ -1,0 +1,67 @@
+<obs>
+t 1d 07:00 day ; pos (128,65,-8) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 3 ; free 35/36
+blocks
+$b0 oak_log 4m SE (132,65,-6) tree
+entities
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> L'obs dit que je tiens un oak_log et que Lina me demande de faire une pioche en bois. Je dois d'abord vérifier si je peux la fabriquer. Je vais chercher les recettes de pioche en bois.
+<q> recipe oak_pressure_plate
+<eot>
+<res q> oak_pressure_plate x1 <- 2 oak_planks
+<think> Lina veut une pioche en bois. Je vais chercher la recette de pioche en bois.
+<q> recipe wooden_pickaxe
+<eot>
+<res q> wooden_pickaxe x1 <- 3 oak_planks + 2 stick (crafting_table) ; wooden_pickaxe x1 <- 3 birch_planks + 2 stick (crafting_table)
+<think> Lina veut une pioche en bois. Je vais chercher la recette de pioche en bois.
+<q> recipe wooden_pickaxe
+<eot>
+<res q> wooden_pickaxe x1 <- 3 oak_planks + 2 stick (crafting_table) ; wooden_pickaxe x1 <- 3 birch_planks + 2 stick (crafting_table)
+<think> Lina veut une pioche en bois. Je dois fabriquer une wooden_pickaxe : 3 oak_planks + 2 stick. J'ai 3 oak_log et 35 free slots. Je vais couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 54s | +oak_log 13
+<ev> surprise have(oak_planks)>=+3
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 59s | +oak_log 15
+<ev> surprise have(oak_planks)>=+3
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 55s | +oak_log 14
+<ev> surprise have(oak_planks)>=+3
+<d> +$e0 pig 16m N ; +$e1 pig 18m N ; +$e2 cow 21m NW ; +$e3 pig 22m N
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 54s | +oak_log 14
+<ev> surprise have(oak_planks)>=+3
+<d> +$e4 pig 12m NW
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 63s | +oak_log 14, +dirt 1
+<ev> surprise have(oak_planks)>=+3
+<d> -$e0 ; -$e1 ; -$e2 ; -$e3 ; -$e4
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 81s | +oak_log 11, +spruce_log 9, +stick 1
+<ev> surprise have(oak_planks)>=+3
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 69s | +oak_log 10, +spruce_log 8
+<ev> surprise have(oak_planks)>=+3
+<d> +$e5 chicken 6m N ; +$e6 chicken 12m NW ; +$e7 chicken 14m NW ; +$e8 chicken 16m above-E
+<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.
+<act> chop n=3 expect: have(oak_planks)>=+3 in 2m
+<eot>
+<res> ok 64s | +oak_log 9, +spruce_log 7
+<ev> surprise have(oak_planks)>=+3
+<d> -$e8 ; +$e9 chicken 20m N

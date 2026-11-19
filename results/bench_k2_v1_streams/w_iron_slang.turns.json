@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut 3 de fer. Je dois couper 3 arbres. J'ai 35 slots libres, 20/20 hp et nourriture. Je choppe 3 arbres et cherche le fer dans les branches. Je vais couper 3 arbres puis chercher le fer dans les\n<act> chop n=3 expect: have(iron_ingot)>=+3 in 5m\n<eot>",
+"ms": 911,
+"tok": 86
+},
+{
+"t": 2054,
+"text": "<think> Lina veut 3 de fer. J'ai choppé 3 arbres mais pas de fer. Je dois chercher le fer dans les branches.\n<act> chop n=3 expect: have(iron_ingot)>=+3 in 5m\n<eot>",
+"ms": 390,
+"tok": 58
+},
+{
+"t": 3341,
+"text": "<think> Pas de fer dans les branches. Je dois chercher le fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 604,
+"tok": 59
+},
+{
+"t": 3370,
+"text": "<think> Pas de fer dans les branches. Je dois chercher du fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 259,
+"tok": 59
+},
+{
+"t": 3370,
+"text": "<think> Lina veut 3 de fer. J'ai choppé 3 arbres mais pas de fer. Je dois chercher le fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 220,
+"tok": 71
+},
+{
+"t": 3370,
+"text": "<think> Lina veut 3 de fer. J'ai choppe 3 arbres mais pas de fer. Je dois chercher du fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 242,
+"tok": 71
+},
+{
+"t": 3370,
+"text": "<think> Lina veut 3 de fer. J'ai choppe 3 arbres mais pas de fer. Je dois chercher le fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 222,
+"tok": 71
+},
+{
+"t": 3390,
+"text": "<think> Lina veut 3 de fer. J'ai choppe 3 arbres mais pas de fer. Je dois chercher du fer ailleurs. Je vais explorer la zone pour trouver du fer ou des blocs de fer.\n<act> explore radius=8 expect: have(iron_ingot)>=+3 in 10m\n<eot>",
+"ms": 222,
+"tok": 71
+}
+]

@@ -1,0 +1,302 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai 36 slots libres, 20/20 hp et 20/20 nourriture. Je dois aller chercher du fer. Il y a de l'iron_ore à 11m sous-NW et à 11m sous-E. Je vais d'abord aller看\n<act> goto $b0 expect: dist($b0)<3 in 40s\n<eot>",
+"ms": 1339,
+"tok": 96
+},
+{
+"t": 1020,
+"text": "<think> Le chemin vers $b0 est impossible (sans chemin). Je vais chercher un autre chemin vers l'iron_ore sous-E ($b1) ou explorer. Je vais d'abord vérifier si je peux atteindre $b1.\n<act> goto $b1 expect: dist($b1)<3 in 40s\n<eot>",
+"ms": 572,
+"tok": 73
+},
+{
+"t": 1040,
+"text": "<think> $b0 et $b1 sont sous la terre, pas atteignables directement. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je vais d'abord\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 640,
+"tok": 85
+},
+{
+"t": 1257,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 313,
+"tok": 83
+},
+{
+"t": 1492,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 267,
+"tok": 83
+},
+{
+"t": 1689,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 268,
+"tok": 83
+},
+{
+"t": 1913,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 275,
+"tok": 83
+},
+{
+"t": 2122,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 223,
+"tok": 83
+},
+{
+"t": 2335,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> explore dir=south expect: dist($b1)<3 in 60s\n<eot>",
+"ms": 275,
+"tok": 83
+},
+{
+"t": 2524,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais creuser vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 435,
+"tok": 96
+},
+{
+"t": 2544,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai besoin d'une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 447,
+"tok": 95
+},
+{
+"t": 2544,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 226,
+"tok": 85
+},
+{
+"t": 2544,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 234,
+"tok": 85
+},
+{
+"t": 2544,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 232,
+"tok": 85
+},
+{
+"t": 2544,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 242,
+"tok": 85
+},
+{
+"t": 2564,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 236,
+"tok": 85
+},
+{
+"t": 2564,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 241,
+"tok": 85
+},
+{
+"t": 2564,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 237,
+"tok": 85
+},
+{
+"t": 2564,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 246,
+"tok": 85
+},
+{
+"t": 2584,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 240,
+"tok": 85
+},
+{
+"t": 2584,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 242,
+"tok": 85
+},
+{
+"t": 2584,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 244,
+"tok": 85
+},
+{
+"t": 2584,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 248,
+"tok": 85
+},
+{
+"t": 2604,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 247,
+"tok": 85
+},
+{
+"t": 2604,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 245,
+"tok": 85
+},
+{
+"t": 2604,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 250,
+"tok": 85
+},
+{
+"t": 2604,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 247,
+"tok": 85
+},
+{
+"t": 2624,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 255,
+"tok": 85
+},
+{
+"t": 2624,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 251,
+"tok": 85
+},
+{
+"t": 2624,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 254,
+"tok": 85
+},
+{
+"t": 2624,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 259,
+"tok": 85
+},
+{
+"t": 2644,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 258,
+"tok": 85
+},
+{
+"t": 2644,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 255,
+"tok": 85
+},
+{
+"t": 2644,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 257,
+"tok": 85
+},
+{
+"t": 2644,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 273,
+"tok": 85
+},
+{
+"t": 2664,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 259,
+"tok": 85
+},
+{
+"t": 2664,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 265,
+"tok": 85
+},
+{
+"t": 2664,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 260,
+"tok": 85
+},
+{
+"t": 2684,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 268,
+"tok": 85
+},
+{
+"t": 2684,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 262,
+"tok": 85
+},
+{
+"t": 2684,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. J'ai besoin d'une pioche en fer. Je vais d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 318,
+"tok": 95
+},
+{
+"t": 2704,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 474,
+"tok": 94
+},
+{
+"t": 2704,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 346,
+"tok": 94
+},
+{
+"t": 2704,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 355,
+"tok": 94
+},
+{
+"t": 2724,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 370,
+"tok": 94
+},
+{
+"t": 2724,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 358,
+"tok": 94
+},
+{
+"t": 2724,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 370,
+"tok": 94
+},
+{
+"t": 2744,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 359,
+"tok": 94
+},
+{
+"t": 2744,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 366,
+"tok": 94
+},
+{
+"t": 2744,
+"text": "<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).\n<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s\n<eot>",
+"ms": 368,
+"tok": 94
+}
+]

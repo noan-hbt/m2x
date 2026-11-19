@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> L'ordre de Lina : aller au bloc d'or. Je dois d'abord trouver le bloc d'or (probablement dans un coffre ou un endroit connu). Je vais chercher avec une requête de scan pour voir ce qui est autour, ou\t\n<act> follow $e0 expect: dist($e0)<3 in 30s\n<eot>",
+"ms": 1286,
+"tok": 79
+},
+{
+"t": 2229,
+"text": "<think> L'ordre de Lina : aller au bloc d'or. Je dois d'abord trouver le bloc d'or (probablement dans un coffre ou un endroit connu). Je vais chercher avec une requête de scan pour voir ce qui est autour, ou\n<act> follow $e0 expect: dist($e0)<3 in 30s\n<eot>",
+"ms": 192,
+"tok": 78
+}
+]

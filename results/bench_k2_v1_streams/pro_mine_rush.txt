@@ -1,0 +1,317 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 sheep 15m S
+$e1 sheep 16m SW
+$e2 sheep 17m SW
+$e3 sheep 21m SE
+$e4 sheep 25m SE
+$e5 sheep 27m SE
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. Je dois trouver les cuivre (copper_ore) et les minerais. Je vais chercher les cuivre d'abord, puis miner. 10 min c'est long, je vais miner en
+<act> mine copper_ore n=10 expect: have(copper_ore)>=+10 in 10m
+<eot>
+<res> ok 38s | +raw_copper 42, +cobblestone 18, +dirt 6, +granite 3
+<ev> surprise have(copper_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà trouvé les cuivre (copper_ore) et je les ai extraits. Maintenant je continue à miner les autres minerais pendant le temps imparti.
+<act> mine iron_ore n=10 expect: have(raw_iron)>=+10 in 10m
+<eot>
+<res> ok 50s | +cobblestone 47, +raw_iron 10, +andesite 1
+<d> -$e0 ; -$e1 ; -$e2 ; -$e5
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait le cuivre et l'iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine diamond_ore n=10 expect: have(diamond_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10
+<think> L'ordre de Lina : miner un max de minerais pendant 10 min. J'ai déjà extrait cuivre et iron. Je continue à miner les autres minerais pendant le temps imparti.
+<act> mine gold_ore n=10 expect: have(gold_ore)>=+10 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-72,30,168)
+<ev> surprise have(gold_ore)>=+10

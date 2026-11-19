@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Sam demande 16 blocs de pierre. Je dois aller chercher. 2h de jour, hp/food ok. Je vais explorer vers les blocs de cuivre pour trouver des coffres ou des blocs de pierre. Je vais d'abord chercher les \n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 973,
+"tok": 83
+},
+{
+"t": 1045,
+"text": "<think> Sam a besoin de 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 445,
+"tok": 84
+},
+{
+"t": 1063,
+"text": "<think> Sam a besoin de 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 310,
+"tok": 84
+},
+{
+"t": 1106,
+"text": "<think> Sam a besoin de 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 274,
+"tok": 84
+},
+{
+"t": 1124,
+"text": "<think> Sam demande 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 280,
+"tok": 82
+},
+{
+"t": 1147,
+"text": "<think> Sam demande 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 267,
+"tok": 82
+},
+{
+"t": 1165,
+"text": "<think> Sam a besoin de 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 265,
+"tok": 84
+},
+{
+"t": 1203,
+"text": "<think> Sam demande 16 blocs de pierre. Je vais explorer vers l'ouest pour trouver des coffres ou des blocs de pierre. 2h de jour, hp/food ok. Je vais d'abord chercher les blocs de cuivre pour trouver des\n<act> explore dir=west radius=12 expect: have(cobblestone)>=+16 in 10m\n<eot>",
+"ms": 260,
+"tok": 82
+}
+]

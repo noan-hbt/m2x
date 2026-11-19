@@ -1,0 +1,26 @@
+[
+{
+"t": 14529,
+"text": "<think> Surprise creeper, 1s de retard. Revenir et se mettre à l'abri, puis reprendre la mine.\n<act> flee $e0 expect: dist($e0)>=16 in 5m\n<eot>",
+"ms": 600,
+"tok": 53
+},
+{
+"t": 14646,
+"text": "<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.\n<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 471,
+"tok": 67
+},
+{
+"t": 14646,
+"text": "<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.\n<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 227,
+"tok": 67
+},
+{
+"t": 14646,
+"text": "<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.\n<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 181,
+"tok": 67
+}
+]

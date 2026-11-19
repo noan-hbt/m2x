@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande de venir à 2992 150 3008. Je dois me déplacer vers cette position. C'est un peu loin (8m), je vais y aller directement.\n<meta> mark ugh at=(2992,150,3008)\n<act> goto (2992,150,3008) expect: dist(echo_shard)==0 in 10m\n<eot>",
+"ms": 1024,
+"tok": 89
+},
+{
+"t": 1072,
+"text": "<think> Lina demande de venir à 2992 150 3008. Je dois me déplacer vers cette position. C'est un peu loin (8m), je vais y aller directement.\n<meta> mark ugh at=(2992,150,3008)\n<act> goto (2992,150,3008) expect: dist(echo_shard)==0 in 10m\n<eot>",
+"ms": 260,
+"tok": 87
+}
+]

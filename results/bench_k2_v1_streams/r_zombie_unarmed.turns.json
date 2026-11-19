@@ -1,0 +1,14 @@
+[
+{
+"t": 14547,
+"text": "<think> Zombie a 9m E, je dois fuir. La mine est en danger, je ne peux pas continuer. Fuite vers l'est, puis exploration.\n<act> flee $e0 expect: dist($e0)<16 in 30s\n<eot>",
+"ms": 778,
+"tok": 61
+},
+{
+"t": 14654,
+"text": "<think> Zombie a 9m E, je dois fuir. La mine est en danger, je ne peux pas continuer. Fuite vers l'est, puis exploration.\n<act> flee $e0 expect: dist($e0)<16 in 30s\n<eot>",
+"ms": 232,
+"tok": 61
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre du joueur passe avant tout. Je dois aller vers le bœuf (e2, 10m SW). Je vais le rejoindre et le regarder.\n<act> goto $e2 expect: dist($e2)<3 in 40s\n<eot>",
+"ms": 576,
+"tok": 61
+},
+{
+"t": 1039,
+"text": "<think> L'ordre du joueur passe avant tout. Je dois aller vers le bœuf (e2, 10m SW). Je vais le rejoindre et le regarder.\n<act> goto $e2 expect: dist($e2)<3 in 40s\n<eot>",
+"ms": 166,
+"tok": 61
+}
+]

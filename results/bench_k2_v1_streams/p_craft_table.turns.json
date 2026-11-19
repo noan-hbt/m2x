@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs.\n<act> follow $e0 expect: dist($e0)<3 in 30s\n<eot>",
+"ms": 760,
+"tok": 62
+},
+{
+"t": 2209,
+"text": "<think> L'instruction est claire : Lina veut un établi. Je dois d'abord trouver un établi existant ou en fabriquer un. Je vais chercher des établi dans les environs.\n<act> follow $e0 expect: dist($e0)<3 in 30s\n<eot>",
+"ms": 221,
+"tok": 62
+}
+]

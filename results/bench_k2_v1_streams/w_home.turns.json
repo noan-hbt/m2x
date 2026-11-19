@@ -1,0 +1,50 @@
+[
+{
+"t": 1175,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 749,
+"tok": 78
+},
+{
+"t": 1336,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 296,
+"tok": 78
+},
+{
+"t": 1466,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 255,
+"tok": 78
+},
+{
+"t": 1576,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 255,
+"tok": 78
+},
+{
+"t": 1702,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 244,
+"tok": 78
+},
+{
+"t": 1880,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 269,
+"tok": 78
+},
+{
+"t": 1990,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 221,
+"tok": 78
+},
+{
+"t": 2140,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois aller à la base. Je ne sais pas où elle est, mais je peux chercher. Je vais explorer vers l'est pour trouver la base, ou je peux demander à Lina où c\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 261,
+"tok": 78
+}
+]

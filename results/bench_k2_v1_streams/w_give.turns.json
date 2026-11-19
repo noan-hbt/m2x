@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande 5 lingots de fer. J'ai 9 dans l'inventaire. Je dois aller chercher 5 de plus. Je vais regarder les coffres connus.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 882,
+"tok": 73
+},
+{
+"t": 1020,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b1 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 477,
+"tok": 58
+},
+{
+"t": 1020,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b2 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 208,
+"tok": 58
+},
+{
+"t": 1020,
+"text": "<think> take a chest failed. J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 265,
+"tok": 58
+},
+{
+"t": 1040,
+"text": "<think> J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 374,
+"tok": 53
+},
+{
+"t": 1040,
+"text": "<think> J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 173,
+"tok": 53
+},
+{
+"t": 1040,
+"text": "<think> J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 329,
+"tok": 53
+},
+{
+"t": 1060,
+"text": "<think> J'ai deja 9 lingots. Je vais chercher les autres coffres.\n<act> take iron_ingot n=5 chest=$b0 expect: have(iron_ingot)>=+5 in 30s\n<eot>",
+"ms": 324,
+"tok": 53
+}
+]

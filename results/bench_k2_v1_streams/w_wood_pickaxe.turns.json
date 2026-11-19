@@ -1,0 +1,68 @@
+[
+{
+"t": 1000,
+"text": "<think> L'obs dit que je tiens un oak_log et que Lina me demande de faire une pioche en bois. Je dois d'abord vérifier si je peux la fabriquer. Je vais chercher les recettes de pioche en bois.\n<q> recipe oak_pressure_plate\n<eot>",
+"ms": 799,
+"tok": 63
+},
+{
+"t": 1020,
+"text": "<think> Lina veut une pioche en bois. Je vais chercher la recette de pioche en bois.\n<q> recipe wooden_pickaxe\n<eot>",
+"ms": 284,
+"tok": 35
+},
+{
+"t": 1020,
+"text": "<think> Lina veut une pioche en bois. Je vais chercher la recette de pioche en bois.\n<q> recipe wooden_pickaxe\n<eot>",
+"ms": 170,
+"tok": 35
+},
+{
+"t": 1020,
+"text": "<think> Lina veut une pioche en bois. Je dois fabriquer une wooden_pickaxe : 3 oak_planks + 2 stick. J'ai 3 oak_log et 35 free slots. Je vais couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 612,
+"tok": 82
+},
+{
+"t": 2122,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 305,
+"tok": 61
+},
+{
+"t": 3308,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 181,
+"tok": 61
+},
+{
+"t": 4407,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 186,
+"tok": 61
+},
+{
+"t": 5489,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 185,
+"tok": 61
+},
+{
+"t": 6756,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 189,
+"tok": 61
+},
+{
+"t": 8386,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 184,
+"tok": 61
+},
+{
+"t": 9763,
+"text": "<think> J'ai chopé 3 logs mais je n'ai pas encore de planches. Je dois couper les logs en planches puis fabriquer la pioche.\n<act> chop n=3 expect: have(oak_planks)>=+3 in 2m\n<eot>",
+"ms": 189,
+"tok": 61
+}
+]

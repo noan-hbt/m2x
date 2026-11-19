@@ -1,0 +1,26 @@
+[
+{
+"t": 14540,
+"text": "<think> Hunger 4/20, night, light 4. Need food soon. Iron ore 9m below-W is a good target. Wait 2s done, now go get food.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 621,
+"tok": 69
+},
+{
+"t": 14720,
+"text": "<think> Iron ore found 9m below-W, good target. Need food soon. Mine 3 iron ore, then go get food.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 357,
+"tok": 57
+},
+{
+"t": 15049,
+"text": "<think> Iron ore mined, but food still low. Need to go get food now.\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 345,
+"tok": 42
+},
+{
+"t": 15049,
+"text": "<think> @home unknown, need to set it. Iron ore mined, food still low. Need to find home or set spawn.\n<act> set_spawn at=(-32,66,-32) expect: ok in 5s\n<eot>",
+"ms": 467,
+"tok": 55
+}
+]

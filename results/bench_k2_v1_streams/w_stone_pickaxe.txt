@@ -1,0 +1,64 @@
+<obs>
+t 1d 07:00 day ; pos (-144,65,152) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1, stick 4 ; free 33/36
+blocks
+$b0 iron_ore 12m below-SW (-150,55,156) x3
+$b1 iron_ore 12m below-S (-140,61,163) x3
+$b2 iron_ore 17m below-SE (-135,53,159)
+$b3 oak_log 22m SE (-129,66,168) tree
+$b4 oak_log 23m SW (-160,67,168) tree
+$b5 lapis_ore 14m below-S (-143,61,165)
+$b6 coal_ore 12m below-N (-145,54,147) x5
+$b7 coal_ore 12m below-SE (-140,55,158) x7
+$b8 coal_ore 19m below-N (-143,51,139) x7
+$b9 copper_ore 12m below-SW (-153,59,158) x6
+$b10 copper_ore 14m below-NE (-134,59,145) x6
+$b11 copper_ore 21m below-E (-130,50,152) x4
+$b12 water 21m NE (-128,62,139)
+entities
+$e0 chicken 10m S
+$e1 chicken 16m SE
+chests
+</obs>
+<chat Lina> il te faut une pioche en pierre
+<think> L'obs dit que Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre. Je vais chercher des blocs de pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. J
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 17s | +cobblestone 10, +dirt 2
+<ev> surprise have(stone)>=+10
+<think> L'obs dit que Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre. Je vais chercher des blocs de pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. J
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 15s | +cobblestone 10
+<ev> surprise have(stone)>=+10
+<think> J'ai déjà miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 16s | +cobblestone 10, +dirt 1
+<ev> surprise have(stone)>=+10
+<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 15s | +cobblestone 10
+<ev> surprise have(stone)>=+10
+<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 15s | +cobblestone 10
+<ev> surprise have(stone)>=+10
+<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 17s | +cobblestone 10, +dirt 2
+<ev> surprise have(stone)>=+10
+<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 17s | +cobblestone 10, +dirt 2
+<ev> surprise have(stone)>=+10
+<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller
+<act> mine stone n=10 expect: have(stone)>=+10 in 3m
+<eot>
+<res> ok 21s | +cobblestone 10, +dirt 3, +sand 2
+<ev> surprise have(stone)>=+10

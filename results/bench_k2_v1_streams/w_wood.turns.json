@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut 8 buches. Je dois ramener les buches de la fiche. Je vais chercher les buches disponibles et les ramener.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 810,
+"tok": 66
+},
+{
+"t": 1020,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 491,
+"tok": 54
+},
+{
+"t": 1020,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 313,
+"tok": 54
+},
+{
+"t": 1020,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 315,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 312,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 318,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<think> take a chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 320,
+"tok": 54
+},
+{
+"t": 1060,
+"text": "<think> take chest but no chest there. I'll scan for oak_log chests and take them.\n<act> take oak_log n=8 chest=$b3 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 344,
+"tok": 53
+}
+]

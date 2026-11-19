@@ -1,0 +1,14 @@
+[
+{
+"t": 14529,
+"text": "<think> 30 cobblestone impossible en 3m, j'ai du mal à marcher. Je dois d'abord me déplacer vers les blocs. Les blocs sont à 12-22m, trop loin pour 3m. Je vais explorer vers les blocs en priorité. Le danger (\n<act> explore dir=west expect: dist($b0)<5 in 60s\n<eot>",
+"ms": 939,
+"tok": 85
+},
+{
+"t": 14748,
+"text": "<think> 30 cobblestone impossible en 3m. Les blocs sont à 12-22m, trop loin. Je vais explorer vers les blocs en priorité. Le danger spider à 9m E, je dois le surveiller.\n<act> explore dir=west expect: dist($b0)<5 in 60s\n<eot>",
+"ms": 455,
+"tok": 75
+}
+]

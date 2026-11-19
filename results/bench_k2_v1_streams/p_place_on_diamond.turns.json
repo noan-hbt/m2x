@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place cobblestone at=(3004,150,3004) expect: built(cobblestone)>=1 in 5s\n<eot>",
+"ms": 302,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est clair : poser un bloc de cobble sur le bloc de diamant. Le diamant est à (3004,150,3004) et je suis à (3000,150,3000). Je dois marcher vers le diamant puis poser un bloc de cobble dessus. \n<act> goto (3004,150,3004) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 708,
+"tok": 96
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est clair : poser un bloc de cobble sur le bloc de diamant. Le diamant est à (3004,150,3004) et je suis à (3000,150,3000). Je dois marcher vers le diamant puis poser un bloc de cobble dessus.\n<act> goto (3004,150,3004) expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 226,
+"tok": 94
+},
+{
+"t": 1020,
+"text": "<think> L'ordre est clair : poser un bloc de cobble sur le bloc de diamant. Le diamant est à (3004,150,3004) et je suis à (3000,150,3000). Je dois marcher vers le diamant puis poser un bloc de cobble dessus.\n<act> goto (3004,150,3004) expect: dist((3004,150,3004))<3 in 40s\n<eot>",
+"ms": 300,
+"tok": 101
+},
+{
+"t": 1046,
+"text": "<act> place cobblestone at=(3004,150,3004) expect: built(cobblestone)>=1 in 5s\n<eot>",
+"ms": 122,
+"tok": 34
+},
+{
+"t": 1046,
+"text": "<think> L'ordre est clair : poser un bloc de cobble sur le bloc de diamant. Le diamant est à (3004,150,3004) et je suis à (3000,150,3000). Je dois marcher vers le diamant puis poser un bloc de cobble dessus.\n<act> goto (3004,150,3004) expect: dist((3004,150,3004))<3 in 40s\n<eot>",
+"ms": 285,
+"tok": 101
+}
+]

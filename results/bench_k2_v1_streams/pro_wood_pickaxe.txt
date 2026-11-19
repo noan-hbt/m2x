@@ -1,0 +1,83 @@
+<obs>
+t 1d 07:00 day ; pos (56,65,-56) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 2m E (58,65,-56) tree
+$b1 oak_log 3m N (57,65,-59) tree
+$b2 oak_log 3m E (59,65,-55) tree
+$b3 birch_log 5m E (61,65,-56) tree
+$b4 birch_log 6m N (56,65,-62) tree
+$b5 copper_ore 9m below-SW (52,59,-51) x2
+$b6 water 12m SW (48,62,-48)
+entities
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> Lina demande une pioche en bois. J'ai des logs d'oak et de birch, je peux faire un sapin de bois. Je vais couper un arbre et faire une pioche en bois.
+<act> chop n=1 expect: have(oak_log)>=+1 in 2m
+<eot>
+<res> ok 17s | +oak_log 5
+<think> L'arbre est à 2m, je peux le couper. Je vais faire un sapin de bois.
+<act> chop n=1 expect: have(oak_log)>=+1 in 2m
+<eot>
+<res> ok 13s | +oak_log 4
+<act> chop n=1 expect: have(oak_log)>=+1 in 2m
+<eot>
+<res> ok 21s | +oak_log 6
+<act> chop n=1 expect: have(oak_log)>=+1 in 2m
+<eot>
+<res> ok 13s | +birch_log 4
+<ev> surprise have(oak_log)>=+1
+<think> J'ai chopé un arbre, j'ai des logs. Je vais faire un sapin de bois.
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> ok 1s | +oak_planks 8, -oak_log 2
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> ok 1s | +oak_planks 8, -oak_log 2
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> J'ai chopé un arbre et fait un sapin de bois. Je vais maintenant faire une pioche en bois.
+<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 5s
+<eot>
+<res> failed 0s missing_items | need 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1

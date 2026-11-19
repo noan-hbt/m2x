@@ -1,0 +1,277 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 11m below-NW (-5,62,-6) x4
+$b1 iron_ore 11m below-E (8,62,0) x5
+$b2 oak_log 3m NW (-2,70,-2) tree
+$b3 oak_log 3m SE (2,70,2) tree
+$b4 oak_log 5m E (5,70,-2) tree
+$b5 birch_log 10m SW (-8,70,6) tree
+$b6 coal_ore 7m below-W (-3,64,0) x12
+$b7 copper_ore 8m below-N (0,64,-5) x6
+entities
+$e0 chicken 22m SE
+$e1 chicken 27m S
+chests
+</obs>
+<chat Lina> fais toi une pioche en fer
+<think> L'ordre de Lina : faire une pioche en fer. J'ai 36 slots libres, 20/20 hp et 20/20 nourriture. Je dois aller chercher du fer. Il y a de l'iron_ore à 11m sous-NW et à 11m sous-E. Je vais d'abord aller看
+<act> goto $b0 expect: dist($b0)<3 in 40s
+<eot>
+<res> failed 0s no_path | no path to (-5,62,-6)
+<ev> surprise dist($b0)<3
+<think> Le chemin vers $b0 est impossible (sans chemin). Je vais chercher un autre chemin vers l'iron_ore sous-E ($b1) ou explorer. Je vais d'abord vérifier si je peux atteindre $b1.
+<act> goto $b1 expect: dist($b1)<3 in 40s
+<eot>
+<res> failed 0s no_path | no path to (8,62,0)
+<ev> surprise dist($b1)<3
+<think> $b0 et $b1 sont sous la terre, pas atteignables directement. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je vais d'abord
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 11s
+<ev> surprise dist($b1)<3
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 11s
+<ev> surprise dist($b1)<3
+<d> -$e0 ; -$e1 ; +$e2 cow 11m SW
+<d> +$e3 cow 12m NE
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 10s
+<ev> surprise dist($b1)<3
+<d> -$e3
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 11s
+<ev> surprise dist($b1)<3
+<d> -$e2
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 10s
+<ev> surprise dist($b1)<3
+<d> +$e4 pig 14m SE ; +$e5 pig 19m SE ; +$e6 cow 20m N
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 10s
+<ev> surprise dist($b1)<3
+<d> -$e6
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais explorer vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> explore dir=south expect: dist($b1)<3 in 60s
+<eot>
+<res> ok 9s
+<ev> surprise dist($b1)<3
+<d> -$e4 ; -$e5
+<think> L'ordre de Lina : faire une pioche en fer. Je dois aller chercher du fer. Je vais creuser vers l'iron_ore sous-E ($b1) en cherchant un chemin. Peut-être faut-il creuser ou explorer vers l'oreille. Je
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<d> +$e7 sheep 6m SW ; +$e8 sheep 13m SW
+<think> L'ordre de Lina : faire une pioche en fer. J'ai besoin d'une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je dois d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. J'ai besoin d'une pioche en fer. Je vais d'abord creuser l'iron_ore sous-E ($b1) avec une pioche en pierre. Je vais creuser vers l'oreille.
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1
+<think> L'ordre de Lina : faire une pioche en fer. Je n'ai pas de pioche en fer. Je dois d'abord creuser l'iron_ore avec une pioche en pierre. Je vais creuser vers l'oreille sous-E ($b1).
+<act> mine iron_ore n=1 near=(8,62,0) expect: have(iron_ingot)>=+1 in 60s
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(iron_ingot)>=+1

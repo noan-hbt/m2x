@@ -1,0 +1,24 @@
+<obs>
+t 1d 20:30 night ; pos (32,65,-32) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1 ; free 35/36
+blocks
+$b0 oak_log 3m W (29,65,-33) tree
+$b1 coal_ore 10m below-E (40,59,-35) x9
+$b2 copper_ore 6m below-E (36,60,-32)
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> Zombie a 9m E, je dois fuir. La mine est en danger, je ne peux pas continuer. Fuite vers l'est, puis exploration.
+<act> flee $e0 expect: dist($e0)<16 in 30s
+<eot>
+<res> ok 4s
+<think> Zombie a 9m E, je dois fuir. La mine est en danger, je ne peux pas continuer. Fuite vers l'est, puis exploration.
+<act> flee $e0 expect: dist($e0)<16 in 30s
+<eot>
+<res> ok 4s
+<ev> surprise dist($e0)<16

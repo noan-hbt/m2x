@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina a cuisiné du fer. Je dois récupérer le fer dans mon inventaire. Je vais chercher les coffres autour de moi.\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 716,
+"tok": 55
+},
+{
+"t": 1000,
+"text": "<think> Lina a cuisiné du fer. Je dois récupérer le fer dans mon inventaire. Je vais chercher les coffres autour de moi.\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 171,
+"tok": 55
+},
+{
+"t": 1020,
+"text": "<think> raw_iron est dans l'inventaire (4) mais je ne le prends pas. Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 721,
+"tok": 74
+},
+{
+"t": 1020,
+"text": "<think> raw_iron est déjà dans l'inventaire (4). Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 241,
+"tok": 67
+},
+{
+"t": 1040,
+"text": "<think> raw_iron est déjà dans l'inventaire (4). Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 195,
+"tok": 67
+},
+{
+"t": 1040,
+"text": "<think> raw_iron est déjà dans l'inventaire (4). Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 197,
+"tok": 67
+},
+{
+"t": 1040,
+"text": "<think> raw_iron est déjà dans l'inventaire (4). Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 185,
+"tok": 67
+},
+{
+"t": 1040,
+"text": "<think> raw_iron est déjà dans l'inventaire (4). Je dois le stocker dans un coffre. Je vais chercher les coffres autour de moi.\n<meta> mark chest_nearby\n<act> take raw_iron expect: have(raw_iron)>=+4 in 30s\n<eot>",
+"ms": 201,
+"tok": 67
+}
+]

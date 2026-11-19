@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> L'obs dit que Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre. Je vais chercher des blocs de pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. J\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 751,
+"tok": 80
+},
+{
+"t": 1365,
+"text": "<think> L'obs dit que Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre. Je vais chercher des blocs de pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. J\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 256,
+"tok": 80
+},
+{
+"t": 1655,
+"text": "<think> J'ai déjà miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 485,
+"tok": 81
+},
+{
+"t": 1971,
+"text": "<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 306,
+"tok": 80
+},
+{
+"t": 2281,
+"text": "<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 269,
+"tok": 80
+},
+{
+"t": 2571,
+"text": "<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 205,
+"tok": 80
+},
+{
+"t": 2908,
+"text": "<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 212,
+"tok": 80
+},
+{
+"t": 3245,
+"text": "<think> J'ai miné 10 blocs de pierre, mais Lina a besoin d'une pioche en pierre. Je dois aller chercher de la pierre dans les blocs listés. Il y a des blocs de pierre dans les blocs listés. Je vais aller\n<act> mine stone n=10 expect: have(stone)>=+10 in 3m\n<eot>",
+"ms": 207,
+"tok": 80
+}
+]

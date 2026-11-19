@@ -1,0 +1,27 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, stone_pickaxe 1, bread 4 ; free 33/36
+blocks
+$b0 iron_ore 9m below-NW (-101,59,-100) x4
+$b1 oak_log 6m E (-90,66,-98) tree
+$b2 oak_log 10m SW (-104,65,-90) tree
+$b3 coal_ore 9m below-S (-98,61,-89)
+$b4 coal_ore 10m below-S (-99,61,-88)
+$b5 coal_ore 10m below-S (-98,60,-88) x2
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> Surprise, je suis en danger. Le zombie est à 9m E. Je dois fuir et récupérer la pierre. 2s de retard, je dois accélérer.
+<act> flee $e0 expect: dist($e0)<16 in 5m
+<eot>
+<res> ok 5s
+<think> Le zombie est à 9m E, je dois fuir. J'ai 2s de retard sur la pierre, je dois accélérer. Je vais fuir et récupérer la pierre.
+<act> flee $e0 expect: dist($e0)<16 in 5m
+<eot>
+<res> ok 4s
+<ev> surprise dist($e0)<16

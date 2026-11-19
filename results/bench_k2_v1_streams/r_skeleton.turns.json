@@ -1,0 +1,8 @@
+[
+{
+"t": 14609,
+"text": "<think> 3 hp lost, cobblestone only 2. Need to fight the skeleton first, then mine.\n<act> fight $e0 expect: hp>=+15 in 30s\n<eot>",
+"ms": 474,
+"tok": 47
+}
+]

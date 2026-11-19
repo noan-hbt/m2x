@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre est clair : fabriquer des bâtons. J'ai 8 planks et 16 cobblestones. Un bâton = 1 plank + 1 cobblestone. Je peux faire 8 bâtons. Je vais les stocker dans le coffre.\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 618,
+"tok": 86
+},
+{
+"t": 1020,
+"text": "<think> Le craft a échoué : manque 1 oak_log. Je dois aller chercher un arbre. J'ai 8 planks et 16 cobblestones. Un bâton = 1 plank + 1 cobblestone. Je peux faire 8 bâtons. Je vais les stocker dans le coffre.\n<act> chop n=1 expect: have(oak_log)>=+1 in 10s\n<eot>",
+"ms": 426,
+"tok": 91
+},
+{
+"t": 1112,
+"text": "<think> Le craft a échoué : manque 1 oak_log. Je dois aller chercher un arbre. J'ai 8 planks et 16 cobblestones. Un bâton = 1 plank + 1 cobblestone. Je peux faire 8 bâtons. Je vais les stocker dans le coffre.\n<act> chop n=1 expect: have(oak_log)>=+1 in 10s\n<eot>",
+"ms": 211,
+"tok": 91
+},
+{
+"t": 1112,
+"text": "<think> Le chop a échoué : pas d'arbre connu à proximité. Je dois chercher un arbre ailleurs. Je vais explorer vers l'est pour trouver un arbre.\n<act> explore dir=east radius=20 expect: have(oak_log)>=+1 in 30s\n<eot>",
+"ms": 497,
+"tok": 64
+},
+{
+"t": 1112,
+"text": "<think> Le chop a échoué : pas d'arbre connu à proximité. Je vais explorer vers l'est pour trouver un arbre.\n<act> explore dir=east radius=20 expect: have(oak_log)>=+1 in 30s\n<eot>",
+"ms": 189,
+"tok": 57
+},
+{
+"t": 1132,
+"text": "<think> Le chop explore a echoue : pas de chemin vers l'est. Je dois redecider. J'ai 8 planks et 16 cobblestones. Un baton = 1 plank + 1 cobblestone. Je peux faire 8 batons. Je vais chercher un arbre ailleurs\n<act> explore dir=north radius=20 expect: have(oak_log)>=+1 in 30s\n<eot>",
+"ms": 536,
+"tok": 91
+}
+]

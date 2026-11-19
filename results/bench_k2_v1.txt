@@ -1,0 +1,23 @@
+banc M2X v1 (gel ac925c5d5602c614) | cerveau k2 | monde sim | GPU NVIDIA GeForce RTX 3090 | 2026-11-18 23:13
+
+tasks    success 9/26 | segments 269, invalid 21, lignes hors format 0 | tok/appel 64 | ms med 290 | s'arrete apres reussite 1/8
+reflex   success 6/8 | segments 38, invalid 4, lignes hors format 0 | tok/appel 60 | ms med 480
+         reaction (1er appel) med 618 ms, morts 0
+pro      success 0/5 | segments 457, invalid 0, lignes hors format 0 | tok/appel 71 | ms med 228
+         pro_wood_pickaxe     -- 68.5 s jeu
+         pro_stone_pickaxe    -- 28.4 s jeu
+         pro_iron_pickaxe     -- 87.2 s jeu
+         pro_diamond          -- 242.5 s jeu
+         pro_mine_rush        -- 102.8 s jeu, 30.35 minerais/min
+night    seed 900301 0.33 h : base 0 blocs, coffres 0 objets (0 sortes), morts 0, stagnation 100%, invalides 0/4928, tours 2500
+night    seed 900302 1.11 h : base 0 blocs, coffres 52 objets (5 sortes), morts 0, stagnation 98%, invalides 4685/9629, tours 2500
+night    seed 900303 0.21 h : base 0 blocs, coffres 0 objets (0 sortes), morts 1, stagnation 100%, invalides 0/5000, tours 2500
+speech   30 repliques, jugees 30 : naturel 2.27 ton 2.30 pertinence 2.40 /5, gene 23/30
+         style auto (minuscules, sans emoji ni formule de service) 18/30, sans reponse 0
+general  arc_c    19/25
+general  gsm8k    24/25
+general  mgsm_fr  15/25
+decide   decide  14/20
+decide   yesno   12/12
+decide   know    14/18
+

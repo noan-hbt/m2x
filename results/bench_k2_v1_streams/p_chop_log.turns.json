@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre de Lina : couper le tronc de l'arbres à $b0. Je dois aller à l'arbres et couper le tronc. Le tronc est à (2994,150,2994), je suis à (3000,150,3000), donc à 6m. Je vais couper l'arbres à $b0.\n<act> chop at=$b0 expect: have(oak_log)>=+8 in 2m\n<eot>",
+"ms": 956,
+"tok": 107
+},
+{
+"t": 1112,
+"text": "<think> Le tronc est à $b0 (2994,150,2994), à 6m. Je vais couper l'arbres à $b0. Le tronc est à $b0 (2994,150,2994), à 6m. Je vais couper l'arbres à $b0.\n<act> chop at=$b0 expect: have(oak_log)>=+8 in 2m\n<eot>",
+"ms": 335,
+"tok": 98
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> L'ordre est direct : manger une pomme. J'ai 3 pommes dans l'inventaire. Je vais juste les manger.\n<act> eat food=apple expect: food>=+1 in 1m\n<eot>",
+"ms": 421,
+"tok": 53
+},
+{
+"t": 1032,
+"text": "<think> L'ordre est direct : manger une pomme. J'ai 3 pommes dans l'inventaire. Je vais juste les manger.\n<act> eat food=apple expect: food>=+1 in 1m\n<eot>",
+"ms": 154,
+"tok": 53
+}
+]

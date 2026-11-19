@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut du charbon, 4 blocs. J'ai 9 x coal_ore à 7m. Je vais y aller et miner.\n<act> mine coal_ore n=4 near=(-3,60,3) expect: have(coal_ore)>=+4 in 3m\n<eot>",
+"ms": 655,
+"tok": 68
+},
+{
+"t": 1236,
+"text": "<think> 4 charbon minés, 3 dirt en plus. J'ai 4/4. Continue.\n<act> mine coal_ore n=4 near=(-3,60,3) expect: have(coal_ore)>=+4 in 3m\n<eot>",
+"ms": 347,
+"tok": 61
+}
+]

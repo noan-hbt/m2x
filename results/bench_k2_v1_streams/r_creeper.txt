@@ -1,0 +1,34 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_sword 1 ; free 34/36
+blocks
+$b0 iron_ore 6m below-S (-96,61,-92) x4
+$b1 iron_ore 9m below-NW (-99,58,-99) x7
+$b2 iron_ore 9m below-NE (-90,61,-101) x5
+$b3 oak_log 9m NE (-91,67,-104) tree
+$b4 coal_ore 10m below-NE (-89,61,-101) x6
+entities
+$e0 creeper 8m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> Surprise creeper, 1s de retard. Revenir et se mettre à l'abri, puis reprendre la mine.
+<act> flee $e0 expect: dist($e0)>=16 in 5m
+<eot>
+<res> ok 5s
+<ev> surprise dist($e0)>=16
+<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.
+<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s
+<eot>
+<res> invalid 0s | unknown place '@home' (no places yet)
+<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.
+<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s
+<eot>
+<res> invalid 0s | unknown place '@home' (no places yet)
+<think> Creeper a eu le temps de me frapper. Je me suis mis à l'abri, mais je n'ai rien récupéré. Revenir à la mine et reprendre.
+<act> goto (-96,66,-96) expect: dist(@home)<3 in 40s
+<eot>
+<res> invalid 0s | unknown place '@home' (no places yet)
