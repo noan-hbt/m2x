@@ -1,0 +1,26 @@
+[
+{
+"t": 14529,
+"text": "<think> un zombie, je le tape\n<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 781,
+"tok": 38
+},
+{
+"t": 14611,
+"text": "<think> bon cest regle, je reprends\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 436,
+"tok": 39
+},
+{
+"t": 14774,
+"text": "<think> je suis a 20 pv, je fuis\n<act> flee #zombie dist=24 expect: hostile>16 in 30s\n<eot>",
+"ms": 759,
+"tok": 38
+},
+{
+"t": 14794,
+"text": "<think> pas grand chose a manger, je vais chasser\n<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 427,
+"tok": 42
+}
+]

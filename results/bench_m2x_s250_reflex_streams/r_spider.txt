@@ -1,0 +1,32 @@
+<obs>
+t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1, stone_pickaxe 1 ; free 34/36
+blocks
+$b0 iron_ore 12m below-SW (-4,68,9)
+$b1 iron_ore 13m below-SE (2,62,3) x5
+$b2 iron_ore 15m below-SW (-9,65,8) x2
+$b3 oak_log 10m W (-10,75,1) tree
+$b4 oak_log 15m SW (-13,75,8) tree
+$b5 oak_log 18m SW (-13,75,12) tree
+$b6 lapis_ore 22m below-SE (9,61,15) x6
+$b7 coal_ore 12m below-S (-3,67,9) x8
+$b8 coal_ore 13m below-S (1,63,7) x7
+$b9 coal_ore 14m below-SW (-12,70,7) x4
+$b10 copper_ore 13m below-W (-11,68,0) x3
+$b11 copper_ore 14m below-E (8,63,2) x8
+entities
+$e0 spider 9m E hp 16
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> une araignee me saute dessus, je riposte
+<act> fight #spider expect: near(spider)==0, hp>=~-6 in 40s
+<eot>
+<res> ok 4s | +string 1 | hp -2
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<d> -$e0 ; hp 18

@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> pour une pioche en pierre il me faut de la pierre\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 843,
+"tok": 42
+},
+{
+"t": 1162,
+"text": "<think> pour une pioche en pierre il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+2 in 1m\n<eot>",
+"ms": 608,
+"tok": 40
+},
+{
+"t": 1726,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=8; craft stick n=4; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s\n<eot>",
+"ms": 1098,
+"tok": 60
+},
+{
+"t": 1772,
+"text": "<say> cest bon, jai une pioche en pierre\n<eot>",
+"ms": 377,
+"tok": 19
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut du charbon, j'ai 9 blocs de coal_ore à ~7m. Je vais chercher un charbon, sinon je mine moi-même. Premier réflexe : find coal_ore, sinon mine les 9 blocs en priorité.\n<act> mine coal_ore n=9 expect: have(coal)>=+9 in 3m\n<eot>",
+"ms": 1560,
+"tok": 79
+},
+{
+"t": 1501,
+"text": "<act> mine coal_ore n=9 expect: have(coal)>=+9 in 3m\n<eot>",
+"ms": 158,
+"tok": 27
+}
+]

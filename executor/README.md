@@ -18,7 +18,7 @@ tard à faire jouer M2X sur un vrai serveur.
 | `mirror.py` | banc miroir : mêmes scénarios dans le simulateur et sur le serveur, comparaison statut/cause/inventaire/durée |
 
 ## Lancer
-Serveur vanilla 1.21.11 sur le port 25570, hors ligne (voir `HANDOFF.md`), bot `KevBot` op.
+Serveur vanilla 1.21.11 sur le port 25570, hors ligne (voir `HANDOFF.md`), bot `Maax` op.
 ```bash
 sim/.venv/bin/python executor/client.py                  # REPL : lignes "<act> …", ":obs", ":state", ":setup {json}"
 sim/.venv/bin/python -u executor/mirror.py --tag runN    # tous les scénarios → results/mirror_runN.{json,txt,log}

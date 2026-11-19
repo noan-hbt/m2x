@@ -1,5 +1,5 @@
 // JSON-lines front end of the executor, so Python (mirror tests, data engine, serving) drives the real server like the simulator.
-//   node executor/serve.js [--host 127.0.0.1] [--port 25570] [--user KevBot]
+//   node executor/serve.js [--host 127.0.0.1] [--port 25570] [--user Maax]
 // stdin, one JSON object per line: {"id":1,"op":"do","line":"<act> chop expect: ok in 1m"}
 //   ops: do {line} | run {ast} | obs | delta | state | setup {cmd:{...}} | quit
 // stdout: {"id":1,"ok":true,...}. The first line is {"ready":true} once the bot has spawned. Logs go to stderr.
@@ -14,7 +14,7 @@ const log = o => process.stderr.write(JSON.stringify(o) + '\n')
 const send = o => process.stdout.write(JSON.stringify(o) + '\n')
 
 const bot = mineflayer.createBot({
-  host: arg('--host', '127.0.0.1'), port: +arg('--port', 25570), username: arg('--user', 'KevBot'), version: '1.21.11', auth: 'offline'
+  host: arg('--host', '127.0.0.1'), port: +arg('--port', 25570), username: arg('--user', 'Maax'), version: '1.21.11', auth: 'offline'
 })
 const ex = new Executor(bot, { log })
 bot.on('kicked', r => { log({ kicked: r }); process.exit(1) })

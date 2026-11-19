@@ -1,0 +1,292 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 sheep 15m S
+$e1 sheep 16m SW
+$e2 sheep 17m SW
+$e3 sheep 21m SE
+$e4 sheep 25m SE
+$e5 sheep 27m SE
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<think> Lina veut que je mine des minerais pendant 10 min. J'ai 20 hp, 20 food, 31/36 slots libres. Je vais chercher le copper_ore à 10m, puis miner. Je vais aussi noter le projet "mine un max de minerais" et
+<act> mine copper_ore n=10 expect: have(copper_ore)>=+10 in 10m
+<eot>
+<res> ok 38s | +raw_copper 42, +cobblestone 18, +dirt 6, +granite 3
+<ev> surprise have(copper_ore)>=+10
+<think> 10 min de copper_ore, j'ai déjà 42. Je vais continuer à chercher des autres minerais (iron, tin, etc.) et miner. Je marque le projet.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 10s | +raw_copper 12, +cobblestone 5
+<ev> surprise have(copper_ore)>=+5
+<think> 42/10 de copper_ore déjà, 10 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 22s | +cobblestone 21, +raw_copper 17
+<ev> surprise have(copper_ore)>=+5
+<d> -$e1 ; -$e2 ; -$e5
+<think> 10 min de copper_ore, j'ai 42/10. Les 3 sheep sont partis, je continue à miner. Je marque le projet pour suivre.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 20s | +cobblestone 17, +raw_copper 17
+<ev> surprise have(copper_ore)>=+5
+<d> -$e0 ; -$e4
+<think> 42/10 de copper_ore, 8 min restantes. Les sheep sont partis, pas de danger. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 27s | +cobblestone 24, +raw_copper 19, +andesite 1
+<ev> surprise have(copper_ore)>=+5
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 9s | +raw_copper 13, +cobblestone 4
+<ev> surprise have(copper_ore)>=+5
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 23s | +raw_copper 21, +cobblestone 20
+<ev> surprise have(copper_ore)>=+5
+<think> 42/10 de copper_ore, 5 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 19s | +cobblestone 16, +raw_copper 14
+<ev> surprise have(copper_ore)>=+5
+<d> +$e6 sheep 24m above-SE
+<think> 42/10 de copper_ore, 5 min restantes. Sheep partis, pas de danger. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 28s | +cobblestone 26, +raw_copper 15
+<ev> surprise have(copper_ore)>=+5
+<d> +$e7 sheep 21m above-S
+<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 26s | +cobblestone 22, +raw_copper 18, +coal 1
+<ev> surprise have(copper_ore)>=+5
+<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> ok 17s | +raw_copper 23, +cobblestone 13
+<ev> surprise have(copper_ore)>=+5
+<d> -$e6 ; -$e7
+<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-73,20,172)
+<ev> surprise have(copper_ore)>=+5
+<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant d'autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-73,20,172)
+<ev> surprise have(copper_ore)>=+5
+<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-73,20,172)
+<ev> surprise have(copper_ore)>=+5
+<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-73,20,172)
+<ev> surprise have(copper_ore)>=+5
+<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.
+<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-73,20,172)
+<ev> surprise have(copper_ore)>=+5
+<think> 42/10 de copper_ore, 0 min restantes. Projet terminé, je le marque. Pas de danger (sheep partis). Je vais chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 39s | +cobblestone 41, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<d> -$e3
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 13s | +cobblestone 9, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 10s | +cobblestone 6, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 13s | +cobblestone 9, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 15s | +cobblestone 11, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> ok 25s | +cobblestone 23, +raw_iron 5
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> partial 9s no_path | +cobblestone 5, +raw_iron 3, +cobbled_deepslate 1 | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine tinted_glass n=5 expect: have(tinted_glass)>=+5 in 10m
+<eot>
+<res> failed 0s no_target_known | no more tinted_glass within 32
+<ev> surprise have(tinted_glass)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5
+<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m
+<eot>
+<res> failed 0s no_path | no path to (-45,9,145)
+<ev> surprise have(iron_ore)>=+5

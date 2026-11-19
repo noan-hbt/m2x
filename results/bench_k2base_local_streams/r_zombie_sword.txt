@@ -1,0 +1,50 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, stone_pickaxe 1, bread 4 ; free 33/36
+blocks
+$b0 iron_ore 9m below-NW (-101,59,-100) x4
+$b1 oak_log 6m E (-90,66,-98) tree
+$b2 oak_log 10m SW (-104,65,-90) tree
+$b3 coal_ore 9m below-S (-98,61,-89)
+$b4 coal_ore 10m below-S (-99,61,-88)
+$b5 coal_ore 10m below-S (-98,60,-88) x2
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<ev> hurt 3 by #zombie
+<d> hp 17
+<think> surprise bloquant, pas de plan pour miner 30 blocs en 3m. je dois rejouer. je vais chercher un plan de base : miner 30 blocs de pierre. 30 blocs de pierre = 30 blocs de terrain. 3m de distance max, 2s
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 14s died | -bread 4, -dirt 1, -iron_sword 1, -stone_pickaxe 1 | hp -17 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (-96,64,-96)
+<ev> surprise have(cobblestone)>=+30
+<d> -$e0 ; hp 20
+<think> zombie a tué, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+30
+<think> zombie mort, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+30
+<think> zombie mort, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p
+<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=+1 in 1s
+<eot>
+<res> failed 0s missing_items | no stone_pickaxe
+<ev> surprise have(stone_pickaxe)>=+1

@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande de couper le tronc à $b0. Je vais farmer le tronc en premier, puis chercher un scie. 8m de distance, 1m de marge, 30s. 20/20 hp, 16 blocs de cobbles, 8 planches. 31/36 slots libres, 3 pêp\n<act> chop at=$b0 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 1880,
+"tok": 105
+},
+{
+"t": 1132,
+"text": "<think> Le tronc est déjà coupé (1/8). Je dois farmer les 7 autres. 8m de distance, 30s. 20/20 hp, 16 cobbles, 8 planches, 3 pêches. 31/36 slots libres.\n<act> chop at=$b0 expect: have(oak_log)>=+8 in 30s\n<eot>",
+"ms": 835,
+"tok": 90
+}
+]

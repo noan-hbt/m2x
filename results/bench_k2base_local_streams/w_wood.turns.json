@@ -1,0 +1,44 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut 8 buches. J'ai 36 slots libres, 20/20. Je vais chercher les coffres, puis ramener les buches. Premier réflexe : chercher les coffres pour voir si je peux ramasser ailleurs. Mais je peux déjà\n<act> take oak_log n=8 expect: have(oak_log)>=+8 in 3m\n<eot>",
+"ms": 1598,
+"tok": 86
+},
+{
+"t": 1040,
+"text": "<think> Pas de coffre connu avec des buches. Je vais chercher les coffres visibles, puis ramasser. 36 slots libres, 20/20, pas de combat en vue.\n<q> find oak_log in=chests\n<eot>",
+"ms": 884,
+"tok": 57
+},
+{
+"t": 1040,
+"text": "<q> scan radius=12\n<eot>",
+"ms": 225,
+"tok": 13
+},
+{
+"t": 1080,
+"text": "<think> Pas de coffre connu. Je scanne 12m, je vois 4 arbres de buches. Je vais ramasser les 8. 36 slots, 20/20, pas de combat. Premier arbre à gauche (2,57,2) est à 9m, le plus proche. Je vais ramasser les 8\n<act> collect oak_log radius=12 expect: have(oak_log)>=+8 in 5m\n<eot>",
+"ms": 1293,
+"tok": 103
+},
+{
+"t": 1080,
+"text": "<think> Pas de coffre connu, scan 12m montre 4 arbres de buches. Je vais ramasser les 8. 36 slots, 20/20, pas de combat en vue.\n<act> collect oak_log radius=12 expect: have(oak_log)>=+8 in 5m\n<eot>",
+"ms": 448,
+"tok": 72
+},
+{
+"t": 1080,
+"text": "<act> chop n=8 expect: have(oak_log)>=+8 in 5m\n<eot>",
+"ms": 213,
+"tok": 26
+},
+{
+"t": 4684,
+"text": "<think> 8 buches ramassées, 45 en main. 36 slots, 20/20. Pas de combat en vue. Je vais ramasser les 8 et les donner à Lina.\n<act> give $e0 oak_log n=8 expect: have(oak_log)>=+8 in 3m\n<eot>",
+"ms": 867,
+"tok": 75
+}
+]

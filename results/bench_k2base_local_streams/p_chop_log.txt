@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) ocean sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 player Lina 8m S
+$e1 pig 9m E
+$e2 cow 10m SW
+chests
+</obs>
+<chat Lina> coupe le tronc la bas
+<think> Lina demande de couper le tronc à $b0. Je vais farmer le tronc en premier, puis chercher un scie. 8m de distance, 1m de marge, 30s. 20/20 hp, 16 blocs de cobbles, 8 planches. 31/36 slots libres, 3 pêp
+<act> chop at=$b0 expect: have(oak_log)>=+8 in 30s
+<eot>
+<res> ok 5s | +oak_log 1
+<ev> surprise have(oak_log)>=+8
+<think> Le tronc est déjà coupé (1/8). Je dois farmer les 7 autres. 8m de distance, 30s. 20/20 hp, 16 cobbles, 8 planches, 3 pêches. 31/36 slots libres.
+<act> chop at=$b0 expect: have(oak_log)>=+8 in 30s
+<eot>
+<res> failed 0s no_target_known | no log there
+<ev> surprise have(oak_log)>=+8

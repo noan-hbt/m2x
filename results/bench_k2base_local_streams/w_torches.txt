@@ -1,0 +1,45 @@
+<obs>
+t 1d 07:00 day ; pos (-80,65,48) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, stick 4 ; free 34/36
+blocks
+$b0 coal_ore 9m below-E (-74,59,47)
+$b1 coal_ore 9m below-E (-74,58,48) x4
+$b2 water 12m NE (-72,62,40)
+entities
+chests
+</obs>
+<chat Lina> fais des torches
+<think> Lina veut des torches. J'ai 2 charbons, 4 bâtons. Je peux faire 2 torches (1 par charbon). Premier plan : aller chercher du charbon, puis fabriquer. Je vais d'abord chercher le charbon dans les blocs,
+<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+2
+<think> J'ai besoin d'une pioche en bois. Je vais chercher un arbre, couper, puis miner le charbon. Premier pas : repérer un arbre à proximité.
+<act> chop n=1 expect: have(tag:logs)>=+1 in 5m
+<eot>
+<res> ok 17s | +oak_log 4
+<think> J'ai choppé un arbre, j'ai 4 logs. Je peux maintenant miner le charbon avec la pioche en bois.
+<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+2
+<think> J'ai chopé un arbre mais la pioche en bois n'est pas encore en main. Je dois la fabriquer avec 4 logs. Premier pas : fabriquer la pioche, puis miner le charbon.
+<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<act> equip oak_planks slot=hand expect: have(oak_planks)>=+4 in 5s
+<eot>
+<res> ok 0s
+<ev> surprise have(oak_planks)>=+4
+<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+2
+<think> J'ai chopé un arbre, 4 logs en main. Je fabrique la pioche en bois, puis je peux miner le charbon. Premier pas : faire la pioche.
+<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1

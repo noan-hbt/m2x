@@ -1,0 +1,5 @@
+banc M2X v1 (gel d5e2760e8d89cd61) | cerveau m2x | monde sim | GPU NVIDIA GeForce RTX 4070 Laptop GPU | 2026-11-19 13:56
+
+reflex   success 6/8 | segments 28, invalid 0, lignes hors format 0 | tok/appel 39 | ms med 788
+         reaction (1er appel) med 813 ms, morts 2
+

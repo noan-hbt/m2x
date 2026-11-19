@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<say> ok je file 5 lingots\n<act> give $e0 iron_ingot n=5 expect: have(iron_ingot)>=14 in 30s\n<eot>",
+"ms": 772,
+"tok": 43
+},
+{
+"t": 1048,
+"text": "<think> Lina a bien reçu les 5 lingots. Je peux maintenant me concentrer sur la construction. Je vais marquer la position actuelle comme @home et commencer à construire un coffre en bois. Premier bloc : le ch\n<act> build chest at=(-24,65,88) expect: built(chest)>=1 in 5m\n<eot>",
+"ms": 1205,
+"tok": 78
+}
+]

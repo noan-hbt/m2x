@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 832,
+"tok": 34
+},
+{
+"t": 1389,
+"text": "<think> ok je peux faire des torches\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1425,
+"tok": 63
+},
+{
+"t": 1475,
+"text": "<think> pour des torches il me faut du charbon\n<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s\n<eot>",
+"ms": 948,
+"tok": 40
+},
+{
+"t": 1744,
+"text": "<think> ok je peux faire des torches\n<act> seq[craft stick n=4; craft torch n=8] expect: have(torch)>=+8 in 27s\n<eot>",
+"ms": 750,
+"tok": 44
+},
+{
+"t": 1794,
+"text": "<say> voila des torches\n<eot>",
+"ms": 335,
+"tok": 13
+}
+]

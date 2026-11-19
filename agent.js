@@ -26,7 +26,7 @@ fs.mkdirSync(RESULTS, { recursive: true })
 const logFile = path.join(RESULTS, `agent_${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`)
 const log = o => fs.appendFileSync(logFile, JSON.stringify(o) + '\n')
 
-const bot = mineflayer.createBot({ host: 'localhost', port: 25570, username: 'KevBot', version: '1.21.11', auth: 'offline' })
+const bot = mineflayer.createBot({ host: 'localhost', port: 25570, username: 'Maax', version: '1.21.11', auth: 'offline' })
 bot.loadPlugin(pathfinder)
 bot.loadPlugin(pvp)
 
@@ -354,10 +354,10 @@ async function resetWorld () {
     await cmd(`/setblock ${at(x, y, z)} ${n}`)
   }
   await cmd(`/summon pig ${at(-5, 0, -1)} {NoAI:1b}`); await cmd(`/summon cow ${at(6, 0, 7)} {NoAI:1b}`); await cmd(`/summon sheep ${at(0, 0, -5)} {NoAI:1b}`)
-  await cmd('/clear KevBot'); await cmd('/effect clear KevBot'); await cmd('/effect give KevBot saturation 1 20 true'); await cmd('/effect give KevBot instant_health 1 5 true')
+  await cmd('/clear Maax'); await cmd('/effect clear Maax'); await cmd('/effect give Maax saturation 1 20 true'); await cmd('/effect give Maax instant_health 1 5 true')
   for (const g of ['cobblestone 16', 'dirt 16', 'apple 3', 'bucket 1', 'diamond_sword 1', 'iron_pickaxe 1', 'oak_planks 8', 'bone_meal 4'])
-    await cmd(`/give KevBot ${g}`)
-  await cmd(`/tp KevBot ${P.x + 0.5} ${P.y} ${P.z + 0.5} 0 0`, 1200)
+    await cmd(`/give Maax ${g}`)
+  await cmd(`/tp Maax ${P.x + 0.5} ${P.y} ${P.z + 0.5} 0 0`, 1200)
 }
 
 const blockIs = (v, name) => bot.blockAt(v)?.name === name
@@ -376,7 +376,7 @@ const SCENARIOS = [
   { order: 'Craft a crafting table', expect: 'craft:crafting_table', ok: () => items().has('crafting_table') },
   { order: 'Make some sticks', expect: 'craft:stick', ok: () => items().has('stick') },
   { order: 'Equip the diamond sword', expect: 'equip:diamond_sword', ok: () => bot.heldItem?.name === 'diamond_sword' },
-  { order: 'Eat an apple', expect: 'eat:apple', setup: ['/effect clear KevBot', '/effect give KevBot hunger 6 255 true'], ok: () => (items().get('apple') || 0) < 3 },
+  { order: 'Eat an apple', expect: 'eat:apple', setup: ['/effect clear Maax', '/effect give Maax hunger 6 255 true'], ok: () => (items().get('apple') || 0) < 3 },
   { order: 'Kill the pig', expect: 'attack:pig', ok: () => !nearestEntity('pig') },
   { order: 'Get rid of the dirt in your inventory', expect: 'toss:dirt', ok: () => !items().has('dirt') }
 ]
@@ -388,7 +388,7 @@ async function runSuite (mode) {
     const expect = typeof sc.expect === 'function' ? sc.expect() : sc.expect
     await resetWorld()
     for (const c of sc.setup || []) await cmd(c)
-    if (sc.setup) { const w = Date.now(); while (bot.food >= 18 && Date.now() - w < 8000) await sleep(200); await cmd('/effect clear KevBot') }
+    if (sc.setup) { const w = Date.now(); while (bot.food >= 18 && Date.now() - w < 8000) await sleep(200); await cmd('/effect clear Maax') }
     windowOpened = false
     const t0 = Date.now()
     let first = null, ticks = 0, ok = false, doneBefore = null, doneAfter = null, lat = []

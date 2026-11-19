@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<think> pour une pioche en fer il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 876,
+"tok": 40
+},
+{
+"t": 1377,
+"text": "<think> ok je peux faire une pioche en fer\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1406,
+"tok": 65
+},
+{
+"t": 1463,
+"text": "<think> pour une pioche en fer il me faut de la pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 784,
+"tok": 42
+},
+{
+"t": 1837,
+"text": "<think> jai tout ce quil faut, je craft\n<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 19s\n<eot>",
+"ms": 898,
+"tok": 39
+},
+{
+"t": 1867,
+"text": "<think> pour une pioche en fer il me faut du fer\n<act> mine iron_ore n=1 expect: have(raw_iron)>=+1 in 60s\n<eot>",
+"ms": 749,
+"tok": 41
+},
+{
+"t": 2089,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft stick n=4; craft furnace; place furnace; smelt raw_iron n=1; craft iron_pickaxe] expect: have(iron_pickaxe)>=+1 in 51s\n<eot>",
+"ms": 893,
+"tok": 70
+},
+{
+"t": 2523,
+"text": "<say> voila une pioche en fer\n<eot>",
+"ms": 418,
+"tok": 15
+},
+{
+"t": 2523,
+"text": "<say> voila une pioche en fer\n<eot>",
+"ms": 294,
+"tok": 15
+},
+{
+"t": 2523,
+"text": "<say> voila une pioche en fer\n<eot>",
+"ms": 166,
+"tok": 15
+}
+]

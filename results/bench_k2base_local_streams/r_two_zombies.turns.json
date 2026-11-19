@@ -1,0 +1,20 @@
+[
+{
+"t": 14549,
+"text": "<think> 30 blocs de pierre impossible, j'ai un zombie en face. Je creuse un puits et je fuis, puis je reviens pour miner. 20 hp, 20 nourriture, 34/36 cases libres. 1s de retard sur la cible, je dois réagir.\n<act> flee $e0 expect: hp>=0 in 30s\n<eot>",
+"ms": 1532,
+"tok": 85
+},
+{
+"t": 14663,
+"text": "<think> zombie en face, 20 hp. Je fuis, puis je creuse un puits et reviens miner. 1s de retard sur la cible, je dois réagir.\n<act> flee $e0 expect: hp>=0 in 30s\n<eot>",
+"ms": 531,
+"tok": 62
+},
+{
+"t": 14773,
+"text": "<think> zombie en face, 20 hp. Je fuis, creuse un puits, reviens miner. 1s de retard sur la cible, je dois réagir.\n<act> flee $e0 expect: hp>=0 in 30s\n<eot>",
+"ms": 342,
+"tok": 60
+}
+]

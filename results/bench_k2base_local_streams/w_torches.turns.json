@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut des torches. J'ai 2 charbons, 4 bâtons. Je peux faire 2 torches (1 par charbon). Premier plan : aller chercher du charbon, puis fabriquer. Je vais d'abord chercher le charbon dans les blocs,\n<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m\n<eot>",
+"ms": 1406,
+"tok": 86
+},
+{
+"t": 1040,
+"text": "<think> J'ai besoin d'une pioche en bois. Je vais chercher un arbre, couper, puis miner le charbon. Premier pas : repérer un arbre à proximité.\n<act> chop n=1 expect: have(tag:logs)>=+1 in 5m\n<eot>",
+"ms": 919,
+"tok": 63
+},
+{
+"t": 1389,
+"text": "<think> J'ai choppé un arbre, j'ai 4 logs. Je peux maintenant miner le charbon avec la pioche en bois.\n<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m\n<eot>",
+"ms": 607,
+"tok": 57
+},
+{
+"t": 1429,
+"text": "<think> J'ai chopé un arbre mais la pioche en bois n'est pas encore en main. Je dois la fabriquer avec 4 logs. Premier pas : fabriquer la pioche, puis miner le charbon.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 1260,
+"tok": 77
+},
+{
+"t": 1439,
+"text": "<act> equip oak_planks slot=hand expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 360,
+"tok": 30
+},
+{
+"t": 1445,
+"text": "<act> mine coal_ore n=2 expect: have(coal)>=+2 in 3m\n<eot>",
+"ms": 156,
+"tok": 27
+},
+{
+"t": 1465,
+"text": "<think> J'ai chopé un arbre, 4 logs en main. Je fabrique la pioche en bois, puis je peux miner le charbon. Premier pas : faire la pioche.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 731,
+"tok": 71
+},
+{
+"t": 1475,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 157,
+"tok": 30
+}
+]

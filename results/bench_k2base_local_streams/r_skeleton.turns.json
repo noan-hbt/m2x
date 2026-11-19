@@ -1,0 +1,14 @@
+[
+{
+"t": 14629,
+"text": "<think> skeleton a attaque, j'ai 17 hp, 2 blocs de cuivre en bas. je dois me defendre ou fuir. le skeleton est a 10m E, je suis a (-64,65,-64). je vais fuir vers l'est en attendant, ou me defendre. 17 hp cest\n<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 1584,
+"tok": 96
+},
+{
+"t": 14774,
+"text": "<think> skeleton a encore 20 hp, j'ai 20/20. je suis a (-64,65,-64), le skeleton a 10m E. je vais fuir vers l'est, mais il peut revenir. 17 hp c'est pas mal, je peux aussi defendre. mais fuir est plus safe. 6\n<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 1110,
+"tok": 97
+}
+]

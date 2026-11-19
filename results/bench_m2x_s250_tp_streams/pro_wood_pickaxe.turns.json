@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> jvais aller couper du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 689,
+"tok": 36
+},
+{
+"t": 1350,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1185,
+"tok": 65
+},
+{
+"t": 1436,
+"text": "<say> cest bon, la pioche en bois est la\n<eot>",
+"ms": 406,
+"tok": 19
+}
+]

@@ -1,0 +1,62 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut une cabane. Je vais marquer la position actuelle comme @home, puis construire une cabane simple en planches. 128 planks, 64 cobblestone, 1 oak_door. Je peux faire un plan simple 4x4 avec sol\n<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 1430,
+"tok": 93
+},
+{
+"t": 1020,
+"text": "<act> build plan at=(0,65,0) facing=south expect: built(plan)>=100 in 5m\n<eot>",
+"ms": 377,
+"tok": 33
+},
+{
+"t": 1040,
+"text": "<think> pas de blueprint, je vais en faire un. Cabane simple 4x4 en planches, sol en pierre, porte en haut. 128 planks + 64 cobblestone + 1 door = 233, j'ai 233. Je marque @home d'abord.\n<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 1121,
+"tok": 95
+},
+{
+"t": 1060,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 238,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 220,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 228,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<think> pas de blueprint, je dois en créer une. 4x4 en planches, sol en pierre, porte en haut. 128 planks + 64 cobblestone + 1 door = 233, j'ai 233. Je marque @home d'abord.\n<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 477,
+"tok": 92
+},
+{
+"t": 1080,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 233,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 226,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 219,
+"tok": 35
+}
+]

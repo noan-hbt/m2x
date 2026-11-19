@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je lui file\n<act> give $e0 iron_ingot n=5 expect: have(iron_ingot)<=~-5 in 30s\n<eot>",
+"ms": 924,
+"tok": 39
+},
+{
+"t": 1048,
+"text": "<eot>",
+"ms": 178,
+"tok": 4
+}
+]

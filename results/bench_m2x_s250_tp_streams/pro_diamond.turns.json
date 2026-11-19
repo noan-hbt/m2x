@@ -1,0 +1,482 @@
+[
+{
+"t": 1000,
+"text": "<think> pour des diamants il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 963,
+"tok": 38
+},
+{
+"t": 1404,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1187,
+"tok": 65
+},
+{
+"t": 1470,
+"text": "<think> je vais chercher des diamants\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 722,
+"tok": 36
+},
+{
+"t": 1864,
+"text": "<think> jai tout ce quil faut, je craft\n<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 19s\n<eot>",
+"ms": 533,
+"tok": 39
+},
+{
+"t": 1874,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 444,
+"tok": 36
+},
+{
+"t": 1894,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=16 expect: y<=20 in 5m\n<eot>",
+"ms": 671,
+"tok": 36
+},
+{
+"t": 2049,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine north len=12 expect: ok in 1m\n<eot>",
+"ms": 583,
+"tok": 34
+},
+{
+"t": 2049,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=64 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 456,
+"tok": 41
+},
+{
+"t": 2049,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine south len=8 expect: ok in 1m\n<eot>",
+"ms": 319,
+"tok": 34
+},
+{
+"t": 2424,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 197,
+"tok": 36
+},
+{
+"t": 2424,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 358,
+"tok": 36
+},
+{
+"t": 3032,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 324,
+"tok": 34
+},
+{
+"t": 3281,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=50 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 274,
+"tok": 41
+},
+{
+"t": 3317,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 264,
+"tok": 34
+},
+{
+"t": 3694,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 171,
+"tok": 36
+},
+{
+"t": 3694,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 175,
+"tok": 36
+},
+{
+"t": 3790,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 174,
+"tok": 34
+},
+{
+"t": 4150,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 275,
+"tok": 41
+},
+{
+"t": 4186,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 202,
+"tok": 34
+},
+{
+"t": 4462,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 195,
+"tok": 36
+},
+{
+"t": 4462,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 176,
+"tok": 36
+},
+{
+"t": 4498,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 167,
+"tok": 34
+},
+{
+"t": 4568,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 196,
+"tok": 36
+},
+{
+"t": 4568,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 191,
+"tok": 36
+},
+{
+"t": 4586,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 171,
+"tok": 34
+},
+{
+"t": 4596,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 184,
+"tok": 41
+},
+{
+"t": 4596,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 200,
+"tok": 34
+},
+{
+"t": 4656,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 180,
+"tok": 36
+},
+{
+"t": 4676,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 179,
+"tok": 36
+},
+{
+"t": 4676,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 178,
+"tok": 34
+},
+{
+"t": 4726,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 171,
+"tok": 36
+},
+{
+"t": 4726,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 183,
+"tok": 36
+},
+{
+"t": 4726,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 157,
+"tok": 34
+},
+{
+"t": 4736,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 168,
+"tok": 41
+},
+{
+"t": 4756,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 207,
+"tok": 34
+},
+{
+"t": 4816,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 180,
+"tok": 36
+},
+{
+"t": 4816,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 189,
+"tok": 36
+},
+{
+"t": 4816,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 184,
+"tok": 34
+},
+{
+"t": 4866,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 165,
+"tok": 36
+},
+{
+"t": 4886,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 178,
+"tok": 36
+},
+{
+"t": 4886,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 165,
+"tok": 34
+},
+{
+"t": 4896,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 186,
+"tok": 41
+},
+{
+"t": 4896,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 193,
+"tok": 34
+},
+{
+"t": 4956,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 180,
+"tok": 36
+},
+{
+"t": 4976,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 186,
+"tok": 36
+},
+{
+"t": 4976,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 195,
+"tok": 34
+},
+{
+"t": 5026,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 175,
+"tok": 36
+},
+{
+"t": 5026,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 194,
+"tok": 36
+},
+{
+"t": 5026,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 160,
+"tok": 34
+},
+{
+"t": 5036,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 172,
+"tok": 41
+},
+{
+"t": 5056,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 211,
+"tok": 34
+},
+{
+"t": 5116,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 179,
+"tok": 36
+},
+{
+"t": 5116,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 187,
+"tok": 36
+},
+{
+"t": 5116,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 168,
+"tok": 34
+},
+{
+"t": 5166,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 186,
+"tok": 36
+},
+{
+"t": 5186,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 195,
+"tok": 36
+},
+{
+"t": 5186,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 148,
+"tok": 34
+},
+{
+"t": 5196,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 170,
+"tok": 41
+},
+{
+"t": 5196,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 212,
+"tok": 34
+},
+{
+"t": 5256,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 189,
+"tok": 36
+},
+{
+"t": 5256,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 183,
+"tok": 36
+},
+{
+"t": 5276,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 183,
+"tok": 34
+},
+{
+"t": 5326,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 182,
+"tok": 36
+},
+{
+"t": 5326,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 203,
+"tok": 36
+},
+{
+"t": 5326,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 159,
+"tok": 34
+},
+{
+"t": 5336,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 173,
+"tok": 41
+},
+{
+"t": 5356,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 212,
+"tok": 34
+},
+{
+"t": 5416,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 183,
+"tok": 36
+},
+{
+"t": 5416,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 185,
+"tok": 36
+},
+{
+"t": 5416,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 183,
+"tok": 34
+},
+{
+"t": 5466,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 188,
+"tok": 36
+},
+{
+"t": 5466,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 187,
+"tok": 36
+},
+{
+"t": 5486,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 163,
+"tok": 34
+},
+{
+"t": 5496,
+"text": "<think> ca a rate, je tente autre chose\n<act> branch_mine len=40 y=49 expect: have(diamond)>=+1 in 6m\n<eot>",
+"ms": 206,
+"tok": 41
+},
+{
+"t": 5496,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine east len=12 expect: ok in 1m\n<eot>",
+"ms": 200,
+"tok": 34
+},
+{
+"t": 5556,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 178,
+"tok": 36
+},
+{
+"t": 5556,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 192,
+"tok": 36
+},
+{
+"t": 5576,
+"text": "<think> ca a rate, je tente autre chose\n<act> strip_mine west len=10 expect: ok in 1m\n<eot>",
+"ms": 190,
+"tok": 34
+},
+{
+"t": 5626,
+"text": "<think> je vais chercher des diamants\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 60s\n<eot>",
+"ms": 190,
+"tok": 36
+},
+{
+"t": 5626,
+"text": "<think> y en a pas autour, je cherche plus loin\n<act> descend to_y=40 expect: y<=44 in 5m\n<eot>",
+"ms": 186,
+"tok": 36
+}
+]

@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut 3 de fer. Je choppe 3 arbres, puis je creuse. 20 hp, 20 food, 35/36 free. Je vais chercher un coffre en premier.\n<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 1094,
+"tok": 71
+},
+{
+"t": 2054,
+"text": "<act> chop n=3 expect: have(oak_log)>=+3 in 2m\n<eot>",
+"ms": 151,
+"tok": 26
+},
+{
+"t": 3341,
+"text": "<think> 3 arbres chopés, 12 logs. 20/20 hp, 20/20 food, 35/36 free. Pas de coffre trouvé. Je creuse du fer.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 750,
+"tok": 70
+},
+{
+"t": 3361,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 167,
+"tok": 27
+},
+{
+"t": 3361,
+"text": "<think> 3 logs en main, 12 logs total. Pas de coffre trouvé. Je creuse du fer mais le chemin est bloqué. Je vais chercher un coffre en premier.\n<act> take iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 680,
+"tok": 68
+},
+{
+"t": 3381,
+"text": "<think> Pas de chemin vers le fer. Je cherche un coffre pour stocker, puis je creuse.\n<act> take iron_ore expect: have(raw_iron)>=+3 in 5m\n<eot>",
+"ms": 642,
+"tok": 48
+},
+{
+"t": 3401,
+"text": "<think> Pas de chemin vers le fer, et pas de coffre connu. Je creuse en direct, 3 blocs de fer. 20/20 hp, 20/20 food, 35/36 free. 12 logs en main.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 716,
+"tok": 80
+},
+{
+"t": 3401,
+"text": "<think> 3 logs en main, 12 logs total. Pas de chemin vers le fer. Je creuse en direct, 3 blocs de fer. 20/20 hp, 20/20 food, 35/36 free.\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 336,
+"tok": 78
+}
+]

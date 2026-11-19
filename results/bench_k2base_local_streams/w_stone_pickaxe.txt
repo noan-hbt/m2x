@@ -1,0 +1,60 @@
+<obs>
+t 1d 07:00 day ; pos (-144,65,152) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1, stick 4 ; free 33/36
+blocks
+$b0 iron_ore 12m below-SW (-150,55,156) x3
+$b1 iron_ore 12m below-S (-140,61,163) x3
+$b2 iron_ore 17m below-SE (-135,53,159)
+$b3 oak_log 22m SE (-129,66,168) tree
+$b4 oak_log 23m SW (-160,67,168) tree
+$b5 lapis_ore 14m below-S (-143,61,165)
+$b6 coal_ore 12m below-N (-145,54,147) x5
+$b7 coal_ore 12m below-SE (-140,55,158) x7
+$b8 coal_ore 19m below-N (-143,51,139) x7
+$b9 copper_ore 12m below-SW (-153,59,158) x6
+$b10 copper_ore 14m below-NE (-134,59,145) x6
+$b11 copper_ore 21m below-E (-130,50,152) x4
+$b12 water 21m NE (-128,62,139)
+entities
+$e0 chicken 10m S
+$e1 chicken 16m SE
+chests
+</obs>
+<chat Lina> il te faut une pioche en pierre
+<think> Lina demande une pioche en pierre. J'ai 20 hp, 20 food, 33/36 slots libres. J'ai un wooden_pickaxe et un crafting_table. Il y a 12m d'iron_ore en bas à gauche. Plan : miner l'iron_ore, faire un craft,
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3
+<act> equip wooden_pickaxe expect: have(wooden_pickaxe)==1 in 1s
+<eot>
+<res> ok 0s
+<think> J'ai eu un échec de mine : la pioche en bois ne coupe pas l'iron_ore. J'ai re-equipé la pioche en bois. Il faut miner l'iron_ore en bas à gauche (12m, $b0). Puis faire un craft pour la pierre. J'ai 33
+<act> mine iron_ore n=3 near=$b0 expect: have(raw_iron)>=+3 in 3m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3
+<think> J'ai re-equipé la pioche en bois, mais iron_ore reste en bas à gauche. Je dois miner avec la pioche en bois... mais la pioche en bois ne coupe pas l'iron_ore. Je vais chercher une pioche en pierre. Je
+<act> equip stone_pickaxe expect: have(stone_pickaxe)==1 in 1s
+<eot>
+<res> failed 0s missing_items | no stone_pickaxe
+<ev> surprise have(stone_pickaxe)==1
+<think> J'ai re-equipé la pioche en bois, mais iron_ore reste en bas à gauche. Je vais chercher une pioche en pierre. Je peux la fabriquer avec 4 planches de bois (j'en ai 4) + table de craft. Premier plan :
+<act> craft stone_pickaxe expect: have(stone_pickaxe)==1 in 2s
+<eot>
+<res> failed 0s missing_items | need 3 cobblestone
+<ev> surprise have(stone_pickaxe)==1
+<think> J'ai 4 planches de bois et une table de craft. Je peux faire 3 blocs de pierre en 2x2. Premier plan : 4 planches -> 2x2 -> 3 blocs de pierre -> pioche en pierre.
+<act> craft stone n=3 expect: have(stone)>=3 in 2s
+<eot>
+<res> failed 0s invalid | stone cannot be crafted
+<ev> surprise have(stone)>=3
+<think> J'ai 4 planches de bois et une table de craft. Je peux faire 2x2 de planches -> 3 blocs de pierre -> pioche en pierre. Premier plan : 4 planches -> 2x2 -> 3 blocs de pierre.
+<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 2s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=4
+<act> chop n=1 expect: have(oak_log)>=1 in 2m
+<eot>
+<res> ok 25s | +oak_log 6

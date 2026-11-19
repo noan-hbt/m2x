@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> je pose le plan du craft\n<say> ok je gere ca\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1287,
+"tok": 70
+},
+{
+"t": 1040,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 727,
+"tok": 37
+},
+{
+"t": 1403,
+"text": "<think> bon, je vais le faire moi-meme\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft chest; place chest; craft furnace; place furnace] expect: have(furnace)>=+1 in 40s\n<eot>",
+"ms": 802,
+"tok": 64
+},
+{
+"t": 1449,
+"text": "<think> ok je peux faire furnace\n<act> seq[craft oak_planks n=8; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 35s\n<eot>",
+"ms": 568,
+"tok": 51
+},
+{
+"t": 1505,
+"text": "<think> jai pas assez, faut de la pierre\n<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s\n<eot>",
+"ms": 670,
+"tok": 39
+},
+{
+"t": 1505,
+"text": "<think> je vais chercher du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 329,
+"tok": 34
+},
+{
+"t": 1809,
+"text": "<think> bon, je vais le faire moi-meme\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 31s\n<eot>",
+"ms": 342,
+"tok": 55
+},
+{
+"t": 1855,
+"text": "<think> ok je peux faire furnace\n<act> seq[craft oak_planks n=8; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 35s\n<eot>",
+"ms": 277,
+"tok": 51
+}
+]

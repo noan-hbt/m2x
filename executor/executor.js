@@ -181,6 +181,7 @@ class Executor {
   }
 
   onDeath () {
+    this.deaths = (this.deaths || 0) + 1
     const p = this.me()
     const m = this.deathMsg || ''
     let by = 'killed'
@@ -2033,7 +2034,7 @@ class Executor {
       pos: this.me(), hp: bot.health, food: bot.food, sat: bot.foodSaturation, xp: bot.experience?.points ?? 0,
       t: bot.time.time, day: Math.floor(bot.time.time / DAY) + 1, tod: this.tod(), night: this.isNight(), light: this.light(),
       inv, armor: this.worn(), held: this.heldName(), hostile: this.hostileDist(), chests: this.chests.length,
-      places: this.places, chat: this.chat
+      places: this.places, chat: this.chat, stats: { deaths: this.deaths || 0 }
     }
   }
 }

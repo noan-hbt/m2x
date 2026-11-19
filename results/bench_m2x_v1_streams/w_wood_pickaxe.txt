@@ -1,0 +1,16 @@
+<obs>
+t 1d 07:00 day ; pos (128,65,-8) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 3 ; free 35/36
+blocks
+$b0 oak_log 4m SE (132,65,-6) tree
+entities
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> ok je peux faire une pioche en bois
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> ok 3s | +oak_planks 3, +stick 2, +wooden_pickaxe 1, -oak_log 3
+<say> cest bon jai une pioche en bois
+<eot>

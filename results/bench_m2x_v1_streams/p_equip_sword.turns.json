@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> equip diamond_sword expect: ok in 10s\n<eot>",
+"ms": 510,
+"tok": 19
+},
+{
+"t": 1006,
+"text": "<eot>",
+"ms": 156,
+"tok": 4
+}
+]

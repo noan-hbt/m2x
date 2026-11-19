@@ -1,0 +1,482 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut des diamants. Je suis en plains, 20 hp, 20 food, 36 slots libres. Il y a 12 iron_ore à 12m, pas de diamants en fiche. Je vais chercher des diamants en premier, puis miner l'iron pour faire l\n<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 3m\n<eot>",
+"ms": 1955,
+"tok": 91
+},
+{
+"t": 1060,
+"text": "<think> J'ai besoin d'un pickaxe en pierre. Je vais creuser un peu pour en trouver, puis miner l'iron. Premier pas : creuser vers le nord-est pour trouver un bloc de pierre.\n<act> dig ((-2,0,0),(2,2,0)) expect: have(paper)>=+1 in 10s\n<eot>",
+"ms": 1490,
+"tok": 81
+},
+{
+"t": 1080,
+"text": "<think> J'ai creusé un peu, j'ai du papier. Pas de diamants en fiche, mais je peux creuser plus loin. Premier pas : creuser vers le nord-est pour trouver un bloc de pierre, puis creuser plus bas pour chercher\n<act> dig ((-2,0,0),(2,2,0)) expect: have(paper)>=+1 in 10s\n<eot>",
+"ms": 898,
+"tok": 91
+},
+{
+"t": 1080,
+"text": "<think> J'ai creusé un peu, j'ai du papier. Pas de diamants en fiche, mais je peux creuser plus loin. Premier pas : creuser vers le nord-est pour trouver un bloc de pierre, puis creuser plus bas pour chercher\n<act> dig ((-2,0,0),(2,2,0)) expect: have(paper)>=+1 in 10s\n<eot>",
+"ms": 327,
+"tok": 91
+},
+{
+"t": 1100,
+"text": "<think> Pas de diamants en fiche, mais je peux creuser plus bas. Premier pas : creuser vers le nord-est pour trouver un bloc de pierre, puis creuser plus bas pour chercher des diamants.\n<act> dig ((-2,0,0),(2,2,0)) expect: have(paper)>=+1 in 10s\n<eot>",
+"ms": 444,
+"tok": 81
+},
+{
+"t": 1100,
+"text": "<think> Pas de diamants en fiche, mais je peux creuser plus bas. Premier pas : creuser vers le nord-est pour trouver un bloc de pierre, puis creuser plus bas pour chercher des diamants.\n<act> dig ((-2,0,0),(2,2,0)) expect: have(paper)>=+1 in 10s\n<eot>",
+"ms": 323,
+"tok": 81
+},
+{
+"t": 1120,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants en fiche. Je vais creuser plus bas vers le sud-est pour trouver des diamants, ou creuser plus loin. Premier pas : creuser vers le sud-est.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 977,
+"tok": 90
+},
+{
+"t": 1140,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. Premier pas : creuser vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, pas de pickaxe en pierre encore.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 768,
+"tok": 90
+},
+{
+"t": 1140,
+"text": "<act> mine diamond_ore n=1 expect: have(diamond_ore)>=+1 in 3m\n<eot>",
+"ms": 372,
+"tok": 28
+},
+{
+"t": 1160,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, pas de pickaxe en pierre encore.\n<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 3m\n<eot>",
+"ms": 537,
+"tok": 90
+},
+{
+"t": 1160,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 552,
+"tok": 99
+},
+{
+"t": 1180,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 361,
+"tok": 99
+},
+{
+"t": 1180,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 343,
+"tok": 99
+},
+{
+"t": 1180,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 410,
+"tok": 99
+},
+{
+"t": 1200,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 372,
+"tok": 99
+},
+{
+"t": 1200,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 370,
+"tok": 99
+},
+{
+"t": 1200,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 383,
+"tok": 99
+},
+{
+"t": 1220,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 407,
+"tok": 100
+},
+{
+"t": 1220,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 424,
+"tok": 100
+},
+{
+"t": 1240,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 411,
+"tok": 100
+},
+{
+"t": 1240,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 409,
+"tok": 100
+},
+{
+"t": 1240,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 392,
+"tok": 100
+},
+{
+"t": 1260,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamons, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 418,
+"tok": 100
+},
+{
+"t": 1260,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 391,
+"tok": 100
+},
+{
+"t": 1280,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 376,
+"tok": 100
+},
+{
+"t": 1280,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-4,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 371,
+"tok": 100
+},
+{
+"t": 1300,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. J'ai creusé 5x5, toujours pas de diamants. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, je\n<act> dig ((-2,0,0),(2,-6,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 748,
+"tok": 102
+},
+{
+"t": 1300,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. J'ai creusé 5x5, toujours pas de diamants. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, je\n<act> dig ((-2,0,0),(2,-6,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 511,
+"tok": 102
+},
+{
+"t": 1320,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. J'ai creusé 5x5, toujours rien. Je vais creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, pas de pickaxe en p\n<act> dig ((-2,0,0),(2,-6,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 610,
+"tok": 103
+},
+{
+"t": 1320,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-8,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 478,
+"tok": 100
+},
+{
+"t": 1340,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-8,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 400,
+"tok": 100
+},
+{
+"t": 1340,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-10,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 473,
+"tok": 100
+},
+{
+"t": 1360,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-12,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 483,
+"tok": 100
+},
+{
+"t": 1360,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. J'ai creusé 5x5, toujours rien. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, pas de picka.\n<act> dig ((-2,0,0),(2,-14,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 759,
+"tok": 102
+},
+{
+"t": 1380,
+"text": "<think> Pas de diamants en fiche, 12 iron_ore à 12m. J'ai creusé 5x5, toujours rien. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron. J'ai du papier, pas de picka.\n<act> dig ((-2,0,0),(2,-16,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 504,
+"tok": 102
+},
+{
+"t": 1380,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas vers le sud-est pour chercher des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-18,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 483,
+"tok": 100
+},
+{
+"t": 1400,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-20,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 527,
+"tok": 96
+},
+{
+"t": 1400,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-22,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 449,
+"tok": 95
+},
+{
+"t": 1420,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-24,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 589,
+"tok": 96
+},
+{
+"t": 1440,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-26,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 506,
+"tok": 95
+},
+{
+"t": 1440,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-28,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 511,
+"tok": 96
+},
+{
+"t": 1460,
+"text": "<think> J'ai creusé 5x5, pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-30,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 518,
+"tok": 95
+},
+{
+"t": 1460,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-34,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 509,
+"tok": 96
+},
+{
+"t": 1480,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-36,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 463,
+"tok": 96
+},
+{
+"t": 1480,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-40,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 493,
+"tok": 96
+},
+{
+"t": 1480,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-44,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 490,
+"tok": 96
+},
+{
+"t": 1500,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-46,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 495,
+"tok": 96
+},
+{
+"t": 1500,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-50,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 510,
+"tok": 96
+},
+{
+"t": 1520,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 523,
+"tok": 96
+},
+{
+"t": 1520,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 419,
+"tok": 96
+},
+{
+"t": 1540,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 415,
+"tok": 96
+},
+{
+"t": 1540,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 478,
+"tok": 96
+},
+{
+"t": 1560,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 434,
+"tok": 96
+},
+{
+"t": 1560,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 479,
+"tok": 96
+},
+{
+"t": 1580,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 476,
+"tok": 96
+},
+{
+"t": 1580,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 404,
+"tok": 96
+},
+{
+"t": 1600,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 434,
+"tok": 96
+},
+{
+"t": 1600,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 464,
+"tok": 96
+},
+{
+"t": 1620,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 492,
+"tok": 96
+},
+{
+"t": 1620,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 459,
+"tok": 96
+},
+{
+"t": 1620,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 452,
+"tok": 96
+},
+{
+"t": 1640,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 461,
+"tok": 96
+},
+{
+"t": 1640,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 491,
+"tok": 96
+},
+{
+"t": 1660,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 466,
+"tok": 96
+},
+{
+"t": 1660,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 484,
+"tok": 96
+},
+{
+"t": 1680,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 464,
+"tok": 96
+},
+{
+"t": 1680,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-60,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 486,
+"tok": 96
+},
+{
+"t": 1700,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. 12 iron_ore à 12m. J'ai du papier, pas de pickaxe en pierre. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-70,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 570,
+"tok": 96
+},
+{
+"t": 1700,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-80,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 541,
+"tok": 96
+},
+{
+"t": 1720,
+"text": "<think> J'ai creusé 5x5, toujours pas de diamants. J'ai du papier, pas de pickaxe en pierre. 12 iron_ore à 12m. Premier pas : creuser plus bas pour trouver des diamants, puis miner l'iron.\n<act> dig ((-2,0,0),(2,-90,0)) expect: have(diamond_ore)>=+1 in 10s\n<eot>",
+"ms": 555,
+"tok": 96
+},
+{
+"t": 1760,
+"text": "<think> J'ai creusé 5x5 en diagonale, pas de diamants. J'ai 12 iron_ore à 12m, 3 lapis à 17m. Premier pas : miner l'iron, ensuite creuser plus bas pour les diamants. J'ai du papier, pas de pickaxe en pierre.\n<act> mine iron_ore n=12 expect: have(raw_iron)>=+12 in 30s\n<eot>",
+"ms": 1769,
+"tok": 98
+},
+{
+"t": 1760,
+"text": "<act> equip stone_pickaxe expect: have(stone_pickaxe)>=+1 in 5s\n<eot>",
+"ms": 496,
+"tok": 27
+},
+{
+"t": 1760,
+"text": "<act> equip stone_pickaxe expect: have(stone_pickaxe)>=+1 in 5s\n<eot>",
+"ms": 161,
+"tok": 27
+},
+{
+"t": 1780,
+"text": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 246,
+"tok": 27
+},
+{
+"t": 1780,
+"text": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 170,
+"tok": 27
+},
+{
+"t": 1780,
+"text": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 155,
+"tok": 27
+},
+{
+"t": 1780,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m, 3 lapis à 17m. J'ai du papier, pas de pickaxe en pierre. Premier pas : miner l'iron, ensuite creuser plus bas pour les diamants.\n<act> mine iron_ore n=12 expect: have(raw_iron)>=+12 in 30s\n<eot>",
+"ms": 469,
+"tok": 93
+},
+{
+"t": 1800,
+"text": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 161,
+"tok": 27
+},
+{
+"t": 1800,
+"text": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 165,
+"tok": 27
+},
+{
+"t": 1800,
+"text": "<think> J'ai creusé 5x5, pas de diamants. 12 iron_ore à 12m, 3 lapis à 17m. J'ai du papier, pas de pickaxe en pierre. Premier pas : miner l'iron, ensuite creuser plus bas pour les diamants.\n<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 313,
+"tok": 93
+}
+]

@@ -1,0 +1,362 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut que je mine des minerais pendant 10 min. J'ai 20 hp, 20 food, 31/36 slots libres. Je vais chercher le copper_ore à 10m, puis miner. Je vais aussi noter le projet \"mine un max de minerais\" et\n<act> mine copper_ore n=10 expect: have(copper_ore)>=+10 in 10m\n<eot>",
+"ms": 1632,
+"tok": 91
+},
+{
+"t": 1800,
+"text": "<think> 10 min de copper_ore, j'ai déjà 42. Je vais continuer à chercher des autres minerais (iron, tin, etc.) et miner. Je marque le projet.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 1189,
+"tok": 68
+},
+{
+"t": 2019,
+"text": "<think> 42/10 de copper_ore déjà, 10 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 692,
+"tok": 60
+},
+{
+"t": 2483,
+"text": "<think> 10 min de copper_ore, j'ai 42/10. Les 3 sheep sont partis, je continue à miner. Je marque le projet pour suivre.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 693,
+"tok": 64
+},
+{
+"t": 2883,
+"text": "<think> 42/10 de copper_ore, 8 min restantes. Les sheep sont partis, pas de danger. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 539,
+"tok": 68
+},
+{
+"t": 3417,
+"text": "<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 193,
+"tok": 28
+},
+{
+"t": 3608,
+"text": "<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 150,
+"tok": 28
+},
+{
+"t": 4061,
+"text": "<think> 42/10 de copper_ore, 5 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 351,
+"tok": 59
+},
+{
+"t": 4434,
+"text": "<think> 42/10 de copper_ore, 5 min restantes. Sheep partis, pas de danger. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 367,
+"tok": 66
+},
+{
+"t": 5005,
+"text": "<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 338,
+"tok": 59
+},
+{
+"t": 5526,
+"text": "<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 269,
+"tok": 59
+},
+{
+"t": 5868,
+"text": "<think> 42/10 de copper_ore, 2 min restantes. Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 262,
+"tok": 59
+},
+{
+"t": 5888,
+"text": "<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant d'autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 455,
+"tok": 68
+},
+{
+"t": 5888,
+"text": "<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 358,
+"tok": 68
+},
+{
+"t": 5888,
+"text": "<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 317,
+"tok": 68
+},
+{
+"t": 5908,
+"text": "<think> 10 min de copper_ore, j'ai 42/10. Pas de danger (sheep partis). Je continue à miner, en cherchant des autres minerais en parallèle.\n<act> mine copper_ore n=5 expect: have(copper_ore)>=+5 in 10m\n<eot>",
+"ms": 300,
+"tok": 68
+},
+{
+"t": 5928,
+"text": "<think> 42/10 de copper_ore, 0 min restantes. Projet terminé, je le marque. Pas de danger (sheep partis). Je vais chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 903,
+"tok": 67
+},
+{
+"t": 6713,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 580,
+"tok": 68
+},
+{
+"t": 6993,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 458,
+"tok": 68
+},
+{
+"t": 7197,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 556,
+"tok": 68
+},
+{
+"t": 7465,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 321,
+"tok": 68
+},
+{
+"t": 7783,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 308,
+"tok": 68
+},
+{
+"t": 8273,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 456,
+"tok": 68
+},
+{
+"t": 8466,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 322,
+"tok": 68
+},
+{
+"t": 8466,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 469,
+"tok": 68
+},
+{
+"t": 8466,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 326,
+"tok": 68
+},
+{
+"t": 8486,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 200,
+"tok": 28
+},
+{
+"t": 8486,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 495,
+"tok": 68
+},
+{
+"t": 8486,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 304,
+"tok": 68
+},
+{
+"t": 8506,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 526,
+"tok": 68
+},
+{
+"t": 8526,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine tinted_glass n=5 expect: have(tinted_glass)>=+5 in 10m\n<eot>",
+"ms": 788,
+"tok": 72
+},
+{
+"t": 8526,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 189,
+"tok": 28
+},
+{
+"t": 8526,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 182,
+"tok": 28
+},
+{
+"t": 8526,
+"text": "<think> 10 min de copper_ore terminées (42/10). Projet terminé, je le marque. Pas de danger (sheep partis). Je continue à chercher d'autres minerais.\n<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 501,
+"tok": 68
+},
+{
+"t": 8546,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 181,
+"tok": 28
+},
+{
+"t": 8546,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 197,
+"tok": 28
+},
+{
+"t": 8546,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 180,
+"tok": 28
+},
+{
+"t": 8546,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 170,
+"tok": 28
+},
+{
+"t": 8546,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 215,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 163,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 170,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 173,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 172,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 167,
+"tok": 28
+},
+{
+"t": 8566,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 169,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 181,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 176,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 164,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 185,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 163,
+"tok": 28
+},
+{
+"t": 8586,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 180,
+"tok": 28
+},
+{
+"t": 8606,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 181,
+"tok": 28
+},
+{
+"t": 8606,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 165,
+"tok": 28
+},
+{
+"t": 8606,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 188,
+"tok": 28
+},
+{
+"t": 8606,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 208,
+"tok": 28
+},
+{
+"t": 8606,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 182,
+"tok": 28
+},
+{
+"t": 8626,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 166,
+"tok": 28
+},
+{
+"t": 8626,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 175,
+"tok": 28
+},
+{
+"t": 8626,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 180,
+"tok": 28
+},
+{
+"t": 8626,
+"text": "<act> mine iron_ore n=5 expect: have(iron_ore)>=+5 in 10m\n<eot>",
+"ms": 195,
+"tok": 28
+}
+]

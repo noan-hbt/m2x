@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Sam demande 16 blocs de pierre. Je suis en taiga, 20 hp, 20 food, 35/36 slots libres. Je vais miner du bois pour faire des planches, puis du fer/cobblestone. Premier pas : chercher des coffres avec du\n<act> take cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 1551,
+"tok": 87
+},
+{
+"t": 1040,
+"text": "<think> Pas de coffre connu avec du cobblestone. Je vais chercher les recettes et les blocs visibles, puis miner du bois pour faire des planches et du fer. Premier pas : scan du coin E (1,71,0) pour voir ce à\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 1003,
+"tok": 79
+},
+{
+"t": 1040,
+"text": "<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 305,
+"tok": 24
+},
+{
+"t": 1060,
+"text": "<think> Pas de coffre connu. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 771,
+"tok": 64
+},
+{
+"t": 1060,
+"text": "<think> Pas de coffre connu. Je scanne le coin E (1,71,0) pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 353,
+"tok": 71
+},
+{
+"t": 1080,
+"text": "<think> Pas de coffre connu avec du cobblestone. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 353,
+"tok": 68
+},
+{
+"t": 1080,
+"text": "<think> Pas de coffre connu. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 392,
+"tok": 64
+},
+{
+"t": 1100,
+"text": "<think> Pas de coffre connu avec du cobblestone. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.\n<act> take cobblestone expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 360,
+"tok": 68
+}
+]

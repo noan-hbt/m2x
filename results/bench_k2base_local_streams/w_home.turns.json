@@ -1,0 +1,50 @@
+[
+{
+"t": 1175,
+"text": "<think> Lina veut rentrer à la base. Je dois trouver la base. Cherche d'abord les chques, puis je vais chercher la base en explorant vers l'est.\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 846,
+"tok": 60
+},
+{
+"t": 1336,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois la retrouver. Cherche les chques d'abord, puis je vais chercher la base en explorant vers l'est.\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 566,
+"tok": 64
+},
+{
+"t": 1466,
+"text": "<think> L'obs dit que Lina veut rentrer à la base. Je dois la retrouver. Cherche les chques d'abord, puis je vais chercher la base en explorant vers l'est.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 562,
+"tok": 66
+},
+{
+"t": 1486,
+"text": "<think> L'obs a disparu, la base n'est plus connue. Je dois chercher la base. Je vais chercher les chques d'abord, puis chercher la base en explorant.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 766,
+"tok": 64
+},
+{
+"t": 1506,
+"text": "<think> L'obs a disparu, la base n'est plus connue. Je vais chercher les chques d'abord, puis la base en explorant.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 395,
+"tok": 57
+},
+{
+"t": 1506,
+"text": "<think> L'obs a disparu, la base n'est plus connue. Je vais chercher les chques d'abord, puis la base en explorant.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 324,
+"tok": 57
+},
+{
+"t": 1506,
+"text": "<think> L'obs a disparu, la base n'est plus connue. Je vais chercher les chques d'abord, puis la base en explorant.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 311,
+"tok": 57
+},
+{
+"t": 1526,
+"text": "<think> L'obs a disparu, la base n'est plus connue. Je vais chercher les chques d'abord, puis la base en explorant.\n<act> follow $e1 expect: dist($e1)<3 in 30s\n<eot>",
+"ms": 321,
+"tok": 57
+}
+]

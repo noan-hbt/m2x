@@ -1,0 +1,26 @@
+[
+{
+"t": 14567,
+"text": "<think> zombie a attaque, j'ai 20/20 et 20/20. je dois fuir ou me defendre. le zombie est a 9m E, je suis a (32,65,-32). je vais fuir vers l'est en attendant. 20/20 hp, 20/20 food, 1 zombie. je garde la place\n<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 1702,
+"tok": 103
+},
+{
+"t": 14674,
+"text": "<think> zombie a attaque, j'ai 20/20 et 20/20. je fuies vers l'est, 9m a l'est. je garde la place, je reviens en 30s. 1 zombie, 0 creeatures, 0 chests\n<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 855,
+"tok": 84
+},
+{
+"t": 14757,
+"text": "<think> zombie a attaque, j'ai 20/20 et 20/20. je fuies vers l'est, 9m a l'est. 1 zombie, 0 creeatures, 0 chests\n<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 289,
+"tok": 71
+},
+{
+"t": 14757,
+"text": "<act> flee $e0 expect: dist($e0)>8 in 30s\n<eot>",
+"ms": 142,
+"tok": 25
+}
+]

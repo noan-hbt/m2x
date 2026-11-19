@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je casse la glass\n<act> break $b3 expect: ok in 20s\n<eot>",
+"ms": 557,
+"tok": 27
+},
+{
+"t": 1028,
+"text": "<eot>",
+"ms": 106,
+"tok": 4
+}
+]

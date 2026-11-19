@@ -1,0 +1,20 @@
+[
+{
+"t": 1020,
+"text": "<think> je vais faire un plan simple\n<meta> blueprint hut size=(5,6,5) { palette w=oak_planks f=cobblestone ; room w ((0,0,0),(4,3,4)) floor=f door=south }\n<q> materials hut\n<eot>",
+"ms": 1357,
+"tok": 65
+},
+{
+"t": 1040,
+"text": "<think> cest parti\n<act> build hut at=(~2,~-1,~2) facing=north expect: built(hut)>=100 in 2m\n<eot>",
+"ms": 909,
+"tok": 41
+},
+{
+"t": 2353,
+"text": "<eot>",
+"ms": 209,
+"tok": 4
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut casser la vitre. Je suis à l'océan, pas près de la vitre. Je vais chercher la vitre en premier, puis la casser. 8m de la vitre, je peux la trouver en 1-2 min. 20/20 hp, 20/20 food, 16 blocs,\n<act> break $b3 expect: free_slots>=0 in 3m\n<eot>",
+"ms": 1611,
+"tok": 92
+},
+{
+"t": 1048,
+"text": "<act> break $b3 expect: free_slots>=0 in 3m\n<eot>",
+"ms": 159,
+"tok": 23
+}
+]

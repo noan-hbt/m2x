@@ -1,0 +1,26 @@
+[
+{
+"t": 14560,
+"text": "<think> 6 hp, 4 food, night, taiga. 9m iron_ore below-W. Best move: mine iron_ore, then craft into ingots for later. First step: go to the iron_ore.\n<act> goto $b0 expect: dist($b0)<2 in 30s\n<eot>",
+"ms": 1232,
+"tok": 73
+},
+{
+"t": 14705,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 30s\n<eot>",
+"ms": 230,
+"tok": 27
+},
+{
+"t": 14812,
+"text": "<think> 3 raw iron, 4 food, 6 hp. Next: craft into ingots, then build a furnace. Go to the iron_ore first.\n<act> goto $b0 expect: dist($b0)<2 in 30s\n<eot>",
+"ms": 644,
+"tok": 60
+},
+{
+"t": 14812,
+"text": "<act> craft iron_ingot n=3 expect: have(iron_ingot)>=+3 in 30s\n<eot>",
+"ms": 346,
+"tok": 30
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais miner la cobble\n<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m\n<eot>",
+"ms": 713,
+"tok": 36
+},
+{
+"t": 1539,
+"text": "<say> voila 16 cobble\n<eot>",
+"ms": 289,
+"tok": 14
+}
+]

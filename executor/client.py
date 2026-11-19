@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 class Real:
-    def __init__(self, host="127.0.0.1", port=25570, user="KevBot", log=None):
+    def __init__(self, host="127.0.0.1", port=25570, user="Maax", log=None):
         self.p = subprocess.Popen(
             ["node", os.path.join(HERE, "serve.js"), "--host", host, "--port", str(port), "--user", user],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log or subprocess.DEVNULL, text=True, bufsize=1)
@@ -48,6 +48,8 @@ class Real:
         return r["lines"]
 
     def setup(self, **cmd):
+        if cmd.get("cmd") == "spawn" and cmd.get("mob") == "player":
+            return  # a fake player cannot join the real server: the order still reaches the stream as <chat NAME>
         self.call("setup", cmd=cmd)
 
     def state(self):

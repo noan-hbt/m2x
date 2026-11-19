@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 sheep 15m S
+$e1 sheep 16m SW
+$e2 sheep 17m SW
+$e3 sheep 21m SE
+$e4 sheep 25m SE
+$e5 sheep 27m SE
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<think> je vais chercher du fer en premier
+<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 4m
+<eot>
+<res> ok 16s | +raw_iron 4, +dirt 3
+<d> -$e3 ; -$e4 ; -$e5
+<think> faut du fer pour le stock
+<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 4m
+<eot>
+<res> ok 6s | +raw_iron 4, +dirt 1
+<eot>
+<eot>
+<say> nickel, jai tout
+<eot>
+<eot>

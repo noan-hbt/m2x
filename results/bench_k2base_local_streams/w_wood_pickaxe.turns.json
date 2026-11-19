@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut une pioche en bois. J'ai 3 oak_logs, 35/36 slots libres. Je peux faire 3 pioche en bois (oak_picks) en 1. Je vais d'abord stocker les logs dans un coffre si nécessaire, mais 3 logs + 1 piq =\n<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 1680,
+"tok": 101
+},
+{
+"t": 1050,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 437,
+"tok": 32
+},
+{
+"t": 1060,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 382,
+"tok": 32
+},
+{
+"t": 1070,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 400,
+"tok": 32
+},
+{
+"t": 1090,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 415,
+"tok": 32
+},
+{
+"t": 1090,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 417,
+"tok": 32
+},
+{
+"t": 1110,
+"text": "<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s\n<eot>",
+"ms": 431,
+"tok": 32
+},
+{
+"t": 1130,
+"text": "<think> 3 logs en main, 1 en inv. Je peux faire 2 pioche en bois (2 planks + 1 piq) et garder 1 log. Je stocke d'abord le log en coffre, puis je fabrique 2 pioche.\n<act> store chest=@c0 filter=oak_log expect: stored(oak_log)>=1 in 2s\n<eot>",
+"ms": 1396,
+"tok": 89
+}
+]

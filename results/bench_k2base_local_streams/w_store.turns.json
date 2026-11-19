@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut que je range la cobbles dans le coffre. J'ai 40 cobbles, 34/36 places libres. Je vais stocker la cobbles dans le coffre $c0.\n<act> store chest=$c0 filter=cobblestone expect: free_slots>=0 in 2m\n<eot>",
+"ms": 1279,
+"tok": 78
+},
+{
+"t": 1045,
+"text": "<act> store chest=$c0 filter=cobblestone expect: free_slots>=0 in 2m\n<eot>",
+"ms": 151,
+"tok": 28
+}
+]

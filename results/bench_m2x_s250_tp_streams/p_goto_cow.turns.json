@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais voir le cow\n<act> look #cow expect: ok in 5s\n<eot>",
+"ms": 518,
+"tok": 27
+},
+{
+"t": 1002,
+"text": "<eot>",
+"ms": 111,
+"tok": 4
+},
+{
+"t": 1022,
+"text": "<think> je vais voir le cow\n<act> come_to #cow dist=2 expect: ok in 40s\n<eot>",
+"ms": 409,
+"tok": 31
+},
+{
+"t": 1061,
+"text": "<eot>",
+"ms": 107,
+"tok": 4
+}
+]

@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut que je cuisine du fer. J'ai 4 raw_iron, 2 coal, 1 furnace. Je dois aller au fourneau. Position (0,70,0), le fourneau est probablement à proximité. Je vais chercher le fourneau puis le cuis. \n<act> craft raw_iron n=4 expect: have(raw_iron)>=4 in 2m\n<eot>",
+"ms": 1422,
+"tok": 87
+},
+{
+"t": 1020,
+"text": "<act> craft raw_iron_block n=1 expect: have(raw_iron_block)>=1 in 2m\n<eot>",
+"ms": 457,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> goto furnace expect: have(furnace)>=1 in 5m\n<eot>",
+"ms": 377,
+"tok": 24
+},
+{
+"t": 1040,
+"text": "<act> follow $e0 expect: near(chicken)==0 in 30s\n<eot>",
+"ms": 390,
+"tok": 24
+},
+{
+"t": 2259,
+"text": "<act> craft raw_iron_block n=1 expect: have(raw_iron_block)>=1 in 2m\n<eot>",
+"ms": 142,
+"tok": 28
+},
+{
+"t": 2259,
+"text": "<act> craft raw_iron_block n=1 expect: have(raw_iron_block)>=1 in 2m\n<eot>",
+"ms": 136,
+"tok": 28
+},
+{
+"t": 2279,
+"text": "<act> craft raw_iron_block n=1 expect: have(raw_iron_block)>=1 in 2m\n<eot>",
+"ms": 144,
+"tok": 28
+},
+{
+"t": 2279,
+"text": "<act> craft raw_iron_block n=1 expect: have(raw_iron_block)>=1 in 2m\n<eot>",
+"ms": 126,
+"tok": 28
+}
+]

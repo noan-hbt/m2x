@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande de déblayer la terre. J'ai 12 blocs de terre, 8 de planches, 16 de pierre. Je vais creuser la zone autour de la position actuelle (3000,150,3000) en priorité, puis stocker la terre dans l\n<act> dig ((-10,140,-10),(3100,160,3100)) expect: built(dirt)>=12 in 3m\n<eot>",
+"ms": 1626,
+"tok": 99
+},
+{
+"t": 1020,
+"text": "<act> break (3000,150,3000) expect: built(dirt)>=12 in 3m\n<eot>",
+"ms": 325,
+"tok": 30
+},
+{
+"t": 1040,
+"text": "<act> break (3000,150,3000) expect: built(dirt)>=12 in 3m\n<eot>",
+"ms": 153,
+"tok": 30
+},
+{
+"t": 1040,
+"text": "<act> break (3000,150,3000) expect: hp>=0 in 5m\n<eot>",
+"ms": 277,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> break (3000,150,3000) expect: hp>=0 in 5m\n<eot>",
+"ms": 167,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> break (3000,150,3000) expect: hp>=0 in 5m\n<eot>",
+"ms": 137,
+"tok": 28
+}
+]

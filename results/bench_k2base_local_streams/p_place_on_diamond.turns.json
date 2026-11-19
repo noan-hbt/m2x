@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande de poser un bloc de cobbles sur le bloc de diamant. Je suis à (3000,150,3000), le diamant est à (3004,150,3004). Je vais marcher vers le NE puis poser un bloc de cobbles juste au-dessus/à\n<act> goto (3004,150,3004) expect: dist($b1)<2 in 10s\n<eot>",
+"ms": 1419,
+"tok": 97
+},
+{
+"t": 1046,
+"text": "<act> place cobblestone at=(3004,150,3004) expect: built(cobblestone)>=1 in 5s\n<eot>",
+"ms": 493,
+"tok": 34
+},
+{
+"t": 1066,
+"text": "<act> place cobblestone at=(3004,150,3004) expect: built(cobblestone)>=1 in 5s\n<eot>",
+"ms": 147,
+"tok": 34
+},
+{
+"t": 1066,
+"text": "<act> place attached_pumpkin_stem at=(3004,150,3004) expect: built(cobblestone)>=1 in 5s\n<eot>",
+"ms": 604,
+"tok": 41
+},
+{
+"t": 1066,
+"text": "<act> place cobblestone at=(3004,150,3004) expect: hp>=0 in 5s\n<eot>",
+"ms": 224,
+"tok": 31
+},
+{
+"t": 1092,
+"text": "<act> place attached_pumpkin_stem at=(3004,150,3004) expect: hp>=0 in 5s\n<eot>",
+"ms": 288,
+"tok": 37
+}
+]

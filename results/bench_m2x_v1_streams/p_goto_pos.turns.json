@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chez $e0\n<act> come_to $e0 dist=2 expect: ok in 35s\n<eot>",
+"ms": 757,
+"tok": 33
+},
+{
+"t": 1036,
+"text": "<eot>",
+"ms": 164,
+"tok": 4
+},
+{
+"t": 1056,
+"text": "<say> jviens\n<act> come_to $e0 dist=2 expect: ok in 35s\n<eot>",
+"ms": 452,
+"tok": 29
+},
+{
+"t": 1056,
+"text": "<eot>",
+"ms": 167,
+"tok": 4
+},
+{
+"t": 1056,
+"text": "<say> jy vais\n<eot>",
+"ms": 316,
+"tok": 11
+}
+]

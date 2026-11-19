@@ -1,0 +1,21 @@
+<obs>
+t 1d 07:00 day ; pos (24,65,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1 ; free 35/36
+blocks
+$b0 oak_log 2m S (24,65,-70) tree
+$b1 birch_log 3m E (27,65,-72) tree
+$b2 oak_log 7m E (31,65,-72) tree
+$b3 oak_log 9m E (32,65,-69) tree
+entities
+chests
+</obs>
+<chat Lina> vsy chope 3 de fer stp
+<think> jvais devoir trouver du fer
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m
+<eot>
+<res> ok 16s | +cobblestone 5, +raw_iron 3, +sand 3, +sandstone 1
+<think> pour 3 de fer, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 47s | +cobblestone 14, +dirt 14, +birch_log 4

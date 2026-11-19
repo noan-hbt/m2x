@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande de marcher vers le cow. Je vais suivre le cow jusqu'à le voir, puis le combattre. Premier pas : suivre le cow.\n<act> follow $e2 expect: near(cow)==0 in 30s\n<eot>",
+"ms": 860,
+"tok": 56
+},
+{
+"t": 2233,
+"text": "<act> follow $e2 expect: near(cow)==0 in 30s\n<eot>",
+"ms": 157,
+"tok": 24
+}
+]

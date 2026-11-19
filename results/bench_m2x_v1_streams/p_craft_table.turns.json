@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 768,
+"tok": 34
+},
+{
+"t": 1112,
+"text": "<think> surprise, jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 479,
+"tok": 39
+},
+{
+"t": 1112,
+"text": "<think> pas grand chose ici, je bouge\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 739,
+"tok": 34
+},
+{
+"t": 1132,
+"text": "<think> ca marche pas, je tente autre chose\n<act> explore dir=east radius=64 expect: ok in 3m\n<eot>",
+"ms": 718,
+"tok": 34
+},
+{
+"t": 1152,
+"text": "<think> bon, autre strategie, je bloque\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 585,
+"tok": 30
+},
+{
+"t": 1172,
+"text": "<think> pour un etabli il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 514,
+"tok": 38
+}
+]

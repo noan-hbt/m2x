@@ -1,0 +1,8 @@
+[
+{
+"t": 1040,
+"text": "<think> Lina demande combien de fer j'ai. J'ai 7 iron_ingot dans l'inventaire. Réponse courte en français familier. Pas d'acte nécessaire. Je peux aussi noter que je vais chercher des coffres pour plus de fer\n<say> 7 fer sur toi, 20 en plus dans l'inventaire\n<act> come_to #lightning_bolt dist=2 expect: free_slots>=0 in 10s\n<eot>",
+"ms": 2033,
+"tok": 105
+}
+]

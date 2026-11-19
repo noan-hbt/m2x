@@ -1,52 +1,59 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~13 h 35 Paris — SFT v1 EN COURS sur vast ; design v2 écrit)
+# Handoff — M2X (mis à jour 2026-11-19 ~14 h 40 Paris — SFT v1 fini et mesuré, instance détruite)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
-## ▶ À FAIRE EN PREMIER (session suivante) : finir SFT v1 sur vast, puis le mesurer
+## ▶ État (2026-11-19 ~14 h 40 Paris) : SFT v1 FINI et mesuré ; prochaine étape à décider avec l'utilisateur
 
-### 1. Le run en cours (à surveiller dès l'ouverture de la session)
-- **Instance vast `61435516`** : A100 SXM4 40 Go, **0,51 $/h**, image `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel`.
-  SSH : `ssh -i ~/.ssh/vast_m2x -p 44236 root@108.41.48.36` (hôte proxy `ssh7.vast.ai:35352` aussi possible).
-- tmux `sft`, dossier `/root/m2x`, sortie `/root/m2x/runs/sft_v1/` (**lire `log.jsonl`**, pas `runs_sft_v1.out` :
-  ce dernier est vide tant que `grep` bufferise). Commande lancée à 11 h 26 UTC :
-  `python sft/train.py --data data/sft/v1 --out runs/sft_v1 --bf16 --max-len 16384 --tok-budget 16384 --val-limit 128 --eval-every 50 --save-every 50`
-- 402 étapes (accum 4, 1 607 micro-lots), ~3,2 k tok/s, pic VRAM 18 Go, ~14-16 s/étape + ~1,5 min par éval.
-  **Fin prévue ~13 h 20 UTC = 14 h 20 Paris.** À 12 h 34 UTC : étape 235.
-- Courbe (val LM sur 128 exemples) : 1,04 (0) → 0,64 (50) → 0,50 (100) → 0,40 (150) → 0,358 (200) ; train LM ~0,22-0,35.
-  Saine, pas de sur-apprentissage. **Défaut connu** : ces 128 exemples de val n'ont aucun exemple de réveil
-  (`wake_n 0`, `wake_acc 0`) → la tête de réveil doit être mesurée à part (point 3).
-- Sauvegardes intermédiaires : `runs/sft_v1/ckpt/{lora,wake_head.pt}` toutes les 50 étapes. Final : `runs/sft_v1/{lora,wake_head.pt}` + `{"ev": "done"}` dans `log.jsonl`.
-- **Crédit vast** : 0,708 $ à 12 h 34 UTC, ~0,40 $ de calcul restant → marge ~0,25-0,30 $. Vérifier :
-  `vastai show user --raw | python -c "import json,sys;print(json.load(sys.stdin)['credit'])"`. Une instance sans crédit
-  s'arrête : si le crédit passe sous ~0,15 $ avant la fin, rapatrier `ckpt/` et détruire.
-- Vérifier l'état : `ssh ... 'tail -3 /root/m2x/runs/sft_v1/log.jsonl; tmux ls'`. La tâche de fond de surveillance
-  de la session précédente est perdue au `/clear` → en relancer une si besoin (boucle ssh toutes les 2 min).
+### 1. SFT v1 — terminé, instance vast détruite
+- 402 étapes en 115 min sur A100 SXM4 40 Go (0,51 $/h). Val LM (128 ex.) : 1,04 → 0,317 (250) → **0,286** (402).
+  Instance `61435516` **détruite** ; crédit vast restant **0,215 $**.
+- Rapatrié (non versionné) : `runs/sft_v1/{lora/, wake_head.pt, log.jsonl}` (final) et `runs/sft_v1_s250/` (étape 250).
+- **Liger** (A100, `sft/liger_check.py`) : 3 347 → 3 558 tok/s (**×1,06**), pic 16,9 → 16,5 Go, écart de perte max
+  0,0022 → **adopter `--liger`** au prochain SFT (seuls les 36 MLP patchés ; la RMSNorm de K2 n'est pas prise en charge).
+- Tête de réveil : **pas encore mesurée** (la val de 128 ex. n'a aucun réveil) → l'évaluer sur `data/sft/v1/val.jsonl` complet.
 
-### 2. Dès `"ev": "done"` (dans cet ordre, l'instance coûte ~0,5 $/h)
-1. Rapatrier : `scp -i ~/.ssh/vast_m2x -P 44236 -r root@108.41.48.36:/root/m2x/runs/sft_v1 runs/` (depuis `m2x/`,
-   `runs/` non versionné). Contenu attendu : `lora/` (adapter_model.safetensors + adapter_config.json), `wake_head.pt`, `log.jsonl`, `ckpt/`.
-2. **Test Liger** (~5 min, ~0,05 $ ; tout est déjà installé sur l'instance : liger-kernel 0.8.5, triton 3.3.1,
-   `sft/train_next.py` = trainer actuel, `sft/liger_check.py` importe `train_next`) :
-   `ssh ... 'cd /root/m2x && python sft/liger_check.py --data data/sft/v1'` → affiche tok/s réf vs Liger, mémoire,
-   écart de perte max. **Adopter `--liger` seulement si l'écart ≤ ~1e-2 et le gain réel.** Noter le résultat ici.
-3. **Détruire l'instance** : `vastai destroy instance 61435516` puis `vastai show instances` (doit être vide).
+### 2. Chaîne locale de test (PC, RTX 4070 8 Go) — en place
+- **Le GGUF K2 de `localai` (`Checkpoint_0010000`) n'est PAS la base de l'entraînement** (`IFM/K2-Horizon-3.7B` = fusion
+  FTPO sur un SFT s2500 ; normes différentes, corr 0,9998). Ne pas y brancher les LoRA.
+- Base reconvertie depuis HF : `runs/gguf/k2-base-bf16.gguf` → `runs/gguf/k2-base-Q4_K_M.gguf` (3 Go), avec
+  `convert_hf_to_gguf.py` / `convert_lora_to_gguf.py` de llama.cpp amont (clone partiel : `convert_*.py`, `gguf-py/`,
+  `conversion/` ; supporte `K2HorizonForCausalLM`), `PYTHONPATH=<clone>/gguf-py`, python `sft/.venv`.
+  LoRA → `runs/gguf/lora-v1-f16.gguf`, `runs/gguf/lora-s250-f16.gguf` (68 Mo, `--base <snapshot HF>`).
+- **Gabarit de chat** : celui de la base HF force la réflexion (réponses vides en `--reasoning off`) → passer
+  `--chat-template-file runs/gguf/k2_old_template.jinja` (extrait de l'ancien GGUF, gère `enable_thinking=false`).
+- Serveur : `llama-server -m runs/gguf/k2-base-Q4_K_M.gguf --lora runs/gguf/lora-v1-f16.gguf --lora runs/gguf/lora-s250-f16.gguf --chat-template-file runs/gguf/k2_old_template.jinja --port 8090 -ngl 99 -fa on -c 16384 -np 1 --jinja --reasoning-format deepseek --reasoning off --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 16`
+  puis choisir l'adaptateur à chaud : `curl -X POST :8090/lora-adapters -d '[{"id":0,"scale":1},{"id":1,"scale":0}]'` (tous à 0 = K2 de base).
+- Cerveau `m2x` (`bench/brains.py`, `M2XBrain`) : `/completion` brut, flux tel quel (BOS + lignes), sans prompt
+  système ni gabarit, GBNF typée, arrêt sur `<eot>`.
 
-### 3. Mesurer SFT v1 (objectif : battre K2 au banc ; voir `M2X_DESIGN.md` §8 et §9)
-- **Référence K2 v1** (`results/bench_k2_v1.txt`) : tâches 9/26, réflexes 6/8 (618 ms), pro 0/5, nuits 0 bloc,
-  parole naturelle 2,3/5 (gêne 23/30), ARC-C 19/25, GSM8K 24/25, MGSM-fr 15/25.
-- À faire : un cerveau HF dans `bench/brains.py` (aujourd'hui `Brain`, `LlamaBrain` (llama-server + GBNF),
-  `RefBrain`, `make_brain(spec)`). Deux voies : (a) PyTorch direct : K2 bf16/4 bits + adaptateur PEFT
-  (`PeftModel.from_pretrained`) — simple mais lent sur la 4070 8 Go ; (b) **fusionner LoRA → GGUF Q4** (`merge_and_unload`,
-  `convert_hf_to_gguf.py` de llama.cpp, quantifier Q4_K_M) puis `LlamaBrain` existant avec GBNF + spéculatif :
-  même chaîne que la référence K2 → comparaison juste. Recommandé : (b) pour le banc, (a) pour la tête de réveil.
-  Vérifier que llama.cpp accepte `k2_horizon` (le GGUF `IFM/K2-Horizon-3.7B-GGUF` existe déjà, donc oui).
-- Tête de réveil : l'évaluer sur `data/sft/v1/val.jsonl` complet (973 ex.) avec `sft/train.py` en mode éval ou un petit
-  script (précision, rappel par classe none/think/act/say ; pilote local : précision 0,73).
-- Puis décider avec l'utilisateur : SFT v2 (corriger les données selon les échecs du banc) ou suite du plan.
+### 3. Résultats (banc v1, simulateur, 4070 ; `results/bench_{k2base_local,m2x_s250_tp,m2x_s250_reflex,m2x_v1}.txt`)
+| | K2 de base (même GGUF, LoRA à 0) | SFT étape 250 | **SFT v1 final** |
+|---|---|---|---|
+| tâches | 12/26, 19 invalides | 20/26, 0 inv. | **20/26, 0 inv.** |
+| s'arrête après réussite | 1/11 | 16/19 | **19/19** |
+| tokens/appel (tâches) | 53 | 27 | **24** |
+| réflexes | 3/8, 3 morts, 1 412 ms | 6/8, 2 morts, 813 ms | 6/8, 2 morts, 991 ms |
+| pro | 0/5, 38,6 minerais/min | 2/5, 50 /min | 2/5, 20,5 /min (rend la main trop tôt) |
+- L'ancienne référence `bench_k2_v1` (9/26) n'est **plus comparable** : autre GGUF, simulateur modifié depuis
+  (`sim/src`, +240 lignes, commit `44ffab0`), GPU 3090. Témoin = `k2base_local`.
+- Échecs restants : fabrication en chaîne (`p_craft_table`, `p_sticks`, `w_smelt`), `p_goto_pos`, `p_place_on_diamond`,
+  `w_wood` ; réflexes `r_low_hp`, `r_two_zombies` (morts) ; pro fer/diamant ; `pro_mine_rush` abandonné après 6 tours.
+- Non mesurés : nuits, parole (juge), general/decide, tête de réveil.
 
-### 4. Prochain SFT : réglages déjà prêts (commits `dc1fff3`, `21e8457` sur `claude/sft`)
+### 4. Vrai serveur + visualisation en jeu
+- Bot renommé **`Maax`** (ex-`KevBot`) : `executor/client.py`, `serve.js`, `agent.js`, `server*/ops.json`.
+  **Op en hors-ligne : taper `/op Maax` avec la majuscule** (`/op maax` a op le compte Mojang « maax », UUID `7120b176…`,
+  entrée à retirer avec `/deop maax`).
+- `python bench/run.py --brain m2x --suites tasks --world real --view --follow ZeiK_0 --judge no --tag X` :
+  `bench/viewer.py` (hors gel) → barre de boss (suite, i/n, scénario, score), chat coloré (ordre, pensées, actions,
+  résultats), caméra du joueur sur le bot (`/spectate`, joueur en spectateur). Serveur MC : Java 21 du launcher
+  (`memory/environments.md`), `cd server && java -Xmx2G -jar server.jar nogui`.
+- Corrigés pour `--world real` : `Real.setup` ignore `spawn player` (l'ordre arrive quand même en `<chat NOM>`) ;
+  l'exécuteur expose `stats.deaths` (le banc en a besoin).
+
+### 5. Prochain SFT : réglages déjà prêts (commits `dc1fff3`, `21e8457` sur `claude/sft`)
 `python sft/train.py --data data/sft/vN --out runs/sft_vN --bf16 --max-len 16384 --tok-budget 16384 --bucket-pool 4096 --accum 3 --val-limit 128 --eval-every 100 --save-every 50 [--liger]`
 - `--bucket-pool 4096` : remplissage 17,9 % → 2,1 % (mesuré sur v1), ~−16 % de calcul ; lots remélangés → qualité
   inchangée ; `--accum 3` garde ~le même nombre d'étapes (1 281 micro-lots → 427).
@@ -472,7 +479,7 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 
 ## Lancer (Linux / machine louée : voir `setup_vast.sh`)
 - Serveur Minecraft vanilla 1.21.11, port **25570**, hors ligne : `cd server && java -Xmx2G -jar server.jar nogui`.
-  Le bot s'appelle `KevBot` (nom historique, op) ; le joueur de l'utilisateur **ZeiK_0** est op.
+  Le bot s'appelle `Maax` (op ; ex-`KevBot`, renommé le 19/11) ; le joueur de l'utilisateur **ZeiK_0** est op.
 - llama-server K2 (port 8090) :
   `llama-server -m K2-Horizon-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8090 -ngl 99 -fa on -c 16384 -np 1 --jinja --reasoning-format deepseek --reasoning off --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 16`
   (sur vast : `/root/llama.cpp/build/bin/llama-server`, modèle `/root/models/compare/`)

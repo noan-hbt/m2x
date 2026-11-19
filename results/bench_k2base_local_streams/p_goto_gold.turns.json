@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut aller au bloc d'or. Je dois d'abord trouver le chemin vers le bloc d'or à 7m NE, puis y aller. Je vais d'abord vérifier le chemin avec path_cost, puis aller au bloc d'or.\n<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 1805,
+"tok": 76
+},
+{
+"t": 1051,
+"text": "<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 159,
+"tok": 25
+},
+{
+"t": 1071,
+"text": "<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 126,
+"tok": 25
+},
+{
+"t": 1071,
+"text": "<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 135,
+"tok": 25
+},
+{
+"t": 1071,
+"text": "<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 123,
+"tok": 25
+},
+{
+"t": 1071,
+"text": "<act> goto $b1 expect: dist($b1)<2 in 30s\n<eot>",
+"ms": 117,
+"tok": 25
+}
+]

@@ -1,0 +1,362 @@
+[
+{
+"t": 1020,
+"text": "<think> je creuse un peu pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 1032,
+"tok": 41
+},
+{
+"t": 1531,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> nickel, jai trouve 18\n<eot>",
+"ms": 614,
+"tok": 31
+},
+{
+"t": 1531,
+"text": "<eot>",
+"ms": 150,
+"tok": 4
+},
+{
+"t": 1551,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 294,
+"tok": 39
+},
+{
+"t": 1720,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 16\n<eot>",
+"ms": 355,
+"tok": 31
+},
+{
+"t": 1720,
+"text": "<eot>",
+"ms": 136,
+"tok": 4
+},
+{
+"t": 1720,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 164,
+"tok": 39
+},
+{
+"t": 1898,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 12\n<eot>",
+"ms": 234,
+"tok": 31
+},
+{
+"t": 1918,
+"text": "<eot>",
+"ms": 134,
+"tok": 4
+},
+{
+"t": 1918,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 153,
+"tok": 39
+},
+{
+"t": 2308,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 13\n<eot>",
+"ms": 255,
+"tok": 31
+},
+{
+"t": 2308,
+"text": "<eot>",
+"ms": 127,
+"tok": 4
+},
+{
+"t": 2308,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 170,
+"tok": 39
+},
+{
+"t": 2483,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 12\n<eot>",
+"ms": 200,
+"tok": 31
+},
+{
+"t": 2483,
+"text": "<eot>",
+"ms": 117,
+"tok": 4
+},
+{
+"t": 2483,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 167,
+"tok": 39
+},
+{
+"t": 2829,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 14\n<eot>",
+"ms": 230,
+"tok": 31
+},
+{
+"t": 2829,
+"text": "<eot>",
+"ms": 126,
+"tok": 4
+},
+{
+"t": 2829,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 161,
+"tok": 39
+},
+{
+"t": 2999,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 15\n<eot>",
+"ms": 262,
+"tok": 31
+},
+{
+"t": 2999,
+"text": "<eot>",
+"ms": 117,
+"tok": 4
+},
+{
+"t": 2999,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 175,
+"tok": 39
+},
+{
+"t": 3512,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 14\n<eot>",
+"ms": 166,
+"tok": 31
+},
+{
+"t": 3512,
+"text": "<eot>",
+"ms": 134,
+"tok": 4
+},
+{
+"t": 3512,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 173,
+"tok": 39
+},
+{
+"t": 3649,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 10\n<eot>",
+"ms": 236,
+"tok": 31
+},
+{
+"t": 3649,
+"text": "<eot>",
+"ms": 147,
+"tok": 4
+},
+{
+"t": 3649,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 166,
+"tok": 39
+},
+{
+"t": 4081,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 17\n<eot>",
+"ms": 250,
+"tok": 31
+},
+{
+"t": 4081,
+"text": "<eot>",
+"ms": 140,
+"tok": 4
+},
+{
+"t": 4081,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 174,
+"tok": 39
+},
+{
+"t": 4420,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 12\n<eot>",
+"ms": 167,
+"tok": 31
+},
+{
+"t": 4420,
+"text": "<eot>",
+"ms": 135,
+"tok": 4
+},
+{
+"t": 4420,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 165,
+"tok": 39
+},
+{
+"t": 4776,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 12\n<eot>",
+"ms": 199,
+"tok": 31
+},
+{
+"t": 4776,
+"text": "<eot>",
+"ms": 141,
+"tok": 4
+},
+{
+"t": 4776,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 173,
+"tok": 39
+},
+{
+"t": 5433,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 11\n<eot>",
+"ms": 273,
+"tok": 31
+},
+{
+"t": 5433,
+"text": "<eot>",
+"ms": 148,
+"tok": 4
+},
+{
+"t": 5433,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 182,
+"tok": 39
+},
+{
+"t": 5620,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 17\n<eot>",
+"ms": 193,
+"tok": 31
+},
+{
+"t": 5620,
+"text": "<eot>",
+"ms": 142,
+"tok": 4
+},
+{
+"t": 5640,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 217,
+"tok": 39
+},
+{
+"t": 5928,
+"text": "<think> surprise, jai pas le compte exact, je verifie\n<say> ok, jai trouve 18\n<eot>",
+"ms": 208,
+"tok": 31
+},
+{
+"t": 5928,
+"text": "<eot>",
+"ms": 125,
+"tok": 4
+},
+{
+"t": 5928,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 181,
+"tok": 39
+},
+{
+"t": 5948,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 600,
+"tok": 31
+},
+{
+"t": 5968,
+"text": "<eot>",
+"ms": 155,
+"tok": 4
+},
+{
+"t": 5968,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 170,
+"tok": 39
+},
+{
+"t": 5968,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 174,
+"tok": 31
+},
+{
+"t": 5988,
+"text": "<eot>",
+"ms": 127,
+"tok": 4
+},
+{
+"t": 6008,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 179,
+"tok": 39
+},
+{
+"t": 6008,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 165,
+"tok": 31
+},
+{
+"t": 6028,
+"text": "<eot>",
+"ms": 123,
+"tok": 4
+},
+{
+"t": 6028,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 183,
+"tok": 39
+},
+{
+"t": 6028,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 194,
+"tok": 31
+},
+{
+"t": 6048,
+"text": "<eot>",
+"ms": 143,
+"tok": 4
+},
+{
+"t": 6048,
+"text": "<think> je creuse pour trouver des minerais\n<act> mine copper_ore n=4 expect: have(copper_ore)>=+4 in 4m\n<eot>",
+"ms": 175,
+"tok": 39
+},
+{
+"t": 6068,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 175,
+"tok": 31
+},
+{
+"t": 6088,
+"text": "<eot>",
+"ms": 134,
+"tok": 4
+}
+]

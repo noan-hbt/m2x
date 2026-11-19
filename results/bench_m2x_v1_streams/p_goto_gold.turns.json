@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> goto $e0 expect: dist($e0)<3 in 30s\n<eot>",
+"ms": 747,
+"tok": 24
+},
+{
+"t": 1036,
+"text": "<eot>",
+"ms": 190,
+"tok": 4
+},
+{
+"t": 1056,
+"text": "<think> je vais voir $e0\n<act> come_to $e0 dist=2 expect: ok in 35s\n<eot>",
+"ms": 806,
+"tok": 33
+},
+{
+"t": 1056,
+"text": "<eot>",
+"ms": 164,
+"tok": 4
+},
+{
+"t": 1076,
+"text": "<think> je vais voir $e0\n<act> come_to $e0 dist=2 expect: ok in 35s\n<eot>",
+"ms": 262,
+"tok": 33
+},
+{
+"t": 1076,
+"text": "<eot>",
+"ms": 181,
+"tok": 4
+}
+]

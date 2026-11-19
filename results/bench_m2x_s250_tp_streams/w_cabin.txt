@@ -1,0 +1,22 @@
+<obs>
+t 1d 07:00 day ; pos (0,65,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 128, cobblestone 64, oak_door 1 ; free 32/36
+blocks
+$b0 spruce_log 1m W (-1,65,0) tree
+$b1 spruce_log 6m SE (5,65,4) tree
+$b2 spruce_log 7m N (0,65,-7) tree
+entities
+chests
+</obs>
+<chat Lina> construis toi une petite cabane
+<think> je vais dessiner le plan
+<meta> blueprint cabane size=(7,6,5) { palette w=oak_planks f=cobblestone ; room w ((0,0,0),(6,3,4)) floor=f door=south }
+<q> materials cabane
+<eot>
+<res q> oak_planks 73/73, cobblestone 35/35
+<think> jai tout ce quil faut, je construis
+<act> build cabane at=(~-2,~-1,~-3) facing=north expect: built(cabane)>=100 in 2m
+<eot>
+<res> ok 86s | +dirt 35, +spruce_log 3, +poppy 1, -oak_planks 73, -cobblestone 35
+<eot>

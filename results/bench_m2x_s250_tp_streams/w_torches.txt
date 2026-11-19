@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (-80,65,48) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, stick 4 ; free 34/36
+blocks
+$b0 coal_ore 9m below-E (-74,59,47)
+$b1 coal_ore 9m below-E (-74,58,48) x4
+$b2 water 12m NE (-72,62,40)
+entities
+chests
+</obs>
+<chat Lina> fais des torches
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 17s | +oak_log 4
+<think> jai tout ce quil faut, je craft
+<act> seq[craft oak_planks n=12; craft stick n=4; craft torch n=16] expect: have(torch)>=+16 in 40s
+<eot>
+<res> partial 3s missing_items | +oak_planks 10, +torch 8, +stick 2, -oak_log 3, -coal 2 | need 1 charcoal
+<ev> surprise have(torch)>=+16
+<think> jai pas assez, faut du charbon
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1

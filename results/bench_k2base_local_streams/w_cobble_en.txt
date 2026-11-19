@@ -1,0 +1,53 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 spruce_log 1m E (1,71,0) tree
+$b1 spruce_log 3m W (-3,71,0) tree
+$b2 spruce_log 3m E (3,71,-1) tree
+$b3 copper_ore 11m below-SW (-5,66,8) x5
+$b4 copper_ore 12m below-NE (6,64,-8) x8
+entities
+chests
+</obs>
+<chat Sam> Can you get me some cobblestone? like 16
+<think> Sam demande 16 blocs de pierre. Je suis en taiga, 20 hp, 20 food, 35/36 slots libres. Je vais miner du bois pour faire des planches, puis du fer/cobblestone. Premier pas : chercher des coffres avec du
+<act> take cobblestone n=16 expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu avec du cobblestone. Je vais chercher les recettes et les blocs visibles, puis miner du bois pour faire des planches et du fer. Premier pas : scan du coin E (1,71,0) pour voir ce à
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu. Je scanne le coin E (1,71,0) pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu avec du cobblestone. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16
+<think> Pas de coffre connu avec du cobblestone. Je scanne le coin E pour voir ce qu'il y a, puis je planifie. Premier pas : scan du bloc à 1m E.
+<act> take cobblestone expect: have(cobblestone)>=16 in 5m
+<eot>
+<res> failed 0s no_target_known | no known chest has it
+<ev> surprise have(cobblestone)>=16

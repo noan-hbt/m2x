@@ -1,0 +1,18 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 6m below-N (0,61,-3)
+$b1 iron_ore 12m below-NE (6,57,-5) x6
+$b2 coal_ore 7m below-SW (-3,60,3) x9
+entities
+chests
+</obs>
+<chat Lina> mine du charbon, genre 4
+<think> je vais chercher du charbon
+<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m
+<eot>
+<res> ok 11s | +coal 4, +dirt 3
+<say> voila 4 pieces de charbon
+<eot>

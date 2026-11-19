@@ -1,0 +1,43 @@
+<obs>
+t 1d 20:30 night ; pos (-216,65,32) forest sky ; light 4
+body hp 5/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1, stone_pickaxe 1, bread 4, cobblestone 16 ; free 32/36
+blocks
+$b0 iron_ore 11m below-N (-216,57,25) x5
+$b1 oak_log 1m SW (-217,65,33) tree
+$b2 oak_log 2m NW (-217,65,30) tree
+$b3 oak_log 4m NW (-219,65,30) tree
+$b4 birch_log 5m S (-217,65,37) tree
+$b5 birch_log 7m S (-216,65,39) tree
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | hp +4 | danger
+<ev> surprise have(cobblestone)>=+30
+<d> hp 9
+<think> zombie a attaque, j'ai 9 hp, 30 cobbles en moins. je dois me defendre, pas creuser plus.
+<act> fight $e0 expect: hp>=0 in 30s
+<eot>
+<res> failed 4s died | -cobblestone 16, -bread 4, -dirt 1, -stone_pickaxe 1, -stone_sword 1 | hp -9 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> died zombie at (-213,65,32)
+<d> -$e0 ; hp 20
+<think> zombie est mort, je suis en sécurité. 9 hp, 20/20 food. 16 cobbles en moins, 4 bread en moins. Je vais creuser le bloc en dessous de l'oreille (iron_ore 11m bas) pour du fer, et stocker les cobbles. D
+<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 3m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+5
+<think> zombie mort, j'ai 9 hp et 20/20 food. 16 cobbles en moins. Le bloc en dessous est iron_ore mais j'ai pas de pickaxe en main (j'ai un couteau). Je dois changer de main en stone_pickaxe, puis creuser.
+<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=1 in 1s
+<eot>
+<res> failed 0s missing_items | no stone_pickaxe
+<ev> surprise have(stone_pickaxe)>=1
+<think> zombie mort, 9 hp, 20/20 food. J'ai 16 cobbles en moins. Le bloc en dessous est iron_ore mais j'ai pas de stone_pickaxe en main. Je dois changer de main en stone_pickaxe, puis creuser.
+<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=1 in 1s
+<eot>
+<res> failed 0s missing_items | no stone_pickaxe
+<ev> surprise have(stone_pickaxe)>=1

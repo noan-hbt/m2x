@@ -1,0 +1,40 @@
+<obs>
+t 1d 07:00 day ; pos (128,65,-8) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 3 ; free 35/36
+blocks
+$b0 oak_log 4m SE (132,65,-6) tree
+entities
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> Lina veut une pioche en bois. J'ai 3 oak_logs, 35/36 slots libres. Je peux faire 3 pioche en bois (oak_picks) en 1. Je vais d'abord stocker les logs dans un coffre si nécessaire, mais 3 logs + 1 piq =
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+3
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+3
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+3
+<act> craft oak_planks n=3 expect: have(oak_planks)>=+3 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+3
+<think> 3 logs en main, 1 en inv. Je peux faire 2 pioche en bois (2 planks + 1 piq) et garder 1 log. Je stocke d'abord le log en coffre, puis je fabrique 2 pioche.
+<act> store chest=@c0 filter=oak_log expect: stored(oak_log)>=1 in 2s
+<eot>
+<res> invalid 0s | unknown place '@c0' (no places yet)

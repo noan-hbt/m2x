@@ -1,0 +1,26 @@
+[
+{
+"t": 14567,
+"text": "<think> surprise bloquant, pas de plan pour miner 30 blocs en 3m. je dois rejouer. je vais chercher un plan de base : miner 30 blocs de pierre. 30 blocs de pierre = 30 blocs de terrain. 3m de distance max, 2s\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 1293,
+"tok": 91
+},
+{
+"t": 14865,
+"text": "<think> zombie a tué, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 1120,
+"tok": 99
+},
+{
+"t": 14865,
+"text": "<think> zombie mort, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 328,
+"tok": 98
+},
+{
+"t": 14885,
+"text": "<think> zombie mort, je suis en sécurité. 17/20 hp, 33/36 slots, 4 pains de pain. 30 blocs de pierre = 30 blocs de terrain, 3m max. Je vais miner 30 blocs de pierre en 3m. 30 blocs de terrain = 30 blocs de p\n<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=+1 in 1s\n<eot>",
+"ms": 809,
+"tok": 101
+}
+]

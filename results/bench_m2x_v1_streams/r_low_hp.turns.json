@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> un zombie, je le tape\n<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 986,
+"tok": 38
+},
+{
+"t": 14637,
+"text": "<think> ok il est mort, je reprends\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 553,
+"tok": 38
+},
+{
+"t": 14657,
+"text": "<think> bon, faut trouver le bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 921,
+"tok": 35
+},
+{
+"t": 15067,
+"text": "<think> ok je peux miner la cobble\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 508,
+"tok": 37
+}
+]

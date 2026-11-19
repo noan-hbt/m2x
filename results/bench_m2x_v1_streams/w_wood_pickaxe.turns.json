@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<think> ok je peux faire une pioche en bois\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1379,
+"tok": 65
+},
+{
+"t": 1086,
+"text": "<say> cest bon jai une pioche en bois\n<eot>",
+"ms": 407,
+"tok": 18
+}
+]

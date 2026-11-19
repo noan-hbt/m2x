@@ -1,0 +1,59 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held raw_iron ; worn -/-/-/-
+inv raw_iron 4, coal 2, furnace 1 ; free 33/36
+blocks
+$b0 oak_log 6m E (6,71,1) tree
+$b1 oak_log 6m SW (-4,70,5) tree
+$b2 coal_ore 12m below-SW (-8,65,7) x5
+$b3 copper_ore 8m below-S (-1,64,5)
+$b4 copper_ore 9m below-S (-1,64,7) x10
+entities
+$e0 chicken 21m NW
+$e1 chicken 22m SE
+$e2 chicken 24m NW
+$e3 chicken 29m W
+$e4 chicken 30m SE
+$e5 chicken 30m W
+chests
+</obs>
+<chat Lina> cuis le fer que t as
+<think> je pose le plan du craft
+<say> ok je gere ca
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 18s | +oak_log 5
+<think> bon, je vais le faire moi-meme
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft chest; place chest; craft furnace; place furnace] expect: have(furnace)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 8 oak_planks
+<ev> surprise have(furnace)>=+1
+<think> ok je peux faire furnace
+<act> seq[craft oak_planks n=8; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 35s
+<eot>
+<res> partial 2s missing_items | +oak_planks 4, -oak_log 2 | need 8 cobblestone
+<ev> surprise have(furnace)>=+1
+<think> jai pas assez, faut de la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 15s | +oak_log 4
+<think> bon, je vais le faire moi-meme
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 8 cobblestone
+<ev> surprise have(furnace)>=+1
+<think> ok je peux faire furnace
+<act> seq[craft oak_planks n=8; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 35s
+<eot>
+<res> partial 2s missing_items | +oak_planks 4, -oak_log 2 | need 8 cobblestone
+<ev> surprise have(furnace)>=+1

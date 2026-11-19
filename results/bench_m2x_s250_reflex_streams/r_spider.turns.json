@@ -1,0 +1,8 @@
+[
+{
+"t": 14529,
+"text": "<think> une araignee me saute dessus, je riposte\n<act> fight #spider expect: near(spider)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 883,
+"tok": 42
+}
+]

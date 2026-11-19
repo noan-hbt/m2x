@@ -2,7 +2,8 @@
 
     b = make_brain("k2")              # K2-Horizon-4B via llama-server :8090 (prompted baseline, typed GBNF)
     b = make_brain("k2:nogbnf")       # same, free text (format errors count)
-    b = make_brain("ref")             # scripted reference solutions (checks that scenarios are solvable)
+    b = make_brain("m2x")             # SFT model (base GGUF + LoRA) via llama-server :8090, raw stream, typed GBNF
+    b = make_brain("ref")            # scripted reference solutions (checks that scenarios are solvable)
     t = b.turn(stream_lines, ctx, mode="any")   # -> Turn(text, ms, tokens, prompt_tokens)
 
 A brain only sees the stream (list of lines) and the validation context (refs on the sheet, players, places).
@@ -74,6 +75,28 @@ class LlamaBrain(Brain):
         return self.chat(msgs, grammar=self._grammar(ctx, mode) if self.grammar else None)
 
 
+class M2XBrain(LlamaBrain):
+    """SFT model through llama-server's raw /completion: the stream as-is (no system prompt, no chat template),
+    exactly the text layout seen in training (BOS + lines joined by '\\n'). Greedy, optional typed GBNF.
+    `chat()` (general suite) still goes through the chat template, like K2."""
+
+    def turn(self, stream, ctx, mode="any", scenario=None):
+        body = {"prompt": "\n".join(stream) + "\n", "n_predict": self.max_tokens, "temperature": 0.0,
+                "top_k": 1, "seed": 0, "cache_prompt": True, "stop": ["<eot>"]}
+        if self.grammar:
+            body["grammar"] = self._grammar(ctx, mode)
+        req = urllib.request.Request(self.url + "/completion", json.dumps(body).encode(),
+                                     {"content-type": "application/json"})
+        t0 = time.perf_counter()
+        with urllib.request.urlopen(req, timeout=600) as r:
+            j = json.load(r)
+        ms = (time.perf_counter() - t0) * 1000
+        text = j.get("content") or ""
+        if j.get("stop_type") == "word" or j.get("stopping_word") == "<eot>":
+            text = text.rstrip("\n") + "\n<eot>"
+        return Turn(text.strip(), ms, j.get("tokens_predicted", 0), j.get("tokens_evaluated", 0))
+
+
 class RefBrain(Brain):
     """Plays the scenario's reference turns in order (scenario['ref']), then yields. Wall time is not measured."""
     name = "ref"
@@ -101,4 +124,6 @@ def make_brain(spec, max_tokens=1024):
         return RefBrain()
     if name in ("k2", "llama"):
         return LlamaBrain(name=spec, grammar=(opt != "nogbnf"), max_tokens=max_tokens)
+    if name == "m2x":
+        return M2XBrain(name=spec, grammar=(opt != "nogbnf"), max_tokens=max_tokens)
     raise ValueError(f"unknown brain {spec}")

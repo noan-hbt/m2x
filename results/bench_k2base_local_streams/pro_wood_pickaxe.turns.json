@@ -1,0 +1,92 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina veut une pioche en bois. J'ai 36 slots libres, 20/20 hp, 20/20 food. Je vais chercher un coffre puis faire la pioche. Premier réflexe : chercher un coffre pour stocker les blocs, puis craft la pi\n<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5m\n<eot>",
+"ms": 1536,
+"tok": 93
+},
+{
+"t": 1040,
+"text": "<think> J'ai 36 slots, 20/20 hp et 20/20 food. J'ai 2 oak_logs en main. Je vais chercher un coffre pour stocker les blocs, puis faire la pioche. Premier réflexe : chercher un coffre, puis craft la pioche.\n<act> take oak_log n=2 expect: have(oak_planks)>=+1 in 30s\n<eot>",
+"ms": 1057,
+"tok": 92
+},
+{
+"t": 1040,
+"text": "<act> take oak_log n=2 expect: have(oak_planks)>=+1 in 30s\n<eot>",
+"ms": 264,
+"tok": 29
+},
+{
+"t": 1060,
+"text": "<act> take oak_log n=2 expect: have(oak_log)>=+2 in 30s\n<eot>",
+"ms": 327,
+"tok": 28
+},
+{
+"t": 1060,
+"text": "<act> craft oak_planks n=1 expect: have(oak_planks)>=+1 in 5m\n<eot>",
+"ms": 364,
+"tok": 30
+},
+{
+"t": 1060,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 166,
+"tok": 29
+},
+{
+"t": 1080,
+"text": "<think> J'ai 2 oak_logs en main, 36 slots libres. Je vais chercher un coffre pour stocker les blocs, puis faire la pioche. Premier réflexe : chercher un coffre.\n<act> take oak_log n=2 expect: have(oak_log)>=+2 in 30s\n<eot>",
+"ms": 558,
+"tok": 72
+},
+{
+"t": 1080,
+"text": "<act> take oak_log n=2 expect: have(oak_log)>=+2 in 30s\n<eot>",
+"ms": 261,
+"tok": 28
+},
+{
+"t": 1080,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 233,
+"tok": 29
+},
+{
+"t": 1080,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 159,
+"tok": 29
+},
+{
+"t": 1100,
+"text": "<think> J'ai 2 oak_logs en main, 36 slots libres. Je vais chercher un coffre pour stocker les blocs, puis faire la pioche. Premier réflexe : chercher un coffre.\n<act> take oak_log n=2 expect: have(oak_log)>=+2 in 30s\n<eot>",
+"ms": 370,
+"tok": 72
+},
+{
+"t": 1100,
+"text": "<act> craft oak_planks n=1 expect: have(oak_planks)>=+1 in 5m\n<eot>",
+"ms": 259,
+"tok": 30
+},
+{
+"t": 1100,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 266,
+"tok": 29
+},
+{
+"t": 1120,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 253,
+"tok": 29
+},
+{
+"t": 1120,
+"text": "<act> craft oak_planks n=1 expect: have(oak_log)>=+1 in 5m\n<eot>",
+"ms": 152,
+"tok": 29
+}
+]

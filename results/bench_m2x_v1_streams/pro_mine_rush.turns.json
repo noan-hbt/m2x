@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> je vais chercher du fer en premier\n<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 4m\n<eot>",
+"ms": 1319,
+"tok": 37
+},
+{
+"t": 1335,
+"text": "<think> faut du fer pour le stock\n<act> mine iron_ore n=4 expect: have(raw_iron)>=+4 in 4m\n<eot>",
+"ms": 494,
+"tok": 36
+},
+{
+"t": 1468,
+"text": "<eot>",
+"ms": 223,
+"tok": 4
+},
+{
+"t": 1468,
+"text": "<eot>",
+"ms": 228,
+"tok": 4
+},
+{
+"t": 1468,
+"text": "<say> nickel, jai tout\n<eot>",
+"ms": 361,
+"tok": 13
+},
+{
+"t": 1468,
+"text": "<eot>",
+"ms": 197,
+"tok": 4
+}
+]

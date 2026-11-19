@@ -1,0 +1,12 @@
+banc M2X v1 (gel d5e2760e8d89cd61) | cerveau k2 | monde sim | GPU NVIDIA GeForce RTX 4070 Laptop GPU | 2026-11-19 14:02
+
+tasks    success 12/26 | segments 200, invalid 19, lignes hors format 0 | tok/appel 53 | ms med 494 | s'arrete apres reussite 1/11
+reflex   success 3/8 | segments 49, invalid 0, lignes hors format 0 | tok/appel 76 | ms med 768
+         reaction (1er appel) med 1412 ms, morts 3
+pro      success 0/5 | segments 403, invalid 0, lignes hors format 0 | tok/appel 62 | ms med 264
+         pro_wood_pickaxe     -- 6.0 s jeu
+         pro_stone_pickaxe    -- 40.4 s jeu
+         pro_iron_pickaxe     -- 21.0 s jeu
+         pro_diamond          -- 40.0 s jeu
+         pro_mine_rush        -- 381.3 s jeu, 38.55 minerais/min
+

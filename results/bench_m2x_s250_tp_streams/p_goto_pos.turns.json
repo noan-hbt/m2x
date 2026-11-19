@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> je le rejoins\n<say> ok jarrive\n<act> come_to #player.Lina dist=2 expect: ok in 40s\n<eot>",
+"ms": 704,
+"tok": 39
+},
+{
+"t": 1036,
+"text": "<eot>",
+"ms": 110,
+"tok": 4
+},
+{
+"t": 1056,
+"text": "<say> jviens\n<act> come_to #player.Lina dist=2 expect: ok in 40s\n<eot>",
+"ms": 290,
+"tok": 30
+},
+{
+"t": 1056,
+"text": "<eot>",
+"ms": 116,
+"tok": 4
+},
+{
+"t": 1056,
+"text": "<say> jviens\n<act> come_to #player.Lina dist=2 expect: ok in 40s\n<eot>",
+"ms": 161,
+"tok": 30
+},
+{
+"t": 1056,
+"text": "<eot>",
+"ms": 106,
+"tok": 4
+}
+]

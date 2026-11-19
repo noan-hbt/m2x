@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> take bread chest=$c0 expect: have(bread)>=+12 in 2m\n<eot>",
+"ms": 602,
+"tok": 27
+},
+{
+"t": 1017,
+"text": "<act> equip bread expect: have(bread)>=12 in 1s\n<eot>",
+"ms": 351,
+"tok": 22
+}
+]

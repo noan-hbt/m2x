@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande une pioche en pierre. J'ai 20 hp, 20 food, 33/36 slots libres. J'ai un wooden_pickaxe et un crafting_table. Il y a 12m d'iron_ore en bas à gauche. Plan : miner l'iron_ore, faire un craft,\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 1440,
+"tok": 94
+},
+{
+"t": 1020,
+"text": "<act> equip wooden_pickaxe expect: have(wooden_pickaxe)==1 in 1s\n<eot>",
+"ms": 527,
+"tok": 28
+},
+{
+"t": 1066,
+"text": "<think> J'ai eu un échec de mine : la pioche en bois ne coupe pas l'iron_ore. J'ai re-equipé la pioche en bois. Il faut miner l'iron_ore en bas à gauche (12m, $b0). Puis faire un craft pour la pierre. J'ai 33\n<act> mine iron_ore n=3 near=$b0 expect: have(raw_iron)>=+3 in 3m\n<eot>",
+"ms": 1297,
+"tok": 100
+},
+{
+"t": 1086,
+"text": "<think> J'ai re-equipé la pioche en bois, mais iron_ore reste en bas à gauche. Je dois miner avec la pioche en bois... mais la pioche en bois ne coupe pas l'iron_ore. Je vais chercher une pioche en pierre. Je\n<act> equip stone_pickaxe expect: have(stone_pickaxe)==1 in 1s\n<eot>",
+"ms": 968,
+"tok": 85
+},
+{
+"t": 1106,
+"text": "<think> J'ai re-equipé la pioche en bois, mais iron_ore reste en bas à gauche. Je vais chercher une pioche en pierre. Je peux la fabriquer avec 4 planches de bois (j'en ai 4) + table de craft. Premier plan : \n<act> craft stone_pickaxe expect: have(stone_pickaxe)==1 in 2s\n<eot>",
+"ms": 894,
+"tok": 87
+},
+{
+"t": 1126,
+"text": "<think> J'ai 4 planches de bois et une table de craft. Je peux faire 3 blocs de pierre en 2x2. Premier plan : 4 planches -> 2x2 -> 3 blocs de pierre -> pioche en pierre.\n<act> craft stone n=3 expect: have(stone)>=3 in 2s\n<eot>",
+"ms": 1247,
+"tok": 82
+},
+{
+"t": 1126,
+"text": "<think> J'ai 4 planches de bois et une table de craft. Je peux faire 2x2 de planches -> 3 blocs de pierre -> pioche en pierre. Premier plan : 4 planches -> 2x2 -> 3 blocs de pierre.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 2s\n<eot>",
+"ms": 605,
+"tok": 87
+},
+{
+"t": 1146,
+"text": "<act> chop n=1 expect: have(oak_log)>=1 in 2m\n<eot>",
+"ms": 354,
+"tok": 25
+}
+]

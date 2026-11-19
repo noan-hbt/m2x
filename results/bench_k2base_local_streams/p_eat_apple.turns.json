@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina demande de manger une pomme. J'ai 3 apples dans l'inventaire. Je vais juste les manger.\n<act> eat food=apple expect: food>=+3 in 1s\n<eot>",
+"ms": 879,
+"tok": 51
+},
+{
+"t": 1052,
+"text": "<act> eat food=apple expect: food>=+3 in 1s\n<eot>",
+"ms": 156,
+"tok": 23
+}
+]

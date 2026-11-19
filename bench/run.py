@@ -51,14 +51,22 @@ def make_world(sc, kind):
 
 def run_scenarios(names, brain, args, out, streams):
     rows = []
-    for sc in names:
+    view = getattr(args, "viewer", None)
+    for i, sc in enumerate(names):
         w = make_world(sc, args.world)
+        b = brain
+        if view is not None:
+            b = view                                 # ViewBrain: shows the stream in game (bench/viewer.py)
+            view.episode(w, sc["suite"], i, len(names), sc["name"])
         t0 = time.time()
         with open(os.path.join(streams, sc["name"] + ".txt"), "w", encoding="utf-8") as log:
             try:
-                r, ep = run_task(w, brain, sc, log=log)
+                r, ep = run_task(w, b, sc, log=log)
             except Exception as e:  # a crash is a failed episode, never a silent skip
                 r, ep = {"ok": False, "end": f"crash: {e!r}"}, None
+        if view is not None:
+            view.view.world = w
+            view.view.end(r)
         if ep is not None and sc["name"] == "pro_mine_rush":
             s1, gained = w.state(), 0
             gained = sum(s1["inv"].get(o, 0) for o in S.ORES)
@@ -141,12 +149,18 @@ def main():
     ap.add_argument("--nights", default="900301,900302,900303")
     ap.add_argument("--judge", default="yes", choices=["yes", "no"])
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--view", action="store_true", help="real world: show orders, model lines and results in game")
+    ap.add_argument("--follow", default=None, help="with --view: player whose camera follows the bot (spectator)")
     args = ap.parse_args()
     tag = args.tag or f"{args.brain.replace(':', '_')}_{time.strftime('%Y%m%d-%H%M')}"
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     streams = os.path.join(ROOT, "results", f"bench_{tag}_streams")
     os.makedirs(streams, exist_ok=True)
     brain = make_brain(args.brain, max_tokens=TURN_MAX_TOKENS)
+    args.viewer = None
+    if args.view and args.world == "real":
+        from viewer import View, ViewBrain
+        args.viewer = ViewBrain(brain, View(follow=args.follow))
     fh = frozen_hash()
     try:
         import subprocess

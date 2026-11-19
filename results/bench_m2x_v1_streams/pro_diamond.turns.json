@@ -1,0 +1,482 @@
+[
+{
+"t": 1000,
+"text": "<think> pour des diamants il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 928,
+"tok": 38
+},
+{
+"t": 1404,
+"text": "<think> ok je peux faire des diamants\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s\n<eot>",
+"ms": 1378,
+"tok": 63
+},
+{
+"t": 1490,
+"text": "<think> je vais chercher des diams\n<act> mine coal_ore n=8 expect: have(coal)>=+8 in 5m\n<eot>",
+"ms": 792,
+"tok": 36
+},
+{
+"t": 1810,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 759,
+"tok": 41
+},
+{
+"t": 1830,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 261,
+"tok": 41
+},
+{
+"t": 1830,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 225,
+"tok": 41
+},
+{
+"t": 1830,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 257,
+"tok": 41
+},
+{
+"t": 1830,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 224,
+"tok": 41
+},
+{
+"t": 1850,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 269,
+"tok": 41
+},
+{
+"t": 1850,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 219,
+"tok": 41
+},
+{
+"t": 1850,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 245,
+"tok": 41
+},
+{
+"t": 1850,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 230,
+"tok": 41
+},
+{
+"t": 1870,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 250,
+"tok": 41
+},
+{
+"t": 1870,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 330,
+"tok": 41
+},
+{
+"t": 1870,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 232,
+"tok": 41
+},
+{
+"t": 1870,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 235,
+"tok": 41
+},
+{
+"t": 1890,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 225,
+"tok": 41
+},
+{
+"t": 1890,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 271,
+"tok": 41
+},
+{
+"t": 1890,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 215,
+"tok": 41
+},
+{
+"t": 1890,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 230,
+"tok": 41
+},
+{
+"t": 1910,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 246,
+"tok": 41
+},
+{
+"t": 1910,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 229,
+"tok": 41
+},
+{
+"t": 1910,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 250,
+"tok": 41
+},
+{
+"t": 1910,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 242,
+"tok": 41
+},
+{
+"t": 1930,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 268,
+"tok": 41
+},
+{
+"t": 1930,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 218,
+"tok": 41
+},
+{
+"t": 1930,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 223,
+"tok": 41
+},
+{
+"t": 1930,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 224,
+"tok": 41
+},
+{
+"t": 1930,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 230,
+"tok": 41
+},
+{
+"t": 1950,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 235,
+"tok": 41
+},
+{
+"t": 1950,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 238,
+"tok": 41
+},
+{
+"t": 1950,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 210,
+"tok": 41
+},
+{
+"t": 1950,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 225,
+"tok": 41
+},
+{
+"t": 1970,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 240,
+"tok": 41
+},
+{
+"t": 1970,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 219,
+"tok": 41
+},
+{
+"t": 1970,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 251,
+"tok": 41
+},
+{
+"t": 1970,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 256,
+"tok": 41
+},
+{
+"t": 1990,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 248,
+"tok": 41
+},
+{
+"t": 1990,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 249,
+"tok": 41
+},
+{
+"t": 1990,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 248,
+"tok": 41
+},
+{
+"t": 1990,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 213,
+"tok": 41
+},
+{
+"t": 1990,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 238,
+"tok": 41
+},
+{
+"t": 2010,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 255,
+"tok": 41
+},
+{
+"t": 2010,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 242,
+"tok": 41
+},
+{
+"t": 2010,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 231,
+"tok": 41
+},
+{
+"t": 2010,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 229,
+"tok": 41
+},
+{
+"t": 2030,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 220,
+"tok": 41
+},
+{
+"t": 2030,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 261,
+"tok": 41
+},
+{
+"t": 2030,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 246,
+"tok": 41
+},
+{
+"t": 2030,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 265,
+"tok": 41
+},
+{
+"t": 2050,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 224,
+"tok": 41
+},
+{
+"t": 2050,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 256,
+"tok": 41
+},
+{
+"t": 2050,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 262,
+"tok": 41
+},
+{
+"t": 2050,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 225,
+"tok": 41
+},
+{
+"t": 2070,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 269,
+"tok": 41
+},
+{
+"t": 2070,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 245,
+"tok": 41
+},
+{
+"t": 2070,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 235,
+"tok": 41
+},
+{
+"t": 2070,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 228,
+"tok": 41
+},
+{
+"t": 2090,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 258,
+"tok": 41
+},
+{
+"t": 2090,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 235,
+"tok": 41
+},
+{
+"t": 2090,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 274,
+"tok": 41
+},
+{
+"t": 2090,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 229,
+"tok": 41
+},
+{
+"t": 2110,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 266,
+"tok": 41
+},
+{
+"t": 2110,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 233,
+"tok": 41
+},
+{
+"t": 2110,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 249,
+"tok": 41
+},
+{
+"t": 2110,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 231,
+"tok": 41
+},
+{
+"t": 2130,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 280,
+"tok": 41
+},
+{
+"t": 2130,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 287,
+"tok": 41
+},
+{
+"t": 2130,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 285,
+"tok": 41
+},
+{
+"t": 2130,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 245,
+"tok": 41
+},
+{
+"t": 2150,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 240,
+"tok": 41
+},
+{
+"t": 2150,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 300,
+"tok": 41
+},
+{
+"t": 2150,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 279,
+"tok": 41
+},
+{
+"t": 2170,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 253,
+"tok": 41
+},
+{
+"t": 2170,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 337,
+"tok": 41
+},
+{
+"t": 2170,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 249,
+"tok": 41
+},
+{
+"t": 2170,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 246,
+"tok": 41
+},
+{
+"t": 2190,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 296,
+"tok": 41
+},
+{
+"t": 2190,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 309,
+"tok": 41
+},
+{
+"t": 2190,
+"text": "<think> pas assez de charbon, faut que je recupere\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 252,
+"tok": 41
+}
+]

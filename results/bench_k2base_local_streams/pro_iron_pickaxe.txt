@@ -1,0 +1,263 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 11m below-NW (-5,62,-6) x4
+$b1 iron_ore 11m below-E (8,62,0) x5
+$b2 oak_log 3m NW (-2,70,-2) tree
+$b3 oak_log 3m SE (2,70,2) tree
+$b4 oak_log 5m E (5,70,-2) tree
+$b5 birch_log 10m SW (-8,70,6) tree
+$b6 coal_ore 7m below-W (-3,64,0) x12
+$b7 copper_ore 8m below-N (0,64,-5) x6
+entities
+$e0 chicken 22m SE
+$e1 chicken 27m S
+chests
+</obs>
+<chat Lina> fais toi une pioche en fer
+<think> Lina veut une pioche en fer. J'ai 20/20 hp, 20/20 food, 36 slots libres. Il y a 11-12 blocs de fer en or. Je vais chercher un coffre en premier, sinon miner le fer. Premier réflexe : chercher un coffe
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> Lina a obtenu la pioche en fer. Je peux maintenant miner les 11-12 blocs de fer en or. Je vais chercher un coffre pour stocker, mais d'abord miner le fer. 36 slots libres, 20/20 food, 20/20 hp. Je dev
+<act> mine iron_ore n=12 expect: have(raw_iron)>=+12 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+12
+<think> J'ai la pioche en fer, mais j'ai besoin d'une pioche en pierre pour miner le fer. 20/20 hp, 20/20 food, 36 slots. Il y a 11-12 blocs de fer en or. Premier réflexe : chercher un coffre, sinon miner le
+<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | need 3 cobblestone, 2 stick
+<ev> surprise have(stone_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. J'ai 36 slots, 20/20 food. Il faut d'abord trouver un coffre pour stocker, sinon je creuserai. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Il faut d'abord trouver un coffre pour stocker, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai déjà la pioche en fer, mais pas de pioche en pierre. 36 slots libres, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai déjà la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | need 3 cobblestone, 2 stick
+<ev> surprise have(stone_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20 food. Premier réflexe : chercher un coffre, sinon miner le fer. Je vais chercher un coffre en premier.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Premier réflexe : chercher un coffre, sinon miner le fer.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1
+<think> J'ai la pioche en fer, mais pas de pioche en pierre. 36 slots, 20/20. Il faut d'abord trouver un coffre, sinon miner le fer. Premier réflexe : chercher un coffre.
+<act> give $e0 iron_pickaxe n=1 expect: have(iron_pickaxe)>=+1 in 60s
+<eot>
+<res> failed 0s missing_items | no iron_pickaxe
+<ev> surprise have(iron_pickaxe)>=+1

@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 723,
+"tok": 34
+},
+{
+"t": 1467,
+"text": "<think> jai ce quil faut, je donne\n<act> give #player.Lina oak_log n=8 expect: have(oak_log)<=~-8 in 30s\n<eot>",
+"ms": 906,
+"tok": 43
+},
+{
+"t": 1487,
+"text": "<think> je peux pas lui donner, je le bande\n<say> tkt, jy vais\n<act> drop oak_log n=8 expect: have(oak_log)<=~-8 in 30s\n<eot>",
+"ms": 728,
+"tok": 50
+},
+{
+"t": 1493,
+"text": "<eot>",
+"ms": 126,
+"tok": 4
+},
+{
+"t": 1493,
+"text": "<say> cest bon jai 8 buches\n<eot>",
+"ms": 393,
+"tok": 17
+}
+]

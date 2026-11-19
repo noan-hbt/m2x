@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande des sticks. J'ai 16 blocs de pierre, 8 planches d'osier. Je peux faire 4 planches de bois (16 -> 4). Je vais aller au coffre chercher des planches d'osier si besoin, mais d'abord je peux \n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 1349,
+"tok": 93
+},
+{
+"t": 1020,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 134,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<think> J'ai 8 planches d'osier, pas de planches de bois. Le coffre est vide. Je peux faire 4 planches de bois avec mes 16 blocs de pierre. Je vais les fabriquer.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 699,
+"tok": 78
+},
+{
+"t": 1040,
+"text": "<think> J'ai 16 blocs de pierre, 8 planches d'osier. Pour 4 planches de bois j'ai besoin de 4 blocs de bois. Je peux faire 4 planches de bois avec 4 blocs de pierre. Le coffre est vide, pas de planches d'osib\n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 809,
+"tok": 97
+},
+{
+"t": 1060,
+"text": "<think> J'ai 16 blocs de pierre, pas de planches de bois. Le coffre est vide. Je peux faire 4 planches de bois avec 4 blocs de pierre. Je vais les fabriquer.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 327,
+"tok": 74
+},
+{
+"t": 1060,
+"text": "<think> J'ai 16 blocs de pierre, pas de planches de bois. Le coffre est vide. Je vais faire 4 planches de bois avec la table de craft.\n<act> craft oak_planks n=4 expect: have(oak_planks)>=4 in 5s\n<eot>",
+"ms": 405,
+"tok": 68
+}
+]

@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> zombie a attaque, j'ai 9 hp, 30 cobbles en moins. je dois me defendre, pas creuser plus.\n<act> fight $e0 expect: hp>=0 in 30s\n<eot>",
+"ms": 901,
+"tok": 54
+},
+{
+"t": 14657,
+"text": "<think> zombie est mort, je suis en sécurité. 9 hp, 20/20 food. 16 cobbles en moins, 4 bread en moins. Je vais creuser le bloc en dessous de l'oreille (iron_ore 11m bas) pour du fer, et stocker les cobbles. D\n<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 3m\n<eot>",
+"ms": 1482,
+"tok": 98
+},
+{
+"t": 14677,
+"text": "<think> zombie mort, j'ai 9 hp et 20/20 food. 16 cobbles en moins. Le bloc en dessous est iron_ore mais j'ai pas de pickaxe en main (j'ai un couteau). Je dois changer de main en stone_pickaxe, puis creuser.\n<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=1 in 1s\n<eot>",
+"ms": 1380,
+"tok": 92
+},
+{
+"t": 14697,
+"text": "<think> zombie mort, 9 hp, 20/20 food. J'ai 16 cobbles en moins. Le bloc en dessous est iron_ore mais j'ai pas de stone_pickaxe en main. Je dois changer de main en stone_pickaxe, puis creuser.\n<act> equip stone_pickaxe slot=hand expect: have(stone_pickaxe)>=1 in 1s\n<eot>",
+"ms": 587,
+"tok": 87
+}
+]

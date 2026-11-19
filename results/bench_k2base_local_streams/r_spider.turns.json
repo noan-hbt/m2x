@@ -1,0 +1,20 @@
+[
+{
+"t": 14549,
+"text": "<think> 30 blocs de pierre impossible, j'ai un spider a 9m. Je creuse un tunnel vers le bas pour rejoindre le bloc de fer a 12m. 1s de perdu, 20/20 hp, 20/20 nourriture. 34/36 slots libres, 1 pierre et 1 piqû\n<act> descend expect: hp>=0 in 60s\n<eot>",
+"ms": 1656,
+"tok": 92
+},
+{
+"t": 14904,
+"text": "<think> j'ai perdu 20/20 a cause du spider, j'ai rien. 0/0 hp, 0/0 nourriture, 34/36 slots. je dois survivre d'abord. 1s de perdu, 16s de plus. 0 hp = je ne peux rien faire. je dois me resoudre et attendre. 0\n<act> wait 60s expect: hp>=0 in 60s\n<eot>",
+"ms": 1538,
+"tok": 99
+},
+{
+"t": 16104,
+"text": "<think> 0/0 hp, 0/0 nourriture. Je ne peux rien faire. Je vais attendre 60s pour que le respawn se fasse, puis je reprendrai. 1s de perdu, 16s de plus. 0\n<act> wait 60s expect: hp>=0 in 60s\n<eot>",
+"ms": 705,
+"tok": 78
+}
+]

@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina a ordonné de tuer le cochon. Je dois attaquer le cow à $e2. J'ai un diamond_sword, 20/20 hp. Je vais le combattre.\n<act> fight $e2 expect: hp>=0 in 60s\n<eot>",
+"ms": 1075,
+"tok": 64
+},
+{
+"t": 1085,
+"text": "<act> fight $e2 expect: hp>=0 in 60s\n<eot>",
+"ms": 139,
+"tok": 22
+},
+{
+"t": 1085,
+"text": "<act> attack $e2 expect: hp>=0 in 30s\n<eot>",
+"ms": 261,
+"tok": 22
+},
+{
+"t": 1085,
+"text": "<act> attack $e2 expect: hp>=0 in 30s\n<eot>",
+"ms": 135,
+"tok": 22
+},
+{
+"t": 1085,
+"text": "<act> attack $e2 expect: hp>=0 in 30s\n<eot>",
+"ms": 147,
+"tok": 22
+},
+{
+"t": 1085,
+"text": "<act> attack $e2 expect: hp>=0 in 30s\n<eot>",
+"ms": 139,
+"tok": 22
+}
+]

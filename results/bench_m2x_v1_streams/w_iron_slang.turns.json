@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher du fer\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 841,
+"tok": 35
+},
+{
+"t": 1345,
+"text": "<say> voila 3 de fer\n<eot>",
+"ms": 405,
+"tok": 14
+}
+]

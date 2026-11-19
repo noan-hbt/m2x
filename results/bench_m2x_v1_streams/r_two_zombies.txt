@@ -1,0 +1,53 @@
+<obs>
+t 1d 20:30 night ; pos (0,70,0) taiga sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 6 air ok ; held diamond_sword ; worn -/iron_chestplate/-/-
+inv diamond_sword 1, stone_pickaxe 1 ; free 34/36
+blocks
+$b0 iron_ore 9m below-SW (-6,64,4) x3
+$b1 iron_ore 11m below-SE (4,62,6) x3
+$b2 spruce_log 4m E (4,70,-1) tree
+$b3 spruce_log 5m S (0,70,5) tree
+$b4 spruce_log 7m N (-1,70,-7) tree
+$b5 coal_ore 8m below-N (-1,64,-5) x7
+entities
+$e0 zombie 8m E hp 20
+$e1 zombie 10m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> un zombie, je le tape
+<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s
+<eot>
+<res> ok 3s | hp -5
+<ev> hurt 2 by #zombie
+<ev> hurt 2 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 2 by #zombie
+<ev> surprise near(zombie)==0
+<d> -$e0 ; hp 15
+<ev> hurt 3 by #zombie
+<d> hp 12
+<think> bon, je reprends
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 8s died | -diamond_sword 1, -dirt 1, -iron_chestplate 1, -stone_pickaxe 1 | hp -12 | killed by zombie
+<ev> hurt 2 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 2 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 2 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (4,68,0)
+<ev> surprise have(cobblestone)>=+30
+<d> -$e0 ; hp 20
+<think> je me soigne un peu
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je fuis
+<act> flee #zombie dist=24 expect: hostile>16 in 30s
+<eot>
+<res> failed 0s no_target_known | no zombie nearby

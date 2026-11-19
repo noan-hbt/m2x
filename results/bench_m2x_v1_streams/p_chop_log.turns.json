@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je coupe le tronc la\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 759,
+"tok": 35
+},
+{
+"t": 1112,
+"text": "<think> surprise, jai pas le compte exact\n<say> ok, jmen occupe\n<eot>",
+"ms": 616,
+"tok": 25
+}
+]

@@ -1,0 +1,302 @@
+[
+{
+"t": 1000,
+"text": "<think> faut du bois pour une pioche en fer\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 720,
+"tok": 38
+},
+{
+"t": 1377,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft chest n=1; craft furnace; place furnace; smelt iron_ore n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 1427,
+"tok": 79
+},
+{
+"t": 1433,
+"text": "<think> jai pas assez, faut du fer\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 606,
+"tok": 38
+},
+{
+"t": 1453,
+"text": "<think> je vais en quete de pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 618,
+"tok": 37
+},
+{
+"t": 1453,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 374,
+"tok": 37
+},
+{
+"t": 1815,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft chest n=1; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 404,
+"tok": 79
+},
+{
+"t": 1851,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 214,
+"tok": 37
+},
+{
+"t": 2202,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 251,
+"tok": 67
+},
+{
+"t": 2228,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 180,
+"tok": 37
+},
+{
+"t": 2526,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 263,
+"tok": 67
+},
+{
+"t": 2552,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 175,
+"tok": 37
+},
+{
+"t": 2925,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 195,
+"tok": 67
+},
+{
+"t": 2951,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 172,
+"tok": 37
+},
+{
+"t": 3215,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 221,
+"tok": 67
+},
+{
+"t": 3241,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 179,
+"tok": 37
+},
+{
+"t": 3641,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 276,
+"tok": 67
+},
+{
+"t": 3667,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 190,
+"tok": 37
+},
+{
+"t": 3931,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 200,
+"tok": 67
+},
+{
+"t": 3957,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 175,
+"tok": 37
+},
+{
+"t": 4275,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 191,
+"tok": 67
+},
+{
+"t": 4301,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 187,
+"tok": 37
+},
+{
+"t": 4769,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 280,
+"tok": 67
+},
+{
+"t": 4795,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 173,
+"tok": 37
+},
+{
+"t": 5218,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 208,
+"tok": 67
+},
+{
+"t": 5264,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 185,
+"tok": 37
+},
+{
+"t": 5685,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 208,
+"tok": 67
+},
+{
+"t": 5711,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 171,
+"tok": 37
+},
+{
+"t": 5980,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 219,
+"tok": 67
+},
+{
+"t": 6006,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 182,
+"tok": 37
+},
+{
+"t": 6361,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 213,
+"tok": 67
+},
+{
+"t": 6387,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 187,
+"tok": 37
+},
+{
+"t": 6665,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 197,
+"tok": 67
+},
+{
+"t": 6691,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 171,
+"tok": 37
+},
+{
+"t": 7064,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 241,
+"tok": 67
+},
+{
+"t": 7110,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 180,
+"tok": 37
+},
+{
+"t": 7440,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 229,
+"tok": 67
+},
+{
+"t": 7466,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 211,
+"tok": 37
+},
+{
+"t": 7888,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 221,
+"tok": 67
+},
+{
+"t": 7914,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 188,
+"tok": 37
+},
+{
+"t": 8372,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 219,
+"tok": 67
+},
+{
+"t": 8398,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 185,
+"tok": 37
+},
+{
+"t": 8662,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 201,
+"tok": 67
+},
+{
+"t": 8688,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 193,
+"tok": 37
+},
+{
+"t": 8961,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 227,
+"tok": 67
+},
+{
+"t": 9007,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 193,
+"tok": 37
+},
+{
+"t": 9380,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 224,
+"tok": 67
+},
+{
+"t": 9406,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 187,
+"tok": 37
+},
+{
+"t": 9670,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 216,
+"tok": 67
+},
+{
+"t": 9696,
+"text": "<think> jai pas assez, faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+1 in 1m\n<eot>",
+"ms": 179,
+"tok": 37
+},
+{
+"t": 10085,
+"text": "<think> jai tout ce quil faut, je craft\n<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace; place furnace; smelt raw_iron n=3] expect: have(iron_ingot)>=+3 in 2m\n<eot>",
+"ms": 211,
+"tok": 67
+}
+]

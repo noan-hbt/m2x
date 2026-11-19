@@ -1,0 +1,14 @@
+[
+{
+"t": 14529,
+"text": "<think> creeper a attaque, j'ai 20/20 et 1s de marge. je dois fuir vite, pas de combat.\n<act> flee $e0 expect: dist($e0)>=16 in 5s\n<eot>",
+"ms": 918,
+"tok": 56
+},
+{
+"t": 14646,
+"text": "<think> creeper a attaque, j'ai 20/20 et 1s de marge. je dois fuir vite, pas de combat.\n<act> flee $e0 expect: dist($e0)>=16 in 5s\n<eot>",
+"ms": 222,
+"tok": 56
+}
+]

@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place diamond_block expect: ok in 10s\n<eot>",
+"ms": 434,
+"tok": 18
+},
+{
+"t": 1020,
+"text": "<think> je vais chercher du sable\n<act> mine sand n=8 expect: have(sand)>=+8 in 2m\n<eot>",
+"ms": 634,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> je vais chercher du sable\n<act> mine sand n=8 expect: have(sand)>=+8 in 2m\n<eot>",
+"ms": 175,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> pas autour dvent, je vais voir plus loin\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 564,
+"tok": 36
+},
+{
+"t": 1040,
+"text": "<think> ca marche pas, je tente autre chose\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 550,
+"tok": 31
+},
+{
+"t": 1060,
+"text": "<think> je vais chercher du sable\n<act> mine sand n=8 expect: have(sand)>=+8 in 2m\n<eot>",
+"ms": 186,
+"tok": 34
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"t": 1175,
+"text": "<think> retour a la base\n<act> goto @home expect: dist(@home)<3 in 2m\n<eot>",
+"ms": 679,
+"tok": 30
+},
+{
+"t": 1296,
+"text": "<eot>",
+"ms": 132,
+"tok": 4
+}
+]

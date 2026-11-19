@@ -1,0 +1,20 @@
+[
+{
+"t": 1020,
+"text": "<think> Lina demande de venir à 2992 150 3008. Je suis à 3000 150 3000, donc ~8m. Je vais y aller. J'ai un diamant, pas de pomme de vie. Je vais juste suivre la cible.\n<act> goto (2992,150,3008) expect: dist(@home)<3 in 30s\n<eot>",
+"ms": 1247,
+"tok": 89
+},
+{
+"t": 1020,
+"text": "<act> goto (2992,150,3008) expect: dist(goat)<3 in 30s\n<eot>",
+"ms": 396,
+"tok": 32
+},
+{
+"t": 1072,
+"text": "<act> follow $e0 expect: near(pig)==0 in 30s\n<eot>",
+"ms": 349,
+"tok": 24
+}
+]
