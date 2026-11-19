@@ -201,11 +201,25 @@ impl Sim {
             }
         }
         let inv_s: Vec<String> = inv.iter().map(|(i, n)| format!("{} {n}", d.iname(*i))).collect();
-        out.push(format!(
+        let mut inventory = format!(
             "inv {} ; free {}/{INV}",
             if inv_s.is_empty() { "-".to_string() } else { inv_s.join(", ") },
             self.free_slots()
-        ));
+        );
+        if self.p.xp > 0 {
+            inventory.push_str(&format!(" ; xp {} level {}", self.p.xp, self.xp_level()));
+        }
+        for (item, state) in self.p.inv.iter().map(|slot| slot.map(|(id, _)| id)).zip(&self.p.item_state)
+            .chain(self.p.armor.iter().copied().zip(&self.p.armor_state)) {
+            let Some(item) = item else { continue; };
+            for (enchant, level) in &state.enchantments {
+                inventory.push_str(&format!(" ; {} {enchant} {level}", d.iname(item)));
+            }
+            if let Some(potion) = &state.potion {
+                inventory.push_str(&format!(" ; {} {potion}", d.iname(item)));
+            }
+        }
+        out.push(inventory);
         let (brows, erows) = self.scan_refs(16, 16);
         out.push("blocks".into());
         out.extend(brows);

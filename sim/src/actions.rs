@@ -1576,7 +1576,7 @@ impl Sim {
                 left -= k;
             }
             moved += n - left;
-            self.take_stack(slot, n - left);
+            if left < n { self.take_stack(slot, n - left); }
         }
         self.spend(0.5 + moved as f32 * 0.01)?;
         if moved == 0 {

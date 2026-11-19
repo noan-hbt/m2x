@@ -230,6 +230,9 @@ act(w, "shoot chicken", "missing_items")
 w.setup(cmd="give", item="arrow", n=2)
 act(w, "shoot chicken n=2")
 check("shot kills at range and uses one arrow", inv(w).get("arrow") == 1 and w.state()["stats"].get("kills") == 1)
+act(w, "goto (0,155,-8) dist=1")
+check("ranged kill grants experience when approached", w.state()["xp"] > 0)
+w.setup(cmd="tp", pos=(0, 155, 0))
 act(w, "shield dur=2s", "missing_tool")
 w.setup(cmd="give", item="shield")
 w.setup(cmd="peaceful", on=False)
@@ -256,6 +259,9 @@ act(w, "stonecut stone stone_slab", "missing_tool")
 put(w, "stonecutter", (-2, 155, 0))
 act(w, "stonecut stone stone_slab n=2")
 check("stonecutter returns two slabs per stone", inv(w).get("stone_slab") == 4 and not inv(w).get("stone"))
+w.setup(cmd="give", item="stone")
+partial = act(w, "stonecut stone stone_slab n=2", "missing_items")
+check("stonecut reports partial progress when stone runs out", partial.startswith("<res> partial") and inv(w).get("stone_slab") == 6)
 put(w, "smithing_table", (-2, 155, 1))
 act(w, "smith diamond_pickaxe netherite_ingot", "missing_items")
 w.setup(cmd="give", item="netherite_upgrade_smithing_template")
@@ -279,6 +285,15 @@ put(w, "brewing_stand", (-2, 155, -2))
 act(w, "brew healing n=2")
 check("brewing labels both potions and consumes inputs", [it["potion"] for it in w.state()["item_traits"]
       if it["item"] == "potion"] == ["healing", "healing"] and not inv(w).get("blaze_powder"))
+w.setup(cmd="chest", pos=(2, 155, 2))
+w.setup(cmd="mark", name="storage", pos=(2, 155, 2))
+act(w, "store filter=potion chest=@storage")
+check("both potion bottles moved into the chest", not inv(w).get("potion") and w.state()["stored"].get("potion") == 2)
+act(w, "take potion n=2 chest=@storage")
+act(w, "drop potion n=1")
+act(w, "collect potion")
+check("potions keep their type through storage, drop and pickup", sorted(
+    it["potion"] for it in w.state()["item_traits"] if it["item"] == "potion") == ["healing", "healing"])
 act(w, "trade #villager 0", "no_target_known")
 w.setup(cmd="spawn", mob="villager", pos=(2, 155, 0), profession="farmer")
 act(w, "trade #villager 0")
@@ -310,6 +325,22 @@ for block, item, tries in [("short_grass", "wheat_seeds", 48), ("oak_leaves", "o
             break
     check(f"breaking {block} uses its drop table", bool(inv(w).get(item)), inv(w))
 
+gravel_loot = inv(w).get("gravel", 0) + inv(w).get("flint", 0)
+all_single = True
+for _ in range(32):
+    put(w, "gravel", (2, 155, 2))
+    w.do("<act> break (2,155,2) expect: ok in 5s")
+    count = inv(w).get("gravel", 0) + inv(w).get("flint", 0)
+    all_single &= count == gravel_loot + 1
+    gravel_loot = count
+check("gravel and flint drops are mutually exclusive", all_single)
+
+put(w, "tall_grass", (2, 155, 2))
+put(w, "tall_grass", (2, 156, 2))
+act(w, "break (2,156,2)")
+check("breaking tall grass removes both halves", w.sim.block(2, 155, 2) == "air")
+
+
 for x in range(2, 4):
     put(w, "obsidian", (x, 154, -2))
     put(w, "obsidian", (x, 158, -2))
@@ -320,6 +351,30 @@ act(w, "use flint_and_steel on=(2,154,-2)")
 check("igniting an obsidian frame fills the portal", all(
     w.sim.block(x, y, -2) == "nether_portal" for x in range(2, 4) for y in range(155, 158)))
 
+# ---- generated surface and passive mobs, without setup placement or summons
+terrain_cases = {
+    7: {"clay": (-48, 59, -36), "kelp": (-42, 61, 30), "seagrass": (-48, 60, 36)},
+    11: {"sweet_berry_bush": (-33, 73, 45), "tall_grass": (39, 74, 48), "pumpkin": (42, 75, 9)},
+    12: {"cactus": (-63, 70, -48)},
+    23: {"dead_bush": (-48, 66, -48), "melon": (-44, 68, 63)},
+    38: {"brown_mushroom": (-36, 71, 24), "red_mushroom": (-36, 70, 33), "allium": (-33, 71, 12)},
+    61: {"sugar_cane": (-63, 63, 42)},
+    113: {"cornflower": (-53, 65, -1)},
+}
+for seed, blocks in terrain_cases.items():
+    w = World(seed)
+    for name, p in blocks.items():
+        check(f"generated {name}", w.sim.block(*p) == name, (seed, p))
+
+for seed, mob, p in [
+    (7, "squid", (-48, 65, -48)),
+    (11, "rabbit", (-48, 65, -48)),
+    (11, "chicken", (-48, 65, 0)),
+    (11, "wolf", (-48, 65, 48)),
+]:
+    w = World(seed)
+    w.setup(cmd="tp", pos=p)
+    check(f"naturally spawned {mob}", f" {mob} " in w.obs(), (seed, p))
 
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

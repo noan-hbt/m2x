@@ -113,20 +113,20 @@ fn clear_cost(w: &mut World, p: P, extra_head: bool, c: &Ctx, digs: &mut Vec<P>)
 fn floor_ok(w: &mut World, p: P) -> bool {
     let d = data();
     let b = w.get(p[0], p[1] - 1, p[2]);
-    (d.blocks[b as usize].solid || b == d.b.water) && b != d.b.cactus && b != d.b.lava
+    (d.blocks[b as usize].solid || d.is_water(b)) && b != d.b.cactus && b != d.b.lava
 }
 
 fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
     let d = data();
     let [x, y, z] = p;
-    let in_water = w.get(x, y, z) == d.b.water;
+    let in_water = d.is_water(w.get(x, y, z));
     for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
         let (nx, nz) = (x + dx, z + dz);
         // flat
         let mut digs = Vec::new();
         if floor_ok(w, [nx, y, nz]) {
             if let Some(cc) = clear_cost(w, [nx, y, nz], false, c, &mut digs) {
-                let swim = w.get(nx, y, nz) == d.b.water || in_water;
+                let swim = in_water || d.is_water(w.get(nx, y, nz));
                 let free = digs.is_empty();
                 out.push(([nx, y, nz], cc + if swim { SWIM } else { WALK }, digs));
                 if free {
@@ -209,7 +209,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
         let b = w.get(q[0], q[1], q[2]);
         if !d.passable(b) && floor_ok(w, q) {
             let below = w.get(x, y - 2, z);
-            if below != d.b.lava && below != d.b.water {
+            if below != d.b.lava && !d.is_water(below) {
                 if let Some(t) = dig_cost(q, b, c) {
                     out.push((q, t + 0.15, vec![q]));
                 }
@@ -219,7 +219,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
     // swim up
     if in_water {
         let up = w.get(x, y + 1, z);
-        if up == d.b.water || d.passable(up) && w.get(x, y + 2, z) == d.b.water {
+        if d.is_water(up) || d.passable(up) && d.is_water(w.get(x, y + 2, z)) {
             out.push(([x, y + 1, z], SWIM, Vec::new()));
         }
     }

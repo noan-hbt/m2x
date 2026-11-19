@@ -20,13 +20,19 @@ pub struct Animal {
 }
 
 impl Animal {
-    pub fn active(&self) -> bool { self.leashed || self.tamed || self.sheared }
+    pub fn active(&self) -> bool {
+        self.leashed || self.tamed || self.sheared
+    }
 }
 
 impl Sim {
     fn animal_near(&mut self, uid: u32) -> Res<usize> {
         self.approach(&Target::Mob(uid), 2.5)?;
-        let i = self.mobs.iter().position(|m| m.uid == uid).ok_or(Halt::Fail("no_target_known", "animal gone".into()))?;
+        let i = self
+            .mobs
+            .iter()
+            .position(|m| m.uid == uid)
+            .ok_or(Halt::Fail("no_target_known", "animal gone".into()))?;
         if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 3.5 {
             return fail("unreachable", "animal out of reach");
         }
@@ -47,18 +53,28 @@ impl Sim {
             }
         }
         let animal = &self.mobs[i].animal;
-        if !animal.leashed && !animal.tamed { return; }
+        if !animal.leashed && !animal.tamed {
+            return;
+        }
         let (dx, dz) = (pp[0] - mp[0], pp[2] - mp[2]);
         let distance = dx.hypot(dz);
-        if distance <= 2.0 || distance > 32.0 { return; }
+        if distance <= 2.0 || distance > 32.0 {
+            return;
+        }
         let step = (dt * 3.5).min(distance - 2.0);
         let (nx, nz) = (mp[0] + dx * step / distance, mp[2] + dz * step / distance);
         let (bx, bz) = (nx.floor() as i32, nz.floor() as i32);
-        if let Some(ny) = [y, y + 1, y - 1].into_iter().find(|&ny| self.world.standable(bx, ny, bz)) {
+        if let Some(ny) = [y, y + 1, y - 1]
+            .into_iter()
+            .find(|&ny| self.world.standable(bx, ny, bz))
+        {
             self.mobs[i].pos = [nx, ny as f32, nz];
         } else if step > 0.7 {
             let (nx, nz) = (mp[0] + 0.7 * dx / distance, mp[2] + 0.7 * dz / distance);
-            if self.world.standable(nx.floor() as i32, y, nz.floor() as i32) {
+            if self
+                .world
+                .standable(nx.floor() as i32, y, nz.floor() as i32)
+            {
                 self.mobs[i].pos = [nx, y as f32, nz];
             }
         }
@@ -68,26 +84,42 @@ impl Sim {
         let d = data();
         self.mobs[i].hp -= damage;
         self.mobs[i].aggro = true;
-        if self.mobs[i].hp > 0.0 { return false; }
+        if self.mobs[i].hp > 0.0 {
+            return false;
+        }
         let m = self.mobs.remove(i);
         let info = &d.mobs[m.kind as usize];
         let pos = m.pos.map(|v| v.floor() as i32);
         if m.animal.adult_at <= self.elapsed {
             for &(item, lo, hi) in &info.drops {
-                if (m.animal.sheared && d.iname(item) == "white_wool") ||
-                    (info.name == "rabbit" && d.iname(item) == "rabbit_foot" && !self.rng.chance(0.1)) {
+                if (m.animal.sheared && d.iname(item) == "white_wool")
+                    || (info.name == "rabbit"
+                        && d.iname(item) == "rabbit_foot"
+                        && !self.rng.chance(0.1))
+                {
                     continue;
                 }
                 let n = self.rng.range(lo as i32, hi as i32) as u16;
-                if n == 0 { continue; }
+                if n == 0 {
+                    continue;
+                }
                 if ranged && bdist(pos, self.p.pos) > 2.0 {
                     self.spawn_drop(item, n, pos, Default::default());
                 } else {
                     self.give(item, n as u32);
                 }
             }
+            let xp = if info.hostile {
+                5
+            } else if info.name == "villager" {
+                0
+            } else {
+                2
+            };
             if !ranged || bdist(pos, self.p.pos) <= 2.0 {
-                self.p.xp += if info.hostile { 5 } else if info.name == "villager" { 0 } else { 2 };
+                self.p.xp += xp;
+            } else if xp > 0 {
+                self.xp_orbs.push((pos, xp, self.elapsed + 6000));
             }
         }
         *self.stats.entry("kills").or_insert(0) += 1;
@@ -96,8 +128,9 @@ impl Sim {
 
     fn can_breed(&self, m: &Mob) -> bool {
         let kind = &data().mobs[m.kind as usize].name;
-        m.animal.adult_at <= self.elapsed && m.animal.breed_at <= self.elapsed &&
-            (kind != "wolf" || m.animal.tamed)
+        m.animal.adult_at <= self.elapsed
+            && m.animal.breed_at <= self.elapsed
+            && (kind != "wolf" || m.animal.tamed)
     }
 
     fn pair(&mut self, i: usize, j: usize) {
@@ -113,7 +146,9 @@ impl Sim {
         let mut baby = Mob::new(uid, kind, pos);
         baby.animal.adult_at = self.elapsed + ADULT_AGE;
         baby.animal.tamed = tamed;
-        if tamed { baby.hp = 40.0; }
+        if tamed {
+            baby.hp = 40.0;
+        }
         self.mobs.push(baby);
         self.p.xp += self.rng.range(1, 7) as u32;
     }
@@ -124,21 +159,38 @@ impl Sim {
         let n = n_arg(a, "n", 1);
         for done in 0..n {
             let me = self.p.pos;
-            let mut eligible: Vec<_> = self.mobs.iter().filter(|m|
-                m.kind == kind && self.can_breed(m) && m.animal.love_until <= self.elapsed)
+            let mut eligible: Vec<_> = self
+                .mobs
+                .iter()
+                .filter(|m| {
+                    m.kind == kind && self.can_breed(m) && m.animal.love_until <= self.elapsed
+                })
                 .filter_map(|m| {
                     let dist = bdist(self.mob_pos(m.uid)?, me);
                     (dist <= 32.0).then_some((m.uid, dist))
-                }).collect();
+                })
+                .collect();
             eligible.sort_unstable_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-            let first = if done == 0 { uid } else { eligible.first().map_or(0, |m| m.0) };
+            let first = if done == 0 {
+                uid
+            } else {
+                eligible.first().map_or(0, |m| m.0)
+            };
             if !eligible.iter().any(|m| m.0 == first) {
                 return fail("no_target_known", "animal is too young or on cooldown");
             }
             let p = self.mob_pos(first).unwrap();
-            let second = eligible.iter().find(|m| m.0 != first &&
-                bdist(p, self.mob_pos(m.0).unwrap()) <= 6.0).ok_or(Halt::Fail("no_target_known", "needs a second nearby adult".into()))?.0;
-            if self.count(&food_ids) < 2 { return fail("missing_items", "needs food for both animals"); }
+            let second = eligible
+                .iter()
+                .find(|m| m.0 != first && bdist(p, self.mob_pos(m.0).unwrap()) <= 6.0)
+                .ok_or(Halt::Fail(
+                    "no_target_known",
+                    "needs a second nearby adult".into(),
+                ))?
+                .0;
+            if self.count(&food_ids) < 2 {
+                return fail("missing_items", "needs food for both animals");
+            }
             self.animal_near(first)?;
             self.spend(0.5)?;
             self.animal_near(second)?;
@@ -156,7 +208,9 @@ impl Sim {
     }
 
     fn feed(&mut self, uid: u32, food: ItemId, foods: &[String]) -> Res<()> {
-        if !foods.iter().any(|name| name == data().iname(food)) { return fail("invalid", "food does not suit this species"); }
+        if !foods.iter().any(|name| name == data().iname(food)) {
+            return fail("invalid", "food does not suit this species");
+        }
         let i = self.animal_near(uid)?;
         let m = &self.mobs[i];
         let kind = m.kind;
@@ -178,8 +232,13 @@ impl Sim {
         } else {
             m.animal.love_until = self.elapsed + LOVE_TIME;
             let p = self.mob_pos(uid).unwrap();
-            if let Some(j) = self.mobs.iter().position(|m| m.uid != uid && m.kind == kind &&
-                m.animal.love_until > self.elapsed && self.can_breed(m) && bdist(self.mob_pos(m.uid).unwrap(), p) <= 6.0) {
+            if let Some(j) = self.mobs.iter().position(|m| {
+                m.uid != uid
+                    && m.kind == kind
+                    && m.animal.love_until > self.elapsed
+                    && self.can_breed(m)
+                    && bdist(self.mob_pos(m.uid).unwrap(), p) <= 6.0
+            }) {
                 self.pair(i, j);
             }
         }
@@ -188,18 +247,26 @@ impl Sim {
     }
 
     pub(super) fn animal_action(&mut self, verb: &str, a: &Args) -> Res<()> {
-        if verb == "breed" && n_arg(a, "n", 1) == 0 { return Ok(()); }
+        if verb == "breed" && n_arg(a, "n", 1) == 0 {
+            return Ok(());
+        }
         let d = data();
         let uid = self.mob_target(a.get("target"))?;
         let m = self.mob_by_uid(uid).unwrap();
-        let kind = d.mobs.get(m.kind as usize).map_or("player", |m| m.name.as_str());
+        let kind = d
+            .mobs
+            .get(m.kind as usize)
+            .map_or("player", |m| m.name.as_str());
         let foods = d.interactions.feed.get(kind).map_or(&[][..], Vec::as_slice);
         match verb {
             "breed" if !foods.is_empty() => return self.breed(a, uid, foods),
             "feed" if !foods.is_empty() => {
                 let ids = item_ids(a.get("item"));
                 let food = self.owned_arg(a.get("item"), "missing_items")?;
-                let food = ids.into_iter().find(|&id| foods.iter().any(|n| n == d.iname(id)) && self.count1(id) > 0).unwrap_or(food);
+                let food = ids
+                    .into_iter()
+                    .find(|&id| foods.iter().any(|n| n == d.iname(id)) && self.count1(id) > 0)
+                    .unwrap_or(food);
                 return self.feed(uid, food, foods);
             }
             "shear" if kind == "sheep" => {
@@ -219,23 +286,38 @@ impl Sim {
             }
             "milk" if kind == "cow" => {
                 let bucket = self.require("bucket", 1, "missing_items")?;
-                if m.animal.adult_at > self.elapsed { return fail("no_target_known", "needs an adult cow"); }
+                if m.animal.adult_at > self.elapsed {
+                    return fail("no_target_known", "needs an adult cow");
+                }
                 self.animal_near(uid)?;
                 self.spend(0.4)?;
                 return self.exchange(bucket, 1, d.item("milk_bucket").unwrap(), 1);
             }
             "lead" if !foods.is_empty() => {
                 let leashed = m.animal.leashed;
-                let lead = if leashed { d.item("lead").unwrap() } else { self.require("lead", 1, "missing_items")? };
+                let lead = if leashed {
+                    d.item("lead").unwrap()
+                } else {
+                    self.require("lead", 1, "missing_items")?
+                };
                 self.animal_near(uid)?;
                 self.spend(0.4)?;
-                self.mobs.iter_mut().find(|m| m.uid == uid).unwrap().animal.leashed = !leashed;
-                if leashed { return self.reward(lead, 1); }
+                self.mobs
+                    .iter_mut()
+                    .find(|m| m.uid == uid)
+                    .unwrap()
+                    .animal
+                    .leashed = !leashed;
+                if leashed {
+                    return self.reward(lead, 1);
+                }
                 self.take_items(&[lead], 1);
                 self.progress += 1;
             }
             "tame" if kind == "wolf" => {
-                if m.animal.tamed { return fail("no_target_known", "wolf is already tamed"); }
+                if m.animal.tamed {
+                    return fail("no_target_known", "wolf is already tamed");
+                }
                 let bone = self.require("bone", 1, "missing_items")?;
                 self.animal_near(uid)?;
                 self.hold(bone);
@@ -260,14 +342,27 @@ impl Sim {
     pub(super) fn trade(&mut self, a: &Args) -> Res<()> {
         let d = data();
         let n = n_arg(a, "n", 1);
-        if n == 0 { return Ok(()); }
+        if n == 0 {
+            return Ok(());
+        }
         let uid = self.mob_target(a.get("with"))?;
         let m = self.mob_by_uid(uid).unwrap();
-        if m.kind != d.mob_id["villager"] { return fail("invalid", "needs a villager"); }
-        if m.animal.adult_at > self.elapsed { return fail("no_target_known", "needs an adult villager"); }
+        if m.kind != d.mob_id["villager"] {
+            return fail("invalid", "needs a villager");
+        }
+        if m.animal.adult_at > self.elapsed {
+            return fail("no_target_known", "needs an adult villager");
+        }
         let offer = a.get("offer").and_then(|v| v.as_num()).unwrap_or(-1.0);
-        let rows = m.animal.profession.as_ref().and_then(|p| d.interactions.trades.get(p));
-        let Some((buy, cost, sell, amount)) = rows.and_then(|r| r.get(offer as usize)).filter(|_| offer >= 0.0) else {
+        let rows = m
+            .animal
+            .profession
+            .as_ref()
+            .and_then(|p| d.interactions.trades.get(p));
+        let Some((buy, cost, sell, amount)) = rows
+            .and_then(|r| r.get(offer as usize))
+            .filter(|_| offer >= 0.0)
+        else {
             return fail("no_target_known", "offer unavailable");
         };
         self.animal_near(uid)?;

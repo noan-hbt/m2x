@@ -121,6 +121,7 @@ pub struct Sim {
     pub p: Player,
     pub mobs: Vec<Mob>,
     pub drops: Vec<DropItem>,
+    pub(crate) xp_orbs: Vec<(P, u32, u64)>,
     /// known chests in $c order
     pub chests: Vec<P>,
     pub chest_inv: FxHashMap<P, Vec<StoredStack>>,
@@ -231,6 +232,7 @@ impl Sim {
             p,
             mobs: Vec::new(),
             drops: Vec::new(),
+            xp_orbs: Vec::new(),
             chests: Vec::new(),
             chest_inv: FxHashMap::default(),
             placed: FxHashSet::default(),
@@ -438,6 +440,9 @@ impl Sim {
             self.adopt_spawns();
         }
         self.mobs_step(dt)?;
+        if !self.xp_orbs.is_empty() {
+            self.pickup_experience();
+        }
         // drops despawn after 5 min
         for dr in &mut self.drops {
             dr.age += dt;
@@ -510,7 +515,7 @@ impl Sim {
         let d = data();
         let [x, y, z] = self.p.pos;
         let (feet, below) = (self.world.get(x, y, z), self.world.get(x, y - 1, z));
-        if saved_fall.is_none() && (d.is_liquid(feet) || d.is_water(feet) || d.is_liquid(below) ||
+        if saved_fall.is_none() && (feet == d.b.lava || d.is_water(feet) ||
             d.is_water(below) || !d.passable(below)) {
             return Ok(());
         }
@@ -962,8 +967,7 @@ impl Sim {
             let (y0, y1) = ((c[1] - rr).max(YMIN), (c[1] + rr).min(crate::world::YMAX - 1));
             for cz in (z0 >> 4)..=(z1 >> 4) {
                 for cx in (x0 >> 4)..=(x1 >> 4) {
-                    self.world.get(cx * 16, 64, cz * 16);
-                    let col = self.world.cols[&(cx, cz)].clone();
+                    let col = self.world.col(cx, cz);
                     for sy in ((y0 - YMIN) >> 4)..=((y1 - YMIN) >> 4) {
                         let sec = &col.secs[sy as usize];
                         use crate::world::Section;
@@ -993,7 +997,10 @@ impl Sim {
                 break;
             }
         }
-        found.sort_by(|a, b| bdist(*a, c).partial_cmp(&bdist(*b, c)).unwrap());
+        found.sort_by_key(|p| {
+            let delta = |i| i64::from(p[i]) - i64::from(c[i]);
+            delta(0).pow(2) + delta(1).pow(2) + delta(2).pow(2)
+        });
         found.truncate(max);
         found
     }
@@ -1169,6 +1176,18 @@ impl Sim {
                 _ => 0,
             };
         }
+        if b == d.b.gravel {
+            // The two registry entries are alternatives in the same loot roll.
+            let mut roll = self.rng.f();
+            for drop in &d.blocks[b as usize].drops {
+                if roll < drop.p {
+                    self.give(drop.item, 1);
+                    return vec![(drop.item, 1)];
+                }
+                roll -= drop.p;
+            }
+            return got;
+        }
         for dr in &d.blocks[b as usize].drops {
             if self.rng.chance(dr.p) {
                 let n = self.rng.range(dr.lo as i32, dr.hi as i32).max(1) as u32;
@@ -1189,6 +1208,9 @@ impl Sim {
     }
 
     pub fn pickup_near(&mut self, r: i32) {
+        if !self.xp_orbs.is_empty() {
+            self.pickup_experience();
+        }
         let pp = self.p.pos;
         let mut i = 0;
         while i < self.drops.len() {
@@ -1200,6 +1222,17 @@ impl Sim {
             }
             i += 1;
         }
+    }
+
+    fn pickup_experience(&mut self) {
+        self.xp_orbs.retain(|&(pos, xp, expires)| {
+            if expires <= self.elapsed { return false; }
+            if bdist(pos, self.p.pos) <= 2.0 {
+                self.p.xp += xp;
+                return false;
+            }
+            true
+        });
     }
 
     // ------------------------------------------------------------------ conditions
@@ -1259,7 +1292,7 @@ impl Sim {
             "thunder" => false,
             "inv_full" => self.free_slots() == 0,
             "idle" => self.idle,
-            "in_water" => self.world.get(x, y, z) == d.b.water,
+            "in_water" => d.is_water(self.world.get(x, y, z)),
             "in_lava" => self.world.get(x, y, z) == d.b.lava,
             "on_fire" => self.p.fire > 0.0,
             "sky" => self.world.sky(x, y, z),

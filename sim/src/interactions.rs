@@ -20,8 +20,12 @@ pub struct ItemState {
     pub potion: Option<String>,
 }
 
-fn above(p: P) -> P { [p[0], p[1] + 1, p[2]] }
-fn below(p: P) -> P { [p[0], p[1] - 1, p[2]] }
+fn above(p: P) -> P {
+    [p[0], p[1] + 1, p[2]]
+}
+fn below(p: P) -> P {
+    [p[0], p[1] - 1, p[2]]
+}
 
 impl Sim {
     pub(crate) fn interact(&mut self, verb: &str, a: &Args) -> Res<()> {
@@ -41,20 +45,35 @@ impl Sim {
     }
 
     fn require(&self, name: &str, n: u32, cause: &'static str) -> Res<ItemId> {
-        let id = data().item(name).ok_or(Halt::Fail("invalid", format!("unknown item {name}")))?;
+        let id = data()
+            .item(name)
+            .ok_or(Halt::Fail("invalid", format!("unknown item {name}")))?;
         self.require_count(id, n, cause)?;
         Ok(id)
     }
 
     fn require_count(&self, id: ItemId, n: u32, cause: &'static str) -> Res<()> {
-        let available = self.p.inv.iter().flatten().filter(|(item, _)| *item == id).map(|(_, n)| *n as u32).sum::<u32>();
-        if available < n { return fail(cause, format!("needs {n} {}", data().iname(id))); }
+        let available = self
+            .p
+            .inv
+            .iter()
+            .flatten()
+            .filter(|(item, _)| *item == id)
+            .map(|(_, n)| *n as u32)
+            .sum::<u32>();
+        if available < n {
+            return fail(cause, format!("needs {n} {}", data().iname(id)));
+        }
         Ok(())
     }
 
     fn owned_arg(&self, arg: Option<&Val>, cause: &'static str) -> Res<ItemId> {
         let ids = item_ids(arg);
-        self.p.inv.iter().flatten().find_map(|(i, _)| ids.contains(i).then_some(*i))
+        self.p
+            .inv
+            .iter()
+            .flatten()
+            .find_map(|(i, _)| ids.contains(i).then_some(*i))
             .ok_or(Halt::Fail(cause, "required item is missing".into()))
     }
 
@@ -83,34 +102,55 @@ impl Sim {
 
     fn reward(&mut self, item: ItemId, amount: u32) -> Res<()> {
         self.progress += 1;
-        if self.give(item, amount) > 0 { return fail("inventory_full", "output dropped"); }
+        if self.give(item, amount) > 0 {
+            return fail("inventory_full", "output dropped");
+        }
         Ok(())
     }
 
     fn shoot(&mut self, a: &Args) -> Res<()> {
         let n = n_arg(a, "n", 1);
-        if n == 0 { return Ok(()); }
+        if n == 0 {
+            return Ok(());
+        }
         let uid = self.mob_target(a.get("target"))?;
         let crossbow = data().item("crossbow").unwrap();
-        let bow = self.require("bow", 1, "missing_tool").or_else(|_| self.require("crossbow", 1, "missing_tool"))?;
+        let bow = self
+            .require("bow", 1, "missing_tool")
+            .or_else(|_| self.require("crossbow", 1, "missing_tool"))?;
         self.hold(bow);
         for _ in 0..n {
             let arrow = self.require("arrow", 1, "missing_items")?;
-            let Some(m) = self.mob_by_uid(uid) else { return Ok(()); };
-            if m.kind == 255 { return fail("invalid", "will not shoot a player"); }
-            let aim = |mut p: [f32; 3]| { p[1] += 1.0; p };
-            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0 || !self.los(aim(pf(self.p.pos)), aim(m.pos)) {
+            let Some(m) = self.mob_by_uid(uid) else {
+                return Ok(());
+            };
+            if m.kind == 255 {
+                return fail("invalid", "will not shoot a player");
+            }
+            let aim = |mut p: [f32; 3]| {
+                p[1] += 1.0;
+                p
+            };
+            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0
+                || !self.los(aim(pf(self.p.pos)), aim(m.pos))
+            {
                 return fail("unreachable", "target outside clear bow range");
             }
             self.spend(if bow == crossbow { 1.5 } else { 1.1 })?;
-            let Some(i) = self.mobs.iter().position(|m| m.uid == uid) else { return Ok(()); };
-            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0 || !self.los(aim(pf(self.p.pos)), aim(self.mobs[i].pos)) {
+            let Some(i) = self.mobs.iter().position(|m| m.uid == uid) else {
+                return Ok(());
+            };
+            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0
+                || !self.los(aim(pf(self.p.pos)), aim(self.mobs[i].pos))
+            {
                 return fail("unreachable", "target left clear bow range");
             }
             self.take_items(&[arrow], 1);
             self.wear_held(1);
             self.progress += 1;
-            if self.damage_mob(i, if bow == crossbow { 9.0 } else { 8.0 }, true) { break; }
+            if self.damage_mob(i, if bow == crossbow { 9.0 } else { 8.0 }, true) {
+                break;
+            }
         }
         Ok(())
     }
@@ -137,8 +177,11 @@ impl Sim {
         let [x, y, z] = self.p.pos;
         let landing = self.landing_y();
         let floor = self.world.get(x, landing - 1, z);
-        if landing >= y || !d.is_air(self.world.get(x, landing, z)) ||
-            !d.blocks[floor as usize].solid || d.is_liquid(floor) {
+        if landing >= y
+            || !d.is_air(self.world.get(x, landing, z))
+            || !d.blocks[floor as usize].solid
+            || d.is_liquid(floor)
+        {
             return fail("no_target_known", "no fall onto a dry landing");
         }
         self.world.set(x, landing, z, d.b.water);
@@ -149,7 +192,9 @@ impl Sim {
 
     fn extinguish(&mut self) -> Res<()> {
         let d = data();
-        if self.p.fire <= 0.0 { return fail("no_target_known", "not on fire"); }
+        if self.p.fire <= 0.0 {
+            return fail("no_target_known", "not on fire");
+        }
         let p = self.p.pos;
         if let Some(water) = self.find_blocks(p, &[d.b.water], 8, 1).first().copied() {
             self.goto(water, 0.0)?;
@@ -159,7 +204,9 @@ impl Sim {
         } else {
             let bucket = self.require("water_bucket", 1, "missing_items")?;
             let b = self.world.get(p[0], p[1], p[2]);
-            if b == d.b.lava || d.blocks[b as usize].solid { return fail("unreachable", "cannot place water here"); }
+            if b == d.b.lava || d.blocks[b as usize].solid {
+                return fail("unreachable", "cannot place water here");
+            }
             self.world.set(p[0], p[1], p[2], d.b.water);
             self.exchange(bucket, 1, d.item("bucket").unwrap(), 1)?;
         }
