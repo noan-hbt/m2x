@@ -133,5 +133,14 @@ Avant ajout : 12 verbes simulés absents (`attack`, `avoid`, `blast`, `bridge`, 
 - `datagen/test_sessions.py` : `OK` (0 crash, 0 cassée, 0 invalide)
 - `bench/run.py --brain ref --suites tasks,reflex,pro` : `tasks 26/26`, `reflex 8/8`, `pro 4/5` (`pro_mine_rush --`, normal).
 
+### 4. Premiers lots générés pour le constructeur SFT (`m2x/data/gen/`)
+- **Familles variées** (`gen.py --family all --n 5000 --start 200000 --jobs 24 --out m2x/data/gen/fam_v2.jsonl`) :
+  - **4 774 / 5 000 ok en 10 s** (5,75 Mo), **1,78 M tokens**, **0 rejet / 0 `loop_cut`**.
+- **200 sessions multi-joueurs** (`sessions.py --n 200 --start 100000 --jobs 24 --out m2x/data/gen/sessions_v1.jsonl`) :
+  - **200 / 200 ok en 54 s** (22,8 Mo), **0 crash, 0 cassée, 0 invalide**.
+  - Base moy 261 blocs, coffres moy 1 561 objets, morts moy 3,38, stagnation moy 22 %, 1 366 ordres réussis, 2 477 annonces proactives, 3 027 silences, 1 124 actions monde joueurs.
+  - Contrôle `sft/build.py stats --config sft/mix.json` : **784 fenêtres**, **6,50 M tokens** (60 % cibles), **0 rejet total**, seulement **35 `loop_cut` / 784 (4,4 %)** (2,5 % des tokens coupés).
+
+
 
 
