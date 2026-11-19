@@ -94,6 +94,30 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
     sans rien poser, des dizaines de fois) ; nuits 1/32 + 7 coupées. À corriger dans `datagen/` (Gemini).
   - Reste : `<sys>` court à décider et ajouter ; étiquettes critiques (`turns`) pas encore attachées ; sources
     `knowledge`/`general` à produire ; puis plan de l'intuition (à proposer avant d'implémenter), puis réflexes.
+- **Essai SFT (décidé 2026-11-19 avec l'utilisateur, `memory/sft-compute.md`)** : 1) pilote QLoRA sur le PC
+  (RTX 4070 Laptop 8 Go) pour valider le circuit (données, masques, tête de réveil, perte qui baisse) ; 2) vrai
+  essai sur vast.ai (A100/H100 80 Go, fenêtres 16k entières) pour voir si le banc bouge ; 3) Colab réservé à la
+  chirurgie + SFT final (budget). Cet essai se fait sur K2 **non modifié** (avant chirurgie) : il valide données et
+  format, pas le modèle final.
+  - **`sft/train.py` ÉCRIT, PAS ENCORE LANCÉ** : base 4 bits NF4 (bitsandbytes) + LoRA r16 sur q/k/v/o/gate/up/down,
+    checkpointing ; tête 250k appliquée **seulement aux positions cibles**, par morceaux de 1 024 ; lots groupés par
+    longueur avec padding (pas de packing) ; échantillons > `--max-len` (4 096) coupés en morceaux ; tête de réveil
+    MLP(2560→256→4) sur l'état final en fin de ligne étiquetée, CE pondérée (`manifest.wake_class_weights`),
+    perte = LM + 0,5·réveil ; éval (perte val, précision/rappel du réveil) tous les 50 pas ; sauvegarde
+    `runs/<tag>/lora`, `wake_head.pt`, `log.jsonl`.
+  - Modèle HF `IFM/K2-Horizon-3.7B` (dense, 36 couches, d2560, vocab 250 624, `trust_remote_code`, transformers ≥ 5.4)
+    téléchargé dans le cache HF (`~/.cache/huggingface/hub/models--IFM--K2-Horizon-3.7B`, ~7,5 Go ; vérifier que les
+    36 `model-*.safetensors` sont là, sinon relancer
+    `uv run --no-project --with huggingface_hub python -c "from huggingface_hub import snapshot_download as s; s('IFM/K2-Horizon-3.7B')"`).
+  - Venv d'entraînement **`sft/.venv`** (Python 3.13, séparé de `sim/.venv`), installation lancée (vérifier
+    `sft/.venv/Scripts/python -c "import torch;print(torch.cuda.is_available())"`, sinon refaire) :
+    `uv venv sft/.venv --python 3.13 && uv pip install --python sft/.venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cu128 && uv pip install --python sft/.venv/Scripts/python.exe "transformers>=5.4" peft bitsandbytes accelerate safetensors huggingface_hub`
+  - **Prochaine étape** : jeu de test `data/sft/test` (déjà construit depuis `data/sftsrc/`, sinon
+    `sim/.venv/Scripts/python sft/build.py build --config data/sftsrc/mix_test.json --out data/sft/test`), puis
+    test rapide `PYTHONIOENCODING=utf-8 sft/.venv/Scripts/python sft/train.py --data data/sft/test --out runs/smoke --limit 40 --max-steps 5 --eval-every 5 --val-limit 8`
+    (mémoire, vitesse, pertes finies), corriger, puis pilote `--out runs/sft_pilot` (1 passe ≈ 711k tokens ; durée à
+    mesurer). Ensuite : brancher l'adaptateur sur le banc (cerveau HF) et comparer à K2 v1 sur un sous-ensemble.
+  - **Message transmis à Gemini (via l'utilisateur)** : boucles dans `sessions.py` (27/50 fenêtres) et nuits (8/32), voir plus haut.
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
      déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs

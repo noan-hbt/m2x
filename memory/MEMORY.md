@@ -12,3 +12,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Banc figé](bench-frozen.md) — banc M2X v0 : graines 900000-999999 et pseudos Lina/Tomy/Sam/Kev réservés, jamais dans les données
 - [Calcul des nuits](compute-nights.md) — nuits simulées / gros lots : pod vast.ai ou notebook Colab (runtime CPU de préférence)
 - [Priorité des données](data-focus.md) — autonomie/proactivité/tâches longues/multi-joueurs ; nuits secondaires ; Gemini = datagen, Claude = le reste
+- [Calcul du SFT](sft-compute.md) — pilote QLoRA sur le PC, vrai essai vast.ai, Colab réservé chirurgie + SFT final
