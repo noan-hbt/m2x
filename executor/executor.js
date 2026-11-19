@@ -102,6 +102,11 @@ class Executor {
     this.events = []
     this.chat = []
     this.interrupts = { hurt: false, hostile: 0 }
+    // live play: messages from real players, drained by serve.js `heard`; a message halts the running action
+    // (`<res> interrupted`) when chatHalt is on, so the brain reads it at once instead of after a long action
+    this.heard = []
+    this.chatHalt = false
+    this.chatFlag = false
     // probe mode (wake-head labelling, same rule as sim/src/sim.rs check_halts): every new <d>/<ev> during an
     // action is a candidate wake-up point, logged; halt at point `halt` (1-based, 0 = never) or at tick `at`;
     // the hurt/hostile rule only from tick `after` on
@@ -145,6 +150,15 @@ class Executor {
         if (o && n && o.name !== n.name && n.position.distanceTo(bot.entity.position) < 8) this.log({ blk: arr(n.position), from: o.name, to: n.name, me: this.me() })
       })
     }
+    const hear = (who, msg) => {
+      if (!who || who === bot.username) return
+      const t = String(msg).trim()
+      if (t.endsWith(']') || /^(Teleported|Gave|Set |Killed|Summoned|Changed|Applied|Removed|Cleared|Made|Unknown|Incorrect)/.test(t)) return   // command feedback, not chat
+      this.heard.push(`<chat ${who}> ${String(msg).replace(/\s+/g, ' ').trim().slice(0, 240)}`)
+      if (this.chatHalt && !this.idle) this.chatFlag = true
+    }
+    bot.on('chat', hear)
+    bot.on('whisper', hear)
     bot.on('messagestr', (m, pos) => {
       if (pos === 'game_info') return
       if (m.startsWith(bot.username + ' ') && /was |drowned|burned|fell|died|blew up|hit the ground|tried to swim|starved|suffocated|went up in flames/.test(m)) this.deathMsg = m
@@ -291,6 +305,7 @@ class Executor {
       }
       if (halt) throw new Halt('interrupted', null, 'wake')
     }
+    if (this.chatFlag) { this.chatFlag = false; throw new Halt('interrupted', null, 'wake') }
     if (this.now() < this.probe.after) { this.hurtFlag = false; return }
     if (this.interrupts.hurt && this.hurtFlag) { this.hurtFlag = false; throw new Halt('interrupted', null, 'hurt') }
     if (this.interrupts.hostile > 0 && this.hostileDist() < this.interrupts.hostile) throw new Halt('interrupted', null, 'danger')
@@ -488,6 +503,7 @@ class Executor {
     const bases = conds.map(c => { const b = []; this.collectRel(c, b); return b })
     this.idle = false
     this.hurtFlag = false
+    this.chatFlag = false
     this.progress = 0
     this.probeN = 0
     this.probeLog = []
@@ -1938,6 +1954,7 @@ class Executor {
         const want = v.v ?? 20
         await this.cmd(`/effect give ${me} saturation 1 255 true`, 400)
         if (want < 20) {
+          await this.cmd('/difficulty easy', 200)   // peaceful refills the hunger bar: the drain would never stick
           await this.cmd(`/effect give ${me} hunger 60 255 true`)
           const t = Date.now()
           while (bot.food > want && Date.now() - t < 30000) await sleep(100)
@@ -1957,7 +1974,11 @@ class Executor {
         if (!p) { const m = this.me(); p = [m[0] + Number(v.dist ?? 8), m[1], m[2]] }
         return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 300)
       }
-      case 'clear_mobs': return this.cmd('/kill @e[type=!player,type=!item]', 300)
+      case 'clear_mobs':
+        await this.cmd('/kill @e[type=!player,type=!item]', 300)
+        return this.cmd('/kill @e[type=item]', 300)   // the killed animals' loot too (it piled up between episodes)
+      case 'clear_items': return this.cmd(`/kill @e[type=item${v.r ? `,distance=..${v.r}` : ''}]`, 300)
+      case 'chat_halt': this.chatHalt = v.on !== false; return
       case 'move_player': {
         const p = P('pos'); if (!p) throw new Error('move_player needs pos')
         return this.cmd(`/tp ${v.name} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 200)
@@ -2026,6 +2047,12 @@ class Executor {
     throw new Error(`unknown setup cmd ${v.cmd}`)
   }
 
+  storedCounts () {   // like the simulator's `stored`: items in the known chests, as last seen
+    const out = {}
+    for (const inv of this.chestInv.values()) for (const [n, k] of inv) out[n] = (out[n] || 0) + k
+    return out
+  }
+
   state () {
     const bot = this.bot
     const inv = {}
@@ -2034,7 +2061,8 @@ class Executor {
       pos: this.me(), hp: bot.health, food: bot.food, sat: bot.foodSaturation, xp: bot.experience?.points ?? 0,
       t: bot.time.time, day: Math.floor(bot.time.time / DAY) + 1, tod: this.tod(), night: this.isNight(), light: this.light(),
       inv, armor: this.worn(), held: this.heldName(), hostile: this.hostileDist(), chests: this.chests.length,
-      places: this.places, chat: this.chat, stats: { deaths: this.deaths || 0 }
+      places: this.places, chat: this.chat, stats: { deaths: this.deaths || 0 },
+      stored: this.storedCounts(), placed: [...this.placed].filter(k => { const b = this.blockName(k.split(',').map(Number)); return b && b !== 'air' }).length
     }
   }
 }

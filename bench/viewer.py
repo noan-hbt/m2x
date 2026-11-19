@@ -8,7 +8,11 @@ few ms the commands take.
 - chat (players other than the bot only): order, model lines (think grey, act aqua, q/meta purple, say white),
   results (ok green, failures red), events yellow;
 - --follow NAME: puts NAME's camera on the bot (`/spectate`, NAME must be in spectator mode).
+- --quiet: the chat keeps only the order, the bot's own chat (it is already a real chat message) and the verdict;
+  thoughts, actions and results go to the action bar (above the hotbar), so the chat stays readable;
+- --pause S: S seconds between episodes, with the verdict on screen (title).
 """
+import time
 import json
 
 BOT = "Maax"
@@ -30,8 +34,8 @@ STYLE = [  # (prefix, label, color, italic)
 
 
 class View:
-    def __init__(self, follow=None, echo=True):
-        self.follow, self.echo = follow, echo
+    def __init__(self, follow=None, echo=True, quiet=False, pause=0.0):
+        self.follow, self.echo, self.quiet, self.pause = follow, echo, quiet, pause
         self.world = None
         self.ok = self.n = 0
 
@@ -49,6 +53,14 @@ class View:
         if bold:
             comp["bold"] = True
         self.cmd(f"tellraw {TARGET} " + json.dumps(comp, ensure_ascii=False, separators=(",", ":")))
+
+    def bar_text(self, text, color="white", italic=False):
+        """Action bar line (quiet mode): replaced by the next one, never piles up."""
+        text = text if len(text) <= 90 else text[:89] + "…"
+        comp = {"text": text, "color": color}
+        if italic:
+            comp["italic"] = True
+        self.cmd(f"title {TARGET} actionbar " + json.dumps(comp, ensure_ascii=False, separators=(",", ":")))
 
     def start(self, world, suite, i, total, name):
         """Called after the scenario's setup (the bot is in place)."""
@@ -75,6 +87,12 @@ class View:
         self.ok += ok
         self.tell(f"{'✔ réussi' if ok else '✘ raté'} ({r.get('end', '?')})", "green" if ok else "red", bold=True)
         self.cmd(f"bossbar set m2x color {'green' if ok else 'red'}")
+        if self.pause > 0:
+            sub = json.dumps({"text": str(r.get("end", "")), "color": "gray"}, ensure_ascii=False)
+            self.cmd(f"title {TARGET} times 5 {int(self.pause * 20)} 10")
+            self.cmd(f"title {TARGET} subtitle {sub}")
+            self.cmd(f"title {TARGET} title " + json.dumps({"text": "réussi" if ok else "raté", "color": "green" if ok else "red"}, ensure_ascii=False))
+            time.sleep(self.pause)
 
     def line(self, l):
         l = l.strip()
@@ -90,7 +108,14 @@ class View:
                 return self.tell(f"[{who.strip()}] {msg.strip()}", color)
             if prefix == "<say":
                 _, _, msg = l.partition(">")
+                if self.quiet:
+                    return None                        # the bot already said it in the real chat
                 return self.tell(f"{BOT} : {msg.strip()}", color)
+            if self.quiet:
+                body = l.partition(">")[2].strip()
+                if prefix == "<res":
+                    return self.bar_text(f"→ {body}", "green" if body.startswith("ok") else "red")
+                return self.bar_text(f"{label} : {body}", color, italic)
             if prefix == "<res":
                 body = l.partition(">")[2].strip()
                 return self.tell(f"  → {body}", "green" if body.startswith("ok") else "red")

@@ -1,8 +1,50 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~14 h 40 Paris — SFT v1 fini et mesuré, instance détruite)
+# Handoff — M2X (mis à jour 2026-11-19 ~15 h Paris — mode live, banc réel réparé, passe « pensées ancrées »)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ Nouveau (2026-11-19 ~15 h, Claude) : jeu libre, banc réel réparé, données de pensées/chat ancrées
+
+**Constat (logs `results/bench_m2x_v1_real_streams`, demande de l'utilisateur)** : M2X suit bien les ordres, mais
+`<think>` = étiquettes sans raison (« ca passe pas, autre plan » ; dans `data/sft/v1` : 4 302 `<think>` distincts sur
+152 273, 83 % de ceux qui suivent un échec ne citent aucun fait), il répète une action qui échoue, ment
+(« cest bon jai 8 buches » avec 1 bûche ; 323 mensonges de ce type dans les données), ignore les salutations.
+Le banc réel était faux : monde jamais remis à zéro (inventaire cumulé → `w_count_iron` répond 16, exact, compté
+raté), butin des animaux tués au sol, faim impossible à baisser en paisible, scénarios naturels joués sur la
+plateforme du ciel (`explore` → `no_path`), plantages `KeyError('stored'/'placed')`.
+
+**Fait :**
+- **Mode live** `bench/live.py` : `sim/.venv/Scripts/python bench/live.py --brain m2x --view --near ZeiK_0` (llama-server
+  :8090 + serveur MC d'abord ; l'utilisateur ne tape pas de commandes → c'est Claude qui lance). Chat des joueurs
+  (public + /msg) → `<chat NOM>` ; un message interrompt l'action en cours (`<res> interrupted`, comme `hurt`) ;
+  réveil après chaque résultat ; au repos, réveil sur message ou, toutes les `--idle-wake` s (30), sur `<d>` s'il y
+  a du nouveau ; `hurt` / hostile < 6 m interrompent ; flux complet dans `results/live_<date>.txt`. `--view` :
+  pensées/actions/résultats dans la barre d'action (le chat ne garde que les vrais messages).
+  Testé avec un faux joueur (`Testeur`) : interruption + réponse OK.
+- **Exécuteur** (`executor/executor.js`, `serve.js`, `client.py`) : relais du chat (filtre des retours de commandes
+  admin `[X: Teleported…]`), op `heard` / `players`, setup `chat_halt`, `clear_items` ; `clear_mobs` tue aussi le
+  butin ; `food` < 20 passe en `easy` (le paisible remplit la faim) ; `state()` expose `stored` et `placed` comme le
+  simulateur ; `Real.reset()` (inventaire, vie, faim, objets au sol, mémoire) et `Real.surface(spots)` (`/spreadplayers`,
+  repli si point d'eau).
+- **Banc réel** (`bench/run.py`, non figé) : `reset()` avant chaque épisode ; scénarios `natural` en vraie forêt
+  autour de (-341, 70) (`/locate biome minecraft:forest`, `--real-forest X,Z`, un point par scénario) ;
+  `--quiet` (pensées/actions dans la barre d'action) et `--pause S` (verdict à l'écran entre épisodes).
+  Test 6 scénarios : 5/6 (avant 1/6 sur ces 6). Banc complet interrompu à la demande de l'utilisateur (11 faits, 7 OK)
+  → **à relancer** : `python bench/run.py --brain m2x --suites tasks --world real --judge no --tag m2x_v1_real2`.
+- **Données** `datagen/ground_lang.py` : Luna (`gpt-6-luna` high, accord de l'utilisateur) réécrit chaque `<think>` /
+  `<say>` d'un épisode **dans son contexte** (raison de l'action à partir des faits déjà dans le flux, répliques
+  vraies, réponses aux questions/saluts) ; actions et résultats intacts ; validation (nombres présents plus haut,
+  pas de pseudo inventé, longueur) puis `maax_style`. Pilote 20 épisodes : 49/49 acceptées, nettement meilleur
+  (« le coffre avait que 2 lingots, je dis a Manon quil en manque 4 »). Coût : 20 requêtes = 1 % de la fenêtre de 5 h
+  (≈ 2 000 requêtes/fenêtre), 0 % hebdo. Sortie = copie complète des fichiers dans `data/gen/grounded/`.
+  **Lot 1 lancé** (~2 000 épisodes : fam_v3 6 %, p1 8 %, p2 12 %, reactive 15 %, expert 6 %, priorité aux épisodes
+  avec échec/surprise/chat), journal `results/ground_lang_batch1.log`.
+
+**Prochaines étapes** : finir le lot 1 → auditer (`$TMP/audit.py`-like : diversité, pensées après échec citant un
+fait) → lots suivants (sessions/nuits, fam_v2, her) → pointer `sft/mix.json` sur `data/gen/grounded/` → SFT v2
+(`--liger`). Banc : relancer le réel complet ; ajouter au banc un test « parle-lui » (salut, question, contre-ordre).
+Côté boucle : mettre la tête de réveil dans le live (aujourd'hui réveil après chaque résultat).
 
 ## ▶ État (2026-11-19 ~14 h 40 Paris) : SFT v1 FINI et mesuré ; prochaine étape à décider avec l'utilisateur
 

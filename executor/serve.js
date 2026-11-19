@@ -1,7 +1,7 @@
 // JSON-lines front end of the executor, so Python (mirror tests, data engine, serving) drives the real server like the simulator.
 //   node executor/serve.js [--host 127.0.0.1] [--port 25570] [--user Maax]
 // stdin, one JSON object per line: {"id":1,"op":"do","line":"<act> chop expect: ok in 1m"}
-//   ops: do {line} | run {ast} | obs | delta | state | setup {cmd:{...}} | quit
+//   ops: do {line} | run {ast} | obs | delta | state | heard | setup {cmd:{...}} | quit
 // stdout: {"id":1,"ok":true,...}. The first line is {"ready":true} once the bot has spawned. Logs go to stderr.
 const mineflayer = require('mineflayer')
 const readline = require('readline')
@@ -29,6 +29,8 @@ async function handle (m) {
     case 'delta': return { delta: ex.delta() }
     case 'probe_log': return { log: ex.probeLog }   // probe mode: (tick, line) of the last action's wake points
     case 'state': return { state: ex.state() }
+    case 'players': return { players: Object.keys(bot.players).filter(n => n !== bot.username) }
+    case 'heard': { const lines = ex.heard; ex.heard = []; return { lines, idle: ex.idle } }   // live: players' chat since the last call
     case 'blocks': return { blocks: m.pos.map(p => ex.blockName(p)) }   // debug: block names at positions
     case 'setup': await ex.setup(m.cmd); return {}
     case 'quit': bot.quit(); setTimeout(() => process.exit(0), 300); return {}

@@ -40,11 +40,30 @@ def frozen_hash():
     return h.hexdigest()[:16]
 
 
-def make_world(sc, kind):
+# Real server: natural scenarios run in a real forest (the simulator generates one per seed; the server has one
+# world). Each scenario gets its own spot around the forest found with `/locate biome minecraft:forest`, so earlier
+# episodes do not strip its trees. Override with --real-forest X,Z.
+REAL_FOREST = (-341, 70)
+
+
+def real_spot(sc, center):
+    i = int(hashlib.md5(sc["name"].encode()).hexdigest(), 16)
+    return center[0] + (i % 7 - 3) * 24, center[1] + (i // 7 % 7 - 3) * 24
+
+
+def make_world(sc, kind, forest=REAL_FOREST):
     if kind == "real":
         sys.path.insert(0, os.path.join(ROOT, "executor"))
         from client import Real
-        return Real()
+        w = Real()
+        w.reset()                                # the server world persists: inventory, loot, hunger, memory
+        if sc.get("world") == "natural":
+            x, z = real_spot(sc, forest)
+            # the spot can be water: fall back towards the forest centre (checked: it works)
+            spots = [(x, z)] + [(round(x + (forest[0] - x) * f), round(z + (forest[1] - z) * f)) for f in (0.34, 0.67)] + [forest]
+            if not w.surface(spots):
+                print(f"   ! {sc['name']}: no dry spot near the forest, the episode starts where the bot is", flush=True)
+        return w
     from m2x import World
     return World(sc["seed"])
 
@@ -53,7 +72,7 @@ def run_scenarios(names, brain, args, out, streams):
     rows = []
     view = getattr(args, "viewer", None)
     for i, sc in enumerate(names):
-        w = make_world(sc, args.world)
+        w = make_world(sc, args.world, tuple(int(v) for v in args.real_forest.split(",")))
         b = brain
         if view is not None:
             b = view                                 # ViewBrain: shows the stream in game (bench/viewer.py)
@@ -150,6 +169,9 @@ def main():
     ap.add_argument("--judge", default="yes", choices=["yes", "no"])
     ap.add_argument("--tag", default=None)
     ap.add_argument("--view", action="store_true", help="real world: show orders, model lines and results in game")
+    ap.add_argument("--real-forest", default=f"{REAL_FOREST[0]},{REAL_FOREST[1]}", help="real world: X,Z of a forest for natural scenarios")
+    ap.add_argument("--quiet", action="store_true", help="with --view: only the order, the bot's chat and the verdict in chat; the rest in the action bar")
+    ap.add_argument("--pause", type=float, default=0, help="with --view: seconds between episodes (time to read)")
     ap.add_argument("--follow", default=None, help="with --view: player whose camera follows the bot (spectator)")
     args = ap.parse_args()
     tag = args.tag or f"{args.brain.replace(':', '_')}_{time.strftime('%Y%m%d-%H%M')}"
@@ -160,7 +182,7 @@ def main():
     args.viewer = None
     if args.view and args.world == "real":
         from viewer import View, ViewBrain
-        args.viewer = ViewBrain(brain, View(follow=args.follow))
+        args.viewer = ViewBrain(brain, View(follow=args.follow, quiet=args.quiet, pause=args.pause))
     fh = frozen_hash()
     try:
         import subprocess

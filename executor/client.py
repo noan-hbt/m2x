@@ -16,6 +16,7 @@ class Real:
         self.p = subprocess.Popen(
             ["node", os.path.join(HERE, "serve.js"), "--host", host, "--port", str(port), "--user", user],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log or subprocess.DEVNULL, text=True, bufsize=1)
+        self.user = user
         self.n = 0
         self.lock = threading.Lock()
         first = self._read()
@@ -54,6 +55,42 @@ class Real:
 
     def state(self):
         return self.call("state")["state"]
+
+    def heard(self):
+        """Live play: `<chat NAME> msg` lines from real players since the last call."""
+        return self.call("heard")["lines"]
+
+    def players(self):
+        return self.call("players")["players"]
+
+    def delta(self):
+        return self.call("delta")["delta"] or ""
+
+    def reset(self, items_r=48):
+        """Bench on the real server: the world persists between episodes (inventory, loot on the ground, hunger,
+        executor memory). The simulator starts each episode fresh; this brings the bot back to that state."""
+        for cmd in (dict(cmd="clear_inv"), dict(cmd="hp", v=20), dict(cmd="food", v=20),
+                    dict(cmd="clear_items", r=items_r), dict(cmd="reset_memory"), dict(cmd="clear_events"),
+                    dict(cmd="interrupts", hurt=False, hostile=0), dict(cmd="command", c="weather clear", wait=200)):
+            try:
+                self.call("setup", cmd=cmd)
+            except RuntimeError:
+                pass
+
+    def surface(self, spots, spread=4, timeout=6):
+        """Puts the bot on the ground at the first of `spots` [(x, z), ...] that works (`/spreadplayers` refuses
+        water / unsafe columns, silently for us), waits until it is there and the chunks load. False if none works."""
+        import time
+        for x, z in spots:
+            self.call("setup", cmd=dict(cmd="command", c=f"spreadplayers {x} {z} 0 {spread} false {self.user}", wait=800))
+            t0 = time.time()
+            while time.time() - t0 < timeout:
+                p = self.state()["pos"]
+                if abs(p[0] - x) <= spread + 2 and abs(p[2] - z) <= spread + 2:
+                    time.sleep(2.5)   # chunks around the new spot
+                    return True
+                time.sleep(0.4)
+        return False
 
     def probe_log(self):
         """Probe mode (setup cmd=probe): (tick, line) of the last action's candidate wake-up points."""
