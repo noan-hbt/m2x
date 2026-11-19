@@ -141,13 +141,13 @@ impl Builder {
 }
 
 /// Tree at world (wx, wz)? Returns (kind 0 oak 1 birch 2 spruce 3 cactus, height).
-fn tree_at(seed: u64, wx: i32, wz: i32) -> Option<(u8, i32, i32)> {
+fn tree_at(seed: u64, wx: i32, wz: i32, local_surface: Option<(i32, u8)>) -> Option<(u8, i32, i32)> {
     let h = hash3(seed ^ 0x7EE, wx, 0, wz);
     let r = unit(h);
     if r >= 0.045 {
         return None; // cheap reject before evaluating the terrain (max density = forest)
     }
-    let (gy, biome) = terrain(seed, wx, wz);
+    let (gy, biome) = local_surface.unwrap_or_else(|| terrain(seed, wx, wz));
     if gy <= SEA {
         return None;
     }
@@ -297,6 +297,7 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
         }
     }
     let cave_air = bb.cave_air;
+    let mushrooms = [d.block("brown_mushroom").unwrap(), d.block("red_mushroom").unwrap()];
     for lz in 0..16i32 {
         for lx in 0..16i32 {
             let h = heights[lz as usize][lx as usize];
@@ -305,9 +306,8 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
             let (tx, tz) = ((lx % 4) as f32 / 4.0, (lz % 4) as f32 / 4.0);
             let mut y = YMIN + 5;
             while y <= top {
-                let gyf = (y as f32 / 4.0) - gy0 as f32;
-                let gyi = gyf.floor() as usize;
-                let ty = gyf - gyi as f32;
+                let gyi = ((y >> 2) - gy0) as usize;
+                let ty = (y & 3) as f32 * 0.25;
                 if gyi + 1 >= ny {
                     break;
                 }
@@ -328,7 +328,14 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
                 if noodle || cheese {
                     let cur = b.get(lx, y, lz);
                     if cur != bb.bedrock && cur != bb.water {
-                        b.set(lx, y, lz, if y <= -55 { bb.lava } else { cave_air });
+                        let mut carved = if y <= -55 { bb.lava } else { cave_air };
+                        if y > -54 && b.get(lx, y - 1, lz) != cave_air {
+                            let roll = hash3(seed ^ 0xCAFE, x0 + lx, y, z0 + lz);
+                            if roll & 511 == 0 && d.blocks[b.get(lx, y - 1, lz) as usize].solid {
+                                carved = mushrooms[(roll >> 9 & 1) as usize];
+                            }
+                        }
+                        b.set(lx, y, lz, carved);
                     }
                 }
                 y += 1;
@@ -336,41 +343,20 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
         }
     }
 
-    // ---- surface decoration + trees (including canopies from neighbour columns)
-    for lz in 0..16i32 {
-        for lx in 0..16i32 {
-            let h = heights[lz as usize][lx as usize];
-            let bi = biome[(lz * 16 + lx) as usize];
-            if h <= SEA || b.get(lx, h, lz) != bb.grass_block {
-                continue;
-            }
-            let r = unit(hash3(seed ^ 0xF10, x0 + lx, 0, z0 + lz));
-            let dens = match bi { PLAINS => 0.18, FOREST => 0.08, TAIGA => 0.04, _ => 0.0 };
-            if r < dens {
-                b.set(lx, h + 1, lz, bb.short_grass);
-            } else if r < dens + 0.012 {
-                b.set(lx, h + 1, lz, if r < dens + 0.006 { bb.dandelion } else { bb.poppy });
-            }
-        }
-    }
+    // ---- trees (including canopies from neighbour columns)
     let oak = (d.block("oak_log").unwrap(), d.block("oak_leaves").unwrap());
     let birch = (d.block("birch_log").unwrap(), d.block("birch_leaves").unwrap());
     let spruce = (d.block("spruce_log").unwrap(), d.block("spruce_leaves").unwrap());
     for wz in z0 - 3..z0 + 19 {
         for wx in x0 - 3..x0 + 19 {
-            let Some((kind, gy, th)) = tree_at(seed, wx, wz) else { continue };
             let (lx, lz) = (wx - x0, wz - z0);
-            let inside = (0..16).contains(&lx) && (0..16).contains(&lz);
+            let inside = inside_any(lx, lz);
+            let local = inside.then(|| (heights[lz as usize][lx as usize], biome[(lz * 16 + lx) as usize]));
+            let Some((kind, gy, th)) = tree_at(seed, wx, wz, local) else { continue };
             if inside {
                 let ground = b.get(lx, gy, lz);
                 let ok = if kind == 3 { ground == bb.sand } else { ground == bb.grass_block || ground == bb.dirt };
                 if !ok {
-                    continue;
-                }
-            } else {
-                // neighbour tree: trust the heightmap (same rule, deterministic)
-                let (_, bi) = terrain(seed, wx, wz);
-                if (kind == 3) != (bi == DESERT) {
                     continue;
                 }
             }
@@ -422,6 +408,79 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
         }
     }
 
+    // Decorate the surface after the trees so shade and occupied cells are known.
+    let id = |name| d.block(name).unwrap();
+    let plain_flowers = ["dandelion", "poppy", "cornflower", "oxeye_daisy", "azure_bluet",
+        "red_tulip", "orange_tulip", "white_tulip", "pink_tulip"].map(id);
+    let forest_flowers = ["dandelion", "poppy", "allium", "lily_of_the_valley"].map(id);
+    let [tall, berries, dead, pumpkin, melon, cane, clay, kelp, kelp_plant, seagrass] =
+        ["tall_grass", "sweet_berry_bush", "dead_bush", "pumpkin", "melon", "sugar_cane",
+         "clay", "kelp", "kelp_plant", "seagrass"].map(id);
+    for lz in 0..16i32 {
+        for lx in 0..16i32 {
+            let (x, z) = (x0 + lx, z0 + lz);
+            let h = heights[lz as usize][lx as usize];
+            let bi = biome[(lz * 16 + lx) as usize];
+            let roll = hash3(seed ^ 0xF10, x, 0, z);
+            let r = unit(roll);
+            if h < SEA {
+                if SEA - h <= 4 && unit(hash3(seed ^ 0xC1A, x.div_euclid(4), 0, z.div_euclid(4))) < 0.07 {
+                    b.set(lx, h, lz, clay);
+                }
+                if bi == OCEAN && r < 0.10 {
+                    if r < 0.03 && SEA - h >= 3 {
+                        let height = (2 + ((roll >> 8) % 4) as i32).min(SEA - h);
+                        for y in 1..=height {
+                            b.set(lx, h + y, lz, if y == height { kelp } else { kelp_plant });
+                        }
+                    } else {
+                        b.set(lx, h + 1, lz, seagrass);
+                    }
+                }
+                continue;
+            }
+            if !d.is_air(b.get(lx, h + 1, lz)) {
+                continue;
+            }
+            let floor = b.get(lx, h, lz);
+            if h == SEA && r < 0.13 && [bb.sand, bb.grass_block, bb.dirt].contains(&floor)
+                && [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(dx, dz)| {
+                    let (nx, nz) = (lx + dx, lz + dz);
+                    if inside_any(nx, nz) { b.get(nx, h, nz) == bb.water }
+                    else { terrain(seed, x + dx, z + dz).0 < SEA }
+                })
+            {
+                for y in 1..=1 + ((roll >> 12) % 3) as i32 {
+                    if !d.is_air(b.get(lx, h + y, lz)) { break; }
+                    b.set(lx, h + y, lz, cane);
+                }
+                continue;
+            }
+            if bi == DESERT && floor == bb.sand && r < 0.025 {
+                b.set(lx, h + 1, lz, dead);
+            }
+            if floor != bb.grass_block { continue; }
+            let density = match bi { PLAINS => 0.18, FOREST => 0.08, TAIGA => 0.04, _ => 0.0 };
+            let plant = if r < density {
+                if roll & 15 == 0 && d.is_air(b.get(lx, h + 2, lz)) {
+                    b.set(lx, h + 2, lz, tall);
+                    tall
+                } else { bb.short_grass }
+            } else if bi == TAIGA && r < density + 0.015 {
+                berries
+            } else if matches!(bi, PLAINS | FOREST) && r < density + 0.015 {
+                let flowers: &[BlockId] = if bi == PLAINS { &plain_flowers } else { &forest_flowers };
+                flowers[(roll >> 8) as usize % flowers.len()]
+            } else if r > 0.999 && matches!(bi, PLAINS | FOREST | TAIGA) {
+                if bi == PLAINS && roll & 1 == 0 { melon } else { pumpkin }
+            } else if r > 0.985 && matches!(bi, FOREST | TAIGA)
+                && (2..=7).any(|dy| d.is_leaves(b.get(lx, h + dy, lz))) {
+                mushrooms[(roll & 1) as usize]
+            } else { continue };
+            b.set(lx, h + 1, lz, plant);
+        }
+    }
+
     // ---- passive mobs
     let mut spawns = Vec::new();
     let mid_bi = biome[8 * 16 + 8];
@@ -431,8 +490,25 @@ pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) 
         for _ in 0..rng.range(2, 4) {
             let (lx, lz) = (rng.range(2, 13), rng.range(2, 13));
             let h = heights[lz as usize][lx as usize];
-            if h > SEA && d.is_air(b.get(lx, h + 2, lz)) {
+            if h > SEA && d.passable(b.get(lx, h + 1, lz)) && d.passable(b.get(lx, h + 2, lz)) {
                 spawns.push((k, [x0 + lx, h + 1, z0 + lz]));
+            }
+        }
+    }
+    let extra = match mid_bi {
+        TAIGA | FOREST if rng.chance(0.045) => Some("wolf"),
+        PLAINS | DESERT | TAIGA if rng.chance(0.055) => Some("rabbit"),
+        OCEAN if rng.chance(0.13) => Some("squid"),
+        _ => None,
+    };
+    if let Some((name, &kind)) = extra.and_then(|name| d.mob_id.get(name).map(|kind| (name, kind))) {
+        for _ in 0..rng.range(2, 3) {
+            let (lx, lz) = (rng.range(2, 13), rng.range(2, 13));
+            let h = heights[lz as usize][lx as usize];
+            let y = h + if name == "squid" { 2 } else { 1 };
+            let cell = b.get(lx, y, lz);
+            if (name == "squid" && cell == bb.water) || (h >= SEA && d.passable(cell) && !d.is_liquid(cell)) {
+                spawns.push((kind, [x0 + lx, y, z0 + lz]));
             }
         }
     }

@@ -8,6 +8,9 @@ const { Vec3 } = require('vec3')
 const D = require('./data')
 const B = require('./build')
 const { fmtCond } = require('./fmt')
+const { runActivity, entityState, isBaby, isShorn, isTamed } = require('./activities')
+const { watchStationRecipes, runStation } = require('./stations')
+
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const DAY = 24000
@@ -52,12 +55,23 @@ function valLabel (v) {
   if (v.entity) return '#' + v.entity + (v.ref ? '.' + v.ref : '')
   return '?'
 }
+const interactionArgs = { fail, itemIds, num, nArg, asName }
+const CROPS = new Map(Object.values(D.mc.farm.crops).map(([block, max]) => [block, max]))
+
 function interest (n) {
+  if (CROPS.has(n)) return [95, 'crop']
   const base = n.replace(/^deepslate_/, '')
   switch (base) {
     case 'diamond_ore': case 'emerald_ore': case 'ancient_debris': return [100, 'ore']
     case 'chest': case 'barrel': return [90, 'store']
-    case 'crafting_table': case 'furnace': case 'blast_furnace': case 'smoker': return [85, 'station']
+    case 'crafting_table': case 'furnace': case 'blast_furnace': case 'smoker':
+    case 'stonecutter': case 'smithing_table': case 'enchanting_table': case 'anvil':
+    case 'chipped_anvil': case 'damaged_anvil': case 'brewing_stand': return [85, 'station']
+    case 'short_grass': case 'tall_grass': case 'dandelion': case 'poppy': case 'cornflower':
+    case 'oxeye_daisy': case 'azure_bluet': case 'allium': case 'red_tulip': case 'orange_tulip':
+    case 'white_tulip': case 'pink_tulip': case 'lily_of_the_valley': return [48, 'resource']
+    case 'sweet_berry_bush': case 'cactus': case 'dead_bush': case 'brown_mushroom': case 'red_mushroom':
+    case 'pumpkin': case 'melon': case 'sugar_cane': case 'clay': case 'kelp': case 'seagrass': return [65, 'resource']
     case 'gold_ore': return [80, 'ore']
     case 'lava': return [75, 'liquid']
     case 'iron_ore': return [70, 'ore']
@@ -78,6 +92,7 @@ const INTERESTING = [...D.blocks.keys()].filter(n => interest(n))
 class Executor {
   constructor (bot, { log = () => {} } = {}) {
     this.bot = bot
+    watchStationRecipes(bot)
     this.log = log
     // persistent memory (same fields as the simulator)
     this.places = []          // [name, pos]
@@ -660,6 +675,12 @@ class Executor {
         return this.spend(0.1)
       }
       case 'fish': return this.vFish(a)
+      case 'use': case 'plant': case 'harvest': case 'bonemeal':
+      case 'breed': case 'feed': case 'shear': case 'milk': case 'lead': case 'tame':
+      case 'shoot': case 'shield': case 'water_bucket_save': case 'extinguish':
+        return runActivity(this, verb, a, interactionArgs)
+      case 'stonecut': case 'smith': case 'enchant': case 'repair': case 'brew': case 'trade':
+        return runStation(this, verb, a, interactionArgs)
     }
     fail('invalid', `${verb} is not supported by the executor yet`)
   }
@@ -1770,7 +1791,11 @@ class Executor {
     }
     if (e.type === 'player') return `player ${e.username} ${this.distDir(p)}`
     let s = `${e.name} ${this.distDir(p)}`
-    const hp = typeof e.metadata?.[9] === 'number' ? e.metadata[9] : null
+    if (D.mc.farm.feed[e.name] || e.name === 'villager') s += isBaby(this.bot, e) ? ' baby' : ' adult'
+    if (e.name === 'sheep') s += isShorn(this.bot, e) ? ' shorn' : ' woolly'
+    if (e.name === 'wolf') s += isTamed(this.bot, e) ? ' tamed' : ' wild'
+    if (e.vehicle?.id === this.bot.entity.id) s += ' leashed'
+    const hp = entityState(this.bot, e, 'health')
     const max = D.mobInfo.get(e.name)?.hp
     if (hp != null && (D.hostile.has(e.name) || (max && hp < max))) s += ` hp ${Math.ceil(hp)}`
     return s
@@ -1793,7 +1818,7 @@ class Executor {
       while (stack.length) {
         const q = stack.pop()
         members.push(q)
-        if (members.length > 64) break
+        if (kind === 'crop' || members.length > 64) break
         for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
           const n = [q[0] + dx, q[1] + dy, q[2] + dz]
           if (used.has(pkey(n)) || this.blockName(n) !== b) continue
@@ -1803,7 +1828,7 @@ class Executor {
       }
       const k = (perKind.get(b) || 0) + 1
       perKind.set(b, k)
-      if (k > (kind === 'liquid' ? 1 : 3)) continue
+      if (k > (['liquid', 'resource'].includes(kind) ? 1 : 3)) continue
       const rep = kind === 'tree' ? members.reduce((x, y) => y[1] < x[1] ? y : x) : members.reduce((x, y) => bdist(y, me) < bdist(x, me) ? y : x)
       if (b === 'chest') this.addChest(rep)
       groups.push([score, bdist(rep, me), rep, b, kind === 'liquid' ? 1 : members.length, kind])
@@ -1811,7 +1836,11 @@ class Executor {
     groups.sort((x, y) => y[0] - x[0] || x[1] - y[1])
     groups.length = Math.min(groups.length, maxBlocks)
     this.obsBlocks = groups.map(g => [g[2], g[3]])
-    const rows = groups.map(([, , p, b, n, kind], i) => `$b${i} ${b} ${this.distDir(p)} (${p.join(',')})${kind === 'tree' ? ' tree' : n > 1 ? ` x${n}` : ''}`)
+    const rows = groups.map(([, , p, b, n, kind], i) => {
+      const extra = kind === 'crop' ? ` age ${this.bot.blockAt(v3(p))?.getProperties().age ?? 0}/${CROPS.get(b)}`
+        : kind === 'tree' ? ' tree' : n > 1 ? ` x${n}` : ''
+      return `$b${i} ${b} ${this.distDir(p)} (${p.join(',')})${extra}`
+    })
     const mp = this.bot.entity.position
     const ents = [
       ...this.living().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 32),
@@ -1933,7 +1962,10 @@ class Executor {
     const me = bot.username
     const P = k => v[k] && v[k].length === 3 ? v[k].map(Number) : null
     switch (v.cmd) {
-      case 'give': return this.cmd(`/give ${me} ${v.item} ${v.n ?? 1}`, 250)
+      case 'give': {
+        const item = v.item === 'potion' ? 'potion[potion_contents={potion:"minecraft:water"}]' : v.item
+        return this.cmd(`/give ${me} ${item} ${v.n ?? 1}`, 250)
+      }
       case 'clear_inv': return this.cmd(`/clear ${me}`, 250)
       case 'armor': {
         const ar = D.armor.get(v.item)
@@ -1949,6 +1981,7 @@ class Executor {
         await sleep(300)
         return
       }
+      case 'xp': return this.cmd(`/experience set ${me} ${Math.min(1000, Math.max(0, Math.trunc(v.level ?? 0)))} levels`, 250)
       case 'spawn_point': { const p = P('pos') ?? this.me(); return this.cmd(`/spawnpoint ${me} ${p.join(' ')}`) }
       case 'hp': {
         await this.cmd(`/effect give ${me} instant_health 1 10 true`, 400)
@@ -1979,7 +2012,18 @@ class Executor {
         if (v.mob === 'player') throw new Error('cannot spawn a player on the server')
         let p = P('pos')
         if (!p) { const m = this.me(); p = [m[0] + Number(v.dist ?? 8), m[1], m[2]] }
-        return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`, 300)
+        const fields = []
+        if (v.baby) fields.push('Age:-24000')
+        if (v.mob === 'villager') {
+          const profession = v.profession ?? 'farmer'
+          const offers = D.mc.farm.trades[profession]
+          if (!offers) throw new Error(`unknown profession ${profession}`)
+          const recipes = offers.map(([input, cost, output, count]) =>
+            `{buy:{id:"minecraft:${input}",count:${cost}},sell:{id:"minecraft:${output}",count:${count}},maxUses:100000,priceMultiplier:0.0f}`)
+          fields.push(`VillagerData:{profession:"minecraft:${profession}",type:"minecraft:plains",level:1}`,
+            `Offers:{Recipes:[${recipes.join(',')}]}`)
+        }
+        return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5} {${fields.join(',')}}`, 300)
       }
       case 'clear_mobs':
         await this.cmd('/kill @e[type=!player,type=!item]', 300)
@@ -2009,7 +2053,10 @@ class Executor {
       }
       case 'setblock': {
         const p = P('pos'); if (!p) throw new Error('setblock needs pos')
-        await this.cmd(`/setblock ${p.join(' ')} ${v.block}`)
+        const max = CROPS.get(v.block)
+        if (v.age != null && (!Number.isInteger(v.age) || max == null || v.age < 0 || v.age > max)) throw new Error('invalid crop age')
+        const state = v.age == null ? '' : `[age=${v.age}]`
+        await this.cmd(`/setblock ${p.join(' ')} ${v.block}${state}`)
         if (v.block === 'chest') this.addChest(p)
         return
       }

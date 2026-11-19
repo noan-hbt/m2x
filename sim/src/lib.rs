@@ -9,6 +9,7 @@ pub mod path;
 pub mod rng;
 pub mod sim;
 pub mod world;
+mod interactions;
 #[cfg(feature = "python")]
 mod py;
 
@@ -126,11 +127,14 @@ impl Sim {
             "clear_inv" => {
                 self.p.inv.iter_mut().for_each(|x| *x = None);
                 self.p.armor = [None; 4];
+                self.p.armor_state = Default::default();
+                self.p.item_state.fill(Default::default());
             }
             "armor" => {
                 let it = d.item(&s("item")).ok_or("unknown item")?;
                 let (slot, _) = d.armor.get(&it).ok_or("not armor")?;
                 self.p.armor[*slot as usize] = Some(it);
+                self.p.armor_state[*slot as usize] = Default::default();
             }
             "time" => {
                 let day = self.t / sim::DAY;
@@ -142,6 +146,8 @@ impl Sim {
                 self.load_area(2);
             }
             "spawn_point" => self.p.spawn = pos("pos").unwrap_or(self.p.pos),
+            "xp" => self.p.xp = interactions::level_points(n("level", 0.0).clamp(0.0, 1000.0) as u32),
+            "fire" => self.p.fire = n("seconds", 8.0).max(0.0) as f32,
             "hp" => self.p.hp = n("v", 20.0) as f32,
             "food" => self.p.food = n("v", 20.0) as f32,
             "sat" => self.p.sat = n("v", 5.0) as f32,
@@ -178,11 +184,25 @@ impl Sim {
                 };
                 let uid = self.uid();
                 if kind == "player" {
-                    self.mobs.push(sim::Mob { uid, kind: 255, name: Some(s("name")), pos: sim::pf(p), hp: 20.0, cd: 0.0, fuse: 0.0, aggro: false });
+                    let mut mob = sim::Mob::new(uid, 255, sim::pf(p));
+                    mob.name = Some(s("name"));
+                    self.mobs.push(mob);
                 } else {
                     let k = *d.mob_id.get(&kind).ok_or(format!("unknown mob {kind}"))?;
                     let aggro = v.get("aggro").and_then(|x| x.as_bool()).unwrap_or(false);
-                    self.mobs.push(sim::Mob { uid, kind: k, name: None, pos: sim::pf(p), hp: d.mobs[k as usize].hp, cd: 0.0, fuse: 0.0, aggro });
+                    let mut mob = sim::Mob::new(uid, k, sim::pf(p));
+                    mob.aggro = aggro;
+                    if kind == "villager" {
+                        let profession = v.get("profession").and_then(J::as_str).unwrap_or("farmer");
+                        if !d.interactions.trades.contains_key(profession) {
+                            return Err(format!("unknown profession {profession}"));
+                        }
+                        mob.animal.profession = Some(profession.to_owned());
+                    }
+                    if v.get("baby").and_then(J::as_bool) == Some(true) {
+                        mob.animal.adult_at = self.elapsed + 24000;
+                    }
+                    self.mobs.push(mob);
                 }
             }
             "clear_mobs" => self.mobs.retain(|m| m.kind == 255),
@@ -211,8 +231,8 @@ impl Sim {
                 if let Some(inv) = self.chest_inv.get_mut(&p) {
                     if delta > 0 {
                         let mut rem = delta as u16;
-                        for (it, c) in inv.iter_mut() {
-                            if *it == id && *c < 64 {
+                        for (it, c, state) in inv.iter_mut() {
+                            if *it == id && *c < 64 && *state == Default::default() {
                                 let add = rem.min(64 - *c);
                                 *c += add;
                                 rem -= add;
@@ -223,19 +243,19 @@ impl Sim {
                         }
                         while rem > 0 && inv.len() < 27 {
                             let add = rem.min(64);
-                            inv.push((id, add));
+                            inv.push((id, add, Default::default()));
                             rem -= add;
                         }
                     } else if delta < 0 {
                         let mut rem = (-delta) as u16;
-                        for (it, c) in inv.iter_mut() {
+                        for (it, c, _) in inv.iter_mut() {
                             if *it == id && rem > 0 {
                                 let take = rem.min(*c);
                                 *c -= take;
                                 rem -= take;
                             }
                         }
-                        inv.retain(|(_, c)| *c > 0);
+                        inv.retain(|(_, c, _)| *c > 0);
                     }
                 }
             }
@@ -257,7 +277,10 @@ impl Sim {
             "setblock" => {
                 let p = pos("pos").ok_or("setblock needs pos")?;
                 let b = d.block(&s("block")).ok_or(format!("unknown block {}", s("block")))?;
-                self.world.set(p[0], p[1], p[2], b);
+                self.set_plant_block(p, b);
+                if let Some(age) = v.get("age").and_then(J::as_u64) {
+                    self.set_crop_age(p, age.min(255) as u8)?;
+                }
                 if b == d.b.chest && !self.chests.contains(&p) {
                     self.chests.push(p);
                     self.chest_inv.entry(p).or_default();
@@ -270,7 +293,7 @@ impl Sim {
                 for it in v.get("items").and_then(|x| x.as_array()).cloned().unwrap_or_default() {
                     let name = it.get(0).and_then(|x| x.as_str()).unwrap_or("");
                     let k = it.get(1).and_then(|x| x.as_u64()).unwrap_or(1) as u16;
-                    inv.push((d.item(name).ok_or(format!("unknown item {name}"))?, k));
+                    inv.push((d.item(name).ok_or(format!("unknown item {name}"))?, k, Default::default()));
                 }
                 if !self.chests.contains(&p) {
                     self.chests.push(p);
@@ -301,7 +324,7 @@ impl Sim {
         let night = self.is_night();
         let mut stored = serde_json::Map::new();
         for c in &self.chests {
-            for (i, n) in self.chest_inv.get(c).into_iter().flatten() {
+            for (i, n, _) in self.chest_inv.get(c).into_iter().flatten() {
                 let e = stored.entry(d.iname(*i).to_string()).or_insert(json!(0));
                 *e = json!(e.as_u64().unwrap_or(0) + *n as u64);
             }
@@ -314,6 +337,14 @@ impl Sim {
             "food": self.p.food,
             "sat": self.p.sat,
             "xp": self.p.xp,
+            "level": self.xp_level(),
+            "fire": self.p.fire.max(0.0),
+            "item_traits": self.p.item_state.iter().enumerate().filter_map(|(slot, state)| {
+                let (id, _) = self.p.inv[slot]?;
+                (state.damage > 0 || !state.enchantments.is_empty() || state.potion.is_some()).then(||
+                    json!({"slot": slot, "item": d.iname(id), "damage": state.damage,
+                        "enchantments": state.enchantments, "potion": state.potion}))
+            }).collect::<Vec<_>>(),
             "t": self.t,
             "day": self.t / sim::DAY + 1,
             "tod": self.tod(),

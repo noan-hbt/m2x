@@ -23,11 +23,11 @@ pub struct Outcome {
     pub res: String,
 }
 
-fn n_arg(a: &Args, k: &str, def: u32) -> u32 {
+pub(crate) fn n_arg(a: &Args, k: &str, def: u32) -> u32 {
     a.get(k).and_then(|v| v.as_num()).map_or(def, |x| x.max(0.0) as u32)
 }
 
-fn item_ids(v: Option<&Val>) -> Vec<ItemId> {
+pub(crate) fn item_ids(v: Option<&Val>) -> Vec<ItemId> {
     let d = data();
     match v {
         Some(Val::Name(n)) => d.items_of(n, false),
@@ -339,11 +339,14 @@ impl Sim {
             }
             "stop" | "look" => self.spend(0.1),
             "fish" => self.v_fish(a),
+            "use" | "plant" | "harvest" | "bonemeal" | "breed" | "feed" | "shear" | "milk" |
+            "lead" | "tame" | "shoot" | "shield" | "water_bucket_save" | "extinguish" |
+            "stonecut" | "smith" | "enchant" | "repair" | "brew" | "trade" => self.interact(verb, a),
             _ => fail("invalid", format!("{verb} is not simulated yet")),
         }
     }
 
-    fn approach(&mut self, t: &Target, within: f32) -> Res<()> {
+    pub(crate) fn approach(&mut self, t: &Target, within: f32) -> Res<()> {
         for _ in 0..4 {
             let Some(p) = self.target_pos(t) else { return fail("no_target_known", "target gone") };
             if bdist(self.p.pos, p) <= within + 0.5 {
@@ -519,6 +522,7 @@ impl Sim {
         let t = d.break_time(b, tool).ok_or(Halt::Fail("invalid", format!("{} is unbreakable", d.bname(b))))?;
         self.spend(t)?;
         self.break_block(q, tool);
+        if tool.is_some() { self.wear_held(1); }
         self.settle()?; // mined the block under the feet
         // walk onto the drops
         self.pickup_near(5);
@@ -638,7 +642,7 @@ impl Sim {
         Ok(())
     }
 
-    fn posset(&mut self, v: Option<&Val>) -> Res<Vec<P>> {
+    pub(crate) fn posset(&mut self, v: Option<&Val>) -> Res<Vec<P>> {
         Ok(match v {
             None => vec![self.facing_pos("front")],
             Some(Val::Pos(c)) => vec![self.rel(c)],
@@ -715,7 +719,9 @@ impl Sim {
             };
             self.goto(dr.pos, 1.0)?;
             self.pickup_near(2);
-            self.drops.retain(|x| x.uid != dr.uid);
+            if self.drops.iter().any(|x| x.uid == dr.uid) {
+                return fail("inventory_full", "item is still on the ground");
+            }
             n += 1;
             self.progress += 1;
             if n > 64 {
@@ -989,7 +995,7 @@ impl Sim {
     }
 
     // ------------------------------------------------------------------ crafting
-    fn station(&mut self, names: &[&str]) -> Res<P> {
+    pub(crate) fn station(&mut self, names: &[&str]) -> Res<P> {
         let d = data();
         let ids: Vec<BlockId> = names.iter().filter_map(|n| d.block(n)).collect();
         let c = self.p.pos;
@@ -1321,20 +1327,9 @@ impl Sim {
             if m.kind == 255 {
                 return fail("invalid", "will not hit a player");
             }
-            self.mobs[i].hp -= dmg;
-            self.mobs[i].aggro = true;
+            self.wear_held(1);
             swings += 1;
-            if self.mobs[i].hp <= 0.0 {
-                let m = self.mobs.remove(i);
-                let info = &d.mobs[m.kind as usize];
-                for (it, lo, hi) in &info.drops {
-                    let n = self.rng.range(*lo as i32, *hi as i32);
-                    if n > 0 {
-                        self.give(*it, n as u32);
-                    }
-                }
-                self.p.xp += if info.hostile { 5 } else { 2 };
-                *self.stats.entry("kills").or_insert(0) += 1;
+            if self.damage_mob(i, dmg, false) {
                 self.progress += 1;
                 return Ok(());
             }
@@ -1429,10 +1424,7 @@ impl Sim {
                 .max();
             if let Some((pts, it)) = best {
                 if pts > cur {
-                    self.take_items(&[it], 1);
-                    if let Some(old) = self.p.armor[slot as usize].replace(it) {
-                        self.give(old, 1);
-                    }
+                    self.equip_armor(slot as usize, it);
                 }
             }
         }
@@ -1451,14 +1443,21 @@ impl Sim {
             if self.p.armor[slot as usize] == Some(it) {
                 return Ok(());
             }
-            self.take_items(&[it], 1);
-            if let Some(old) = self.p.armor[slot as usize].replace(it) {
-                self.give(old, 1);
-            }
+            self.equip_armor(slot as usize, it);
         } else {
             self.hold(it);
         }
         self.spend(0.3)
+    }
+
+    fn equip_armor(&mut self, slot: usize, id: ItemId) {
+        if let Some(index) = self.p.inv.iter().position(|s| s.is_some_and(|(item, _)| item == id)) {
+            let (_, _, state) = self.take_stack(index, 1).unwrap();
+            let old_state = std::mem::replace(&mut self.p.armor_state[slot], state);
+            if let Some(old) = self.p.armor[slot].replace(id) {
+                self.give_state(old, 1, old_state);
+            }
+        }
     }
 
     fn v_drop(&mut self, a: &Args) -> Res<()> {
@@ -1474,13 +1473,16 @@ impl Sim {
 
     fn drop_items(&mut self, ids: &[ItemId], n: u32) {
         let mut left = n;
-        for &i in ids {
-            let k = self.take_items(&[i], left);
-            if k > 0 {
-                let uid = self.uid();
-                let pos = self.facing_pos("front");
-                self.drops.push(crate::sim::DropItem { uid, item: i, n: k as u16, pos: [pos[0], pos[1], pos[2] - 1], age: 0.0 });
-                left -= k;
+        let [x, y, z] = self.facing_pos("front");
+        let held = self.p.held;
+        for &id in ids {
+            for slot in (0..crate::sim::INV).filter(|&slot| slot != held).chain(std::iter::once(held)) {
+                if left == 0 { return; }
+                if self.p.inv[slot].is_some_and(|(item, _)| item == id) {
+                    let (item, count, state) = self.take_stack(slot, left.min(u16::MAX as u32) as u16).unwrap();
+                    self.spawn_drop(item, count, [x, y, z - 1], state);
+                    left -= count as u32;
+                }
             }
         }
     }
@@ -1519,7 +1521,7 @@ impl Sim {
                 let me = self.p.pos;
                 let mut known: Vec<P> = self.chests.clone();
                 if let Some(ids) = needing {
-                    known.retain(|c| self.chest_inv.get(c).map_or(false, |v| v.iter().any(|(i, _)| ids.contains(i))));
+                    known.retain(|c| self.chest_inv.get(c).map_or(false, |v| v.iter().any(|(i, _, _)| ids.contains(i))));
                 }
                 known.sort_by(|a, b| bdist(*a, me).partial_cmp(&bdist(*b, me)).unwrap());
                 if let Some(c) = known.first() {
@@ -1560,8 +1562,9 @@ impl Sim {
             let inv = self.chest_inv.entry(c).or_default();
             let stack = d.items[i as usize].stack;
             let mut left = n;
+            let state = &self.p.item_state[slot];
             for s in inv.iter_mut() {
-                if s.0 == i && s.1 < stack && left > 0 {
+                if s.0 == i && s.1 < stack && left > 0 && s.2 == *state {
                     let k = (stack - s.1).min(left);
                     s.1 += k;
                     left -= k;
@@ -1569,11 +1572,11 @@ impl Sim {
             }
             while left > 0 && inv.len() < 27 {
                 let k = left.min(stack);
-                inv.push((i, k));
+                inv.push((i, k, state.clone()));
                 left -= k;
             }
             moved += n - left;
-            self.p.inv[slot] = if left == 0 { None } else { Some((i, left)) };
+            if left < n { self.take_stack(slot, n - left); }
         }
         self.spend(0.5 + moved as f32 * 0.01)?;
         if moved == 0 {
@@ -1584,31 +1587,22 @@ impl Sim {
     }
 
     fn v_take(&mut self, a: &Args) -> Res<()> {
-        let d = data();
         let ids = item_ids(a.get("item"));
         let c = self.chest_target(a.get("chest"), Some(&ids))?;
         self.goto(c, 3.5)?;
         let n = n_arg(a, "n", 64);
         let mut got = 0u32;
-        let inv = self.chest_inv.entry(c).or_default().clone();
+        let inv = self.chest_inv.remove(&c).unwrap_or_default();
         let mut rest = Vec::new();
-        for (i, k) in inv {
-            if ids.contains(&i) && got < n {
-                let take = (k as u32).min(n - got);
-                got += take;
-                if take < k as u32 {
-                    rest.push((i, k - take as u16));
-                }
-                let left = self.give(i, take);
-                if left > 0 {
-                    // did not fit: put back
-                    self.drops.retain(|x| !(x.item == i && x.pos == self.p.pos));
-                    rest.push((i, left as u16));
-                    got -= left;
-                }
-            } else {
-                rest.push((i, k));
+        for (id, count, state) in inv {
+            let mut left = count;
+            if ids.contains(&id) && got < n {
+                let take = (count as u32).min(n - got);
+                let inserted = take - self.insert_stack(id, take, &state);
+                got += inserted;
+                left -= inserted as u16;
             }
+            if left > 0 { rest.push((id, left, state)); }
         }
         self.chest_inv.insert(c, rest);
         self.spend(0.5)?;
@@ -1616,7 +1610,6 @@ impl Sim {
             return fail("missing_items", format!("chest has no {}", val_label(a.get("item"))));
         }
         self.progress += 1;
-        let _ = d;
         Ok(())
     }
 
@@ -1665,7 +1658,7 @@ impl Sim {
                 let mut out = Vec::new();
                 if mode != "world" {
                     for (k, c) in self.chests.clone().iter().enumerate() {
-                        let n: u32 = self.chest_inv.get(c).map_or(0, |v| v.iter().filter(|(i, _)| ids.contains(i)).map(|x| x.1 as u32).sum());
+                        let n: u32 = self.chest_inv.get(c).map_or(0, |v| v.iter().filter(|(i, _, _)| ids.contains(i)).map(|x| x.1 as u32).sum());
                         if n > 0 {
                             out.push(format!("$c{k} {n} ({},{},{})", c[0], c[1], c[2]));
                         }

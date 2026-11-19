@@ -83,13 +83,13 @@ impl World {
         World { seed, cols: FxHashMap::default(), spawns: Vec::new() }
     }
 
-    fn col(&mut self, cx: i32, cz: i32) -> &Arc<Column> {
-        if !self.cols.contains_key(&(cx, cz)) {
-            let (c, sp) = gen::gen_column(self.seed, cx, cz);
-            self.spawns.extend(sp);
-            self.cols.insert((cx, cz), Arc::new(c));
-        }
-        &self.cols[&(cx, cz)]
+    #[inline]
+    pub(crate) fn col(&mut self, cx: i32, cz: i32) -> &Arc<Column> {
+        self.cols.entry((cx, cz)).or_insert_with(|| {
+            let (column, spawns) = gen::gen_column(self.seed, cx, cz);
+            self.spawns.extend(spawns);
+            Arc::new(column)
+        })
     }
 
     #[inline]
@@ -121,27 +121,38 @@ impl World {
     /// y of the highest solid non-leaf block (ground), or YMIN.
     pub fn ground_y(&mut self, x: i32, z: i32) -> i32 {
         let d = data();
-        let mut y = YMAX - 1;
-        while y > YMIN {
-            let b = self.get(x, y, z);
-            if d.blocks[b as usize].solid && !d.is_leaves(b) || d.is_liquid(b) {
-                return y;
+        let column = self.col(x >> 4, z >> 4);
+        let ground = |b| (d.blocks[b as usize].solid && !d.is_leaves(b)) || d.is_liquid(b);
+        for (sy, section) in column.secs.iter().enumerate().rev() {
+            let base = YMIN + sy as i32 * 16;
+            if let Section::Uniform(b) = **section {
+                if ground(b) { return base + 15; }
+                continue;
             }
-            y -= 1;
+            for y in (base..base + 16).rev() {
+                if ground(section.get(sidx(x, y, z))) { return y; }
+            }
         }
         YMIN
     }
 
     /// Nothing opaque between (x,y,z) and the sky.
     pub fn sky(&mut self, x: i32, y: i32, z: i32) -> bool {
+        if y >= YMAX - 1 { return true; }
+        if y < YMIN - 1 { return false; }
         let d = data();
-        let mut yy = y + 1;
-        while yy < YMAX {
-            let b = self.get(x, yy, z);
-            if !d.blocks[b as usize].transparent && !d.is_air(b) {
-                return false;
+        let first = ((y + 1 - YMIN) >> 4) as usize;
+        let column = self.col(x >> 4, z >> 4);
+        let opaque = |b| !d.blocks[b as usize].transparent && !d.is_air(b);
+        for (sy, section) in column.secs.iter().enumerate().skip(first) {
+            if let Section::Uniform(b) = **section {
+                if opaque(b) { return false; }
+                continue;
             }
-            yy += 1;
+            let base = YMIN + sy as i32 * 16;
+            for yy in (y + 1).max(base)..base + 16 {
+                if opaque(section.get(sidx(x, yy, z))) { return false; }
+            }
         }
         true
     }
@@ -153,7 +164,7 @@ impl World {
         let below = self.get(x, y - 1, z);
         let feet = self.get(x, y, z);
         let head = self.get(x, y + 1, z);
-        (d.blocks[below as usize].solid || below == d.b.water)
+        (d.blocks[below as usize].solid || d.is_water(below))
             && d.passable(feet)
             && d.passable(head)
             && below != d.b.cactus

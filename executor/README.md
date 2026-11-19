@@ -9,7 +9,9 @@ tard à faire jouer M2X sur un vrai serveur.
 ## Fichiers
 | Fichier | Rôle |
 |---|---|
-| `executor.js` | classe `Executor` : 43 verbes simulés, requêtes `<q>`, méta `<meta>`, halts (`until`, `timeout=`, échéance 20 min, mort, interruptions `hurt`/`danger`), `setup` (commandes serveur) |
+| `executor.js` | classe `Executor` : verbes du DSL, requêtes `<q>`, méta `<meta>`, halts (`until`, `timeout=`, échéance 20 min, mort, interruptions `hurt`/`danger`), `setup` (commandes serveur) |
+| `activities.js` | Agriculture, élevage, tir, bouclier et seaux |
+| `stations.js` | Menus de métier et échanges avec les villageois |
 | `data.js` | lecture de `sim/data/mc.json` + `names.json` (mêmes tables que `sim/src/data.rs`) |
 | `build.js` | plans `blueprint` → blocs (port de `sim/src/build.rs`) |
 | `fmt.js` | conditions → texte (`<ev> surprise …`) comme `sim/src/fmt` |
@@ -35,6 +37,8 @@ de (3000, 3000), barrières autour, pas d'apparition naturelle de monstres, heur
 chest mark clear_events` ; exécuteur seulement : `command` (commande serveur brute), `reset_memory` (oublie lieux,
 coffres, routines…). `spawning on=false` = pas d'apparition naturelle de monstres (`gamerule spawn_monsters` sur le
 serveur, `natural_spawn` dans le simulateur).
+
+Pour les scénarios agricoles, `setblock` accepte `age` pour le blé, les carottes, les pommes de terre et les betteraves. `xp` règle `level`. `spawn` accepte `baby=true` et les professions `farmer`, `librarian` et `fletcher` pour les villageois.
 
 ## Différences connues avec le simulateur
 - `sat` (saturation) n'est pas réglable par commande : ignoré sur le serveur. `food` y donne la saturation maximale

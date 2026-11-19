@@ -9,9 +9,16 @@ fn interest(b: BlockId) -> Option<(i32, &'static str)> {
     let n = d.bname(b);
     let base = n.trim_start_matches("deepslate_");
     Some(match base {
+        "wheat" | "carrots" | "potatoes" | "beetroots" => (95, "crop"),
         "diamond_ore" | "emerald_ore" | "ancient_debris" => (100, "ore"),
         "chest" | "barrel" => (90, "store"),
-        "crafting_table" | "furnace" | "blast_furnace" | "smoker" => (85, "station"),
+        "crafting_table" | "furnace" | "blast_furnace" | "smoker" | "stonecutter" | "smithing_table"
+        | "enchanting_table" | "anvil" | "chipped_anvil" | "damaged_anvil" | "brewing_stand" => (85, "station"),
+        "sugar_cane" | "sweet_berry_bush" | "clay" | "pumpkin" | "melon" | "brown_mushroom" | "red_mushroom"
+        | "cactus" | "dead_bush" | "kelp" | "seagrass" => (65, "resource"),
+        "short_grass" | "tall_grass" | "dandelion" | "poppy" | "cornflower" | "oxeye_daisy"
+        | "azure_bluet" | "allium" | "red_tulip" | "orange_tulip" | "white_tulip" | "pink_tulip"
+        | "lily_of_the_valley" => (48, "resource"),
         "gold_ore" => (80, "ore"),
         "lava" => (75, "liquid"),
         "iron_ore" => (70, "ore"),
@@ -63,6 +70,7 @@ impl Sim {
                 if members.len() > 64 {
                     break;
                 }
+                if kind == "crop" { break; }
                 for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
                     let n = [q[0] + dx, q[1] + dy, q[2] + dz];
                     if !used.contains(&n) && self.world.get(n[0], n[1], n[2]) == b {
@@ -77,7 +85,7 @@ impl Sim {
             let k = per_kind.entry(b).or_insert(0);
             *k += 1;
             let cap = match kind {
-                "liquid" => 1,
+                "liquid" | "resource" => 1,
                 "tree" => 3,
                 _ => 3,
             };
@@ -103,7 +111,8 @@ impl Sim {
         let mut rows = Vec::new();
         for (i, (_, _, p, b, n, kind)) in groups.iter().enumerate() {
             self.obs_blocks.push((*p, *b));
-            let extra = if *kind == "tree" { " tree".to_string() } else if *n > 1 { format!(" x{n}") } else { String::new() };
+            let extra = if let Some((age, max)) = self.crop_age(*p, *b) { format!(" age {age}/{max}") }
+                else if *kind == "tree" { " tree".to_string() } else if *n > 1 { format!(" x{n}") } else { String::new() };
             rows.push(format!("$b{i} {} {} ({},{},{}){extra}", d.bname(*b), self.dist_dir(pf(*p)), p[0], p[1], p[2]));
         }
         // entities
@@ -130,6 +139,15 @@ impl Sim {
             }
             let info = &d.mobs[m.kind as usize];
             let mut s = format!("{} {}", info.name, self.dist_dir(m.pos));
+            if d.interactions.feed.contains_key(&info.name) || info.name == "villager" {
+                s += if m.animal.adult_at > self.elapsed { " baby" } else { " adult" };
+            }
+            if info.name == "sheep" { s += if m.animal.sheared { " shorn" } else { " woolly" }; }
+            if info.name == "wolf" { s += if m.animal.tamed { " tamed" } else { " wild" }; }
+            if m.animal.leashed { s += " leashed"; }
+            if let Some(profession) = &m.animal.profession {
+                s += &format!(" {profession}");
+            }
             if info.hostile || m.hp < info.hp {
                 s += &format!(" hp {}", m.hp.ceil());
             }
@@ -183,11 +201,25 @@ impl Sim {
             }
         }
         let inv_s: Vec<String> = inv.iter().map(|(i, n)| format!("{} {n}", d.iname(*i))).collect();
-        out.push(format!(
+        let mut inventory = format!(
             "inv {} ; free {}/{INV}",
             if inv_s.is_empty() { "-".to_string() } else { inv_s.join(", ") },
             self.free_slots()
-        ));
+        );
+        if self.p.xp > 0 {
+            inventory.push_str(&format!(" ; xp {} level {}", self.p.xp, self.xp_level()));
+        }
+        for (item, state) in self.p.inv.iter().map(|slot| slot.map(|(id, _)| id)).zip(&self.p.item_state)
+            .chain(self.p.armor.iter().copied().zip(&self.p.armor_state)) {
+            let Some(item) = item else { continue; };
+            for (enchant, level) in &state.enchantments {
+                inventory.push_str(&format!(" ; {} {enchant} {level}", d.iname(item)));
+            }
+            if let Some(potion) = &state.potion {
+                inventory.push_str(&format!(" ; {} {potion}", d.iname(item)));
+            }
+        }
+        out.push(inventory);
         let (brows, erows) = self.scan_refs(16, 16);
         out.push("blocks".into());
         out.extend(brows);
@@ -199,7 +231,7 @@ impl Sim {
             let label = self.place_label(*c).map(|l| format!("{l} ")).unwrap_or_default();
             let inv = self.chest_inv.get(c).cloned().unwrap_or_default();
             let mut agg: Vec<(u16, u32)> = Vec::new();
-            for (it, n) in &inv {
+            for (it, n, _) in &inv {
                 match agg.iter_mut().find(|x| x.0 == *it) {
                     Some(e) => e.1 += *n as u32,
                     None => agg.push((*it, *n as u32)),
