@@ -1,8 +1,58 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~19 h Paris — données nettoyées + SFT v2 prêt pour Colab)
+# Handoff — M2X (mis à jour 2026-11-19 ~21 h Paris — données v3 sans `chop`, tâches longues, SFT de test v3 prêt)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-11-19 ~21 h, Claude, session cloud) : données v3 — plus de `chop`, `get` élargi, tâches longues
+
+Demande : éviter à tout prix le « singe à bois » (SFT v1 coupait du bois en boucle, ~10-19 % d'exemples qui
+commencent par du bois), supprimer `chop` (on mine les bûches), tâches longues / autonomie / se questionner,
+élargir `get`, tout préparer pour l'entraînement (`memory/data-v3-no-chop.md`).
+- **`chop` supprimé** : `deprecated` dans `dsl/catalog.json`, absent de la grammaire (gardé seulement pour relire
+  les vieux flux). Tous les générateurs écrivent `mine tag:logs n=K` / `mine oak_log n=K` (`expert.wood_act`).
+  Bug « je lache coupe des buches » corrigé (`priority3.LACHE`).
+- **Garde-fous bois** (`datagen/quality.py`) : `chop` rejeté ; `wood_rich` (bûches alors qu'on en a ≥ 16, ou ≥ 6 si
+  l'ordre ne parle pas de bois) ; `wood_first` ≤ 5 % des épisodes par fichier, **≤ 8 % des fenêtres longues**
+  (`--wood-first-win-cap`) ; `wander` (4 explorations sans gain).
+- **`get` élargi** : `datagen/goals.py` = 352 objets planifiables depuis un inventaire vide (avant 19), noms FR
+  officiels (`sim/data/fr_names.json`, 1 985 noms), articles/pluriels, kits de progression ; `gen.py --catalog v2`.
+  Expert : pensées ancrées sur l'inventaire, `<q> recipe X` (30 % au 1er tour pour un objet rare), chasse avec
+  abandon après 4 explorations. Simulateur : les objets neutres en bois (coffre…) acceptent des planches mélangées.
+- **Tâches longues** (`datagen/longtask.py`, famille `long`) : projets (outils, fer, armure, expé, mine, base,
+  bouffe, rail, déco), ordre / autonomie (sans ordre, M2X choisit d'après l'inventaire) / liste ; plan
+  `<meta> project`/`milestone`, bilans « reste : … », abandon honnête d'un sous-but impossible, questions/ajouts/
+  annulations du joueur en cours, 2e projet enchaîné (45 %), nuit (Guard) 30 %, faim 15 %. Fenêtres de compaction.
+- **Régénération complète** : `datagen/regen_v3.sh` (graines fixes, 1 h 25 sur 4 cœurs ; `JOBS=24` ≈ 10 min ;
+  `SCALE=0.1` = essai) → `data/gen/*v3*/v4*/v5*/long_v1` → `data/clean_v3/` (64 846 / 108 501 gardés). Long :
+  20 756 fenêtres gardées ; sessions 75/400 et nuits 12/80 (taux d'échec > 30 %, comme avant).
+- **Mélange** `sft/mix_final.json` → `data/sft/final` : **train 79 031 / 55,0 M tokens**, val 1 465 / 1,2 M (sans
+  Odyssey ni guides Luna, absents du cloud). Audit `sft/audit_mix.py` → `results/mix_final.md` :
+
+| source | part tokens | actions/éch. (méd.) | % actions bois | % 1re action bois |
+|---|---|---|---|---|
+| long | 40,2 % | 10 | 12,4 % | 8,7 % |
+| familles | 25,3 % | 2 | 9,1 % | 4,9 % |
+| get | 11,5 % | 3 | 4,9 % | 6,4 % |
+| général (texte) | 8,0 % | – | – | – |
+| réveil | 6,9 % | 2 | 7,6 % | 12,2 % |
+| HER | 4,6 % | 5 | 2,4 % | 7,2 % |
+| sessions + nuits | 2,7 % | ~120 | ~10 % | ~7 % |
+| connaissances | 0,8 % | – | – | – |
+| **total** | 55,0 M | | **9,9 %** (v2 : 12,4 %) | **6,9 %** (v2 : 19,3 %, get 42 %) |
+
+  `chop` : 0 (v2 : 16 270). Verbes : mine 37 %, craft 30 %, explore 4,5 %, fight 4 %, place 4 %, strip_mine 4 %.
+- **Notebook** `colab/sft_final.ipynb` = **SFT de test v3** (K2 non modifié ; ce n'est PAS l'étape 3 « SFT complet »
+  du plan, qui vient après la chirurgie) : `CLEAN=data/clean_v3 sft/bundle.sh out/m2x_bundle_final.tgz`, build
+  `--config sft/mix_final.json --tokens 60e6`, ~5 h d'A100 (~3 500 tok/s mesurés), reprise Drive toutes les 25 étapes.
+- **Manques connus** : verbes agriculture/élevage/villageois toujours à 0 ; projets « bouffe » échouent sans
+  animaux ; le réveil (`heads/wake/label.py`) n'a pas de filtre bois (12 % de 1res actions bois) ; épisodes longs
+  ~13 actions en moyenne (cible 10-80) ; l'exécuteur `mine` de bûches ne saute pas les bûches posées par le bot.
+
+**Prochaine étape** : sur le PC (données non versionnées) : `git pull`, `JOBS=… datagen/regen_v3.sh` (mêmes
+graines = mêmes données), y ajouter `mc_guides_v1` + `fam_chat_luna` via `datagen/quality.py … --out data/clean_v3`
+(utiles mais pas indispensables : ~1 % des tokens), puis `CLEAN=data/clean_v3 sft/bundle.sh out/m2x_bundle_final.tgz`
+→ Drive → `colab/sft_final.ipynb` sur A100 → GGUF → banc contre K2 et SFT v1. Chirurgie seulement si ça bat K2.
 
 ## ▶ Bilan des données nettoyées v2 (2026-11-19 soir, Claude) — ce qui est réglé, ce qui manque
 

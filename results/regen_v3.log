@@ -1,0 +1,49 @@
+== data/gen/long_v1.jsonl 19:11:30
+  end success: 28383
+  end yielded: 9647
+  end turns: 1970
+== data/gen/expert_v3.jsonl 19:41:09
+  FAIL x76 get:diamond_sword: turns
+  FAIL x74 get:golden_axe: yielded
+  FAIL x71 get:diamond_leggings: yielded
+== data/gen/fam_v5.jsonl 19:47:49
+  FAIL x12 get_danger:diamond_boots: yielded
+  FAIL x12 get_danger:fletching_table: yielded
+  FAIL x12 multi: turns
+== data/gen/fam_p1_v3.jsonl 19:51:22
+  FAIL x3 reflex_fast:intuitive_short: yielded
+  FAIL x3 refs:fight_ref: yielded
+  FAIL x1 traps:en_slang: yielded
+== data/gen/fam_p2_v3.jsonl 19:51:58
+  FAIL x2 build:wall: turns
+  FAIL x1 surprise_adapt:hurt_surprise: turns
+  FAIL x1 memory:note_recall_promise: yielded
+== data/gen/fam_p3_v3.jsonl 19:52:20
+  FAIL x3 fail_fix:tool_weak: turns
+  FAIL x1 fail_fix:missing_mats: turns
+  FAIL x1 fail_fix:tool_weak: died_after
+== data/gen/fam_reactive_v3.jsonl 19:53:24
+  FAIL x171 reactive:creeper_build: yielded
+  FAIL x11 reactive:wave_2mobs: turns
+  FAIL x6 reactive:creeper_build: turns
+== data/gen/her_v4.jsonl 19:53:43
+  HER    25  item_frame -> stick
+  HER    25  smoker -> furnace
+  why x1 crafting_table yielded
+== sessions / nights 20:02:00
+  session 100399 (multi 3p): 0.97 h, base 220, coffres 585 (12s), morts 0, stag 58%, ordres 3/4, proact 3, silences 7, p_acts 3, tours 2478, inv 0, 6.3 s
+400/400 sessions en 1177 s : ok 400/400, base moy 191, coffres moy 939, morts moy 1.45, stag moy 47%, ordres 1565/2959, proact 2649, silences 2978, p_acts 1276, invalides 0
+  night 40079: 0.24 h, base 161, coffres 0 (0 sortes, 1 coffres), morts 0, stagnation 98%, jalons 1/2, tours 2482, invalides 0, attentes 0, compactions 16, 15.8 s, {'start': 151, 'interrupt': 1, 'done': 2, 'stuck': 85, 'failed': 62}
+80/80 nuits en 334 s : base moy 257, coffres moy 1350 (12.7 sortes), morts moy 2.04, stagnation moy 79%, invalides 0
+== wake 20:27:11
+  wake_chat: turns: 1
+  combat: turns: 1
+rewrote 14722 records in expert_v3.jsonl: {'think': 24940, 'say': 6940, 'chat': 181}
+rewrote 3308 records in her_v4.jsonl: {'think': 12174, 'say': 2012, 'chat': 609}
+rewrote 400 records in sessions_v4.jsonl: {}
+rewrote 80 records in nights_v4.jsonl: {}
+== quality 20:34:32
+mc_knowledge_v2.jsonl: 938/938 kept; 
+txt360_v1.jsonl: 4014/4018 kept; dup 4
+TOTAL 66806/108501 kept; sig_cap 26323, win_kept 22826, win_fail_rate 9613, all_windows 6060, wood_first 4811, win_wood_rich 2004, fail_rate 1797, wood_rich 1266, stale_lang 1224, win_lie 632, win_same_fail 261, win_wander 188, same_fail 119, wander 51, dup 38, win_abab 32, lie 6
+REGEN_V3_DONE 20:35:04

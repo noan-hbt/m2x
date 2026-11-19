@@ -17,6 +17,7 @@ Stream sources (`stream` or `windows`) are rejected when (reason names in the re
                  the order is not about wood (the "wood monkey" of SFT v1);
 - `wood_first`   (per file, after the other gates) episodes whose first action gathers logs are capped at
                  `--wood-first-cap` (5 %) of the kept episodes: SFT v1 had 19 % and learned "start with wood";
+                 Long-episode windows get the same cap per window at `--wood-first-win-cap` (8 %).
 - `wander`       4 `explore`/`wander` in a row without any item gained (searching aimlessly is not a lesson);
 - `lie`          a `<say>` claiming success right after a failed `<res>`;
 - `dup`          same normalised stream (coordinates, numbers, seeds removed) as an earlier episode;
@@ -220,7 +221,7 @@ def near_key(text):
     return " ".join(t.split()[:40])
 
 
-def run(paths, out_dir, dry, sig_cap, line_cap, seed, wood_cap=0.05):
+def run(paths, out_dir, dry, sig_cap, line_cap, seed, wood_cap=0.05, win_cap=0.08):
     rng = random.Random(seed)
     report = []
     seen_stream, seen_text = set(), set()
@@ -305,6 +306,17 @@ def run(paths, out_dir, dry, sig_cap, line_cap, seed, wood_cap=0.05):
             for x in ll:
                 line_n[x] += 1
             keep[i] = True
+        # long episodes: same cap per training window (a window starting with logs), at --wood-first-win-cap,
+        # looser because a project from an empty inventory does start with wood
+        wins_all = [(i, k) for i in order if keep[i] and "windows" in recs[i]
+                    for k, w in enumerate(recs[i]["windows"]) if w]
+        wwf = [(i, k) for i, k in wins_all if wood_first({"stream": recs[i]["windows"][k]})]
+        for i, k in wwf[int(win_cap * len(wins_all)):]:
+            recs[i]["windows"][k] = ""
+            why["win_wood_first"] += 1
+            why["win_kept"] -= 1
+            if not any(recs[i]["windows"]):
+                keep[i] = False
         wf = [i for i in order if keep[i] and "stream" in recs[i] and wood_first(recs[i])]
         allowed = int(wood_cap * sum(1 for i in order if keep[i] and "stream" in recs[i]))
         for i in wf[allowed:]:
@@ -346,9 +358,12 @@ def main():
     ap.add_argument("--sig-cap", type=int, default=20, help="max episodes per (family, order, action sequence)")
     ap.add_argument("--line-cap", type=int, default=150, help="a think/say line seen this often no longer counts as new")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--wood-first-win-cap", type=float, default=0.08,
+                    help="max share of kept long-episode windows starting with logs")
     ap.add_argument("--wood-first-cap", type=float, default=0.05, help="max share of kept episodes starting with logs")
     args = ap.parse_args()
-    run(args.paths, args.out, args.dry, args.sig_cap, args.line_cap, args.seed, args.wood_first_cap)
+    run(args.paths, args.out, args.dry, args.sig_cap, args.line_cap, args.seed, args.wood_first_cap,
+        args.wood_first_win_cap)
 
 
 if __name__ == "__main__":
