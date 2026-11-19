@@ -141,6 +141,36 @@ Avant ajout : 12 verbes simulés absents (`attack`, `avoid`, `blast`, `bridge`, 
   - Base moy 261 blocs, coffres moy 1 561 objets, morts moy 3,38, stagnation moy 22 %, 1 366 ordres réussis, 2 477 annonces proactives, 3 027 silences, 1 124 actions monde joueurs.
   - Contrôle `sft/build.py stats --config sft/mix.json` : **784 fenêtres**, **6,50 M tokens** (60 % cibles), **0 rejet total**, seulement **35 `loop_cut` / 784 (4,4 %)** (2,5 % des tokens coupés).
 
+---
+
+## 2026-11-19 — Session 4 : complétion des pools vides (`sft/mix.json`) + variations de langage via Luna (`gpt-6-luna`)
+
+### 1. Complétion de tous les pools locaux de `sft/mix.json` (`m2x/data/`)
+- **`get`** (`gen.py --family get --n 5000 --start 300000 --jobs 24 --out m2x/data/gen/expert_v1.jsonl`) : **4 599 / 5 000 ok** (24 s), 0 rejet.
+- **`her`** (`her.py --n 5000 --start 300000 --jobs 24 --out m2x/data/gen/her_v1.jsonl`) : **357 épisodes HER** rejoués et vérifiés (30 s), 0 rejet.
+- **`night`** (`director.py --n 48 --start 45000 --hours 8 --jobs 24 --out m2x/data/gen/nights_v1.jsonl`, varié, hors `--bench-like`) : **48/48 nuits** (85 s, 0 invalide, 632 fenêtres valides).
+- **`knowledge`** (`datagen/knowledge.py` → `m2x/data/know/mc_knowledge_v1.jsonl`) : **2 011 fiches exactes** Minecraft 1.21.11 générées depuis `sim/data/mc.json` (recettes, cuisson, combustibles, blocs/outils/drops, nourriture, armes, armures, mobs, tailles de pile).
+
+### 2. Variations de langage via professeur Luna (`datagen/vary_lang.py` + `datagen/lang_bank_luna.json`)
+- Extraction des 80 gabarits les plus fréquents par catégorie (`<think>`, `<say>`, `<chat>`) = **240 gabarits**, envoyés en **21 lots JSON-schema** à `gpt-6-luna` (`effort="high"` via `teacher/client.py`).
+- **21/21 lots réussis** → **2 157 variantes validées** (720 `<think>`, 720 `<say>`, 717 `<chat>`), filtrées (pas de `<`/`>`, pas d'emojis, pas de pseudos/ordres du banc, conservation stricte des nombres et `@lieux`), **0 % de quota hebdo consommé** (`x-codex-secondary-used-percent: 77` inchangé).
+- Appliqué sur les 5 pools (`fam_v2`, `expert_v1`, `her_v1`, `sessions_v1`, `nights_v1`) : **~207 000 lignes** réécrites sans jamais modifier `<act>`/`<q>`/`<meta>`/`<obs>`/`<d>`/`<res>`/`<ev>`.
+
+### 3. Contrôle final `sft/build.py stats --config sft/mix.json`
+| Source | Échantillons | Tokens | Cibles | Rejets |
+|---|---:|---:|---:|---|
+| `session` | 784 | 6 681 487 | 61 % | `loop_cut 35` (4,4 %) |
+| `night` | 632 | 5 847 507 | 60 % | `loop_cut 47`, `loop 10`, `broken 1` |
+| `families` | 4 774 | 1 796 236 | 29 % | 0 |
+| `get` | 4 599 | 2 449 318 | 45 % | 0 |
+| `her` | 357 | 232 271 | 49 % | 0 |
+| `wake` | 4 829 | 2 081 351 | 29 % | `no_target 160`, `loop_cut 23`, `loop 11` |
+| `knowledge` | 2 011 | 103 983 | 100 % | 0 |
+| `general` | 0 | 0 | — | (pool externe K2, hors `datagen/`) |
+
+Note : le plafond « sans répéter > 2× » (3,29 M tokens) est limité uniquement par la petite taille actuelle de `knowledge` (104k tokens pour 6,3 % visé) ; il suffira d'augmenter `knowledge` (ou de baisser son poids) lors du passage aux gros lots SFT.
+
+
 
 
 
