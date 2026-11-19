@@ -28,6 +28,14 @@
   même avec `--temp 0.4`. **À mettre dans les données du SFT v2** : interruption par un message (`<res> interrupted`
   puis `<chat>` → `<say>` + action liée), contre-ordres, questions en pleine tâche avec réponse factuelle,
   échec → action différente (jamais la même après le même code d'échec).
+- **« Il ne fait que couper du bois » (live 15 h 15, mesuré sur `data/sft/v1/train.jsonl`)** : `tool_too_weak`
+  n'apparaît que **125 fois** et n'est **jamais** suivi de la fabrication de l'outil (goto/strip_mine/ascend…) ;
+  après n'importe quel échec, le repli appris = explore/wander/chop ; le modèle ne lit pas son inventaire (24-30
+  bûches + 30 bâtons et il recoupe). **0 message « arrete/stop »** et **0 `<act> say`** dans les données → après
+  « arrete » : `<act> say "cest bon jme casse"` ×31. Live : garde « même action 3× d'affilée » = plus de réveil
+  immédiat. **Familles à créer pour le SFT v2** : (a) outil trop faible → fabriquer l'outil depuis l'inventaire
+  (bûches déjà là, souvent) → réessayer ; (b) décisions qui partent de l'inventaire (ne pas couper si assez de
+  bois) ; (c) arrête/stop/laisse tomber → `<say>` court puis rendre la main ; (d) les points de la ligne au-dessus.
 - **Diagnostic `results/live_20261119-1455.txt`** (175 actions) : départ sur `store chest=@home` sans coffre ni
   objet (×5, « pas de room ») ; pioche en pierre demandée → ne fabrique jamais la pioche en bois, boucle
   `mine stone`(tool_too_weak) → `chop` → `seq[… crafting_table; place …; stone_pickaxe]` ~20× (une table posée

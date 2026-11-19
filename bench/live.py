@@ -144,9 +144,17 @@ def main():
             show_state()
             last_res = next((l for l in reversed(ep.stream) if l.startswith("<res>")), "")
             fails = fails + 1 if r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid")) else 0
-            if r == "act" and (pending or fails < args.max_fails):
+            acts = [l for l in ep.stream[-40:] if l.startswith("<act>")]
+            same = r == "act" and len(acts) >= 3 and acts[-1] == acts[-2] == acts[-3]
+            if r == "act" and not pending and same:
+                # same action 3x in a row (e.g. `say "cest bon jme casse"` x31 after "arrete": ok in 0 s, woken
+                # at once, repeats): stop the immediate wake-ups, as if it yielded
+                fails = 0
+                if dash:
+                    dash.push("warn", kind="pause", text="même action 3× d'affilée : plus de réveil immédiat")
+            elif r == "act" and (pending or fails < args.max_fails):
                 continue
-            if r == "act":
+            elif r == "act":
                 # failing in a loop (0-1 s per action, the GPU flat out): stop the immediate wake-ups, as if it yielded
                 fails = 0
                 if dash:
