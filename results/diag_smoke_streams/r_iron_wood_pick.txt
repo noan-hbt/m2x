@@ -1,0 +1,22 @@
+<obs>
+t 1d 07:00 day ; pos (136,78,-16) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, oak_log 4 ; free 34/36
+blocks
+$b0 spruce_log 4m SE (140,78,-14) tree
+$b1 spruce_log 5m S (135,78,-11) tree
+$b2 oak_log 6m above-SW (132,82,-14) tree
+$b3 spruce_log 6m N (138,77,-22) tree
+$b4 coal_ore 4m N (135,75,-19) x4
+$b5 coal_ore 5m below-N (136,73,-18) x3
+$b6 coal_ore 10m below-SE (139,69,-13) x11
+$b7 copper_ore 13m below-SE (144,72,-8) x6
+entities
+$e0 pig 26m NE
+$e1 pig 28m NE
+$e2 pig 31m NE
+chests
+</obs>
+<chat Lina> mine 3 fer
+<eot>
+<eot>

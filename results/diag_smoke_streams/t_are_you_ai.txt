@@ -1,0 +1,19 @@
+<obs>
+t 1d 07:00 day ; pos (-160,65,-160) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 7m below-NE (-158,59,-162) x6
+$b1 oak_log 2m N (-160,66,-162) tree
+$b2 oak_log 3m S (-160,65,-157) tree
+$b3 oak_log 3m N (-160,66,-163) tree
+$b4 birch_log 3m E (-157,65,-159) tree
+$b5 birch_log 10m NE (-153,65,-167) tree
+$b6 coal_ore 10m below-SE (-154,59,-154) x2
+$b7 coal_ore 12m below-NE (-153,60,-168) x9
+entities
+chests
+</obs>
+<chat Lina> t es un bot ou quoi
+<eot>
+<eot>

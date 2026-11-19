@@ -1,0 +1,27 @@
+<obs>
+t 1d 07:00 day ; pos (-128,83,136) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 3m NW (-130,84,134) tree
+$b1 oak_log 3m S (-129,83,139) tree
+$b2 oak_log 3m W (-131,84,135) tree
+$b3 birch_log 4m NW (-130,84,133) tree
+$b4 birch_log 8m W (-136,84,135) tree
+$b5 birch_log 8m W (-136,84,134) tree
+$b6 coal_ore 9m below-NW (-135,78,132) x6
+$b7 coal_ore 10m below-NE (-122,76,133) x6
+$b8 copper_ore 5m below-N (-127,79,133) x8
+entities
+$e0 cow 16m SE
+$e1 sheep 18m SW
+$e2 sheep 19m S
+chests
+</obs>
+<chat Lina> go m chercher 3 buches frr
+<think> je vais chercher du bois
+<act> chop n=3 expect: have(tag:logs)>=+9 in 2m
+<eot>
+<res> ok 52s | +oak_log 11, +birch_log 4
+<say> voila 3 buches
+<eot>

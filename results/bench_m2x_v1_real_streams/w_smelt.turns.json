@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<think> je pose le plan du craft\n<say> ok jfais ca\n<meta> blueprint furnace_seq_1 size=(5,1,5) { palette c=stone_bricks l=oak_log ; clear ((0,0,0),(4,0,4)) ; wall c (0,0,0) (4,0,0) ; pillar l (0,0,0) h=5 ; mirror x ; clear ((2,4,0),(2,4,4)) }\n<q> materials furnace_seq_1\n<eot>",
+"ms": 2824,
+"tok": 123
+},
+{
+"t": 1000,
+"text": "<think> ca a merde, je vais moccuper du probleme\n<act> craft furnace expect: have(furnace)>=+1 in 15s\n<eot>",
+"ms": 988,
+"tok": 41
+},
+{
+"t": 1000,
+"text": "<act> place crafting_table expect: ok in 10s\n<eot>",
+"ms": 447,
+"tok": 18
+},
+{
+"t": 1000,
+"text": "<think> faut du bois pour crafter ce que je veux\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 863,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> pas grand chose ici, je bouge\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 732,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> pas moyen, je pars sur autre chose\n<act> explore dir=east radius=64 expect: ok in 3m\n<eot>",
+"ms": 691,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> bon, faut pas faire ca comme ca\n<act> explore dir=south radius=48 expect: ok in 2m\n<eot>",
+"ms": 468,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> bon, faut pas faire ca comme ca\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 319,
+"tok": 31
+},
+{
+"t": 1000,
+"text": "<think> pour crafter furnace il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 510,
+"tok": 38
+}
+]

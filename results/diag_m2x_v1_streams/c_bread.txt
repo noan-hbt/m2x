@@ -1,0 +1,33 @@
+<obs>
+t 1d 07:00 day ; pos (0,77,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wheat ; worn -/-/-/-
+inv wheat 6, crafting_table 1 ; free 34/36
+blocks
+$b0 birch_log 4m SW (-3,77,2) tree
+$b1 oak_log 4m NE (4,77,-2) tree
+$b2 birch_log 6m W (-6,77,-2) tree
+$b3 birch_log 6m E (6,77,2) tree
+$b4 oak_log 7m SE (3,77,6) tree
+$b5 coal_ore 10m below-NE (6,71,-5) x5
+$b6 copper_ore 8m below-N (-1,72,-6) x5
+$b7 copper_ore 10m below-E (8,71,3) x8
+entities
+$e0 pig 8m NE
+$e1 pig 13m NE
+$e2 pig 15m NE
+chests
+</obs>
+<chat Lina> fais du pain avec le ble
+<think> pour du pain il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 21s | +birch_log 6
+<think> ok je peux faire du pain
+<act> seq[craft birch_planks n=12; craft crafting_table; place crafting_table; craft bread n=6] expect: have(bread)>=+6 in 38s
+<eot>
+<res> partial 3s missing_items | +birch_planks 8, +bread 2, -wheat 6, -birch_log 3 | need 3 wheat
+<ev> surprise have(bread)>=+6
+<think> surprise, le stock est vide, je vais chercher
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 14s | +birch_log 4

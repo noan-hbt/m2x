@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (0,72,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1 ; free 35/36
+blocks
+$b0 oak_log 1m N (0,72,-1) tree
+$b1 oak_log 3m NW (-2,72,-2) tree
+$b2 oak_log 3m SE (2,72,2) tree
+$b3 birch_log 4m NE (2,71,-3) tree
+$b4 birch_log 7m NW (-5,72,-5) tree
+$b5 birch_log 7m SE (5,72,5) tree
+$b6 coal_ore 6m below-N (0,66,-1) x5
+$b7 coal_ore 9m below-S (-1,64,5) x9
+entities
+$e0 sheep 10m SE
+$e1 cow 10m E
+$e2 pig 12m E
+$e3 sheep 14m SE
+$e4 cow 14m E
+$e5 pig 30m N
+chests
+</obs>
+<chat Lina> fais une reserve de bouffe
+<eot>
+<eot>

@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais faire un plan simple\n<meta> blueprint cab size=(5,6,8) { palette w=oak_planks f=cobblestone ; room w ((0,0,0),(4,3,7)) floor=f door=south roof=hip }\n<q> materials cab\n<eot>",
+"ms": 1320,
+"tok": 68
+},
+{
+"t": 1000,
+"text": "<think> cest bon, jai tout, je construis\n<act> build cab at=(~3,~-1,~2) facing=north expect: built(cab)>=100 in 2m\n<eot>",
+"ms": 969,
+"tok": 49
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 198,
+"tok": 4
+}
+]

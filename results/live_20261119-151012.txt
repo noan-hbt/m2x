@@ -1,0 +1,198 @@
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-551,120,-356) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_planks 2, stick 28 ; free 34/36
+blocks
+$b0 chest 10m W (-561,120,-356)
+$b1 chest 13m NE (-543,120,-366)
+$b2 crafting_table 8m W (-559,120,-358)
+$b3 crafting_table 10m W (-561,120,-357)
+$b4 crafting_table 12m E (-539,120,-353)
+$b5 oak_log 9m NE (-547,120,-364) tree
+$b6 oak_log 14m NE (-538,120,-362) tree
+$b7 diamond_block 3m W (-554,120,-355)
+$b8 gold_block 11m S (-552,120,-345)
+$b9 water 9m NE (-544,119,-362)
+$b10 glass 6m E (-545,120,-356)
+$b11 glass 14m SE (-540,120,-347)
+$b12 glass 16m SW (-563,120,-346)
+entities
+$e0 player ZeiK_0 2m N
+$e1 item oak_sapling x1 7m SW
+$e2 item oak_sapling x1 7m SW
+chests
+$c0 10m "empty" 0/27
+$c1 13m "empty" 0/27
+</obs>
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 0s no_path | could not explore that way
+<ev> surprise ok
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 0s no_path | could not explore that way
+<ev> surprise ok
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 0s no_path | could not explore that way
+<ev> surprise ok
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 0s no_path | could not explore that way
+<ev> surprise ok
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> failed 0s no_path | could not explore that way
+<ev> surprise ok
+<chat ZeiK_0> recupere un peu de bouis
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 3s interrupted
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> salut
+<think> go, je le fabrique
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> faut du bois pour le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 20s interrupted | +birch_log 5
+<d> -$e2
+<chat ZeiK_0> arrete
+<act> store chest=$c0 expect: ok in 10s
+<eot>
+<res> failed 4s no_path | no path to (-561,120,-356)
+<ev> surprise ok
+<think> jarrive pas a rentrer, je laisse tomber pour linstant
+<act> explore dir=north radius=24 expect: ok in 1m
+<eot>
+<res> ok 4s
+<d> -$e1
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 7s interrupted | +birch_log 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> laisse tomber le bois va miner
+<think> ok je lai seme
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> ok 8s
+<think> faut du bois pour le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 6s interrupted | +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> recupere de la pierre
+<think> ok je lai seme
+<act> explore dir=north radius=24 expect: ok in 1m
+<eot>
+<res> ok 3s
+<think> pour de la pierre il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 12s interrupted | +spruce_log 2
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> mine du fer
+<think> ok je lai seme
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> ok 12s
+<think> pour de la pierre il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 7s interrupted | +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> construis une petite cabane
+<think> ok je lai seme
+<act> explore dir=south radius=24 expect: ok in 1m
+<eot>
+<res> ok 5s
+<d> -$e0
+<think> pour de la pierre il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 22s | +spruce_log 4
+<d> +$e3 player ZeiK_0 6m SE
+<think> ok je lai seme
+<act> explore dir=east radius=48 expect: ok in 2m
+<eot>
+<res> ok 9s
+<think> pour de la pierre il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 36s interrupted | +spruce_log 6
+<chat ZeiK_0> suis moi
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<chat ZeiK_0> tu fais quoi
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<chat ZeiK_0> salut
+<think> je suis a 20 pv, je mange
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

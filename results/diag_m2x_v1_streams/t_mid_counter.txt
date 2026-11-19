@@ -1,0 +1,29 @@
+<obs>
+t 1d 07:00 day ; pos (0,65,32) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 9m below-NE (4,57,29) x4
+$b1 iron_ore 10m below-NW (-4,57,28) x2
+$b2 iron_ore 12m below-SW (-8,59,39)
+$b3 oak_log 1m NE (1,65,31) tree
+$b4 oak_log 3m N (-1,65,29) tree
+$b5 oak_log 4m SW (-3,65,35) tree
+$b6 coal_ore 8m below-SW (-3,59,37) x5
+$b7 coal_ore 9m below-S (-1,58,37) x8
+entities
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 17s | +oak_log 5
+<chat Lina> laisse tomber le bois, mine de la pierre
+<say> ca marche jarrete de bois
+<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m
+<eot>
+<res> ok 26s | +cobblestone 16, +dirt 2
+<eot>
+<say> fini, la pierre est posee
+<eot>

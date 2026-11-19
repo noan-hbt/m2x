@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> je mange un apple\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 723,
+"tok": 30
+},
+{
+"t": 1000,
+"text": "<think> je vais chercher de la nourriture\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 361,
+"tok": 32
+},
+{
+"t": 1000,
+"text": "<think> pas envie de me cooker, je change de plan\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 442,
+"tok": 36
+},
+{
+"t": 1000,
+"text": "<think> pas envie de me cooker, je change de plan\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 218,
+"tok": 36
+},
+{
+"t": 1000,
+"text": "<think> pas envie de me cooker, je change de plan\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 173,
+"tok": 36
+},
+{
+"t": 1000,
+"text": "<think> pas envie de me cooker, je change de plan\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 194,
+"tok": 36
+}
+]

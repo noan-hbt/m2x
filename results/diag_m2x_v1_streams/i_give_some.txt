@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (200,66,-128) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 7 ; free 35/36
+blocks
+$b0 iron_ore 17m below-S (199,52,-118) x6
+$b1 iron_ore 19m below-NW (192,53,-139) x3
+$b2 birch_log 10m E (210,66,-126) tree
+$b3 oak_log 10m E (210,66,-125) tree
+$b4 oak_log 12m E (212,66,-125) tree
+$b5 oak_log 12m E (212,65,-131) tree
+$b6 lapis_ore 19m below-SE (212,54,-120) x2
+$b7 coal_ore 13m below-NW (190,59,-133) x8
+$b8 coal_ore 14m below-E (213,62,-124) x6
+$b9 coal_ore 15m S (200,64,-113)
+$b10 copper_ore 16m below-W (191,53,-131) x3
+$b11 copper_ore 19m below-SW (186,61,-116) x6
+$b12 copper_ore 20m below-SE (212,53,-119) x4
+entities
+$e0 player Sam 5m E
+$e1 cow 15m SE
+$e2 cow 15m SE
+chests
+</obs>
+<chat Sam> file moi 3 pains
+<think> je file ca a $e0
+<act> give $e0 bread n=3 expect: have(bread)<=~-3 in 30s
+<eot>
+<res> ok 1s | -bread 3
+<ev> gave 3 bread
+<eot>

@@ -1,0 +1,21 @@
+<obs>
+t 1d 07:00 day ; pos (-24,74,96) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 4, stick 4 ; free 34/36
+blocks
+$b0 iron_ore 12m below-SW (-31,67,103) x3
+$b1 oak_log 2m S (-24,74,98) tree
+$b2 oak_log 5m SW (-28,74,99) tree
+$b3 birch_log 5m SE (-21,74,100) tree
+$b4 oak_log 5m E (-19,73,98) tree
+$b5 birch_log 6m W (-30,74,98) tree
+$b6 birch_log 9m SE (-19,74,104) tree
+$b7 spruce_log 11m above-NE (-19,81,89) tree
+$b8 spruce_log 11m above-N (-23,82,88) tree
+$b9 coal_ore 11m below-S (-25,66,103) x6
+entities
+chests
+</obs>
+<chat Lina> fais une pioche en bois
+<eot>
+<eot>

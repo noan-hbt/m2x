@@ -1,0 +1,69 @@
+<obs>
+t 1d 07:00 day ; pos (3003,150,3005) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held bread ; worn -/-/-/-
+inv wooden_pickaxe 1, iron_ingot 9, stick 4, stone_pickaxe 1, raw_iron 4, coal 2, furnace 1, bread 9, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 3 ; free 20/36
+blocks
+$b0 chest 1m SE (3004,150,3006)
+$b1 chest 3m SE (3005,150,3007)
+$b2 crafting_table 8m N (3004,150,2997)
+$b3 gold_block 3m E (3006,150,3004)
+$b4 diamond_block 11m N (3004,150,2994)
+$b5 glass 8m W (2995,150,3003)
+entities
+$e0 item porkchop x2 2m NE
+$e1 item porkchop x3 4m SE
+$e2 item porkchop x2 7m E
+$e3 item leather x1 8m W
+$e4 item leather x2 9m W
+$e5 item beef x2 9m SW
+$e6 pig 11m W
+$e7 item porkchop x4 12m NE
+$e8 item beef x2 12m N
+$e9 item beef x5 12m W
+$e10 cow 13m N
+$e11 item porkchop x3 13m N
+chests
+$c0 1m "empty" 0/27
+$c1 3m "empty" 0/27
+</obs>
+<chat Lina> file moi 5 lingots de fer
+<think> je vais chercher du fer
+<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more iron_ore within 32
+<ev> surprise have(raw_iron)>=+5
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca marche pas, je tente autre chose
+<act> explore dir=east radius=64 expect: have(raw_iron)>=+5 in 4m
+<eot>
+<res> failed 1s no_path | +porkchop 2 | could not explore that way
+<ev> surprise have(raw_iron)>=+5
+<d> -$e0
+<think> bon, autre strategie, ca veut pas passer
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 3s
+<think> pour 5 lingots de fer il me faut du fer
+<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more iron_ore within 32
+<ev> surprise have(raw_iron)>=+5
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> explore dir=south radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca marche pas, je tente autre chose
+<act> explore dir=north radius=64 expect: have(raw_iron)>=+5 in 4m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise have(raw_iron)>=+5
+<think> bon, autre strategie, ca veut pas passer
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s | +porkchop 3
+<d> -$e1

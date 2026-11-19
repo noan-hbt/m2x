@@ -1,0 +1,37 @@
+<obs>
+t 1d 07:00 day ; pos (3003,150,3007) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held bread ; worn -/-/-/-
+inv wooden_pickaxe 2, iron_ingot 16, stick 4, stone_pickaxe 2, raw_iron 4, coal 2, furnace 1, cobblestone 84, oak_planks 136, oak_door 1, bread 9, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 8 ; free 13/36
+blocks
+$b0 chest 1m NE (3004,150,3006)
+$b1 chest 2m E (3005,150,3007)
+$b2 crafting_table 10m N (3004,150,2997)
+$b3 gold_block 4m NE (3006,150,3004)
+$b4 diamond_block 13m N (3004,150,2994)
+$b5 glass 9m NW (2995,150,3003)
+entities
+$e0 item porkchop x2 7m E
+$e1 item leather x1 8m W
+$e2 item beef x2 9m W
+$e3 item leather x2 9m W
+$e4 cow 9m W
+$e5 item beef x5 12m W
+$e6 pig 13m NW
+$e7 item porkchop x4 14m NE
+$e8 item porkchop x3 15m N
+chests
+$c0 1m "empty" 0/27
+$c1 2m "empty" 0/27
+</obs>
+<chat Lina> construis toi une petite cabane
+<think> je vais dessiner le plan
+<meta> blueprint chalet size=(5,6,8) { palette w=stone_bricks f=oak_planks ; room w ((0,0,0),(4,5,7)) floor=f door=south roof=flat }
+<d> +$e9 player ZeiK_0 2m W
+<q> materials chalet
+<eot>
+<res q> stone_bricks 0/126, oak_planks 40/40
+<think> je vais chercher un peu de pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 6s
+<ev> surprise have(cobblestone)>=+3

@@ -1,0 +1,19 @@
+<obs>
+t 1d 07:00 day ; pos (0,65,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 4 ; free 35/36
+blocks
+$b0 oak_log 2m SW (-2,66,1) tree
+$b1 oak_log 3m N (0,65,-3) tree
+$b2 oak_log 5m W (-5,66,-2) tree
+$b3 birch_log 7m NE (3,65,-6) tree
+$b4 birch_log 7m SW (-6,66,4) tree
+$b5 coal_ore 9m below-E (5,58,-1) x8
+$b6 coal_ore 11m below-S (-3,58,8) x7
+$b7 copper_ore 8m below-SW (-3,59,4) x4
+entities
+chests
+</obs>
+<chat Lina> fais un coffre
+<eot>
+<eot>

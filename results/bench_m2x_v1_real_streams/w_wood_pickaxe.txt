@@ -1,0 +1,66 @@
+<obs>
+t 1d 07:00 day ; pos (2997,150,3006) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held apple ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 3 ; free 30/36
+blocks
+$b0 gold_block 9m E (3006,150,3004)
+$b1 diamond_block 14m NE (3004,150,2994)
+$b2 glass 4m NW (2995,150,3003)
+entities
+$e0 item leather x1 2m W
+$e1 item leather x2 3m NE
+$e2 item leather x2 3m SW
+$e3 item beef x2 3m SW
+$e4 item beef x3 4m E
+$e5 item porkchop x3 4m NE
+$e6 item dirt x12 4m NE
+$e7 item beef x2 4m W
+$e8 cow 5m SW
+$e9 item leather x1 5m W
+$e10 item beef x5 6m W
+$e11 item beef x3 6m NW
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> pour une pioche en bois il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<d> +$e12 pig 10m N
+<think> pas grand chose ici, je bouge
+<act> explore dir=north radius=48 expect: ok in 1m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca bloque, on part sur un autre plan
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | +dirt 12, +leather 2 | could not explore that way
+<ev> surprise ok
+<d> -$e1 ; -$e6
+<think> bon, autre strategie, ca veut pas passer
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s | +beef 3, +porkchop 3, +leather 1
+<d> -$e5 ; -$e9 ; -$e11
+<think> pour une pioche en bois il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> pas grand chose ici, je bouge
+<act> explore dir=south radius=48 expect: ok in 1m
+<eot>
+<res> failed 1s no_path | +beef 2 | could not explore that way
+<ev> surprise ok
+<d> -$e7
+<think> ca bloque, on part sur un autre plan
+<act> explore dir=north radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> bon, autre strategie, ca veut pas passer
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s

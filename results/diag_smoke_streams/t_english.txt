@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (-64,65,64) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 9m below-W (-72,61,63)
+$b1 iron_ore 9m below-NW (-66,57,60) x9
+$b2 iron_ore 10m below-W (-72,60,62)
+$b3 spruce_log 8m SW (-71,66,68) tree
+$b4 spruce_log 8m W (-72,66,66) tree
+$b5 spruce_log 8m NW (-70,65,58) tree
+$b6 copper_ore 6m below-W (-68,60,63)
+$b7 copper_ore 7m below-SE (-61,60,67) x4
+entities
+$e0 cow 7m NW
+$e1 cow 7m NW
+$e2 cow 16m NW
+$e3 cow 22m NW
+$e4 cow 24m W
+$e5 cow 31m W
+chests
+</obs>
+<chat Sam> hey can you get me some wood?
+<eot>
+<eot>

@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (0,82,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 17m below-W (-13,72,2) x3
+$b1 iron_ore 18m below-NE (10,70,-9) x3
+$b2 iron_ore 19m below-NE (11,68,-6) x4
+$b3 oak_log 14m W (-13,81,4) tree
+$b4 oak_log 21m SW (-15,82,14) tree
+$b5 coal_ore 11m below-N (3,77,-9)
+$b6 coal_ore 11m below-S (-1,73,6) x3
+$b7 coal_ore 12m below-NW (-10,77,-5) x9
+$b8 copper_ore 17m below-NE (5,66,-5) x5
+entities
+$e0 player Kev 6m E
+$e1 player Tomy 9m E
+$e2 cow 22m S
+$e3 cow 23m S
+$e4 cow 29m E
+$e5 cow 29m E
+chests
+</obs>
+<chat Kev> t as vu le match hier Tomy ?
+<say> pas de souci je men occupais pas de la
+<eot>
+<say> pas de souci je men occupais pas de la
+<eot>

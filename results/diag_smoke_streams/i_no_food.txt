@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (-8,76,-8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 10 ; free 35/36
+blocks
+$b0 iron_ore 10m below-SW (-12,70,-1)
+$b1 oak_log 2m S (-8,76,-6) tree
+$b2 birch_log 2m NE (-7,76,-10) tree
+$b3 oak_log 4m NE (-5,76,-10) tree
+$b4 oak_log 6m NW (-12,75,-12) tree
+$b5 birch_log 7m NW (-14,75,-12) tree
+$b6 birch_log 9m N (-11,75,-16) tree
+$b7 coal_ore 9m below-SE (-5,68,-4) x5
+$b8 coal_ore 12m below-SW (-14,70,0) x2
+$b9 copper_ore 8m below-N (-8,68,-9) x7
+entities
+$e0 pig 30m SE
+$e1 cow 31m E
+chests
+</obs>
+<chat Lina> t as a manger ?
+<eot>
+<eot>

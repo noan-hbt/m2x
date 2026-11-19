@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (-104,77,-104) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 9m below-S (-103,69,-100) x5
+$b1 iron_ore 12m below-NE (-96,70,-109) x4
+$b2 birch_log 4m SW (-106,78,-101) tree
+$b3 oak_log 4m SW (-107,78,-101) tree
+$b4 oak_log 4m SE (-102,77,-100) tree
+$b5 oak_log 5m E (-99,77,-105) tree
+$b6 birch_log 8m NW (-110,79,-109) tree
+$b7 birch_log 9m W (-112,79,-107) tree
+entities
+$e0 sheep 30m above-S
+$e1 chicken 32m above-S
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais couper le bois
+<act> chop n=3 expect: have(tag:logs)>=+9 in 2m
+<eot>
+<res> ok 55s | +oak_log 10, +birch_log 6
+<chat Lina> tu fais quoi ?
+<say> je coupe le bois
+<eot>
+<say> jai tout, le bois est pose
+<eot>

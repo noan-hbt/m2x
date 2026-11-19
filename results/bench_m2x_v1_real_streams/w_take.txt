@@ -1,0 +1,38 @@
+<obs>
+t 1d 07:00 day ; pos (3002,150,3004) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held bread ; worn -/-/-/-
+inv wooden_pickaxe 1, stick 4, stone_pickaxe 1, raw_iron 4, coal 2, furnace 1, bread 3, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 3 ; free 21/36
+blocks
+$b0 chest 3m SE (3004,150,3006)
+$b1 chest 4m SE (3005,150,3007)
+$b2 crafting_table 7m N (3004,150,2997)
+$b3 gold_block 4m E (3006,150,3004)
+$b4 diamond_block 10m N (3004,150,2994)
+$b5 glass 7m W (2995,150,3003)
+entities
+$e0 item porkchop x2 3m E
+$e1 item porkchop x3 6m SE
+$e2 item porkchop x2 8m E
+$e3 item leather x1 8m W
+$e4 pig 8m W
+$e5 item leather x2 9m SW
+$e6 item beef x2 9m SW
+$e7 item beef x2 11m N
+$e8 item beef x5 11m W
+$e9 item porkchop x4 11m NE
+$e10 cow 12m NE
+$e11 item porkchop x3 13m NE
+chests
+$c0 4m "bread 12, torch 8" 2/27
+$c1 3m "empty" 0/27
+</obs>
+<chat Lina> prends du pain dans le coffre
+<think> je regarde quel coffre en avoir
+<q> find bread in=chests
+<eot>
+<res q> $c0 12 (3005,150,3007)
+<think> y en a dans $c0
+<act> take bread n=6 chest=$c0 expect: have(bread)>=+6 in 20s
+<eot>
+<res> ok 1s | +bread 6
+<eot>

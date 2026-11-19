@@ -1,0 +1,44 @@
+<obs>
+t 1d 07:00 day rain ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held diamond_sword ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 item beef x3 6m S
+$e1 item leather x2 7m S
+$e2 item porkchop x2 7m SE
+$e3 item dirt x12 7m S
+$e4 item beef x2 7m NE
+$e5 item porkchop x3 9m SE
+$e6 item porkchop x3 9m E
+$e7 pig 9m E
+$e8 item porkchop x2 9m NE
+$e9 item beef x1 10m SW
+$e10 cow 10m SW
+$e11 item beef x1 10m SW
+chests
+</obs>
+<chat Lina> pose un bloc de cobble sur le bloc de diamant
+<act> place diamond_block expect: ok in 15s
+<eot>
+<res> failed 0s missing_items | need diamond_block
+<ev> surprise ok
+<act> drop diamond_block expect: have(diamond_block)==0 in 10s
+<eot>
+<res> failed 0s missing_items | no diamond_block
+<eot>
+<say> pas de bloc de diamant ici, jvais le chercher
+<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 1s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+1
+<eot>
+<say> pas de bloc de diamant ici, jvais le chercher
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok

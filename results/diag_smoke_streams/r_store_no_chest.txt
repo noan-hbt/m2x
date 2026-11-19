@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (0,76,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 30, oak_log 4 ; free 34/36
+blocks
+$b0 iron_ore 10m below-NE (5,70,-7) x3
+$b1 birch_log 2m SE (2,76,1) tree
+$b2 oak_log 3m E (3,76,0) tree
+$b3 birch_log 4m E (4,76,-1) tree
+$b4 oak_log 8m NE (7,76,-4) tree
+$b5 birch_log 10m SE (6,76,8) tree
+$b6 oak_log 11m NE (8,75,-8) tree
+$b7 coal_ore 10m below-W (-5,68,-2) x9
+$b8 copper_ore 8m below-SW (-3,71,6) x6
+entities
+$e0 chicken 8m N
+$e1 chicken 15m NE
+$e2 chicken 21m E
+$e3 chicken 23m E
+$e4 chicken 25m SE
+chests
+</obs>
+<chat Lina> range ta cobble dans un coffre
+<eot>
+<eot>

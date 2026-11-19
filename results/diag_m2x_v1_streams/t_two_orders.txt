@@ -1,0 +1,30 @@
+<obs>
+t 1d 07:00 day ; pos (0,68,0) forest sky ; light 15
+body hp 20/20 food 10/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, stick 4, bread 3 ; free 33/36
+blocks
+$b0 iron_ore 10m below-NE (4,61,-6) x4
+$b1 birch_log 1m NE (1,68,-1) tree
+$b2 birch_log 1m SW (-1,68,1) tree
+$b3 oak_log 4m NE (3,68,-2) tree
+$b4 oak_log 4m NE (2,68,-4) tree
+$b5 oak_log 4m NE (4,68,-2) tree
+$b6 birch_log 9m W (-8,68,-3) tree
+$b7 coal_ore 13m below-SE (7,61,8) x9
+entities
+$e0 sheep 8m SE
+$e1 sheep 14m SE
+$e2 sheep 15m SE
+chests
+</obs>
+<chat Lina> fais des torches et mange un truc
+<think> je note la tache et fais les torches
+<meta> task add "faire des torches" project=tools
+<act> craft torch n=4 expect: have(torch)>=+4 in 20s
+<eot>
+<res> ok 1s | +torch 4, -coal 1, -stick 1
+<think> petit creux, je mange
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> ok 2s | -bread 1
+<eot>

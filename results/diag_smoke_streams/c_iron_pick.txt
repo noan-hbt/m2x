@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (-8,70,8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, furnace 1, coal 4, oak_planks 8, stick 4, crafting_table 1 ; free 30/36
+blocks
+$b0 iron_ore 7m below-NW (-12,65,6) x3
+$b1 oak_log 3m S (-9,71,11) tree
+$b2 oak_log 4m NE (-5,70,5) tree
+$b3 oak_log 4m S (-9,71,12) tree
+$b4 birch_log 5m S (-9,71,13) tree
+$b5 birch_log 6m SW (-12,71,12) tree
+$b6 birch_log 8m SE (-5,71,15) tree
+$b7 coal_ore 8m below-SE (-5,65,13) x7
+$b8 coal_ore 10m below-E (0,64,7) x8
+$b9 coal_ore 11m below-SW (-13,64,16) x6
+entities
+$e0 pig 10m E
+$e1 pig 11m SE
+chests
+</obs>
+<chat Lina> fais toi une pioche en fer
+<eot>
+<eot>

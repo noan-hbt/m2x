@@ -1,0 +1,23 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (120,76,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_axe 1, bread 5, torch 8 ; free 32/36
+blocks
+$b0 iron_ore 10m below-W (112,70,-72) x7
+$b1 iron_ore 10m below-NW (112,72,-77) x5
+$b2 oak_log 1m SE (121,76,-71) tree
+$b3 oak_log 2m SW (118,76,-71) tree
+$b4 spruce_log 3m W (117,77,-73) tree
+$b5 oak_log 4m NW (118,76,-76) tree
+$b6 birch_log 5m S (119,76,-67) tree
+$b7 coal_ore 9m below-N (120,71,-79) x2
+$b8 coal_ore 9m below-SW (116,70,-67) x8
+entities
+$e0 pig 24m SE
+chests
+</obs>
+<eot>
+<eot>

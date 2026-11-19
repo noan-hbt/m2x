@@ -1,0 +1,19 @@
+<obs>
+t 1d 07:00 day ; pos (-64,66,64) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 2, bread 8, torch 16 ; free 32/36
+blocks
+$b0 oak_log 5m S (-63,67,69) tree
+$b1 birch_log 5m W (-69,66,66) tree
+$b2 oak_log 7m SE (-60,67,70) tree
+$b3 birch_log 8m S (-62,68,71) tree
+$b4 birch_log 8m SW (-68,67,71) tree
+$b5 coal_ore 10m below-S (-65,59,71) x6
+$b6 coal_ore 10m below-N (-62,60,56) x7
+$b7 copper_ore 12m below-SE (-58,59,71) x8
+entities
+chests
+</obs>
+<chat Lina> trouve des diamants
+<eot>
+<eot>

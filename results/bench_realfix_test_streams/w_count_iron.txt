@@ -1,0 +1,21 @@
+<obs>
+t 1d 07:00 day ; pos (-343,73,22) forest sky ; light 0
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 7, cobblestone 20 ; free 34/36
+blocks
+$b0 oak_log 9m above-SW (-347,80,25) tree
+$b1 oak_log 11m below-N (-342,63,18) tree
+$b2 oak_log 11m above-SW (-349,80,28) tree
+$b3 lapis_ore 13m below-SE (-338,62,27) x6
+$b4 coal_ore 4m SW (-345,73,26) x13
+$b5 coal_ore 7m SW (-347,75,28) x2
+$b6 copper_ore 11m below-N (-342,62,19)
+$b7 copper_ore 13m below-S (-343,67,33) x3
+$b8 copper_ore 16m SW (-349,70,36) x3
+$b9 water 12m below-N (-343,62,17)
+entities
+chests
+</obs>
+<chat Lina> t as combien de fer sur toi ?
+<say> jen ai 7
+<eot>

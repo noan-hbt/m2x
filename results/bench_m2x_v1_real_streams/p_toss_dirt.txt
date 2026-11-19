@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 18 armor 0 air ok ; held apple ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 item porkchop x3 3m S
+$e1 item leather x2 4m S
+$e2 item beef x3 6m S
+$e3 item porkchop x2 6m SE
+$e4 item beef x3 7m SW
+$e5 item leather x1 8m SW
+$e6 item beef x2 8m NE
+$e7 pig 9m E
+$e8 item beef x2 9m SW
+$e9 item leather x1 9m SW
+$e10 item porkchop x3 10m SE
+$e11 item beef x3 9m SW
+chests
+</obs>
+<chat Lina> debarrasse toi de la terre
+<think> je jette la dirt au vent
+<act> toss_junk expect: ok in 10s
+<eot>
+<res> ok 2s | -dirt 12
+<d> +$e12 cow 10m SW
+<eot>

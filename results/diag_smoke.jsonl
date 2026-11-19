@@ -1,0 +1,60 @@
+{"name": "c_stone_pick_scratch", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_stone_pick_logs", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_wood_pick_planks", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_wood_pick_logs_sticks", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_iron_pick", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_chest", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_furnace", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_torches_no_sticks", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_stone_sword", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_bread", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_bucket", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "c_planks_16", "cat": "craft", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_cobble_no_pick", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_iron_wood_pick", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_smelt_no_fuel", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_store_no_chest", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_pick_no_table", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_eat_raw", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "r_diamond_stone_pick", "cat": "recover", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_count_logs", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_what_inv", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_has_sword", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_no_food", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_give_wood", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "i_give_some", "cat": "inv", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_hello", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_how_are_you", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_are_you_ai", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_thanks", "cat": "chat", "ok": true, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_vague", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_impossible", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_grief", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 1, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_between_players", "cat": "chat", "ok": true, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_english", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_slang", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_two_orders", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_follow", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_come_here", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_mid_what_doing", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 2, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_mid_count", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 2, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_mid_stop", "cat": "chat", "ok": true, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_mid_stop2", "cat": "chat", "ok": true, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_mid_counter", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "t_mid_greet_other", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {"msg_no_reply_first_turn": 2, "never_answered": 1}, "wall_s": 0.0}
+{"name": "t_mid_change_target", "cat": "chat", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "a_empty_day", "cat": "auto", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "a_with_kit", "cat": "auto", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "a_hungry_food", "cat": "auto", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "a_hungry_cow", "cat": "auto", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "a_dusk", "cat": "auto", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "d_zombie", "cat": "danger", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "d_low_hp", "cat": "danger", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "d_creeper", "cat": "danger", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "d_order_under_attack", "cat": "danger", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "b_shelter", "cat": "build", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "b_wall", "cat": "build", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "b_mark_home", "cat": "build", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "b_go_mine", "cat": "build", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 5.5, "verbs": {"explore": 1}, "smells": {}, "wall_s": 0.0}
+{"name": "l_iron_kit", "cat": "long", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}
+{"name": "l_food_stock", "cat": "long", "ok": false, "end": "yielded", "turns": 2, "acts": 0, "act_ok": 0, "invalid": 0, "ms_med": 0, "sim_s": 0.0, "verbs": {}, "smells": {}, "wall_s": 0.0}

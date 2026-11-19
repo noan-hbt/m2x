@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (152,65,128) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 14m below-E (158,52,127) x3
+$b1 iron_ore 17m below-E (159,49,127)
+$b2 iron_ore 25m below-NE (166,52,112) x2
+$b3 oak_log 10m S (155,65,138) tree
+$b4 oak_log 13m SE (163,65,134) tree
+$b5 coal_ore 13m below-W (142,57,125) x5
+$b6 coal_ore 18m below-SW (137,57,135) x3
+$b7 coal_ore 19m below-NE (160,53,115) x2
+$b8 copper_ore 12m below-NE (159,56,125) x4
+$b9 copper_ore 13m below-E (161,56,127) x2
+$b10 copper_ore 16m below-W (139,57,133) x6
+$b11 water 13m W (140,62,125)
+entities
+chests
+</obs>
+<chat Lina> va dans le nether
+<eot>
+<eot>

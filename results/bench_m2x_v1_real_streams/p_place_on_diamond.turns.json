@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place diamond_block expect: ok in 15s\n<eot>",
+"ms": 653,
+"tok": 18
+},
+{
+"t": 1000,
+"text": "<act> drop diamond_block expect: have(diamond_block)==0 in 10s\n<eot>",
+"ms": 598,
+"tok": 23
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 173,
+"tok": 4
+},
+{
+"t": 1000,
+"text": "<say> pas de bloc de diamant ici, jvais le chercher\n<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 2m\n<eot>",
+"ms": 980,
+"tok": 43
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 172,
+"tok": 4
+},
+{
+"t": 1000,
+"text": "<say> pas de bloc de diamant ici, jvais le chercher\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 513,
+"tok": 39
+}
+]

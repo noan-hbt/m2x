@@ -1,0 +1,20 @@
+<obs>
+t 1d 07:00 day ; pos (-24,65,80) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 3m N (-24,65,77) tree
+$b1 oak_log 4m SE (-22,66,83) tree
+$b2 birch_log 5m SW (-27,66,84) tree
+$b3 birch_log 6m W (-30,65,79) tree
+$b4 oak_log 6m E (-18,65,79) tree
+$b5 birch_log 6m S (-23,66,86) tree
+$b6 coal_ore 5m below-SW (-25,61,82) x7
+$b7 copper_ore 8m below-S (-22,61,87) x3
+entities
+$e0 player Kev 15m E
+chests
+</obs>
+<chat Kev> viens ici
+<eot>
+<eot>

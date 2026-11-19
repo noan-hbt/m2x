@@ -1,0 +1,51 @@
+<obs>
+t 1d 07:00 day ; pos (80,65,-80) forest sky ; light 15
+body hp 4/20 food 20/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 4 ; free 35/36
+blocks
+$b0 iron_ore 7m below-W (78,58,-80) x5
+$b1 iron_ore 10m below-NE (84,60,-88) x4
+$b2 iron_ore 12m below-W (72,57,-83) x3
+$b3 oak_log 2m E (82,65,-80) tree
+$b4 birch_log 5m N (81,65,-85) tree
+$b5 birch_log 6m N (78,65,-86) tree
+$b6 birch_log 6m E (86,65,-82) tree
+$b7 oak_log 6m NW (76,65,-85) tree
+$b8 oak_log 7m N (81,65,-87) tree
+$b9 coal_ore 8m below-W (74,59,-80) x3
+$b10 coal_ore 9m below-N (78,60,-87) x2
+$b11 copper_ore 11m below-SE (84,59,-72) x4
+entities
+$e0 zombie 10m E hp 20
+$e1 sheep 28m NE
+$e2 sheep 32m NE
+chests
+</obs>
+<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+4
+<d> hp 6
+<think> pour miner de la coal il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 5s died | -bread 4 | hp -6 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> died zombie at (80,65,-80)
+<ev> surprise have(tag:logs)>=+3
+<d> -$e0 ; hp 20
+<think> je suis mort, je vais ailleurs
+<act> flee #zombie dist=24 expect: hostile>16 in 30s
+<eot>
+<res> failed 0s no_target_known | no zombie nearby
+<think> pas grand chose en stock, je vais chercher des ressources
+<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+4
+<think> pour miner de la coal il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 13s | +oak_log 5, +bread 4

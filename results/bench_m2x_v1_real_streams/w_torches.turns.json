@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> pour des torches il me faut du charbon\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 1021,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<think> je vais chercher ailleurs, ici y a rien\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 693,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<think> ca marche pas, je tente autre chose\n<act> explore dir=east radius=64 expect: have(coal)>=+4 in 3m\n<eot>",
+"ms": 724,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> pas grave, je fais ca autrement\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 627,
+"tok": 30
+},
+{
+"t": 1000,
+"text": "<think> pour des torches il me faut du charbon\n<act> mine coal_ore n=4 expect: have(coal)>=+4 in 2m\n<eot>",
+"ms": 233,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<think> pas de chance ici, jvais fouiller ailleurs\n<act> explore dir=south radius=48 expect: ok in 2m\n<eot>",
+"ms": 576,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<think> ca marche pas, je tente autre chose\n<act> explore dir=north radius=64 expect: have(coal)>=+4 in 3m\n<eot>",
+"ms": 183,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> bon, autre strategie, ca veut pas passer\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 423,
+"tok": 32
+}
+]

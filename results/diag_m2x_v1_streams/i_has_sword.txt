@@ -1,0 +1,33 @@
+<obs>
+t 1d 07:00 day ; pos (0,83,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, dirt 10 ; free 34/36
+blocks
+$b0 iron_ore 14m below-W (-8,72,-3) x5
+$b1 iron_ore 16m below-N (-4,71,-10) x6
+$b2 iron_ore 16m below-E (10,70,-1) x3
+$b3 oak_log 14m N (-3,84,-14) tree
+$b4 birch_log 16m N (5,84,-15) tree
+$b5 birch_log 16m N (6,84,-15) tree
+$b6 oak_log 18m NW (-10,83,-15) tree
+$b7 oak_log 19m NW (-13,83,-14) tree
+$b8 birch_log 19m NW (-14,83,-13) tree
+$b9 coal_ore 11m below-NE (1,72,-1)
+$b10 coal_ore 14m below-W (-10,74,-4) x10
+$b11 coal_ore 15m below-SE (7,72,7) x6
+$b12 copper_ore 20m below-NE (13,78,-14) x3
+entities
+$e0 chicken 20m W
+$e1 sheep 20m E
+$e2 chicken 23m NE
+$e3 chicken 23m N
+$e4 chicken 26m NW
+$e5 sheep 27m E
+$e6 chicken 29m NW
+chests
+</obs>
+<chat Lina> t as une epee ?
+<say> jai une epee en fer, cest bon
+<eot>
+<say> nickel jai une epee en fer
+<eot>

@@ -1,0 +1,64 @@
+<obs>
+t 1d 07:00 day ; pos (2999,150,3006) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held apple ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1, stick 4, stone_pickaxe 1, cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 8, leather 3, dirt 12, porkchop 3 ; free 23/36
+blocks
+$b0 gold_block 7m E (3006,150,3004)
+$b1 diamond_block 13m NE (3004,150,2994)
+$b2 glass 5m NW (2995,150,3003)
+entities
+$e0 item beef x3 2m E
+$e1 item leather x1 4m W
+$e2 item leather x2 5m SW
+$e3 item beef x2 5m SW
+$e4 pig 6m E
+$e5 item porkchop x3 7m E
+$e6 item porkchop x2 6m E
+$e7 item beef x5 8m W
+$e8 item porkchop x2 11m E
+$e9 cow 12m NE
+$e10 item beef x2 14m NE
+$e11 item porkchop x4 15m NE
+chests
+</obs>
+<chat Lina> mine du charbon, genre 4
+<think> pour 4 charbon il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> rien a trouver par ici, je vais fouiller ailleurs
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca passe pas, je tente une autre approche
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | +beef 3 | could not explore that way
+<ev> surprise ok
+<d> -$e0
+<think> bon, faut pas faire ca comme ca
+<act> explore dir=south radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> bon, faut pas faire ca comme ca
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s
+<think> pour 4 charbon il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> pas grand chose ici, je bouge
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> bon, faut pas faire ca comme ca
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok

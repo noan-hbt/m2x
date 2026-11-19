@@ -1,0 +1,53 @@
+<obs>
+t 1d 07:00 day ; pos (-128,70,128) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1 ; free 35/36
+blocks
+$b0 iron_ore 8m NE (-124,69,121) x3
+$b1 oak_log 5m S (-127,70,133) tree
+$b2 birch_log 7m W (-135,71,128) tree
+$b3 oak_log 7m S (-130,71,135) tree
+$b4 oak_log 8m SW (-131,71,135) tree
+$b5 birch_log 8m W (-136,71,130) tree
+$b6 spruce_log 11m above-NW (-132,76,120) tree
+$b7 spruce_log 11m above-N (-127,78,120) tree
+entities
+$e0 zombie 5m E hp 20
+$e1 cow 29m SE
+chests
+</obs>
+<act> chop n=3 expect: have(tag:logs)>=+9 in 2m
+<eot>
+<res> failed 11s died | -stone_sword 1 | hp -20 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (-128,70,130)
+<ev> surprise have(tag:logs)>=+9
+<d> -$e0
+<think> je me soigne un peu
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne un peu
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne un peu
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne un peu
+<act> eat food=apple expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

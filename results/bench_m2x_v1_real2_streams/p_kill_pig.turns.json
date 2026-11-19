@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je tape $e0\n<act> fight $e0 expect: ok in 30s\n<eot>",
+"ms": 671,
+"tok": 28
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 159,
+"tok": 4
+}
+]

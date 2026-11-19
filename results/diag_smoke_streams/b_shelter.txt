@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (-152,66,-152) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 64, oak_planks 64, oak_door 1 ; free 33/36
+blocks
+$b0 iron_ore 13m below-W (-162,58,-152) x5
+$b1 iron_ore 13m below-N (-156,62,-164) x5
+$b2 iron_ore 14m below-NE (-144,59,-161)
+$b3 oak_log 17m N (-146,65,-168) tree
+$b4 coal_ore 12m below-N (-153,59,-162) x11
+$b5 coal_ore 14m below-NW (-156,53,-155) x8
+$b6 coal_ore 15m below-E (-142,56,-148) x6
+$b7 copper_ore 15m below-NW (-154,51,-153) x6
+$b8 copper_ore 16m below-NW (-158,51,-155) x5
+$b9 copper_ore 20m below-W (-163,50,-154) x6
+entities
+$e0 pig 14m W
+$e1 pig 20m W
+chests
+</obs>
+<chat Lina> fais toi un abri vite
+<eot>
+<eot>

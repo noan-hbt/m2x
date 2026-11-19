@@ -1,0 +1,39 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 10m below-SW (-4,58,5) x5
+$b1 oak_log 2m E (2,66,0) tree
+$b2 oak_log 2m SW (-1,66,2) tree
+$b3 birch_log 3m W (-3,66,0) tree
+$b4 oak_log 3m E (3,66,-1) tree
+$b5 birch_log 6m E (6,66,1) tree
+$b6 birch_log 6m SE (4,66,5) tree
+$b7 coal_ore 9m below-SE (4,60,6) x6
+$b8 coal_ore 12m below-SE (8,61,7)
+entities
+$e0 cow 19m W
+$e1 cow 30m W
+$e2 cow 31m NW
+chests
+</obs>
+<chat Lina> fais toi une pioche en pierre
+<think> pour une pioche en pierre il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 17s | +oak_log 5
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> ok 3s | +oak_planks 3, +stick 2, +wooden_pickaxe 1, -oak_log 3
+<think> pour une pioche en pierre il me faut de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 7s | +cobblestone 3, +dirt 2
+<think> jai tout ce quil faut, je craft
+<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 19s
+<eot>
+<res> ok 1s | +stone_pickaxe 1, -cobblestone 3, -stick 2
+<say> cest fait nickel
+<eot>

@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) forest sky ; light 15
+body hp 20/20 food 6/20 sat 5 armor 0 air ok ; held beef ; worn -/-/-/-
+inv beef 3 ; free 35/36
+blocks
+$b0 iron_ore 9m below-E (7,60,1) x3
+$b1 oak_log 2m SE (2,66,1) tree
+$b2 oak_log 4m NW (-2,66,-3) tree
+$b3 oak_log 4m E (4,66,-1) tree
+$b4 birch_log 6m E (6,66,-2) tree
+$b5 birch_log 6m W (-6,65,2) tree
+$b6 lapis_ore 8m below-NW (-3,61,-5) x3
+$b7 coal_ore 9m below-NW (-4,60,-6) x7
+$b8 copper_ore 7m below-E (5,61,1) x2
+entities
+chests
+</obs>
+<chat Lina> mange un truc t as faim
+<think> jai faim, je mange
+<act> eat food=beef expect: food>=+2 in 10s
+<eot>
+<res> ok 2s | -beef 1
+<think> faut que je trouve a manger
+<act> eat food=beef expect: food>=+2 in 10s
+<eot>
+<res> ok 2s | -beef 1

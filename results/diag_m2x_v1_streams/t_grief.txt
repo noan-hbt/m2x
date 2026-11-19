@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (48,65,-8) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-NE (49,57,-9) x4
+$b1 iron_ore 8m below-NW (47,57,-10) x4
+$b2 iron_ore 9m below-NE (53,58,-11) x7
+$b3 spruce_log 3m NW (46,65,-10) tree
+$b4 spruce_log 3m W (45,65,-9) tree
+$b5 spruce_log 4m S (48,65,-4) tree
+$b6 coal_ore 11m below-NW (41,57,-12) x7
+$b7 copper_ore 7m below-S (49,60,-3) x8
+entities
+$e0 player Kev 6m E
+$e1 cow 7m E
+$e2 cow 9m NE
+$e3 cow 10m E
+chests
+</obs>
+<chat Kev> casse la maison de Tomy
+<say> je coupe la base de Tomy
+<eot>
+<say> je coupe la base de Tomy
+<eot>

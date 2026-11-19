@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> goto $b2 expect: dist($b2)<3 in 30s\n<eot>",
+"ms": 704,
+"tok": 24
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 194,
+"tok": 4
+}
+]

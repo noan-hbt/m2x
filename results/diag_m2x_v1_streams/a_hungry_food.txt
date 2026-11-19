@@ -1,0 +1,33 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-8,65,-8) forest sky ; light 15
+body hp 20/20 food 4/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 4 ; free 35/36
+blocks
+$b0 iron_ore 9m below-NW (-13,60,-14)
+$b1 oak_log 2m NW (-9,65,-10) tree
+$b2 oak_log 3m SW (-10,65,-6) tree
+$b3 oak_log 3m N (-8,65,-11) tree
+$b4 birch_log 5m SW (-11,65,-4) tree
+$b5 birch_log 6m W (-14,65,-9) tree
+$b6 birch_log 6m SE (-3,65,-4) tree
+$b7 lapis_ore 13m below-SE (0,57,-2) x3
+entities
+$e0 pig 23m NW
+$e1 pig 24m NW
+$e2 pig 27m NW
+$e3 pig 30m W
+chests
+</obs>
+<think> je reste a la base, je vois
+<act> wait 1m expect: ok in 1m
+<eot>
+<res> ok 60s
+<eot>
+<think> je reste a la base, je vois
+<act> wait 1m expect: ok in 1m
+<eot>
+<res> ok 60s
+<eot>

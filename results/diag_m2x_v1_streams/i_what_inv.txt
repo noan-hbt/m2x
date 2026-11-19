@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (-8,69,-8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, bread 5, cobblestone 20 ; free 33/36
+blocks
+$b0 oak_log 5m S (-9,69,-3) tree
+$b1 oak_log 5m W (-13,70,-9) tree
+$b2 oak_log 6m E (-2,69,-10) tree
+$b3 birch_log 8m SE (-4,69,-1) tree
+$b4 birch_log 8m S (-9,69,0) tree
+$b5 birch_log 9m SW (-13,69,-1) tree
+$b6 coal_ore 5m below-NW (-10,65,-9) x7
+$b7 coal_ore 9m below-SW (-15,65,-4) x9
+entities
+$e0 pig 13m SE
+$e1 pig 20m S
+$e2 sheep 31m NE
+$e3 sheep 32m NE
+chests
+</obs>
+<chat Lina> t as quoi sur toi ?
+<say> 20 pv, bof
+<eot>
+<say> 20 pv, bof
+<eot>

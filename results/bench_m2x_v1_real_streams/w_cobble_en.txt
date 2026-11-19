@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (3003,150,3009) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held bread ; worn -/-/-/-
+inv wooden_pickaxe 2, iron_ingot 16, stick 4, stone_pickaxe 1, raw_iron 4, coal 2, furnace 1, cobblestone 20, bread 9, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 8 ; free 18/36
+blocks
+$b0 chest 3m NE (3005,150,3007)
+$b1 chest 3m N (3004,150,3006)
+$b2 crafting_table 12m N (3004,150,2997)
+$b3 gold_block 6m NE (3006,150,3004)
+$b4 diamond_block 15m N (3004,150,2994)
+$b5 glass 10m NW (2995,150,3003)
+entities
+$e0 item porkchop x2 8m NE
+$e1 item beef x2 8m W
+$e2 item leather x2 9m W
+$e3 item leather x1 9m W
+$e4 cow 11m NW
+$e5 item beef x5 12m W
+$e6 pig 13m NW
+$e7 item porkchop x4 15m N
+$e8 item beef x2 16m N
+chests
+$c0 3m "empty" 0/27
+$c1 3m "empty" 0/27
+</obs>
+<chat Sam> Can you get me some cobblestone? like 16
+<say> ya, 16 cobblestone is ready
+<d> -$e8
+<eot>
+<say> done, have both
+<eot>

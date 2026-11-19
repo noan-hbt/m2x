@@ -1,0 +1,35 @@
+<obs>
+t 1d 07:00 day ; pos (-8,74,24) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-E (-4,67,24) x6
+$b1 birch_log 2m NE (-7,75,23) tree
+$b2 oak_log 5m S (-7,73,29) tree
+$b3 birch_log 6m SW (-13,74,27) tree
+$b4 oak_log 7m W (-15,74,23) tree
+$b5 birch_log 7m E (-1,74,26) tree
+$b6 oak_log 8m E (0,74,23) tree
+$b7 coal_ore 11m below-N (-10,66,16) x3
+$b8 copper_ore 9m below-S (-7,68,30) x6
+$b9 copper_ore 10m below-SW (-14,67,28) x3
+entities
+$e0 chicken 16m W
+$e1 chicken 22m W
+$e2 chicken 22m W
+$e3 pig 29m below-S
+chests
+</obs>
+<chat Lina> aide moi
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 17s | +birch_log 5
+<think> ok je peux faire oak_planks
+<act> seq[craft birch_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> ok 3s | +birch_planks 3, +stick 2, +wooden_pickaxe 1, -birch_log 3
+<think> je vais chercher de la pierre
+<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m
+<eot>
+<res> ok 16s | +cobblestone 11

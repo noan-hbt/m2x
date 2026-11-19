@@ -1,0 +1,41 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (120,76,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_axe 1, bread 5, torch 8 ; free 32/36
+blocks
+$b0 iron_ore 10m below-W (112,70,-72) x7
+$b1 iron_ore 10m below-NW (112,72,-77) x5
+$b2 oak_log 1m SE (121,76,-71) tree
+$b3 oak_log 2m SW (118,76,-71) tree
+$b4 spruce_log 3m W (117,77,-73) tree
+$b5 oak_log 4m NW (118,76,-76) tree
+$b6 birch_log 5m S (119,76,-67) tree
+$b7 coal_ore 9m below-N (120,71,-79) x2
+$b8 coal_ore 9m below-SW (116,70,-67) x8
+entities
+$e0 pig 24m SE
+chests
+</obs>
+<think> je vais chercher du fer en premier
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m
+<eot>
+<res> ok 14s | +cobblestone 4, +dirt 4, +raw_iron 3
+<think> pour le stock, je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 14s | +dirt 6, +oak_log 5
+<think> ok je peux faire stone pickaxe
+<act> seq[craft oak_planks n=8; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> ok 3s | +oak_planks 2, +stick 2, +stone_pickaxe 1, -cobblestone 3, -oak_log 2
+<think> je vais chercher du fer en premier
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m
+<eot>
+<res> ok 6s | +raw_iron 3, +cobblestone 1
+<say> voila, tout est regle
+<eot>
+<say> nickel, jai tout
+<eot>

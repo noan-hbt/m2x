@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais miner la mine\n<act> mine gold_ore n=1 expect: have(raw_gold)>=+1 in 2m\n<eot>",
+"ms": 913,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<think> pas danimaux ici, je vais voir plus loin\n<act> explore dir=north radius=48 expect: ok in 2m\n<eot>",
+"ms": 738,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<think> bloque, je vais myposer autrement\n<act> explore dir=east radius=64 expect: ok in 3m\n<eot>",
+"ms": 717,
+"tok": 33
+},
+{
+"t": 1000,
+"text": "<think> ca bloque, on part sur un autre plan\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 676,
+"tok": 32
+},
+{
+"t": 1000,
+"text": "<think> pour le stock, je vais chercher du cuivre\n<act> mine copper_ore n=3 expect: have(raw_copper)>=+3 in 2m\n<eot>",
+"ms": 916,
+"tok": 41
+}
+]

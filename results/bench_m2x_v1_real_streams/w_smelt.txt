@@ -1,0 +1,68 @@
+<obs>
+t 1d 07:00 day ; pos (3003,150,2997) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held apple ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1, stick 4, stone_pickaxe 1, raw_iron 4, coal 2, furnace 1, cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 3 ; free 20/36
+blocks
+$b0 diamond_block 3m N (3004,150,2994)
+$b1 gold_block 8m SE (3006,150,3004)
+$b2 glass 10m SW (2995,150,3003)
+entities
+$e0 item beef x2 4m NE
+$e1 item porkchop x4 6m NE
+$e2 item porkchop x2 7m S
+$e3 item porkchop x3 7m NE
+$e4 pig 9m S
+$e5 cow 9m SE
+$e6 item porkchop x2 11m SE
+$e7 item porkchop x3 12m S
+$e8 item leather x1 12m SW
+$e9 item leather x2 14m SW
+$e10 item beef x2 14m SW
+$e11 item beef x5 15m SW
+chests
+</obs>
+<chat Lina> cuis le fer que t as
+<think> je pose le plan du craft
+<say> ok jfais ca
+<meta> blueprint furnace_seq_1 size=(5,1,5) { palette c=stone_bricks l=oak_log ; clear ((0,0,0),(4,0,4)) ; wall c (0,0,0) (4,0,0) ; pillar l (0,0,0) h=5 ; mirror x ; clear ((2,4,0),(2,4,4)) }
+<res> invalid 0s | 'wall' needs h=
+<q> materials furnace_seq_1
+<eot>
+<res> invalid 0s | unknown blueprint 'furnace_seq_1' (no blueprints yet)
+<think> ca a merde, je vais moccuper du probleme
+<act> craft furnace expect: have(furnace)>=+1 in 15s
+<eot>
+<res> failed 0s missing_tool | needs a crafting_table nearby
+<ev> surprise have(furnace)>=+1
+<act> place crafting_table expect: ok in 10s
+<eot>
+<res> ok 0s | -crafting_table 1
+<think> faut du bois pour crafter ce que je veux
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> pas grand chose ici, je bouge
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> pas moyen, je pars sur autre chose
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> bon, faut pas faire ca comme ca
+<act> explore dir=south radius=48 expect: ok in 2m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> bon, faut pas faire ca comme ca
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s
+<think> pour crafter furnace il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3

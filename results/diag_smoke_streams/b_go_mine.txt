@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (-40,83,-40) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 20m below-NW (-53,71,-49) x2
+$b1 iron_ore 23m below-NE (-29,68,-54) x6
+$b2 oak_log 21m NE (-24,83,-54) tree
+$b3 coal_ore 10m below-S (-41,74,-35) x7
+$b4 coal_ore 17m below-W (-55,78,-45) x5
+$b5 copper_ore 12m below-E (-35,72,-39) x4
+$b6 copper_ore 17m below-N (-38,67,-46) x7
+$b7 copper_ore 23m below-N (-44,67,-56) x7
+entities
+$e0 cow 29m W
+chests
+</obs>
+<act> explore dir=west radius=32 expect: ok in 1m
+<res> ok 6s
+<d> +$e1 cow 21m NW
+<chat Lina> va a la mine
+<eot>
+<eot>

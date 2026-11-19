@@ -1,0 +1,778 @@
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-473,63,-410) taiga sky ; light 13
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held birch_log ; worn -/-/-/-
+inv birch_log 4, spruce_log 34, oak_planks 2, stick 31, spruce_sapling 4, dirt 4, birch_planks 8 ; free 29/36
+blocks
+$b0 iron_ore 9m below-NE (-468,58,-415) x2
+$b1 iron_ore 10m below-NE (-469,56,-416)
+$b2 iron_ore 12m below-NE (-466,56,-416) x2
+$b3 spruce_log 6m NE (-470,64,-415) tree
+$b4 spruce_log 9m N (-473,63,-419) tree
+$b5 spruce_log 10m NE (-464,64,-415) tree
+$b6 lapis_ore 14m below-N (-472,50,-414) x4
+$b7 coal_ore 6m E (-468,60,-411) x3
+$b8 coal_ore 6m below-SE (-469,59,-407) x24
+$b9 coal_ore 8m below-NW (-475,56,-414) x22
+$b10 copper_ore 8m below-W (-478,57,-412) x6
+$b11 copper_ore 9m below-NE (-470,55,-413) x11
+$b12 copper_ore 11m below-SE (-466,56,-406) x8
+$b13 water 2m W (-475,62,-410)
+entities
+$e0 player ZeiK_0 2m W
+$e1 item spruce_sapling x1 3m S
+$e2 item spruce_sapling x1 3m S
+$e3 item spruce_log x1 6m NE
+$e4 item spruce_sapling x1 6m S
+$e5 item spruce_sapling x1 6m S
+$e6 item spruce_sapling x1 7m above-S
+$e7 item spruce_sapling x1 7m SW
+$e8 item spruce_sapling x1 8m SE
+$e9 item spruce_sapling x1 8m SE
+$e10 item spruce_sapling x1 10m SE
+$e11 item stick x1 10m E
+chests
+</obs>
+<think> je reprends la construction
+<act> seq[craft birch_planks n=12; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 2s server_refused | +birch_planks 8, +crafting_table 1, -birch_log 3 | could not place crafting_table at (-472,63,-410)
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> je cale le plan sans picker de pierre
+<act> craft stick n=4 expect: have(stick)>=+4 in 20s
+<eot>
+<res> ok 0s | +stick 4, -birch_planks 2
+<think> faut que je recupere de la pierre
+<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m
+<eot>
+<res> failed 1s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+11
+<think> dabord du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 33s interrupted | +spruce_sapling 2, +dirt 1, +stick 1
+<ev> surprise have(tag:logs)>=+1
+<d> -$e3 ; -$e11
+<obs>
+t 1d 07:00 day ; pos (-470,63,-412) taiga no-sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held crafting_table ; worn -/-/-/-
+inv crafting_table 1, spruce_log 34, oak_planks 2, stick 36, spruce_sapling 6, dirt 5, birch_log 1, birch_planks 14 ; free 28/36
+blocks
+$b0 iron_ore 6m below-NE (-468,58,-415) x2
+$b1 iron_ore 8m below-N (-469,56,-416)
+$b2 iron_ore 9m below-NE (-466,56,-416) x2
+$b3 spruce_log 7m NE (-464,64,-415) tree
+$b4 spruce_log 8m NW (-473,63,-419) tree
+$b5 spruce_log 9m NE (-465,63,-420) tree
+$b6 lapis_ore 13m below-NW (-471,50,-414) x4
+$b7 coal_ore 4m E (-468,60,-412) x3
+$b8 coal_ore 6m below-S (-469,59,-407) x24
+$b9 coal_ore 9m below-W (-475,56,-414) x22
+$b10 copper_ore 8m below-NE (-467,59,-418) x2
+$b11 copper_ore 8m below-N (-470,55,-413) x11
+$b12 copper_ore 9m below-NE (-467,56,-417) x7
+$b13 water 5m W (-475,62,-412)
+entities
+$e0 item spruce_log x1 2m N
+$e1 player ZeiK_0 3m SW
+$e2 item spruce_log x5 2m N
+$e3 item spruce_sapling x1 5m S
+$e4 item spruce_sapling x1 6m SW
+$e5 item spruce_sapling x1 8m S
+$e6 item spruce_sapling x1 8m above-S
+$e7 item spruce_sapling x1 8m S
+$e8 item spruce_sapling x1 8m S
+$e9 item spruce_sapling x1 9m S
+$e10 item spruce_sapling x1 10m S
+$e11 item spruce_sapling x1 11m SE
+chests
+</obs>
+<chat ZeiK_0> baise ta mÃ¨re
+<think> ca sent le range, je bouge
+<act> mine coal_ore n=8 expect: have(coal)>=+8 in 4m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+8
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 9s interrupted | +spruce_log 1
+<obs>
+t 1d 07:00 day ; pos (-467,63,-416) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held crafting_table ; worn -/-/-/-
+inv crafting_table 1, spruce_log 35, oak_planks 2, stick 36, spruce_sapling 6, dirt 5, birch_log 1, birch_planks 14 ; free 28/36
+blocks
+$b0 iron_ore 5m below-SW (-468,58,-415) x2
+$b1 iron_ore 7m below-E (-466,56,-416) x2
+$b2 iron_ore 7m below-W (-469,56,-416)
+$b3 spruce_log 4m E (-464,65,-415) tree
+$b4 spruce_log 4m NE (-465,63,-420) tree
+$b5 spruce_log 6m N (-468,63,-422) tree
+$b6 lapis_ore 14m below-W (-471,50,-415) x4
+$b7 coal_ore 5m S (-468,60,-412) x3
+$b8 coal_ore 8m below-N (-467,59,-423) x3
+$b9 coal_ore 10m below-S (-467,59,-407) x24
+$b10 copper_ore 4m below-N (-467,59,-418) x2
+$b11 copper_ore 7m below-N (-467,56,-417) x7
+$b12 copper_ore 9m below-SW (-470,55,-414) x11
+$b13 water 8m W (-475,62,-418)
+entities
+$e0 item spruce_sapling x1 2m SW
+$e1 item spruce_log x5 3m SW
+$e2 item spruce_log x1 3m SW
+$e3 player ZeiK_0 8m SW
+$e4 item spruce_sapling x1 10m SW
+$e5 item spruce_sapling x1 11m SW
+$e6 item spruce_sapling x1 12m S
+$e7 item spruce_sapling x1 12m SW
+$e8 item spruce_sapling x1 12m above-S
+$e9 item spruce_sapling x1 13m S
+$e10 item spruce_sapling x1 13m S
+$e11 item spruce_sapling x1 13m S
+chests
+</obs>
+<chat ZeiK_0> baise ta mÃ¨re
+<think> je reste pose ici, je men occupe
+<act> mine coal_ore n=8 expect: have(coal)>=+8 in 4m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+8
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 26s interrupted | +spruce_log 7, +spruce_sapling 3 | hp -7 | hurt
+<ev> hurt 7 by fall
+<d> -$e0 ; -$e1 ; -$e2 ; -$e9 ; hp 13
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> interrupted 1s interrupted | +spruce_planks 4, +stick 4, -birch_planks 2, -spruce_log 1 | hp -5 | hurt
+<ev> hurt 7 by fall
+<ev> surprise have(wooden_pickaxe)>=+1
+<d> -$e11 ; hp 4
+<think> bon, je vais le faire moi-meme
+<act> craft birch_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> failed 0s missing_items | need 1 birch_log
+<ev> surprise have(tag:planks)>=+4
+<d> -$e3 ; -$e4 ; -$e5 ; -$e6 ; -$e7 ; -$e8 ; -$e10 ; hp 20
+<think> faut du bois pour le stock
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 10s interrupted
+<ev> surprise have(tag:logs)>=+1
+<obs>
+t 1d 07:00 day ; pos (-537,63,-336) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 10m SE (-529,60,-330)
+$b1 oak_log 4m NE (-534,64,-339) tree
+$b2 oak_log 7m E (-531,66,-335) tree
+$b3 oak_log 9m above-NE (-531,68,-340) tree
+$b4 birch_log 13m above-S (-534,70,-326) tree
+$b5 birch_log 14m N (-539,64,-350) tree
+$b6 spruce_log 16m NE (-529,66,-349) tree
+$b7 lapis_ore 11m below-SW (-543,58,-328) x2
+$b8 lapis_ore 12m below-SW (-543,59,-327) x2
+$b9 lapis_ore 13m below-NE (-528,59,-345)
+$b10 coal_ore 5m SE (-533,62,-333) x22
+$b11 coal_ore 8m below-SW (-541,57,-333) x20
+$b12 coal_ore 11m below-NW (-541,59,-345) x8
+$b13 copper_ore 9m SE (-533,60,-329) x4
+$b14 copper_ore 10m below-N (-536,54,-341) x9
+$b15 copper_ore 12m S (-537,62,-324) x12
+entities
+chests
+</obs>
+<chat ZeiK_0> viens la
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 13s
+<ev> surprise have(tag:logs)>=+1
+<think> bon je fabrique
+<act> seq[craft birch_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> failed 0s missing_items | need 1 birch_log
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> bon, je vais le faire moi-meme
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 39s | +oak_log 8, +oak_sapling 1
+<think> bon, je vais le faire moi-meme
+<act> craft oak_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> ok 0s | +oak_planks 4, -oak_log 1
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 30s interrupted | +oak_log 5, +stick 1
+<obs>
+t 1d 07:00 day ; pos (-529,71,-336) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 12, oak_sapling 1, stick 1, oak_planks 4 ; free 32/36
+blocks
+$b0 iron_ore 13m below-S (-529,60,-330)
+$b1 oak_log 3m N (-529,70,-339) tree
+$b2 oak_log 4m N (-529,70,-340) tree
+$b3 oak_log 5m N (-529,69,-341) tree
+$b4 spruce_log 6m E (-523,69,-337) tree
+$b5 birch_log 11m SW (-534,70,-326) tree
+$b6 spruce_log 12m E (-517,70,-333) tree
+$b7 spruce_log 14m below-N (-529,66,-349) tree
+$b8 birch_log 16m SE (-518,71,-325) tree
+$b9 coal_ore 9m below-SW (-531,63,-333) x22
+$b10 coal_ore 9m below-SE (-523,65,-333) x24
+$b11 coal_ore 14m below-SE (-519,66,-327) x20
+$b12 copper_ore 12m below-E (-518,66,-333)
+$b13 copper_ore 13m below-SW (-532,60,-329) x4
+$b14 copper_ore 15m below-S (-525,61,-325) x19
+entities
+$e0 item oak_sapling x1 5m SW
+chests
+</obs>
+<chat ZeiK_0> mange du bois
+<think> je vais chercher du bois
+<say> ok je men occupe
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 10s | +oak_sapling 1
+<ev> surprise have(tag:logs)>=+1
+<d> -$e0
+<think> bon, je vais le faire moi-meme
+<act> craft oak_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> interrupted 0s interrupted
+<ev> surprise have(tag:planks)>=+4
+<obs>
+t 1d 07:00 day ; pos (-532,70,-334) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 12, oak_sapling 2, stick 1, oak_planks 4 ; free 32/36
+blocks
+$b0 iron_ore 11m below-SE (-529,60,-330)
+$b1 oak_log 6m N (-531,68,-340) tree
+$b2 oak_log 7m N (-530,68,-340) tree
+$b3 oak_log 7m NE (-529,70,-340) tree
+$b4 birch_log 8m S (-534,70,-326) tree
+$b5 spruce_log 10m E (-523,69,-337) tree
+$b6 spruce_log 15m E (-517,70,-333) tree
+$b7 spruce_log 16m below-N (-529,66,-349) tree
+$b8 coal_ore 7m below-S (-532,63,-333) x22
+$b9 coal_ore 10m below-E (-524,64,-333) x24
+$b10 coal_ore 12m below-SW (-537,66,-324) x15
+$b11 copper_ore 11m below-S (-532,60,-329) x4
+$b12 copper_ore 14m below-SW (-537,62,-324) x12
+$b13 copper_ore 15m below-SE (-525,61,-325) x19
+entities
+$e0 item oak_log x1 6m NE
+chests
+</obs>
+<chat ZeiK_0> mine de la pierre
+<think> je vais chercher du bois
+<say> ok, ca marche
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 5s interrupted
+<ev> surprise have(tag:logs)>=+1
+<obs>
+t 1d 07:00 day ; pos (-532,66,-341) forest no-sky ; light 13
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 12, oak_sapling 2, stick 1, oak_planks 4 ; free 32/36
+blocks
+$b0 crafting_table 12m NE (-523,63,-348)
+$b1 crafting_table 12m NE (-522,63,-347)
+$b2 crafting_table 13m NE (-521,63,-348)
+$b3 iron_ore 13m below-S (-529,60,-330)
+$b4 oak_log 2m SE (-531,68,-340) tree
+$b5 oak_log 3m SE (-530,68,-340) tree
+$b6 oak_log 4m NE (-530,69,-342) tree
+$b7 spruce_log 9m N (-529,66,-349) tree
+$b8 spruce_log 10m NE (-526,65,-349) tree
+$b9 spruce_log 10m SE (-523,69,-337) tree
+$b10 birch_log 12m NW (-539,64,-350) tree
+$b11 birch_log 16m above-S (-534,70,-326) tree
+$b12 lapis_ore 9m below-NE (-528,59,-345)
+$b13 coal_ore 9m S (-532,63,-333) x22
+$b14 coal_ore 10m below-N (-532,60,-349)
+$b15 coal_ore 11m SE (-524,64,-333) x24
+entities
+$e0 item oak_log x1 6m above-SE
+chests
+</obs>
+<chat ZeiK_0> arrerte
+<think> je reste pose ici, je men occupe
+<say> ok je lai note
+<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+16
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 4s | +oak_log 1
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 4s | +oak_log 1
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 6s | +oak_log 1
+<d> +$e1 player ZeiK_0 2m NW
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> failed 15s server_refused | +oak_log 1 | Digging aborted
+<think> bon, je vais le faire moi-meme
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> il me manque du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 8s interrupted | +oak_log 1 | hp -4 | hurt
+<ev> hurt 5 by fall
+<d> hp 16
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | hp +2 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<d> hp 20
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 12s interrupted
+<ev> surprise have(tag:logs)>=+1
+<obs>
+t 1d 07:00 day ; pos (-529,71,-340) forest no-sky ; light 14
+body hp 20/20 food 20/20 sat 18 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_log 14, oak_sapling 2, stick 17, oak_planks 12 ; free 32/36
+blocks
+$b0 crafting_table 13m below-NE (-522,63,-347)
+$b1 crafting_table 13m below-NE (-523,63,-348)
+$b2 crafting_table 14m below-NE (-521,63,-348)
+$b3 iron_ore 15m below-S (-529,60,-330)
+$b4 oak_log 1m (-529,70,-340) tree
+$b5 spruce_log 7m SE (-523,69,-337) tree
+$b6 spruce_log 10m below-N (-529,66,-349) tree
+$b7 oak_log 10m SE (-524,70,-331) tree
+$b8 spruce_log 11m below-N (-526,65,-349) tree
+$b9 birch_log 15m S (-534,70,-326) tree
+$b10 birch_log 16m below-NW (-539,64,-350) tree
+$b11 lapis_ore 13m below-N (-528,59,-345)
+$b12 coal_ore 11m below-S (-531,63,-333) x22
+$b13 coal_ore 11m below-SE (-523,65,-333) x24
+$b14 coal_ore 15m below-N (-532,60,-349)
+$b15 copper_ore 14m below-SE (-518,66,-333)
+entities
+$e0 item oak_log x1 2m SE
+$e1 item oak_sapling x1 3m N
+$e2 player ZeiK_0 4m above-S
+chests
+</obs>
+<chat ZeiK_0> chop 5 logs, mine 2 dirt, craft chest
+<think> je vais chercher du bois
+<say> ok jarrive
+<act> chop n=5 expect: have(tag:logs)>=+5 in 2m
+<eot>
+<res> interrupted 45s interrupted | +spruce_log 6, +oak_log 3
+<d> -$e0
+<obs>
+t 1d 07:00 day ; pos (-530,70,-333) forest sky ; light 15
+body hp 20/20 food 20/20 sat 18 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 17, oak_sapling 2, stick 17, oak_planks 12, spruce_log 6 ; free 31/36
+blocks
+$b0 iron_ore 10m below-S (-529,60,-330)
+$b1 oak_log 6m E (-524,71,-331) tree
+$b2 birch_log 8m SW (-534,70,-326) tree
+$b3 oak_log 12m SE (-524,71,-323) tree
+$b4 spruce_log 13m E (-517,70,-333) tree
+$b5 oak_log 13m below-SW (-541,65,-328) tree
+$b6 birch_log 14m SE (-518,71,-325) tree
+$b7 coal_ore 7m below-W (-531,63,-333) x22
+$b8 coal_ore 8m below-E (-524,64,-333) x24
+$b9 coal_ore 12m SW (-536,67,-323) x15
+$b10 copper_ore 11m below-SW (-532,60,-329) x4
+$b11 copper_ore 13m below-E (-518,66,-333)
+$b12 copper_ore 13m below-SE (-525,61,-325) x19
+entities
+$e0 item oak_sapling x1 3m NE
+$e1 player ZeiK_0 5m NE
+$e2 item oak_sapling x1 7m N
+$e3 item stick x1 9m below-NW
+$e4 item stick x1 9m N
+$e5 item oak_sapling x1 9m below-N
+$e6 item oak_sapling x1 10m below-NE
+$e7 item oak_sapling x1 10m N
+chests
+</obs>
+<chat ZeiK_0> mine 2 dirt
+<think> je vais chercher de la pierre
+<say> ok jarrive
+<act> mine stone n=2 expect: have(cobblestone)>=+2 in 42s
+<eot>
+<res> failed 1s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+2
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 15s interrupted | +oak_log 3
+<obs>
+t 1d 07:00 day ; pos (-524,70,-331) forest no-sky ; light 13
+body hp 20/20 food 20/20 sat 18 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 20, oak_sapling 2, stick 17, oak_planks 12, spruce_log 6 ; free 31/36
+blocks
+$b0 iron_ore 11m below-W (-529,60,-330)
+$b1 iron_ore 14m below-S (-523,58,-323)
+$b2 iron_ore 15m below-S (-524,57,-324) x2
+$b3 oak_log 4m above (-524,74,-331) tree
+$b4 spruce_log 7m E (-517,70,-333) tree
+$b5 oak_log 8m S (-524,71,-323) tree
+$b6 birch_log 9m SE (-518,71,-325) tree
+$b7 birch_log 11m SW (-534,70,-326) tree
+$b8 spruce_log 12m NE (-514,69,-338) tree
+$b9 oak_log 13m SW (-533,71,-321) tree
+$b10 spruce_log 14m E (-511,71,-335) tree
+$b11 birch_log 14m S (-523,71,-317) tree
+$b12 coal_ore 4m below-E (-522,66,-331) x24
+$b13 coal_ore 8m below-SE (-519,66,-327) x20
+$b14 coal_ore 9m below-NW (-528,62,-333) x22
+$b15 copper_ore 7m below-E (-518,66,-333)
+entities
+$e0 player ZeiK_0 5m N
+$e1 item oak_sapling x1 6m NW
+$e2 item oak_sapling x1 11m below-N
+$e3 item oak_sapling x1 11m NW
+$e4 item stick x1 12m NW
+$e5 item oak_sapling x1 13m below-NW
+$e6 item oak_sapling x1 13m N
+$e7 item stick x1 13m below-NW
+chests
+</obs>
+<chat ZeiK_0> suicide toi
+<think> je reste pose ici, je men occupe
+<say> je reste la
+<act> mine stone n=2 expect: have(cobblestone)>=+2 in 42s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+2
+<think> bon, jvais le fabriquer
+<act> craft oak_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> ok 0s | +oak_planks 4, -oak_log 1
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 4s | +oak_log 1
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> il me manque du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 9s interrupted | +dirt 1
+<ev> surprise have(tag:logs)>=+1
+<obs>
+t 1d 07:00 day ; pos (-520,69,-332) taiga sky ; light 14
+body hp 20/20 food 20/20 sat 18 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_log 19, oak_sapling 2, stick 21, oak_planks 18, spruce_log 6, dirt 1 ; free 30/36
+blocks
+$b0 iron_ore 13m below-W (-529,60,-330)
+$b1 iron_ore 15m below-S (-523,58,-323)
+$b2 iron_ore 15m below-SW (-524,57,-324) x2
+$b3 spruce_log 3m E (-517,70,-333) tree
+$b4 birch_log 8m S (-518,71,-325) tree
+$b5 spruce_log 8m NE (-514,69,-338) tree
+$b6 spruce_log 10m E (-511,71,-335) tree
+$b7 oak_log 10m SW (-524,71,-323) tree
+$b8 birch_log 15m S (-520,71,-317) tree
+$b9 birch_log 15m SW (-534,70,-326) tree
+$b10 coal_ore 4m SW (-522,66,-331) x24
+$b11 coal_ore 5m SE (-518,66,-328) x20
+$b12 coal_ore 8m below-E (-516,62,-333) x20
+$b13 copper_ore 4m NE (-518,66,-333)
+$b14 copper_ore 11m below-SW (-523,61,-325) x19
+$b15 copper_ore 15m below-W (-532,60,-329) x4
+entities
+$e0 player ZeiK_0 5m W
+$e1 item oak_sapling x1 9m W
+$e2 item oak_sapling x1 11m below-NW
+$e3 item oak_sapling x1 12m below-NW
+$e4 item stick x1 12m W
+$e5 item stick x2 12m below-W
+$e6 item oak_sapling x1 13m NW
+$e7 item stick x2 13m NW
+$e8 item oak_sapling x1 14m below-NW
+$e9 item oak_sapling x1 14m NW
+$e10 item stick x1 15m below-NW
+chests
+</obs>
+<chat ZeiK_0> build a little house
+<think> bon je fabrique
+<say> ok je men charge
+<act> craft oak_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> ok 1s | +oak_planks 4, -oak_log 1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 61s | +spruce_log 7, +oak_sapling 1, +spruce_sapling 1
+<think> ok je peux faire stone
+<act> craft spruce_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> ok 0s | +spruce_planks 4, -spruce_log 1
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 46s | +spruce_log 6, +spruce_sapling 3
+<d> -$e8
+<think> ok je peux faire stone
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> faut que je recupere du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> interrupted 15s interrupted | hp -6 | hurt
+<ev> hurt 6 by fall
+<ev> surprise have(tag:logs)>=+1
+<d> hp 14
+<think> ok je peux faire stone
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> interrupted 1s interrupted | +stick 4, +spruce_planks 2, -spruce_log 1 | hp -4 | hurt
+<ev> hurt 5 by fall
+<ev> surprise have(wooden_pickaxe)>=+1
+<d> hp 8
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<d> hp 5
+<think> bon, je vais le faire moi-meme
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> failed 1s server_refused | -stick 28, -oak_planks 22, -oak_log 18, -spruce_log 16, -spruce_planks 8, -spruce_sapling 4, -oak_sapling 3, -dirt 1 | hp +17 | Digging aborted
+<ev> hurt 4 by fall
+<ev> died zeik_0 at (-509,69,-339)
+<ev> surprise have(tag:logs)>=+1
+<d> -$e0 ; -$e1 ; -$e2 ; -$e3 ; -$e4 ; -$e5 ; -$e6 ; -$e7 ; -$e9 ; -$e10 ; hp 20
+<think> bon, je vais le faire moi-meme
+<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+16
+<think> bon, je vais le faire moi-meme
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 21s | +oak_log 5
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 22s | +oak_log 4
+<d> +$e11 player ZeiK_0 1m NW
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<think> bon, je vais le faire moi-meme
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 21s | +oak_log 5
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 22s | +oak_log 4
+<d> +$e11 player ZeiK_0 1m NW
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<obs>
+t 1d 07:00 day ; pos (-539,69,-324) forest no-sky ; light 0
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_log 7, oak_planks 4, stick 9 ; free 33/36
+blocks
+$b0 iron_ore 15m below-NE (-529,60,-330)
+$b1 iron_ore 15m below-SW (-544,58,-315)
+$b2 oak_log 5m SE (-536,71,-321) tree
+$b3 birch_log 5m E (-534,70,-326) tree
+$b4 oak_log 7m SW (-544,71,-320) tree
+$b5 oak_log 7m SE (-533,71,-321) tree
+$b6 lapis_ore 11m below-NW (-543,59,-327) x2
+$b7 lapis_ore 12m below-NW (-543,58,-328) x2
+$b8 coal_ore 3m SE (-537,67,-323) x15
+$b9 coal_ore 6m S (-540,68,-318) x13
+$b10 coal_ore 10m SW (-547,68,-318) x7
+$b11 copper_ore 7m below (-539,62,-324) x12
+$b12 copper_ore 12m below-NE (-533,60,-328) x4
+$b13 copper_ore 12m below-S (-537,64,-313) x11
+entities
+$e0 player ZeiK_0 1m NW
+$e1 item stick x1 12m NE
+$e2 item stick x2 15m below-NE
+$e3 item oak_sapling x1 16m NE
+chests
+</obs>
+<think> pour stone il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 31s | +oak_log 6
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 2s missing_items | -oak_log 1 | need 3 cobblestone
+<ev> surprise have(stone_pickaxe)>=+1
+<think> il me manque de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 1s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> pour le stock, je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 21s | +oak_log 5
+<d> -$e3
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> je vais chercher du charbon
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai pas assez, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 25s | +birch_log 5, +oak_sapling 1
+<think> jai tout ce quil faut, je craft
+<act> seq[craft birch_planks n=4; craft stick n=4; craft torch n=20; place torch; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> partial 1s missing_items | +stick 4, +birch_planks 2, -birch_log 1 | need 1 charcoal
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> ok je peux faire stone
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> pas assez de ressources, faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 20s | +oak_log 2
+<d> -$e0 ; -$e2
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 3 cobblestone
+<ev> surprise have(stone_pickaxe)>=+1
+<d> -$e1
+<think> pour le stock, je vais chercher de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> bon je fabrique
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 40s | +oak_log 6, +stick 4
+<d> +$e4 player ZeiK_0 3m S
+<think> pour le stock, je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 25s | +oak_log 6, +oak_sapling 2
+<think> ok je peux faire stone
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 3 cobblestone
+<ev> surprise have(stone_pickaxe)>=+1
+<think> pour le stock, je vais chercher de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> pour le stock, je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>

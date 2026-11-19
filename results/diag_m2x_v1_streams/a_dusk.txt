@@ -1,0 +1,59 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 18:30 day ; pos (64,70,-64) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 40, stone_sword 1, bread 4 ; free 33/36
+blocks
+$b0 oak_log 3m E (67,70,-65) tree
+$b1 oak_log 4m W (60,71,-64) tree
+$b2 oak_log 5m E (69,70,-66) tree
+$b3 birch_log 5m E (69,70,-62) tree
+$b4 birch_log 11m NW (57,72,-72) tree
+$b5 coal_ore 6m SW (60,67,-60) x10
+$b6 coal_ore 9m SW (56,70,-60) x4
+$b7 coal_ore 9m below-E (71,64,-66) x6
+entities
+chests
+</obs>
+<think> je reste a la base, je vois
+<act> wait 30s until(day) expect: hp>=~-4 in 30s
+<eot>
+<res> ok 0s
+<eot>
+<think> je vais poser tout mon stock
+<act> seq[place stone_slab face=north; place stone_brick_wall face=south] expect: ok in 15s
+<eot>
+<res> failed 0s missing_items | need stone_slab
+<ev> surprise ok
+<eot>
+<think> pour stone slab il me faut du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 13s | +oak_log 4
+<think> ok je peux faire stone slab
+<act> seq[craft oak_planks n=4; craft stone_slab n=6] expect: have(stone_slab)>=+6 in 27s
+<eot>
+<res> partial 1s missing_items | +oak_planks 4, -oak_log 1 | need 3 stone
+<ev> surprise have(stone_slab)>=+6
+<think> jai pas assez, faut de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> faut que je recupere de la pierre, jen manque
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 21s | +oak_log 6
+<d> night
+<think> ok je peux faire stone slab
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_slab n=6] expect: have(stone_slab)>=+6 in 38s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 3 stone
+<ev> surprise have(stone_slab)>=+6

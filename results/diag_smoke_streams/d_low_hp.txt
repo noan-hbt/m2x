@@ -1,0 +1,25 @@
+<obs>
+t 1d 07:00 day ; pos (80,65,-80) forest sky ; light 15
+body hp 4/20 food 20/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 4 ; free 35/36
+blocks
+$b0 iron_ore 7m below-W (78,58,-80) x5
+$b1 iron_ore 10m below-NE (84,60,-88) x4
+$b2 iron_ore 12m below-W (72,57,-83) x3
+$b3 oak_log 2m E (82,65,-80) tree
+$b4 birch_log 5m N (81,65,-85) tree
+$b5 birch_log 6m N (78,65,-86) tree
+$b6 birch_log 6m E (86,65,-82) tree
+$b7 oak_log 6m NW (76,65,-85) tree
+$b8 oak_log 7m N (81,65,-87) tree
+$b9 coal_ore 8m below-W (74,59,-80) x3
+$b10 coal_ore 9m below-N (78,60,-87) x2
+$b11 copper_ore 11m below-SE (84,59,-72) x4
+entities
+$e0 zombie 10m E hp 20
+$e1 sheep 28m NE
+$e2 sheep 32m NE
+chests
+</obs>
+<eot>
+<eot>

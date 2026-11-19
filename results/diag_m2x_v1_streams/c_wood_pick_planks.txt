@@ -1,0 +1,35 @@
+<obs>
+t 1d 07:00 day ; pos (-8,65,-40) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 8 ; free 35/36
+blocks
+$b0 spruce_log 3m W (-11,65,-41) tree
+$b1 spruce_log 4m NW (-10,65,-43) tree
+$b2 spruce_log 4m N (-8,65,-44) tree
+$b3 oak_log 9m above-S (-8,71,-33) tree
+$b4 coal_ore 7m below-NE (-5,60,-44) x10
+$b5 coal_ore 8m SE (-3,66,-34) x2
+$b6 copper_ore 9m S (-5,64,-32)
+$b7 copper_ore 9m S (-6,62,-32)
+$b8 copper_ore 12m below-NW (-16,59,-47) x5
+entities
+$e0 chicken 13m above-SW
+$e1 chicken 17m above-W
+$e2 chicken 17m W
+chests
+</obs>
+<chat Lina> craft une pioche en bois
+<think> jai ce quil faut, je craft
+<act> craft stick n=4 expect: have(stick)>=+4 in 15s
+<eot>
+<res> ok 1s | +stick 4, -oak_planks 2
+<think> faut du bois pour une pioche en bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 31s | +spruce_log 8
+<think> ok je peux faire une pioche en bois
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 38s
+<eot>
+<res> ok 2s | +stick 2, +spruce_planks 1, +wooden_pickaxe 1, -oak_planks 6, -spruce_log 1
+<say> cest fait tkt
+<eot>

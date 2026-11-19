@@ -1,0 +1,20 @@
+<obs>
+t 1d 07:00 day ; pos (0,69,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 birch_log 1m NE (1,69,-1) tree
+$b1 birch_log 1m SW (-1,69,1) tree
+$b2 oak_log 2m NE (2,69,-1) tree
+$b3 oak_log 4m NE (2,69,-3) tree
+$b4 oak_log 5m N (-1,70,-5) tree
+$b5 birch_log 6m NE (4,70,-5) tree
+$b6 lapis_ore 9m below-SE (7,64,3) x4
+$b7 coal_ore 7m below-SW (-2,62,1) x6
+entities
+$e0 cow 25m W
+chests
+</obs>
+<chat Lina> equipe toi en fer
+<eot>
+<eot>

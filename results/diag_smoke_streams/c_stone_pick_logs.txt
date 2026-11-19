@@ -1,0 +1,27 @@
+<obs>
+t 1d 07:00 day ; pos (0,75,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 10 ; free 35/36
+blocks
+$b0 iron_ore 18m below-SE (10,63,9) x4
+$b1 iron_ore 19m below-S (0,59,11) x3
+$b2 iron_ore 21m below-SW (-8,62,14) x3
+$b3 oak_log 16m E (16,76,0) tree
+$b4 oak_log 17m NW (-13,73,-10) tree
+$b5 coal_ore 14m below-NW (-10,68,-6) x9
+$b6 coal_ore 15m below-N (0,61,-5) x2
+$b7 coal_ore 16m below-NW (-7,61,-5) x7
+$b8 copper_ore 19m below-NE (11,68,-14) x6
+$b9 copper_ore 21m below-SW (-11,62,12) x7
+entities
+$e0 cow 20m SW
+$e1 cow 21m NE
+$e2 cow 25m E
+$e3 cow 26m SW
+$e4 cow 27m NE
+$e5 cow 29m S
+chests
+</obs>
+<chat Lina> il te faut une pioche en pierre
+<eot>
+<eot>

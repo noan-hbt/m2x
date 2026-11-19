@@ -1,0 +1,21 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 18:30 day ; pos (64,70,-64) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 40, stone_sword 1, bread 4 ; free 33/36
+blocks
+$b0 oak_log 3m E (67,70,-65) tree
+$b1 oak_log 4m W (60,71,-64) tree
+$b2 oak_log 5m E (69,70,-66) tree
+$b3 birch_log 5m E (69,70,-62) tree
+$b4 birch_log 11m NW (57,72,-72) tree
+$b5 coal_ore 6m SW (60,67,-60) x10
+$b6 coal_ore 9m SW (56,70,-60) x4
+$b7 coal_ore 9m below-E (71,64,-66) x6
+entities
+chests
+</obs>
+<eot>
+<eot>

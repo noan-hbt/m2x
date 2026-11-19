@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> pour une pioche en bois il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 914,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<think> pas grand chose ici, je bouge\n<act> explore dir=north radius=48 expect: ok in 1m\n<eot>",
+"ms": 653,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> ca bloque, on part sur un autre plan\n<act> explore dir=east radius=64 expect: ok in 3m\n<eot>",
+"ms": 706,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<think> bon, autre strategie, ca veut pas passer\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 598,
+"tok": 32
+},
+{
+"t": 1000,
+"text": "<think> pour une pioche en bois il me faut du bois\n<act> chop n=1 expect: have(tag:logs)>=+3 in 1m\n<eot>",
+"ms": 259,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<think> pas grand chose ici, je bouge\n<act> explore dir=south radius=48 expect: ok in 1m\n<eot>",
+"ms": 305,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> ca bloque, on part sur un autre plan\n<act> explore dir=north radius=64 expect: ok in 3m\n<eot>",
+"ms": 235,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<think> bon, autre strategie, ca veut pas passer\n<act> wander radius=32 expect: ok in 1m\n<eot>",
+"ms": 169,
+"tok": 32
+}
+]

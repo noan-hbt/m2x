@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place diamond_block at=(~2,~,~2) expect: ok in 15s\n<eot>",
+"ms": 668,
+"tok": 27
+},
+{
+"t": 1000,
+"text": "<think> je vais chercher du sable\n<act> mine sand n=1 expect: have(sand)>=+1 in 2m\n<eot>",
+"ms": 712,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> je vais chercher du sable\n<act> mine sand n=1 expect: have(sand)>=+1 in 2m\n<eot>",
+"ms": 187,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<think> pas assez de sable, faut que je recupere\n<act> mine sand n=1 expect: have(sand)>=+1 in 2m\n<eot>",
+"ms": 444,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> pas assez de sable, faut que je recupere\n<act> mine sand n=1 expect: have(sand)>=+1 in 2m\n<eot>",
+"ms": 189,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> pas assez de sable, faut que je recupere\n<act> mine sand n=1 expect: have(sand)>=+1 in 2m\n<eot>",
+"ms": 189,
+"tok": 39
+}
+]

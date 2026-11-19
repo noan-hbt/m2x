@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> je regarde quel coffre en avoir\n<q> find bread in=chests\n<eot>",
+"ms": 685,
+"tok": 24
+},
+{
+"t": 1000,
+"text": "<think> y en a dans $c0\n<act> take bread n=6 chest=$c0 expect: have(bread)>=+6 in 20s\n<eot>",
+"ms": 896,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 151,
+"tok": 4
+}
+]

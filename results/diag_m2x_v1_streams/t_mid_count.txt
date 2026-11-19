@@ -1,0 +1,32 @@
+<obs>
+t 1d 07:00 day ; pos (0,72,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 16m below-S (-2,61,12) x4
+$b1 iron_ore 18m below-NW (-6,61,-13) x6
+$b2 iron_ore 19m below-SE (10,57,5) x6
+$b3 oak_log 12m NW (-10,72,-7) tree
+$b4 lapis_ore 18m below-W (-15,63,-1) x3
+$b5 coal_ore 13m below-NE (11,67,-5) x2
+$b6 coal_ore 15m below-NW (-5,60,-7) x7
+$b7 coal_ore 18m below-NE (15,67,-9)
+$b8 copper_ore 15m below-S (0,57,1) x4
+$b9 copper_ore 16m below-SE (9,60,4) x4
+entities
+$e0 pig 28m NE
+chests
+</obs>
+<chat Lina> mine 20 cobble
+<think> je vais chercher de la pierre
+<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m
+<eot>
+<res> ok 26s | +cobblestone 16, +dirt 2
+<chat Lina> t as combien de cobble la ?
+<say> jai 16 de cobble
+<eot>
+<think> je vais chercher de la pierre
+<act> mine stone n=4 expect: have(cobblestone)>=+4 in 54s
+<eot>
+<res> ok 6s | +cobblestone 4
+<eot>

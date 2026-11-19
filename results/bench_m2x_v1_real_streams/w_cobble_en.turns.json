@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<say> ya, 16 cobblestone is ready\n<eot>",
+"ms": 479,
+"tok": 16
+},
+{
+"t": 1000,
+"text": "<say> done, have both\n<eot>",
+"ms": 321,
+"tok": 12
+}
+]

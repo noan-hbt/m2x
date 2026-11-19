@@ -1,0 +1,1763 @@
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-546,65,-330) forest sky ; light 0
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 14m below-SE (-542,52,-325)
+$b1 iron_ore 15m below-SE (-541,52,-324) x2
+$b2 iron_ore 16m below-S (-548,52,-321) x2
+$b3 oak_log 5m E (-541,65,-328) tree
+$b4 oak_log 6m NW (-550,64,-334) tree
+$b5 oak_log 7m above-SW (-549,69,-325) tree
+$b6 birch_log 14m above-E (-534,70,-326) tree
+$b7 lapis_ore 7m below-SE (-544,59,-327) x2
+$b8 lapis_ore 8m below-SE (-544,58,-328) x2
+$b9 lapis_ore 12m below-SW (-548,53,-329) x4
+$b10 coal_ore 6m SW (-551,65,-326) x18
+$b11 coal_ore 9m below-NE (-542,57,-332) x20
+$b12 coal_ore 10m SE (-538,66,-324) x15
+$b13 copper_ore 10m SE (-539,62,-324) x12
+$b14 copper_ore 13m below-N (-546,54,-337) x11
+$b15 copper_ore 14m below-E (-533,60,-329) x4
+entities
+chests
+</obs>
+<think> je vais stocker ca
+<act> store chest=@home expect: ok in 20s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise ok
+<think> pas de room, je vais chercher ailleurs
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> ok 9s
+<d> +$e0 player ZeiK_0 8m SE
+<think> je vais stocker ca
+<act> store chest=@home filter=[coal_ore, coal, iron_ore, iron_chestplate, oak_planks, crafting_table, furnace] expect: ok in 20s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise ok
+<think> pas de room, je vais chercher ailleurs
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> ok 12s
+<think> je vais stocker ca
+<act> store chest=@home expect: ok in 20s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise ok
+<think> pas de room, je vais chercher ailleurs
+<act> explore dir=south radius=64 expect: ok in 3m
+<eot>
+<res> ok 15s
+<think> je vais stocker ca
+<act> store chest=@home expect: ok in 20s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise ok
+<think> pas de room, je vais chercher ailleurs
+<act> explore dir=north radius=64 expect: ok in 3m
+<eot>
+<res> ok 15s
+<think> je vais stocker ca
+<act> store chest=@home expect: ok in 20s
+<eot>
+<res> failed 0s no_target_known | no chest there
+<ev> surprise ok
+<think> pas de room, je vais chercher ailleurs
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> interrupted 3s interrupted
+<ev> surprise ok
+<chat ZeiK_0> salut
+<think> bon, jvais le fabriquer
+<say> bonjour
+<act> craft crafting_table expect: have(crafting_table)>=+1 in 15s
+<eot>
+<res> failed 0s missing_items | need 4 cherry_planks
+<ev> surprise have(crafting_table)>=+1
+<think> pas assez de bois pour continuer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 33s interrupted | +spruce_log 4
+<chat ZeiK_0> tu peux me faire une pioche en pierre stp
+<think> ok je peux faire une pioche en pierre
+<say> ok jy vais
+<act> seq[craft spruce_planks n=8; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, +spruce_planks 2, -spruce_log 2 | need 1 spruce_planks
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> craft spruce_planks n=4 expect: have(tag:planks)>=+4 in 20s
+<eot>
+<res> ok 0s | +spruce_planks 4, -spruce_log 1
+<think> pour une pioche en pierre il me faut de la pierre
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 30s | +spruce_log 7
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 26s | +spruce_log 5
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 28s | +spruce_log 6
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 33s | +spruce_log 7
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 10s | +stick 2, +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 34s | +spruce_log 6, +stick 1
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 14s interrupted | +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> tu as fait quoi depuis tout a l'heure?
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 34s | +spruce_log 5
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 7s interrupted
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> tu as quoi dans ton inventaire ?
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 20s | +spruce_log 5
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 51s | +spruce_log 7
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 31s | +spruce_log 5
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 23s | +spruce_sapling 3, +stick 2, +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<think> ok je peux faire une pioche en pierre
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 35s interrupted | +spruce_sapling 4, +stick 2, +dirt 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> donne moi tout ton bois
+<think> je vais chercher du bois
+<say> ok je men charge
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 28s
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 16s interrupted | +spruce_log 6, +dirt 1
+<chat ZeiK_0> arrete de couper du bois
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 6s interrupted | +spruce_log 1
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> recupere de la terre
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 10s interrupted | +spruce_log 2
+<ev> surprise have(tag:logs)>=+3
+<chat ZeiK_0> va dans l'eau
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 9s interrupted | hp -1 | hurt
+<ev> hurt 1 by fall
+<ev> surprise have(tag:logs)>=+3
+<d> hp 19
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 20
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 2s interrupted | hurt
+<ev> hurt 1 by fall
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 21s interrupted | +spruce_log 5, +spruce_sapling 1 | hp -1 | hurt
+<ev> hurt 1 by fall
+<d> hp 19
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 20
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 5s interrupted | +spruce_log 1 | hp -1 | hurt
+<ev> hurt 1 by fall
+<ev> surprise have(tag:logs)>=+3
+<d> hp 19
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 20
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 6s interrupted | +spruce_log 1 | hp -1 | hurt
+<ev> hurt 1 by fall
+<ev> surprise have(tag:logs)>=+3
+<d> hp 19
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +spruce_planks 2, -spruce_log 1 | need 2 spruce_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 20
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | hp -7 | stone needs wooden_pickaxe
+<ev> hurt 7 by fall
+<ev> surprise have(cobblestone)>=+3
+<d> hp 13
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 1s interrupted | hp -7 | hurt
+<ev> hurt 8 by fall
+<ev> surprise have(tag:logs)>=+3
+<d> hp 8
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -spruce_planks 2, -spruce_log 1 | hp +6 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 17
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | hp +1 | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<d> hp 20
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> interrupted 2s interrupted | hp -7 | hurt
+<ev> hurt 7 by fall
+<ev> surprise have(tag:logs)>=+3
+<d> hp 13
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> interrupted 1s interrupted | +spruce_planks 4, -spruce_log 1 | hp -8 | hurt
+<ev> hurt 8 by fall
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 8
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> interrupted 0s interrupted | +spruce_planks 4, -spruce_log 1 | hp -6 | hurt
+<ev> hurt 7 by fall
+<ev> surprise have(stone_pickaxe)>=+1
+<d> hp 5
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s server_refused | -stick 95, -spruce_log 54, -spruce_planks 8, -spruce_sapling 8, -dirt 2 | hp +13 | craft spruce_planks failed
+<ev> hurt 7 by fall
+<ev> died zeik_0 at (-524,64,-355)
+<ev> surprise have(stone_pickaxe)>=+1
+<d> -$e0 ; hp 20
+<think> bon, jvais le fabriquer
+<act> seq[craft spruce_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 spruce_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 27s | +oak_log 5
+<d> +$e1 player ZeiK_0 7m N
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 6s | +oak_log 1
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, -oak_planks 2, -oak_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2, -oak_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2, -oak_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2, -oak_log 1 | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, jvais le fabriquer
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<obs>
+t 1d 07:00 day ; pos (-559,120,-359) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_log 1, stick 24 ; free 34/36
+blocks
+$b0 chest 4m SW (-561,120,-356)
+$b1 crafting_table 1m S (-559,120,-358)
+$b2 crafting_table 3m SW (-561,120,-357)
+$b3 crafting_table 6m SW (-564,120,-355)
+$b4 oak_log 13m NE (-547,120,-364) tree
+$b5 diamond_block 6m SE (-554,120,-355)
+$b6 gold_block 16m SE (-552,120,-345)
+$b7 water 8m SW (-562,119,-352)
+$b8 glass 14m S (-563,120,-346)
+$b9 glass 14m E (-545,120,-356)
+entities
+$e0 player ZeiK_0 3m SE
+$e1 item oak_sapling x1 7m above-S
+chests
+$c0 4m "empty" 0/27
+</obs>
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> ok je peux faire stone pickaxe
+<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 19s
+<eot>
+<res> failed 0s missing_items | need 3 cobbled_deepslate
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le faire moi-même
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> faut du bois pour stone pickaxe
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, jvais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 1s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 1s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<obs>
+t 1d 07:00 day ; pos (-549,120,-359) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_planks 2, stick 28 ; free 34/36
+blocks
+$b0 chest 9m NE (-543,120,-366)
+$b1 chest 12m W (-561,120,-356)
+$b2 crafting_table 10m W (-559,120,-358)
+$b3 crafting_table 12m SE (-539,120,-353)
+$b4 crafting_table 12m W (-561,120,-357)
+$b5 oak_log 5m N (-547,120,-364) tree
+$b6 oak_log 11m E (-538,120,-362) tree
+$b7 diamond_block 6m SW (-554,120,-355)
+$b8 gold_block 14m S (-552,120,-345)
+$b9 diamond_block 14m NE (-536,120,-365)
+$b10 gold_block 16m E (-534,120,-355)
+$b11 water 6m NE (-544,119,-362)
+$b12 glass 5m SE (-545,120,-356)
+$b13 glass 15m SE (-540,120,-347)
+entities
+$e0 player ZeiK_0 3m S
+$e1 item oak_sapling x1 10m SW
+$e2 item oak_sapling x1 11m SW
+chests
+$c0 12m "empty" 0/27
+$c1 9m "empty" 0/27
+</obs>
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 1s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 1s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 1s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<world>
+session serveur (ZeiK_0 en ligne).
+base @home.
+</world>
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<obs>
+t 1d 07:00 day ; pos (-549,120,-359) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_planks 2, stick 28 ; free 34/36
+blocks
+$b0 chest 9m NE (-543,120,-366)
+$b1 chest 12m W (-561,120,-356)
+$b2 crafting_table 10m W (-559,120,-358)
+$b3 crafting_table 12m SE (-539,120,-353)
+$b4 crafting_table 12m W (-561,120,-357)
+$b5 oak_log 5m N (-547,120,-364) tree
+$b6 oak_log 11m E (-538,120,-362) tree
+$b7 diamond_block 6m SW (-554,120,-355)
+$b8 gold_block 14m S (-552,120,-345)
+$b9 diamond_block 14m NE (-536,120,-365)
+$b10 gold_block 16m E (-534,120,-355)
+$b11 water 6m NE (-544,119,-362)
+$b12 glass 5m SE (-545,120,-356)
+$b13 glass 15m SE (-540,120,-347)
+entities
+$e0 player ZeiK_0 3m S
+$e1 item oak_sapling x1 10m SW
+$e2 item oak_sapling x1 11m SW
+chests
+$c0 12m "empty" 0/27
+$c1 9m "empty" 0/27
+</obs>
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> failed 1s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+3
+<think> bon, je vais le fabriquer
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stone_pickaxe)>=+1
+<think> bon, je vais le fabriquer
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>

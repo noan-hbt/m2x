@@ -1,0 +1,32 @@
+<obs>
+t 1d 07:00 day ; pos (3002,150,3009) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held bread ; worn -/-/-/-
+inv wooden_pickaxe 1, iron_ingot 9, stick 4, stone_pickaxe 1, raw_iron 4, coal 2, furnace 1, bread 9, oak_planks 8, diamond_sword 1, apple 3, oak_log 4, beef 11, leather 3, dirt 12, porkchop 8 ; free 20/36
+blocks
+$b0 chest 4m NE (3004,150,3006)
+$b1 chest 4m NE (3005,150,3007)
+$b2 crafting_table 12m N (3004,150,2997)
+$b3 gold_block 6m NE (3006,150,3004)
+$b4 diamond_block 15m N (3004,150,2994)
+$b5 glass 9m NW (2995,150,3003)
+entities
+$e0 item beef x2 7m W
+$e1 item leather x2 8m W
+$e2 item leather x1 8m W
+$e3 item porkchop x2 9m NE
+$e4 pig 9m W
+$e5 item beef x5 11m W
+$e6 cow 16m N
+chests
+$c0 4m "empty" 0/27
+$c1 4m "empty" 0/27
+</obs>
+<act> explore dir=east radius=32 expect: ok in 1m
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<chat Lina> rentre a la base
+<think> retour a la base
+<act> goto @home expect: dist(@home)<3 in 2m
+<eot>
+<res> ok 1s
+<eot>

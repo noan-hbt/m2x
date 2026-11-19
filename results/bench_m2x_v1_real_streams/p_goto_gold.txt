@@ -1,0 +1,30 @@
+<obs>
+t 1d 07:00 day rain ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held diamond_sword ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 item beef x5 4m SE
+$e1 item porkchop x2 3m W
+$e2 item leather x1 4m SE
+$e3 item dirt x12 5m S
+$e4 item leather x1 5m S
+$e5 item porkchop x1 6m E
+$e6 item beef x3 7m SW
+$e7 pig 9m E
+$e8 item beef x6 9m SW
+$e9 item beef x2 9m NE
+$e10 cow 10m SW
+$e11 item leather x3 10m SW
+chests
+</obs>
+<chat Lina> va au bloc d or
+<act> goto $b2 expect: dist($b2)<3 in 30s
+<eot>
+<res> ok 2s | +beef 5, +leather 1
+<d> -$e0 ; -$e2
+<eot>

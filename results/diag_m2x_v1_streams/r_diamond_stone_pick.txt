@@ -1,0 +1,109 @@
+<obs>
+t 1d 07:00 day ; pos (-64,66,64) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 2, bread 8, torch 16 ; free 32/36
+blocks
+$b0 oak_log 5m S (-63,67,69) tree
+$b1 birch_log 5m W (-69,66,66) tree
+$b2 oak_log 7m SE (-60,67,70) tree
+$b3 birch_log 8m S (-62,68,71) tree
+$b4 birch_log 8m SW (-68,67,71) tree
+$b5 coal_ore 10m below-S (-65,59,71) x6
+$b6 coal_ore 10m below-N (-62,60,56) x7
+$b7 copper_ore 12m below-SE (-58,59,71) x8
+entities
+chests
+</obs>
+<chat Lina> trouve des diamants
+<think> je vais chercher des diams
+<act> mine stone n=24 expect: have(cobblestone)>=+24 in 3m
+<eot>
+<res> ok 24s | +cobblestone 24, +dirt 2
+<think> pour des diamants il me faut de la pierre
+<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m
+<eot>
+<res> ok 10s | +cobblestone 11
+<think> pour des diamants il me faut des diams
+<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+1
+<think> rien a trouver par ici, je vais voir ailleurs
+<act> strip_mine north len=12 expect: ok in 1m
+<eot>
+<res> failed 7s unreachable | +dirt 6 | no floor ahead
+<ev> surprise ok
+<think> pas grave, je fais ca autrement
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1
+<think> bon, autre strategie, ca veut pas passer
+<act> strip_mine west len=8 expect: ok in 1m
+<eot>
+<res> ok 16s | +dirt 13
+<eot>
+<think> pour des diamants il me faut des diams
+<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+1
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> strip_mine west len=12 expect: ok in 1m
+<eot>
+<res> ok 10s | +dirt 6
+<think> pour des diamants il me faut des diams
+<act> mine diamond_ore n=1 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+1
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> strip_mine west len=8 expect: ok in 1m
+<eot>
+<res> failed 1s unreachable | no floor ahead
+<ev> surprise ok
+<think> bon, autre strategie, ca veut pas passer
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1
+<think> bon, autre strategie, ca veut pas passer
+<act> strip_mine north len=12 expect: ok in 1m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise ok
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1
+<think> bon, autre strategie, ca veut pas passer
+<act> strip_mine west len=8 expect: ok in 1m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise ok
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1
+<think> bon, autre strategie, ca veut pas passer
+<act> strip_mine north len=12 expect: ok in 1m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise ok
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1
+<think> bon, autre strategie, ca veut pas passer
+<act> strip_mine west len=8 expect: ok in 1m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise ok
+<think> pas de chance ici, jvais fouiller ailleurs
+<act> branch_mine len=40 y=63 expect: have(diamond)>=+1 in 2m
+<eot>
+<res> failed 0s unreachable | no floor ahead
+<ev> surprise have(diamond)>=+1

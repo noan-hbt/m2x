@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> go get a look at the cow\n<act> look #cow expect: ok in 5s\n<eot>",
+"ms": 725,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 148,
+"tok": 4
+},
+{
+"t": 1000,
+"text": "<think> cow is up, approach\n<act> come_to #cow dist=2 expect: ok in 35s\n<eot>",
+"ms": 696,
+"tok": 31
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 209,
+"tok": 4
+}
+]

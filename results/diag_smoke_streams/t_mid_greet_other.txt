@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (-32,78,-32) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 11m below-NE (-25,72,-38) x3
+$b1 birch_log 3m SW (-34,77,-30) tree
+$b2 oak_log 4m SW (-34,77,-29) tree
+$b3 oak_log 4m W (-36,77,-33) tree
+$b4 oak_log 4m NE (-28,78,-34) tree
+$b5 birch_log 7m SW (-36,77,-26) tree
+$b6 birch_log 10m NW (-39,78,-39) tree
+$b7 coal_ore 9m below-E (-26,72,-34) x9
+entities
+$e0 player Tomy 6m E
+$e1 chicken 7m NW
+$e2 chicken 13m NW
+$e3 cow 25m W
+$e4 cow 26m W
+$e5 cow 26m W
+chests
+</obs>
+<chat Lina> coupe du bois
+<eot>
+<chat Tomy> salut maax
+<eot>

@@ -1,0 +1,53 @@
+<obs>
+t 1d 07:00 day ; pos (-8,66,8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 3, crafting_table 1 ; free 34/36
+blocks
+$b0 iron_ore 9m below-W (-15,60,6)
+$b1 oak_log 4m SW (-10,66,12) tree
+$b2 oak_log 5m S (-8,66,13) tree
+$b3 oak_log 6m S (-8,66,14) tree
+$b4 birch_log 9m W (-16,65,5) tree
+$b5 birch_log 9m SE (-4,66,16) tree
+$b6 coal_ore 10m below-SE (-3,61,15)
+$b7 coal_ore 10m below-N (-6,58,2) x8
+$b8 copper_ore 5m below-W (-10,61,8) x2
+$b9 copper_ore 6m below-NW (-11,61,6) x2
+entities
+$e0 pig 18m NW
+$e1 pig 28m S
+$e2 pig 29m N
+$e3 pig 30m N
+$e4 pig 31m N
+$e5 chicken 32m SE
+chests
+</obs>
+<chat Lina> craft un seau
+<think> jai ce quil faut, je craft
+<act> seq[place crafting_table; craft furnace; place furnace; smelt iron_ingot n=1] expect: have(iron_ingot)>=+1 in 44s
+<eot>
+<res> partial 0s missing_items | -crafting_table 1 | need 8 cobblestone
+<ev> surprise have(iron_ingot)>=+1
+<think> pas assez de pierre, jvais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+2 in 1m
+<eot>
+<res> ok 17s | +oak_log 5
+<think> ok je peux faire un seau
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft furnace] expect: have(furnace)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | -oak_log 1 | need 8 cobblestone
+<ev> surprise have(furnace)>=+1
+<think> pas assez de pierre, jvais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> je vais chercher du bois
+<act> chop n=1 expect: have(tag:logs)>=+2 in 1m
+<eot>
+<res> ok 21s | +oak_log 6

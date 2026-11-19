@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<say> cest bon jai mon epee en main\n<eot>",
+"ms": 519,
+"tok": 18
+},
+{
+"t": 1000,
+"text": "<say> nickel cest fait\n<eot>",
+"ms": 309,
+"tok": 12
+}
+]

@@ -1,0 +1,20 @@
+<obs>
+t 1d 07:00 day ; pos (-120,68,120) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-W (-127,64,118) x3
+$b1 iron_ore 9m below-NW (-126,62,117) x7
+$b2 spruce_log 4m W (-124,68,119) tree
+$b3 spruce_log 6m SE (-116,68,124) tree
+$b4 spruce_log 6m above-NE (-117,72,117) tree
+$b5 coal_ore 5m E (-115,66,119)
+$b6 coal_ore 6m E (-114,67,119)
+$b7 coal_ore 9m NE (-114,69,114) x7
+entities
+$e0 cow 31m E
+chests
+</obs>
+<chat Lina> salut
+<eot>
+<eot>

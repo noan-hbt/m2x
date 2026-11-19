@@ -1,0 +1,22 @@
+<obs>
+t 1d 07:00 day ; pos (0,77,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 13, cobblestone 5 ; free 34/36
+blocks
+$b0 oak_log 2m NW (-1,77,-2) tree
+$b1 oak_log 2m SE (1,77,2) tree
+$b2 birch_log 4m SW (-3,77,2) tree
+$b3 oak_log 4m NE (2,77,-4) tree
+$b4 birch_log 5m S (2,77,5) tree
+$b5 birch_log 9m SW (-7,77,6) tree
+$b6 coal_ore 7m below-W (-1,70,0) x3
+$b7 copper_ore 10m below-NE (7,71,-5) x4
+entities
+$e0 sheep 30m SW
+chests
+</obs>
+<chat Lina> t as combien de buches ?
+<say> jen ai 13
+<eot>
+<say> 13 bois et 5 cobble pour moi
+<eot>

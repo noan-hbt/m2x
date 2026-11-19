@@ -1,0 +1,61 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 chest 7m SE (3004,150,3006)
+$b1 chest 9m SE (3005,150,3007)
+$b2 crafting_table 5m NE (3004,150,2997)
+$b3 oak_log 8m NW (2994,150,2994) tree
+$b4 diamond_block 7m NE (3004,150,2994)
+$b5 gold_block 7m SE (3006,150,3004)
+$b6 glass 6m SW (2995,150,3003)
+entities
+$e0 cow 1m S
+$e1 cow 8m NW
+$e2 pig 9m W
+$e3 player ZeiK_0 10m SE
+$e4 pig 10m NE
+chests
+$c0 7m "empty" 0/27
+$c1 9m "empty" 0/27
+</obs>
+<chat Lina> ramene moi 8 buches stp
+<think> je vais chercher du bois
+<act> chop n=3 expect: have(tag:logs)>=+9 in 2m
+<eot>
+<res> partial 6s no_target_known | +oak_log 1 | no tree within 32
+<ev> surprise have(tag:logs)>=+9
+<think> pas grand chose ici, je bouge
+<act> explore dir=north radius=48 expect: ok in 1m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca bloque, on part sur un autre plan
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca bloque, on part sur un autre plan
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s
+<think> pour 8 buches il me faut du bois
+<act> chop n=2 expect: have(tag:logs)>=+5 in 1m
+<eot>
+<res> failed 0s no_target_known | no tree within 32
+<ev> surprise have(tag:logs)>=+5
+<think> rien a trouver par ici, je tente ailleurs
+<act> explore dir=south radius=48 expect: ok in 1m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca bloque, on part sur un autre plan
+<act> explore dir=east radius=64 expect: ok in 3m
+<eot>
+<res> failed 1s no_path | could not explore that way
+<ev> surprise ok
+<think> ca bloque, on part sur un autre plan
+<act> wander radius=32 expect: ok in 1m
+<eot>
+<res> ok 2s

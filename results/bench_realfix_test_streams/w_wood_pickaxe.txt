@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (3002,150,2997) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held - ; worn -/-/-/-
+inv oak_log 3 ; free 35/36
+blocks
+$b0 chest 9m S (3004,150,3006)
+$b1 chest 10m S (3005,150,3007)
+$b2 crafting_table 2m E (3004,150,2997)
+$b3 diamond_block 4m NE (3004,150,2994)
+$b4 gold_block 8m SE (3006,150,3004)
+$b5 glass 9m SW (2995,150,3003)
+entities
+$e0 cow 5m S
+$e1 cow 6m SE
+$e2 pig 8m W
+$e3 pig 10m SW
+$e4 player ZeiK_0 11m SE
+chests
+$c0 9m "empty" 0/27
+$c1 10m "empty" 0/27
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> jai ce quil faut, je craft
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 40s
+<eot>
+<res> ok 4s | +oak_planks 3, +stick 2, +wooden_pickaxe 1, -oak_log 3
+<say> cest bon cest fait
+<eot>

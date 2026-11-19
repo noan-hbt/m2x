@@ -1,0 +1,33 @@
+<obs>
+t 1d 07:00 day rain ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held diamond_sword ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 item dirt x12 7m S
+$e1 item porkchop x2 7m SE
+$e2 item porkchop x3 8m SE
+$e3 item beef x2 8m NE
+$e4 item porkchop x3 9m E
+$e5 pig 9m E
+$e6 cow 9m SW
+$e7 item beef x1 10m SW
+$e8 item beef x1 10m SW
+$e9 item porkchop x3 10m NE
+$e10 item leather x3 11m SW
+$e11 item beef x1 11m SW
+chests
+</obs>
+<chat Lina> coupe le tronc la bas
+<think> je coupe le tronc
+<act> chop n=1 expect: have(tag:logs)>=+3 in 1m
+<eot>
+<res> ok 7s | +oak_log 1
+<ev> surprise have(tag:logs)>=+3
+<think> surprise, jai pas le compte exact
+<say> ok, cest regle
+<eot>

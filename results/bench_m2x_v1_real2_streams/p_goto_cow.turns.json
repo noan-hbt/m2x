@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> go chuchoter a $e2\n<act> say \"vsy je lai vu\" timeout=30s expect: ok in 30s\n<eot>",
+"ms": 1099,
+"tok": 41
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 139,
+"tok": 4
+},
+{
+"t": 1000,
+"text": "<think> je vais voir $e2\n<act> look $e2 expect: dist($e2)<3 in 20s\n<eot>",
+"ms": 768,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 194,
+"tok": 4
+},
+{
+"t": 1000,
+"text": "<say> la vache est a cote de moi\n<eot>",
+"ms": 425,
+"tok": 16
+}
+]

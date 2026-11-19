@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je mange un apple\n<act> eat food=apple expect: food>=+1 in 10s\n<eot>",
+"ms": 698,
+"tok": 30
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 163,
+"tok": 4
+}
+]

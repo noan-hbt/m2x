@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (-343,73,22) forest sky ; light 0
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 128, cobblestone 64, oak_door 1 ; free 32/36
+blocks
+$b0 oak_log 9m above-SW (-347,80,25) tree
+$b1 oak_log 11m below-N (-342,63,18) tree
+$b2 oak_log 11m above-SW (-349,80,28) tree
+$b3 lapis_ore 13m below-SE (-338,62,27) x6
+$b4 coal_ore 4m SW (-345,73,26) x13
+$b5 coal_ore 7m SW (-347,75,28) x2
+$b6 copper_ore 11m below-N (-342,62,19)
+$b7 copper_ore 13m below-S (-343,67,33) x3
+$b8 copper_ore 16m SW (-349,70,36) x3
+$b9 water 12m below-N (-343,62,17)
+entities
+chests
+</obs>
+<chat Lina> construis toi une petite cabane
+<think> je vais faire un plan simple
+<meta> blueprint cab size=(5,6,8) { palette w=oak_planks f=cobblestone ; room w ((0,0,0),(4,3,7)) floor=f door=south roof=hip }
+<q> materials cab
+<eot>
+<res q> oak_planks 82/82, cobblestone 40/40
+<think> cest bon, jai tout, je construis
+<act> build cab at=(~3,~-1,~2) facing=north expect: built(cab)>=100 in 2m
+<eot>
+<res> ok 72s | +dirt 1, -oak_planks 64, -cobblestone 40
+<ev> surprise built(cab)>=100
+<d> +$e0 player ZeiK_0 8m SE
+<eot>

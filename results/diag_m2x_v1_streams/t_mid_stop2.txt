@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (0,68,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 10m below-NW (-7,61,-3) x4
+$b1 oak_log 1m N (0,68,-1) tree
+$b2 birch_log 7m N (-1,68,-7) tree
+$b3 birch_log 7m S (1,68,7) tree
+$b4 oak_log 9m SE (7,68,6) tree
+$b5 birch_log 9m SW (-6,67,7) tree
+$b6 oak_log 10m NW (-6,68,-8) tree
+$b7 coal_ore 7m below-NE (2,62,-3) x4
+entities
+$e0 sheep 21m W
+$e1 sheep 22m NW
+chests
+</obs>
+<chat Lina> mine de la pierre
+<think> je vais chercher de la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> ok 14s | +cobblestone 8, +dirt 2
+<chat Lina> stop laisse tomber
+<say> ok, jlaisse la pierre
+<eot>
+<say> ok jte laisse
+<eot>

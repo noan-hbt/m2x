@@ -1,0 +1,36 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-8,66,-8) forest sky ; light 15
+body hp 20/20 food 5/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 1m NE (-7,66,-9) tree
+$b1 oak_log 2m NE (-6,66,-9) tree
+$b2 birch_log 3m NE (-6,66,-10) tree
+$b3 oak_log 4m E (-4,66,-7) tree
+$b4 birch_log 5m SE (-4,66,-5) tree
+$b5 birch_log 5m W (-13,67,-8) tree
+$b6 coal_ore 9m below-SE (-4,61,-2) x5
+$b7 coal_ore 10m below-NW (-11,58,-13) x8
+entities
+$e0 chicken 5m S
+$e1 chicken 5m W
+$e2 cow 8m E
+$e3 cow 18m W
+$e4 cow 23m above-W
+$e5 chicken 31m N
+chests
+</obs>
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> ok 11s
+<d> -$e0 ; -$e1 ; -$e2 ; -$e3 ; -$e4
+<eot>
+<act> explore dir=north radius=48 expect: ok in 2m
+<eot>
+<res> ok 13s
+<d> -$e5 ; +$e6 chicken 15m S ; +$e7 chicken 15m S ; +$e8 chicken 17m S
+<eot>
+<eot>

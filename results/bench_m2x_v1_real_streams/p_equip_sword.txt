@@ -1,0 +1,30 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) forest sky ; light 15
+body hp 20/20 food 20/20 sat 20 armor 0 air ok ; held diamond_sword ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 item porkchop x3 2m SW
+$e1 item beef x3 6m S
+$e2 item leather x2 6m S
+$e3 item porkchop x2 7m SE
+$e4 item beef x2 7m NE
+$e5 item dirt x12 8m SE
+$e6 item leather x1 8m SW
+$e7 item beef x3 8m SW
+$e8 item porkchop x3 9m SE
+$e9 item porkchop x5 9m NE
+$e10 pig 9m NE
+$e11 item leather x2 10m SW
+chests
+</obs>
+<chat Lina> prends ton epee en diams en main
+<say> cest bon jai mon epee en main
+<d> +$e12 cow 10m SW
+<eot>
+<say> nickel cest fait
+<eot>

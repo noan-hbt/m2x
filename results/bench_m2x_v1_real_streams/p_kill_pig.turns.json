@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> fight $e6 expect: near(pig)==0 in 30s\n<eot>",
+"ms": 604,
+"tok": 23
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 156,
+"tok": 4
+}
+]

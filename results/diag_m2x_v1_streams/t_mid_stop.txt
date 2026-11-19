@@ -1,0 +1,32 @@
+<obs>
+t 1d 07:00 day ; pos (-8,66,-8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 4m SE (-6,66,-5) tree
+$b1 oak_log 4m N (-9,66,-12) tree
+$b2 birch_log 4m SW (-11,66,-5) tree
+$b3 oak_log 5m SE (-5,66,-4) tree
+$b4 birch_log 10m SE (0,66,-2) tree
+$b5 coal_ore 7m below-SW (-12,60,-6) x5
+$b6 coal_ore 9m below-NE (-3,60,-13)
+$b7 coal_ore 10m below-W (-15,59,-8) x6
+$b8 copper_ore 11m below-NE (-3,58,-14)
+entities
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais couper le bois
+<act> chop n=3 expect: have(tag:logs)>=+9 in 2m
+<eot>
+<res> ok 41s | +oak_log 12
+<chat Lina> arrete
+<say> ok, je coupe
+<act> stop expect: ok in 5s
+<eot>
+<res> ok 0s
+<eot>
+<think> go, je prepare le truc
+<act> craft oak_planks n=12 expect: have(tag:planks)>=+12 in 22s
+<eot>
+<res> ok 2s | +oak_planks 12, -oak_log 3

@@ -1,0 +1,19 @@
+<obs>
+t 1d 07:00 day ; pos (80,74,-80) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 30 ; free 35/36
+blocks
+$b0 emerald_ore 4m SW (79,71,-78)
+$b1 birch_log 6m NE (84,75,-84) tree
+$b2 oak_log 6m E (86,75,-81) tree
+$b3 birch_log 6m NE (84,75,-85) tree
+$b4 oak_log 7m N (80,74,-87) tree
+$b5 birch_log 7m N (79,74,-87) tree
+$b6 coal_ore 11m below-NE (87,67,-85) x6
+$b7 copper_ore 6m below-NE (83,70,-83) x6
+entities
+chests
+</obs>
+<chat Lina> fais un mur de cobble de 5 blocs de long
+<eot>
+<eot>

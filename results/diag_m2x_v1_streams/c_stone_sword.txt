@@ -1,0 +1,42 @@
+<obs>
+t 1d 07:00 day ; pos (-8,67,-8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 6, cobblestone 4 ; free 34/36
+blocks
+$b0 iron_ore 7m below-W (-11,61,-8) x6
+$b1 birch_log 4m W (-12,67,-8) tree
+$b2 oak_log 4m W (-12,67,-9) tree
+$b3 birch_log 4m S (-9,67,-4) tree
+$b4 oak_log 5m N (-8,67,-13) tree
+$b5 oak_log 5m NW (-12,67,-11) tree
+$b6 birch_log 5m SW (-12,67,-5) tree
+$b7 coal_ore 9m below-SW (-12,59,-5) x9
+entities
+$e0 cow 14m W
+$e1 cow 14m W
+$e2 chicken 18m SW
+$e3 cow 20m W
+$e4 chicken 21m SW
+$e5 chicken 25m SW
+$e6 cow 26m E
+$e7 cow 28m S
+$e8 cow 31m S
+$e9 cow 32m S
+chests
+</obs>
+<chat Lina> fais toi une epee en pierre
+<think> ok je peux faire une epee en pierre
+<act> seq[craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 26s
+<eot>
+<res> partial 1s missing_items | -oak_planks 4 | need 1 oak_planks, 2 stick
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> jai besoin de plus de bois
+<act> chop n=1 expect: have(tag:logs)>=+1 in 1m
+<eot>
+<res> ok 17s | +birch_log 5
+<think> ok je peux faire une epee en pierre
+<act> seq[craft birch_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_sword] expect: have(stone_sword)>=+1 in 34s
+<eot>
+<res> ok 2s | +stick 3, +stone_sword 1, -cobblestone 2, -oak_planks 2, -birch_log 1
+<say> cest bon jai une epee en pierre
+<eot>

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> jai ce quil faut, je craft\n<act> craft crafting_table expect: have(crafting_table)>=+1 in 15s\n<eot>",
+"ms": 856,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<say> cest bon jai un etabli\n<eot>",
+"ms": 389,
+"tok": 16
+}
+]
