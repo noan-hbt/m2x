@@ -99,7 +99,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   essai sur vast.ai (A100/H100 80 Go, fenêtres 16k entières) pour voir si le banc bouge ; 3) Colab réservé à la
   chirurgie + SFT final (budget). Cet essai se fait sur K2 **non modifié** (avant chirurgie) : il valide données et
   format, pas le modèle final.
-  - **`sft/train.py` ÉCRIT, PAS ENCORE LANCÉ** : base 4 bits NF4 (bitsandbytes) + LoRA r16 sur q/k/v/o/gate/up/down,
+  - **`sft/train.py`** (pilote fait, voir plus bas) : base 4 bits NF4 (bitsandbytes) + LoRA r16 sur q/k/v/o/gate/up/down,
     checkpointing ; tête 250k appliquée **seulement aux positions cibles**, par morceaux de 1 024 ; lots groupés par
     longueur avec padding (pas de packing) ; échantillons > `--max-len` (4 096) coupés en morceaux ; tête de réveil
     MLP(2560→256→4) sur l'état final en fin de ligne étiquetée, CE pondérée (`manifest.wake_class_weights`),
@@ -112,11 +112,20 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   - Venv d'entraînement **`sft/.venv`** (Python 3.13, séparé de `sim/.venv`), installation lancée (vérifier
     `sft/.venv/Scripts/python -c "import torch;print(torch.cuda.is_available())"`, sinon refaire) :
     `uv venv sft/.venv --python 3.13 && uv pip install --python sft/.venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cu128 && uv pip install --python sft/.venv/Scripts/python.exe "transformers>=5.4" peft bitsandbytes accelerate safetensors huggingface_hub`
-  - **Prochaine étape** : jeu de test `data/sft/test` (déjà construit depuis `data/sftsrc/`, sinon
-    `sim/.venv/Scripts/python sft/build.py build --config data/sftsrc/mix_test.json --out data/sft/test`), puis
-    test rapide `PYTHONIOENCODING=utf-8 sft/.venv/Scripts/python sft/train.py --data data/sft/test --out runs/smoke --limit 40 --max-steps 5 --eval-every 5 --val-limit 8`
-    (mémoire, vitesse, pertes finies), corriger, puis pilote `--out runs/sft_pilot` (1 passe ≈ 711k tokens ; durée à
-    mesurer). Ensuite : brancher l'adaptateur sur le banc (cerveau HF) et comparer à K2 v1 sur un sous-ensemble.
+  - **Pilote local FAIT (2026-11-19, `runs/sft_pilot`, non versionné)** sur `data/sft/test` (711k tokens, 48 pas,
+    ~25 min, ~500 tok/s, pic 7,0 Go) : perte val LM **2,55 → 0,41** ; réveil précision 0,32 → 0,73 (rappel none 0,66,
+    think 0,89, act 0,60, say 0,30 sur 10 exemples). Circuit validé (masques, tête de réveil, sauvegarde).
+    Corrections de `train.py` pour tenir dans 8 Go : (1) perte LM par morceaux de 512 **avec checkpoint** (avant :
+    logits 250k de tous les morceaux gardés pour le backward → débordement en mémoire partagée Windows, > 10 min/pas) ;
+    (2) plus de masque de padding (padding à droite + causal suffit) et `use_gqa_in_sdpa` forcé à False : sous
+    Windows pas de flash SDPA et le noyau mem-efficient refuse `enable_gqa` → noyau « math » (scores L×L fp32 = 2 Go
+    à 4k → OOM). `--log-mb` = journal par micro-lot ; `--bf16` = base non quantifiée (grosse carte, sans bitsandbytes).
+  - **Jeu complet `data/sft/v0` construit** (`sim/.venv/Scripts/python sft/build.py build --out data/sft/v0`) :
+    train 24 888 éch. / 9,15 M tokens, val 763 / 653k ; 12,4k étiquettes de réveil ; `general` absent (0).
+  - **Prochaine étape** : vrai essai sur vast (A100 80 Go, `--bf16 --max-len 16384 --tok-budget 16384`, ~45 min
+    estimées, ~0,65 $ ; crédit vast 1,36 $ le 19/11) : instance avec image PyTorch, modèle téléchargé depuis HF sur
+    l'instance, `sft/train.py` + `data/sft/v0` envoyés en scp. Puis brancher l'adaptateur sur le banc (cerveau HF)
+    et comparer à K2 v1 sur un sous-ensemble.
   - **Message transmis à Gemini (via l'utilisateur)** : boucles dans `sessions.py` (27/50 fenêtres) et nuits (8/32), voir plus haut.
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts

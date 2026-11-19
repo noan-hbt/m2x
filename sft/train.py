@@ -21,6 +21,8 @@ import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.nn.attention import SDPBackend, sdpa_kernel
+from torch.utils.checkpoint import checkpoint
 
 MODEL = "IFM/K2-Horizon-3.7B"
 WAKE_Y = ["none", "think", "act", "say"]
@@ -121,11 +123,17 @@ def load_model(args):
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
-                           bnb_4bit_use_double_quant=True, llm_int8_skip_modules=["lm_head"])
+    q = None if args.bf16 else BitsAndBytesConfig(
+        load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_use_double_quant=True, llm_int8_skip_modules=["lm_head"])
     model = AutoModelForCausalLM.from_pretrained(args.model, trust_remote_code=True, quantization_config=q,
                                                  dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa")
     model.config.use_cache = False
+    # No flash SDPA on Windows builds, and the memory-efficient kernel rejects `enable_gqa`: transformers would then
+    # silently use the math kernel (full L x L fp32 scores, 2 GB per layer at 4k -> OOM). Repeat K/V heads instead;
+    # step_loss forces the memory-efficient kernel so a fallback errors out instead of crawling.
+    import transformers.integrations.sdpa_attention as sa
+    sa.use_gqa_in_sdpa = lambda *a, **k: False
     for p in model.parameters():
         p.requires_grad_(False)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -136,8 +144,15 @@ def load_model(args):
     return tok, model
 
 
-def lm_loss(lm_head, hidden, labels, chunk=1024):
-    """Next-token CE on target positions only, the vocab projection done in chunks."""
+def _chunk_ce(w, h, y):
+    return F.cross_entropy(F.linear(h, w).float(), y, reduction="sum")
+
+
+def lm_loss(lm_head, hidden, labels, chunk=512):
+    """Next-token CE on target positions only, the vocab projection done in chunks.
+
+    Each chunk is checkpointed: its 250k-wide logits are recomputed in backward instead of kept, so only one
+    chunk of logits (~0.5 GB fp32 at 512) is alive at a time (8 GB GPU)."""
     h = hidden[:, :-1]
     y = labels[:, 1:]
     sel = y != -100
@@ -146,15 +161,21 @@ def lm_loss(lm_head, hidden, labels, chunk=1024):
         return hidden.sum() * 0, 0
     tot = 0.0
     for c in range(0, y.numel(), chunk):
-        logits = lm_head(h[c:c + chunk]).float()
-        tot = tot + F.cross_entropy(logits, y[c:c + chunk], reduction="sum")
+        hc, yc = h[c:c + chunk], y[c:c + chunk]
+        if torch.is_grad_enabled():
+            tot = tot + checkpoint(_chunk_ce, lm_head.weight, hc, yc, use_reentrant=False)
+        else:
+            tot = tot + _chunk_ce(lm_head.weight, hc, yc)
     return tot / y.numel(), y.numel()
 
 
 def step_loss(model, head, batch, wake_w, class_w):
     ids, lab, att, (wb, wp, wy) = batch
     base = model.get_base_model()
-    out = base.model(input_ids=ids, attention_mask=att)
+    # Right padding + causal attention: real tokens never attend to pads and pads carry no target, so no padding
+    # mask is needed. Passing one makes SDPA fall back to the math kernel (full L x L scores: OOM at 4k on 8 GB).
+    with sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION]):
+        out = base.model(input_ids=ids)
     hid = out.last_hidden_state
     lm, ntok = lm_loss(base.lm_head, hid, lab)
     wl, nw, pred = torch.zeros((), device=ids.device), 0, None
@@ -209,6 +230,8 @@ def main():
     ap.add_argument("--val-limit", type=int, default=64)
     ap.add_argument("--limit", type=int, default=0, help="first N train samples (smoke test)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--log-mb", action="store_true", help="log every micro-batch (time, shape, peak VRAM)")
+    ap.add_argument("--bf16", action="store_true", help="bf16 base instead of 4-bit NF4 (big GPU, no bitsandbytes)")
     args = ap.parse_args()
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
@@ -265,6 +288,10 @@ def main():
         agg["nw"] += nw
         agg["seen"] += batch[0].numel()
         mb += 1
+        if args.log_mb:
+            torch.cuda.synchronize()
+            say(dict(ev="mb", mb=mb, shape=list(batch[0].shape), tgt=ntok, s=round(time.time() - agg["t"], 1),
+                     vram_peak_gb=round(torch.cuda.max_memory_allocated() / 2**30, 2)))
         if mb % args.accum:
             continue
         torch.nn.utils.clip_grad_norm_(params + list(head.parameters()), 1.0)
