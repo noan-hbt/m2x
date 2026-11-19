@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-18, ~21h30 — étape 5 : banc M2X v1, référence K2 en cours)
+# Handoff — M2X (mis à jour 2026-11-19 — étape 5 close, phase 2 : moteur de données en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -28,7 +28,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 2 | `sim/` | FAIT v0 : Rust + PyO3, voir plus bas |
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
-| 5 | Banc M2X (`M2X_DESIGN.md` §8) | v1 FAIT (`bench/`, solutions de référence 100 %) ; **référence K2 v1 en cours** (tmux `bench`, `results/bench_k2_v1.log`) |
+| 5 | Banc M2X (`M2X_DESIGN.md` §8) | FAIT : v1 (`bench/`, solutions de référence 100 %) + **référence K2 v1 mesurée** (`results/bench_k2_v1.txt`) |
 | — | Phase 2 : moteur de données | **EN COURS** : v0 expert planificateur fait (`datagen/README.md`) ; suite = HER, professeurs, autres tâches |
 
 ### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
@@ -66,7 +66,12 @@ suites `llm_bench.py`), `data/`.
   (`--spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 16`) **550 → 260 ms/tour**
   (125 → 255 tok/s) ; sorties pas strictement identiques (2 069 vs 2 124 tokens). `-np 4` en parallèle : ×1,4 seulement.
   Contexte long (~16k) : 86 tok/s au lieu de 125. La référence K2 v1 est mesurée **avec** le spéculatif.
-- Référence K2 v1 : RESULTATS_K2 (à remplir à la fin du run)
+- **Référence K2 v1 (fin 2026-11-19, RTX 3090, spéculatif n-gram)** — `results/bench_k2_v1.{txt,jsonl}`, flux dans `results/bench_k2_v1_streams/` :
+  tasks **9/26** (s'arrête après réussite 1/8, 21 tours invalides/269) ; reflex **6/8** (1re réaction méd. 618 ms, 0 mort) ;
+  pro **0/5** ; nuits **base 0 bloc sur les 3 graines**, stagnation 98-100 % (900302 : 4 685 invalides/9 629, 52 objets en coffre) ;
+  parole naturel 2,27 / ton 2,30 / pertinence 2,40 sur 5, gêne 23/30, style auto 18/30 (boucles de répétition fréquentes) ;
+  général ARC-C 19/25, GSM8K 24/25, MGSM-fr 15/25 ; decide 14/20, yesno 12/12, know 14/18.
+  `results/bench_k2_v1_speech.md` : colonne « ta note /5 » à remplir par l'utilisateur (facultatif).
 
 ### Étape 4 — état (2026-11-18, machine vast.ai)
 `teacher/` (Python, `httpx` installé dans `sim/.venv`) :
