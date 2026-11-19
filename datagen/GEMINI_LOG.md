@@ -204,6 +204,26 @@ Retour utilisateur : les fiches `knowledge` faisaient trop « base de données �
 - Quota hebdo ChatGPT toujours à 77 % (1 % sur la fenêtre 5 h).
 - Contrôle `sft/build.py stats` : `knowledge` à **5 158 fiches (295k tokens)**, **total max sans répéter > 2× : 9,34 M tokens** (~25,2 M tokens bruts vérifiés, 0 invalide, 0 fuite banc).
 
+---
+
+## 2026-11-19 — Session 6 : jeu continu à rebondissements (`reactive`) & sobriété de parole
+
+### 1. `Guard` sobre et pertinent (`datagen/families.py`)
+- Ne parle **jamais** en solo après/avant un combat (vérifie la présence d'un joueur en ligne).
+- Avec joueur en ligne : annonce après coup (`SAY_AFTER_NOTABLE` / `SAY_AFTER_WAVE`) uniquement sur événement notable (creeper, vague ≥ 2 mobs, ou PV ≤ 10) et seulement dans ~30 % des cas ; `SAY_ATTACK` ramené à ~25 % avec joueur en ligne.
+
+### 2. Nouvelle famille `reactive` (`datagen/diversity.py` → `m2x/data/gen/fam_reactive_v1.jsonl`)
+Enregistrée dans `families.FAMILIES` (poids 2). Épisodes de jeu continu avec rebondissements injectés en cours d'action (`inject` + `w.sim.delta()`), silencieux par défaut en solo / sur routine, et `<say>` court uniquement si un joueur est présent et que c'est pertinent :
+- **`wave_2mobs`** : 2e mob qui spawn juste après le 1er (`<d> +$eN ...` → `<think> encore un X qui vient de spawn, je le fume` → `fight` → `<say>` si joueur présent sinon silence → reprise du minage/coupe).
+- **`creeper_build`** : creeper qui spawn en pleine construction → gère la menace → `<say>` si joueur présent sinon silence → termine `build`.
+- **`inv_full_adapt`** : inventaire plein de junk en plein minage → `<meta> keep` + `toss_junk` **en silence** → reprend `mine`.
+- **`night_adapt`** : nuit qui tombe en plein travail → `seq[place bed; sleep]` (silencieux en solo, court `<say>` 40 % du temps si joueur) → reprend `mine`.
+
+### 3. Mesures & vérifications
+- Lot `fam_reactive_v1.jsonl` (`gen.py --family reactive --n 2000 --start 400000 --jobs 24`) : **1 862 / 2 000 ok** (`inv_full_adapt` 499/499, `night_adapt` 499/499, `wave_2mobs` 475/489, `creeper_build` 389/513), **0 invalide**.
+- `sim/test_sim.py` : `all passed` (27/27) ; `datagen/test_families.py` : `OK` (`reactive 38/40`, `invalid lines: 0`) ; `datagen/test_sessions.py` : `OK` ; `bench/run.py --brain ref` : `tasks 26/26`, `reflex 8/8`, `pro 4/5`.
+
+
 
 
 

@@ -11,7 +11,8 @@ import math
 import random
 import re
 
-from families import DIRS, NAMES, Script, entities, ground, last_line, peek, pick, spawn_near
+from families import (DIRS, HOSTILE, NAMES, Script, blueprint, bp_text, deaths, entities, ground, last_line, materials,
+                      peek, pick, spawn_near)
 
 # ================================================================ 1. utility
 UTILITY_KINDS = ["blast", "smoke", "fish", "equip_best", "sort", "drop", "collect", "dig", "break", "set_spawn",
@@ -433,8 +434,196 @@ def meta_q_brain(w, task, rng):
     return MetaQBrain(w, task, rng)
 
 
+# ================================================================ 4. reactive (continuous play + mid-action twists, restrained chat)
+REACTIVE_KINDS = ["wave_2mobs", "creeper_build", "inv_full_adapt", "night_adapt"]
+WAVE_MOBS = ["zombie", "skeleton", "spider"]
+
+
+def reactive_sample(rng, seed):
+    kind = pick(rng, REACTIVE_KINDS)
+    t = dict(family="reactive", kind=kind, seed=seed, who=pick(rng, NAMES), with_player=rng.random() < 0.5)
+    if kind == "wave_2mobs":
+        t["m1"] = pick(rng, WAVE_MOBS)
+        t["m2"] = pick(rng, WAVE_MOBS)
+        t["goal"] = pick(rng, ["cobblestone", "oak_log"])
+    elif kind == "creeper_build":
+        name, size, prims, label = blueprint(rng, "wall")
+        t.update(bp_name=name, size=size, prims=prims, label=label, facing=pick(rng, DIRS))
+    elif kind == "night_adapt":
+        t["bed"] = pick(rng, ["white_bed", "red_bed", "blue_bed"])
+    return t
+
+
+class ReactiveBrain(Script):
+    def reset(self):
+        super().reset()
+        self.wave_cleared = 0
+        self.said_after = False
+        self.defined_bp = False
+        self.cleared_junk = False
+        self.slept = False
+
+    def step(self, s, stream):
+        t, rng = self.task, self.rng
+        k = t["kind"]
+        hs = [e for e in entities(self.w) if e["kind"] in HOSTILE and e["dist"] <= 16]
+
+        if k == "wave_2mobs":
+            if hs:
+                m = min(hs, key=lambda e: e["dist"])["kind"]
+                self.wave_cleared += 1
+                th = (f"encore un {m} qui vient de spawn, je le fume"
+                      if self.wave_cleared >= 2 else f"un {m} qui me tombe dessus, je le tue")
+                return f"<think> {th}\n<act> fight #{m} expect: near({m})==0 in 40s"
+            say = ""
+            if self.wave_cleared >= 2 and not self.said_after:
+                self.said_after = True
+                if t["with_player"]:
+                    m2 = t["m2"]
+                    say = f"<say> {pick(rng, [f'cest bon jai fume le {m2} aussi, je reprends', 'les deux mobs sont morts, je continue'])}\n"
+            if t["goal"] == "cobblestone":
+                if s["inv"].get("cobblestone", 0) >= 8:
+                    return say + "<say> voila la cobble" if (t["with_player"] and not say) else (say.strip() or None)
+                th = "bon cest calme, je reprends la cobble" if self.wave_cleared else "je mine la cobble"
+                return f"<think> {th}\n{say}<act> mine stone n=8 expect: have(cobblestone)>=+4 in 2m"
+            else:
+                logs = sum(v for kk, v in s["inv"].items() if kk.endswith("_log"))
+                if logs >= 4:
+                    return say + "<say> voila le bois" if (t["with_player"] and not say) else (say.strip() or None)
+                th = "cest regle, je coupe le bois" if self.wave_cleared else "je coupe un arbre"
+                return f"<think> {th}\n{say}<act> chop n=2 expect: have(tag:logs)>=+4 in 2m"
+
+        if k == "creeper_build":
+            if hs:
+                self.wave_cleared += 1
+                m = min(hs, key=lambda e: e["dist"])["kind"]
+                if s["hp"] >= 16 and s["inv"].get("iron_sword"):
+                    return f"<think> un {m} pres du chantier, je le fume vite avant quil pete\n<act> fight #{m} expect: near({m})==0 in 30s"
+                return f"<think> {m} trop pres, je leloigne du chantier\n<act> flee #{m} dist=20 expect: hostile>14 in 30s"
+            say = ""
+            if self.wave_cleared and not self.said_after:
+                self.said_after = True
+                if t["with_player"]:
+                    say = f"<say> {pick(rng, ['ouf le creeper a pas touche le mur', 'cest bon creeper regle, je finis le mur'])}\n"
+            if not self.defined_bp:
+                self.defined_bp = True
+                return f"<think> je pose le plan du mur\n{say}<meta> {bp_text(t['bp_name'], t['size'], t['prims'])}"
+            out = self.w.clone().do(f"<act> wait 1s expect: built({t['bp_name']})>=100 in 1s")
+            if not any("surprise" in l for l in out):
+                return say.strip() or None
+            if self.i > 8:
+                return None
+            th = "je finis le mur" if self.wave_cleared else "go construire le mur"
+            return f"<think> {th}\n{say}<act> build {t['bp_name']} at=(~2,~-1,~2) facing={t['facing']} expect: built({t['bp_name']})>=100 in 2m"
+
+        if k == "inv_full_adapt":
+            if s["inv"].get("cobblestone", 0) >= 8:
+                return None
+            if not self.cleared_junk:
+                self.cleared_junk = True
+                # Routine inventory maintenance: stay silent (no <say>)
+                return ("<think> inventaire quasi plein de junk, je vide avant de miner\n"
+                        "<meta> keep [stone_pickaxe, bread, cobblestone]\n"
+                        "<act> toss_junk expect: free_slots>=+2 in 15s")
+            if self.i > 5:
+                return None
+            return "<think> nickel jai de la place, je mine la cobble\n<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m"
+
+        if k == "night_adapt":
+            if s["night"] and not self.slept:
+                self.slept = True
+                say = f"<say> {pick(rng, ['il fait nuit je dors vite fait', 'nuit qui tombe, dodo rapide'])}\n" if (t["with_player"] and rng.random() < 0.4) else ""
+                return f"<think> la nuit tombe, je pose le lit et je dors avant de continuer\n{say}<act> seq[place {t['bed']}; sleep] expect: day in 30s"
+            if s["inv"].get("cobblestone", 0) >= 8:
+                return None
+            if self.i > 6:
+                return None
+            return "<think> il fait jour, je mine la cobble\n<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m"
+        return None
+
+
+def reactive_scenario(task):
+    k = task["kind"]
+    rng = random.Random(task["seed"] + 43)
+    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    post = None
+    inject = None
+    pre_do = []
+    if k == "wave_2mobs":
+        setup = [dict(cmd="time", t=14500), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+                 dict(cmd="interrupts", hurt=True, hostile=5),
+                 dict(cmd="give", item="iron_sword", n=1), dict(cmd="give", item="stone_pickaxe", n=1),
+                 dict(cmd="give", item="stone_axe", n=1), dict(cmd="give", item="bread", n=4)]
+        def post(w):
+            if task["with_player"]:
+                spawn_near(w, "player", rng, 6, 12, name=task["who"])
+            spawn_near(w, task["m1"], rng, 4, 6, aggro=True)
+        spawned2 = []
+        def inject(ep, w):
+            if not spawned2 and ep.m["turns"] >= 1:
+                spawned2.append(1)
+                spawn_near(w, task["m2"], rng, 5, 8, aggro=True)
+                d = w.sim.delta()
+                return [d] if d else []
+            return []
+        pre_do = ["<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m"] if task["goal"] == "cobblestone" else ["<act> chop n=2 expect: have(tag:logs)>=+4 in 2m"]
+        prompt = [f"<chat {task['who']}> ramene un peu de {'cobble' if task['goal'] == 'cobblestone' else 'bois'} stp"] if task["with_player"] else []
+        def check(s, s0, ep):
+            if deaths(s) > deaths(s0) or not spawned2:
+                return False
+            no_h = not any(e["kind"] in HOSTILE and e["dist"] <= 14 for e in entities(ep.w))
+            got = s["inv"].get("cobblestone", 0) >= 8 if task["goal"] == "cobblestone" else sum(v for kk, v in s["inv"].items() if kk.endswith("_log")) >= 4
+            return no_h and got
+    elif k == "creeper_build":
+        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+                 dict(cmd="give", item="iron_sword", n=1), dict(cmd="give", item="stone_pickaxe", n=1)]
+        def post(w):
+            if task["with_player"]:
+                spawn_near(w, "player", rng, 6, 12, name=task["who"])
+            task["prims"] = [p.replace("WOOD", "oak_planks") for p in task["prims"]]
+            for it, n in materials(w, task["bp_name"], task["size"], task["prims"]).items():
+                w.setup(cmd="give", item=it, n=n + 4)
+        spawned = []
+        def inject(ep, w):
+            if not spawned and ep.m["turns"] >= 1:
+                spawned.append(1)
+                spawn_near(w, "creeper", rng, 5, 8, aggro=True)
+                d = w.sim.delta()
+                return [d] if d else []
+            return []
+        prompt = [f"<chat {task['who']}> construis {task['label']} ici stp"] if task["with_player"] else []
+        def check(s, s0, ep):
+            if deaths(s) > deaths(s0) or not spawned:
+                return False
+            out = ep.w.clone().do(f"<act> wait 1s expect: built({task['bp_name']})>=100 in 1s")
+            return not any("surprise" in l for l in out)
+    elif k == "inv_full_adapt":
+        setup += [dict(cmd="give", item="stone_pickaxe", n=1), dict(cmd="give", item="bread", n=4),
+                  dict(cmd="give", item="dirt", n=64 * 12), dict(cmd="give", item="gravel", n=64 * 12),
+                  dict(cmd="give", item="rotten_flesh", n=64 * 8)]
+        prompt = [f"<chat {task['who']}> mine 8 de cobble stp"]
+        check = lambda s, s0, ep: s["inv"].get("cobblestone", 0) >= 8
+    else:   # night_adapt
+        setup = [dict(cmd="time", t=13200), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False),
+                 dict(cmd="give", item="stone_pickaxe", n=1), dict(cmd="give", item=task["bed"], n=1)]
+        def post(w):
+            if task["with_player"]:
+                spawn_near(w, "player", rng, 6, 12, name=task["who"])
+        prompt = [f"<chat {task['who']}> mine 8 de cobble quand tu peux"] if task["with_player"] else []
+        check = lambda s, s0, ep: not s["night"] and s["inv"].get("cobblestone", 0) >= 8
+
+    after_pre = [dict(cmd="interrupts", hurt=False, hostile=0)] if k == "wave_2mobs" else []
+    return dict(name=f"reactive_{k}_{task['seed']}", seed=task["seed"], setup=setup, post_setup=post, pre_do=pre_do,
+                after_pre=after_pre, inject=inject, prompt=prompt, check=check, max_turns=12, max_sim_s=900, max_wall_s=60)
+
+
+def reactive_brain(w, task, rng):
+    return ReactiveBrain(w, task, rng)
+
+
 DIVERSITY_FAMILIES = {
     "utility": (3, utility_sample, utility_scenario, utility_brain),
     "tactics": (2, tactics_sample, tactics_scenario, tactics_brain),
     "meta_q": (2, meta_q_sample, meta_q_scenario, meta_q_brain),
+    "reactive": (2, reactive_sample, reactive_scenario, reactive_brain),
 }

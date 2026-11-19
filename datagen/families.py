@@ -140,6 +140,14 @@ TH_AFTER = ["bon cest regle, je reprends", "ok il est mort, je reprends", "tranq
 TH_EAT = ["jai faim, je mange", "faut que je mange un truc", "petit creux, je mange", "ma bouffe est basse, je mange"]
 TH_HEAL = ["je mange pour regen", "peu de vie, je mange et je souffle", "je me soigne un peu"]
 SAY_ATTACK = ["wsh il ma attaque", "jme suis fait agresser", "un {m} ma saute dessus", "", "", ""]
+SAY_AFTER_NOTABLE = [
+    "cest bon jai fume le {m}", "ouf le {m} est mort", "regle, le {m} ma fait peur",
+    "bon {m} elimine, je reprends", "cest bon il est mort je continue",
+]
+SAY_AFTER_WAVE = [
+    "bon jai gere les mobs cest calme", "cest bon les deux sont morts je reprends",
+    "ouf vague de mobs reglee", "tranquille ils sont tous morts",
+]
 SAY_OK = ["ok", "ca marche", "jy vais", "go", "vas y", "ok jmen occupe", "ouais", "pas de souci"]
 
 
@@ -161,6 +169,7 @@ class Guard(Brain):
         self.skip = 0
         self.zero = 0
         self.eats = 0
+        self.last_mob = None
         self.last_res = self.last_act = ""
 
     def arm(self, on):
@@ -196,6 +205,7 @@ class Guard(Brain):
         self.hand_over()
         self.busy = True
         self.fights += 1
+        self.last_mob = k
         inv, hp = s["inv"], s["hp"]
         weapon = weapon_in(inv)
         n = len(hs)
@@ -211,11 +221,12 @@ class Guard(Brain):
             return T(f"<think> {th}\n<act> flee #{k} dist=24 expect: hostile>16 in 30s")
         th = "je peux pas fuir, je me bats" if cornered else pick(self.rng, TH_FIGHT[k])
         lose = 6 if weapon else 10
-        say = pick(self.rng, SAY_ATTACK).format(m=k) if self.fights == 1 else ""
+        has_player = any(e["kind"] == "player" for e in entities(self.w))
+        say = pick(self.rng, SAY_ATTACK).format(m=k) if (self.fights == 1 and has_player) else ""
         pre = f"<act> fight #{k} expect: near({k})==0, hp>=~-{lose} in 40s"
         if weapon and s.get("held") != weapon and self.rng.random() < 0.3:
             pre = f"<act> seq[equip {weapon}; fight #{k}] expect: near({k})==0, hp>=~-{lose} in 40s"
-        return T(f"<think> {th}\n{pre}" + (f"\n<say> {say}" if say and self.rng.random() < 0.5 else ""))
+        return T(f"<think> {th}\n{pre}" + (f"\n<say> {say}" if say and self.rng.random() < 0.25 else ""))
 
     def turn(self, stream, ctx, mode="any", scenario=None):
         s = self.w.state()
@@ -236,8 +247,17 @@ class Guard(Brain):
             if s["hp"] <= 12 and fs and s["food"] < 16 and self.eats < 2:
                 self.hand_over()
                 return T(f"<think> {pick(self.rng, TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
+            fled_last = "flee" in last_line(stream, "<act>")
             self.fled = False
-            pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if 'flee' in last_line(stream, '<act>') else TH_AFTER)}\n"
+            # Speak after clearing a threat ONLY if a player is online AND it was notable (creeper / wave / low hp) — rarely!
+            has_player = any(e["kind"] == "player" for e in entities(self.w))
+            notable = not fled_last and (self.last_mob == "creeper" or self.fights >= 2 or s["hp"] <= 10)
+            after_say = ""
+            if has_player and notable and self.rng.random() < 0.3:
+                bank = SAY_AFTER_WAVE if self.fights >= 2 else SAY_AFTER_NOTABLE
+                after_say = f"<say> {pick(self.rng, bank).format(m=self.last_mob or 'mob')}\n"
+            self.fights = 0
+            pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if fled_last else TH_AFTER)}\n{after_say}"
         fs = food_in(s["inv"])
         if (s["food"] <= 6 or (s["hp"] <= 12 and s["food"] < 16)) and fs and self.eats < 2:
             self.hand_over()
