@@ -112,6 +112,15 @@ def clean_line(s):
     return s
 
 
+THEME_MOODS = {
+    "emotions": [("disgusted", 0.8), ("hyped", 0.9), ("annoyed", 0.7), ("surprised", 0.8), ("worried", 0.6)],
+    "banter": [("amused", 0.6), ("happy", 0.5)],
+    "morning_recap": [("proud", 0.7), ("happy", 0.6)],
+    "provocation": [("amused", 0.5), ("annoyed", 0.4)],
+    "plans_coop": [("happy", 0.6), ("hyped", 0.7)],
+}
+
+
 def make_obs(seed, players, rng):
     w = World(seed)
     w.setup(cmd="time", t=rng.choice([1000, 5000, 11000, 14000]))
@@ -181,7 +190,7 @@ async def generate_all(n, start_seed, batch_size=10):
             lines = [make_obs(spec["seed"], spec["players"], random.Random(spec["seed"]))]
             good_turns = 0
             bench_hit = False
-            for tr in turns[:4]:
+            for ti, tr in enumerate(turns[:4]):
                 chats = []
                 for ch in tr.get("chats") or []:
                     who = ch.get("who", "")
@@ -195,6 +204,9 @@ async def generate_all(n, start_seed, batch_size=10):
                 th = clean_line(tr.get("think", ""))
                 sy = clean_line(tr.get("say", ""))
                 lines.extend(chats)
+                if ti == 0 and spec["kind"] in THEME_MOODS and random.Random(spec["seed"] + 9).random() < 0.75:
+                    em, iv = random.Random(spec["seed"] + 13).choice(THEME_MOODS[spec["kind"]])
+                    lines.append(f"<mood {em} {iv:.1f}>")
                 if th:
                     lines.append(f"<think> {th}")
                 if sy:

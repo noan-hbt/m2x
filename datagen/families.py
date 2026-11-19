@@ -1161,5 +1161,7 @@ FAMILIES = {
 }
 
 from diversity import DIVERSITY_FAMILIES  # noqa: E402
+from priority1 import PRIORITY1_FAMILIES  # noqa: E402
 
 FAMILIES.update(DIVERSITY_FAMILIES)
+FAMILIES.update(PRIORITY1_FAMILIES)

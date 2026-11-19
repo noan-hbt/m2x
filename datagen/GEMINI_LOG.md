@@ -223,6 +223,25 @@ Enregistrée dans `families.FAMILIES` (poids 2). Épisodes de jeu continu avec r
 - Lot `fam_reactive_v1.jsonl` (`gen.py --family reactive --n 2000 --start 400000 --jobs 24`) : **1 862 / 2 000 ok** (`inv_full_adapt` 499/499, `night_adapt` 499/499, `wave_2mobs` 475/489, `creeper_build` 389/513), **0 invalide**.
 - `sim/test_sim.py` : `all passed` (27/27) ; `datagen/test_families.py` : `OK` (`reactive 38/40`, `invalid lines: 0`) ; `datagen/test_sessions.py` : `OK` ; `bench/run.py --brain ref` : `tasks 26/26`, `reflex 8/8`, `pro 4/5`.
 
+---
+
+## 2026-11-19 — Session 7 : les 4 chantiers Priorité 1 (`refs`, `reflex_fast`, `traps`, `<mood E I>`)
+
+### 1. 3 nouvelles familles dans `datagen/priority1.py` (enregistrées dans `families.FAMILIES`)
+- **`refs`** (poids 3, ancrage fiche `$b*`, `$e*`, `$c*` pour la tête Pointeur) : `mine $bN`, `goto $bN`, `fight $eN`, `store chest=$cN`, `take ... chest=$cN` (avec 2 coffres et ordre aléatoire pour casser le biais de position), `give $eN`, `come_to $eN`.
+- **`reflex_fast`** (poids 3, mode réflexe pur & intuition **sans `<think>`**, cible 100–200 ms) : noyade (`swim_up`), creeper/squelette (`flee $eN` / `fight $eN` sur interruption), soin urgent (`eat`), sortie de trou (`pillar_up`), et ordres évidents (`mange`, `dors`, `viens`, `craft 4 sticks`, `equip`).
+- **`traps`** (poids 3, pièges & robustesse) : arrêt propre quand déjà fait (`0 <act>`, court `<say>`), coffre distracteur (« ouvre et prends, ne casse pas »), quantité exacte (`give n=3` sans tout donner), anglais familier / argot / fautes de frappe, refus grief + silence total sur bavardage entre deux autres joueurs (`<eot>` seul).
+
+### 2. Humeur & Émotions `<mood E I>` (`datagen/sessions.py` + `datagen/free_chat.py`)
+- **`MoodTracker`** dans `sessions.py` : émet `<mood E I>` (segment code, non masqué en cible) uniquement lors d'un changement d'émotion ou d'un écart ≥ 0,3 (`disgusted 0.8` sur mort, `hyped 0.9` sur diamants, `proud 0.7` sur jalon fini, `worried 0.7` à ≤ 8 PV, `annoyed 0.6` sur blocage), avec décroissance vers `neutral 0.0` après 3 min de calme.
+- **`free_chat.py`** : injection de `<mood E I>` sur les thèmes émotionnels/banter/matin/coop (regénéré depuis le cache SQLite Luna, 0 appel API).
+
+### 3. Lots & vérifications
+- `datagen/test_families.py` : `OK` (`refs 40/40`, `reflex_fast 39/40`, `traps 40/40`, `invalid lines: 0`)
+- `datagen/test_sessions.py` : `OK` (`crashes=0, broken=0, invalid=0`)
+- Lots générés dans `m2x/data/gen/` : `fam_p1_v1.jsonl` (6 000 épisodes `refs,reflex_fast,traps`), `fam_chat_luna.jsonl` (200 avec `<mood>`), `sessions_v2_mood.jsonl` (60 sessions avec `<mood>`).
+
+
 
 
 

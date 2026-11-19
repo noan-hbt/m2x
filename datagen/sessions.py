@@ -978,6 +978,49 @@ class SessionDirector(D.Director):
         return t
 
 
+# ---------------------------------------------------------------- MoodTracker (<mood E I>, M2X_DESIGN §2.3, SPEC §1.4)
+class MoodTracker:
+    """Emits `<mood E I>` only when emotion changes or intensity shifts by >= 0.3, with natural decay to neutral."""
+
+    def __init__(self):
+        self.emo = "neutral"
+        self.val = 0.0
+        self.last_t = 0
+        self.prev_deaths = 0
+        self.prev_diams = 0
+        self.prev_done = 0
+        self.emitted = 0
+
+    def update(self, s, director):
+        t = s["t"]
+        new_emo, new_val = None, 0.0
+        deaths = s["stats"].get("deaths", 0)
+        diams = s["inv"].get("diamond", 0)
+        done = sum(1 for m in director.milestones.values() if m["done"])
+
+        if deaths > self.prev_deaths:
+            self.prev_deaths = deaths
+            new_emo, new_val = "disgusted", 0.8
+        elif diams > self.prev_diams:
+            self.prev_diams = diams
+            new_emo, new_val = "hyped", 0.9
+        elif done > self.prev_done:
+            self.prev_done = done
+            new_emo, new_val = "proud", 0.7
+        elif s["hp"] <= 8:
+            new_emo, new_val = "worried", 0.7
+        elif director.labels and director.labels[-1][1] == "stuck" and director.labels[-1][0] >= self.last_t:
+            new_emo, new_val = "annoyed", 0.6
+        elif self.emo != "neutral" and (t - self.last_t) / TICKS >= 180:
+            new_emo, new_val = "neutral", 0.0
+
+        if new_emo is not None and (new_emo != self.emo or abs(new_val - self.val) >= 0.3):
+            self.emo, self.val, self.last_t = new_emo, new_val, t
+            self.emitted += 1
+            return f"<mood {new_emo} {new_val:.1f}>"
+        return None
+
+
 # ---------------------------------------------------------------- session sampling & runner
 def session_sample(rng, seed, hours=None, n_players=None):
     assert seed not in BENCH_SEEDS
@@ -1038,6 +1081,7 @@ def run_session(task, max_wall_s=600, max_calls=2500, log=None):
     s0 = w.state()
     end_t = s0["t"] + int(task["hours"] * 3600 * TICKS)
     seen, windows, last_p, next_w = set(), [], D.progress(s0, set()), s0["t"] + D.WINDOW_S * TICKS
+    mood = MoodTracker()
     turns = []
     t_wall = time.time()
     idle_waits = 0
@@ -1052,6 +1096,9 @@ def run_session(task, max_wall_s=600, max_calls=2500, log=None):
         injected = scheduler.poll(w, director)
         if injected:
             ep.add(*injected)
+        mline = mood.update(s, director)
+        if mline:
+            ep.add(mline)
         r = ep.turn(mode="any")
         if r == "idle":
             idle_waits += 1
