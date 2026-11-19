@@ -319,9 +319,9 @@ def generate_v2(seed=42):
     # 3. villagers (curated)
     for prof, fr, ws, trades in F.VILLAGERS:
         add("villager_job", pick([f"Quel poste de travail pour un {fr} ?", f"Comment avoir un villageois {fr} ?"]),
-            f"Le {fr} ({prof}) a pour poste de travail un {ws}. Pose un {ws} libre près d'un villageois sans métier.", "curated")
+            f"{cap(fr)} ({prof}) a pour poste de travail un {ws}. Pose un {ws} libre près d'un villageois sans métier.", "curated")
         add("villager_ws", f"Quel métier donne un {ws} à un villageois ?", f"Un villageois sans métier qui prend un {ws} devient {fr} ({prof}).", "curated")
-        add("villager_trade", pick([f"Que vend un {fr} ?", f"Quels échanges propose le {fr} ?"]), f"Le {fr} : {trades}.", "curated")
+        add("villager_trade", pick([f"Que vend un {fr} ?", f"Quels échanges propose le {fr} ?"]), f"{cap(fr)} : {trades}.", "curated")
 
     # 4. ores: Y levels (curated, matches sim/src/gen.rs ranges) + minimum pickaxe (checked against mc.json)
     for name, fr, y0, y1, best, note, tool in F.ORES:
@@ -351,6 +351,7 @@ def generate_v2(seed=42):
     for it in ["bow", "crossbow", "shield", "trident", "mace", "shears", "fishing_rod", "flint_and_steel", "elytra", "turtle_helmet"]:
         d = items[it].get("maxDurability")
         add("durability", f"Quelle est la durabilité d'un objet {it} ?", f"{it} a {d} points de durabilité. Solidité (unbreaking) et Raccommodage (mending) le font durer plus longtemps.")
+    SLOTS2 = ["casque", "plastron", "jambières", "bottes"]
     for mat in ["leather", "copper", "chainmail", "iron", "golden", "diamond", "netherite"]:
         parts = [(n, s, p) for n, s, p in MC["armor"] if n.startswith(mat + "_")]
         if not parts:
@@ -359,8 +360,8 @@ def generate_v2(seed=42):
         dur = {n: items[n].get("maxDurability") for n, _, _ in parts if n in items}
         add("armor_set", pick([f"Combien de protection donne une armure complète {TIER_FR[mat]} ?", f"L'armure {TIER_FR[mat]}, ça protège combien ?"]),
             f"Une armure complète {TIER_FR[mat]} donne {tot} points d'armure sur 20 ("
-            + ", ".join(f"{SLOTS_FR[s]} {p}" for n, s, p in sorted(parts, key=lambda x: x[1])) + "). Durabilité : "
-            + ", ".join(f"{SLOTS_FR[s]} {dur.get(n)}" for n, s, p in sorted(parts, key=lambda x: x[1])) + ".")
+            + ", ".join(f"{SLOTS2[s]} {p}" for n, s, p in sorted(parts, key=lambda x: x[1])) + "). Durabilité : "
+            + ", ".join(f"{SLOTS2[s]} {dur.get(n)}" for n, s, p in sorted(parts, key=lambda x: x[1])) + ".")
     best = sorted(((n, d * a) for n, (d, a) in weapons.items()), key=lambda x: -x[1])
     add("weapon_rank", "Quelle est la meilleure arme de corps à corps en survie ?",
         "En dégâts par seconde : " + ", ".join(f"{n} ({v:.1f})" for n, v in best[:6]) +

@@ -4,14 +4,44 @@
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
-## ▶ Nouveau (2026-11-19 soir, Claude) : piste E « connaissances » des données v2 — EN COURS (juge Odyssey lancé)
+## ▶ TÂCHE EN COURS (arrêtée sur demande, reprenable) : piste E « connaissances » des données v2
 
-État : filtre Odyssey écrit (`datagen/ext_filter.py`), règles passées, **juge local en cours** (~2,2 h, reprenable) ;
-`knowledge.py --v2` fait (`data/know/mc_knowledge_v2.jsonl`, 938 Q/R en français). Reste : export, rapport
-`results/knowledge_v2.md`, compte rendu final ici.
-- Reprendre le juge : `PYTHONIOENCODING=utf-8 sim/.venv/Scripts/python -u datagen/ext_filter.py judge` (fichier de
-  progression `data/ext/odyssey/judge.jsonl`, ajout seulement ; les lignes déjà jugées sont sautées), puis
-  `sim/.venv/Scripts/python datagen/ext_filter.py export` → `data/know/odyssey_v1.jsonl`.
+Décidé le 2026-11-19 (`datagen/DATA_V2.md` §4, `memory/data-v2-decision.md`). Session Claude arrêtée à la demande
+de l'utilisateur pendant le juge Odyssey. LoRA du llama-server remises à `[{"id":0,"scale":1},{"id":1,"scale":0}]`
+(le juge force les LoRA à 0 **par requête**, champ `lora`, sans toucher l'échelle globale).
+
+**Fait :**
+1. **Odyssey, règles** — `datagen/ext_filter.py rules` (~4 min) : 390 317 → **160 134 gardées** (jetées : édition
+   68 151, technique 60 907, version/historique 21 492, doublons 17 049 + quasi-doublons 16 850, hors sujet 14 528,
+   anciens biomes 13 663, méta 10 339, non-Java 3 353, réponse vide 1 272, vague 1 116, mods 388, autres ~1 100).
+   Sorties `data/ext/odyssey/rules_{keep,drop}.jsonl` (non versionnées), domaine par mots-clés, TRUE/FALSE normalisés.
+   Échantillons gardés/jetés relus, règles trop larges corrigées.
+2. **Odyssey, juge K2** (`ext_filter.py judge`) : lettre A utile / B faux / C inutile en grammaire, P(A) renormalisé,
+   seuil d'export **0,6** (calibré sur 51 paires annotées : 87 % des utiles gardées, ~29 % des non-utiles passent ; le
+   juge 3,7 B voit l'inutile/le vague/l'inventé, pas le faux). Débit : 21,9 /s sur 500, puis ~15,5 /s.
+   **Arrêté à 11 100 / 160 134 jugées** (progression `data/ext/odyssey/judge.jsonl`, ajout seulement). Sur ces 11 100 :
+   7 229 gardées (65 %), tous domaines présents (biomes/structures 1 120, Nether/End 1 166, agriculture 874,
+   enchantement 514, combat 480, minerais 386, mobs 382, construction 377, animaux 365, potions 354, villageois 297,
+   redstone 287, survie 218, objets 201, autre 208). Reste ~2,7 h de juge.
+3. **`knowledge.py --v2`** → `data/know/mc_knowledge_v2.jsonl` : **938 Q/R en français**, exactes (mc.json,
+   minecraft-data 1.21.11 de `node_modules/`, faits relus dans `datagen/mc_facts.py`) : 37 mobs (PV, apparition,
+   butin, combat, coups pour tuer), 28 animaux (reproduction, usage), 13 métiers de villageois, 11 minerais (Y,
+   pioche minimale vérifiée contre mc.json), durabilités, armures, outil le plus rapide (129), lumière (42),
+   nourriture, 43 enchantements, 15 potions, 57 biomes, ~190 faits de mécanique (survie, combat, monde, Nether/End,
+   agriculture, animaux, villageois, enchantement, potions, redstone, construction, objets). Pas de nouvelles recettes.
+4. Brouillon de rapport `results/knowledge_v2.md` (champs `__X__` à remplir).
+
+**Pour reprendre :**
+1. `PYTHONIOENCODING=utf-8 sim/.venv/Scripts/python -u datagen/ext_filter.py judge > results/odyssey_judge.log 2>&1`
+   (llama-server :8090 lancé ; saute les lignes déjà jugées ; ~2,7 h en arrière-plan).
+2. `sim/.venv/Scripts/python datagen/ext_filter.py export` → `data/know/odyssey_v1.jsonl` (+ comptes par domaine,
+   `data/ext/odyssey/sample_{kept,dropped}.jsonl` 200 chacun à relire ; filtre aussi Lina/Tomy/Sam/Kev). Attendu
+   ~100 k Q/R anglais.
+3. **MineDojo** : seulement si trous mesurés après l'export (aujourd'hui tous les domaines ont des centaines de
+   paires dans l'échantillon → probablement inutile ; le noter dans le rapport).
+4. Remplir `results/knowledge_v2.md`, mettre ce paragraphe en « Nouveau », commit + push. Ensuite `sft/mix.json` :
+   `knowledge` 2,5 % → ~8 % visé, plafonner Odyssey dans la source. Agriculture/élevage simulés quand
+   `codex/world-verbs` sera fusionné.
 
 ## ▶ Nouveau (2026-11-19 soir) : données v2 décidées — tout refaire (spec `datagen/DATA_V2.md`)
 
