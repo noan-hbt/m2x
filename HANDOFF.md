@@ -4,6 +4,46 @@
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
+## ▶ TÂCHE EN COURS (session fraîche) : piste E « connaissances » des données v2
+
+Décidé avec l'utilisateur le 2026-11-19 soir (`datagen/DATA_V2.md` §4, `memory/data-v2-decision.md`) : connaissances
+Minecraft **au-delà des recettes**, « énormément de données pertinentes, très peu d'inutiles ». Odyssey et MineDojo
+jugés pertinents par l'utilisateur. Format de sortie : `data/know/<nom>.jsonl`, une ligne
+`{"family": "knowledge", "task": {"kind": ..., "seed": ..., "src": ...}, "ok": true, "text": "<question>
+<réponse>"}`
+(pris par `sft/mix.json` source `knowledge`, `kind: text`). Existant : `datagen/knowledge.py` → `mc_knowledge_v1`
+(4 842, surtout recettes/blocs/piles : recipe 1 118, recipe_math 851, block 713, stack 471, mob 9 seulement) et
+`datagen/mc_guides.py` → `mc_guides_v1` (350 guides de joueur), à garder.
+
+À faire :
+1. **Odyssey** (`data/ext/odyssey/qa.json`, 390 129 Q/R anglais `instruction/input/output`, non versionné ;
+   `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`, CC BY-NC-SA 3.0). Mesuré : ~23 % historique de versions /
+   Bedrock / snapshots / éditions, ~2 % technique (NBT, JSON, commandes, ids, textures, sons), contenus de mods ou
+   poissons d'avril (« corruption biome », « potato buds »), quelques erreurs (« Snowy Tundra renommé en Snowy
+   Tundra »), 346 k instructions distinctes, réponses médiane 124 car. (p90 449), quelques lignes `NaN` (non-str).
+   - Filtre 1 (règles, `datagen/ext_filter.py` à écrire) : jeter versions/éditions/snapshots/Bedrock/console/
+     Education/Dungeons/Legends/Earth, technique (NBT, JSON, data values, block states, ids, commandes, resource/data
+     packs, textures, sons, rendu), capes/marketing/développeurs/historique, items inexistants en 1.21.11 (vérifier
+     les noms contre `sim/data/mc.json` items/blocs/mobs), doublons proches.
+   - Filtre 2 (juge local) : K2 via `llama-server` déjà lancé sur :8090 (mettre les LoRA à 0 :
+     `curl -X POST :8090/lora-adapters -d '[{"id":0,"scale":0},{"id":1,"scale":0}]'`, puis **remettre
+     `[{"id":0,"scale":1},{"id":1,"scale":0}]` à la fin**), question « utile à un joueur survie Java 1.21 qui joue
+     avec un bot ? vrai/faux/inutile » en sortie contrainte (GBNF ou `json_schema`), parallèle `-np` limité par la
+     4070 (8 Go, contexte 16k actuel) ; mesurer le débit sur 500 avant de tout lancer ; échantillonner 200 gardés /
+     200 jetés et lire pour vérifier le filtre.
+   - Garder en anglais pour l'instant (pas de passe Luna/Sol sans accord de l'utilisateur : quota ChatGPT).
+   - Cible : quelques dizaines de milliers de Q/R vraiment utiles par domaine (mobs, combat, survie, biomes/
+     structures, minerais, agriculture, animaux, villageois, enchantement, potions, Nether/End, redstone de base,
+     construction) ; rapport de répartition par domaine.
+2. **`mc.json` au-delà des recettes** (français, exact) : étendre `knowledge.py` (nouveau fichier de sortie
+   `mc_knowledge_v2.jsonl`) — mobs (PV, dégâts, hostile ou non, butin), nourriture (faim/saturation, meilleure
+   option), outils (niveau requis par minerai, vitesse), fonte et combustibles, couches de minerais (depuis
+   `sim/src/gen.rs` blobs : y min/max ; vérifier contre Minecraft réel 1.21), sans gonfler les recettes (déjà
+   1 969 lignes). Quand Codex aura fini (`codex/world-verbs`), ajouter agriculture/élevage depuis ses données.
+3. **MineDojo** (wiki 2022, Zenodo, CC BY-NC-SA) : seulement si Odyssey laisse des trous mesurés.
+4. Rapport `results/knowledge_v2.md` (comptes par source/domaine, exemples gardés/jetés, débit du juge), HANDOFF,
+   commit + push. Ne pas toucher `sim/`, `executor/` (Codex y travaille dans `../m2x-codex`).
+
 ## ▶ Nouveau (2026-11-19 soir) : données v2 décidées — tout refaire (spec `datagen/DATA_V2.md`)
 
 - L'utilisateur valide : données refaites de zéro, pertinentes et variées, tâches longues, toutes les recettes et
@@ -23,7 +63,8 @@
   `CODEX_TASK.md`, worktree `../m2x-codex` branche `codex/world-verbs` (venv propre, pas de push, compte rendu
   `sim/CODEX_REPORT.md`). Lancé par `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium -s workspace-write
   -C ../m2x-codex "<consigne>" < /dev/null` (le mode sans bac à sable est refusé par Claude Code ; sans `< /dev/null`,
-  codex attend stdin). Journal : `runs/codex_world_verbs.log`. À la fin : relire, tests, banc miroir, fusion.
+  codex attend stdin). Journal : `runs/codex_world_verbs.log`. Le bac à sable l'empêche de commiter
+  (index du worktree dans `.git/` du dépôt principal) : ses changements restent non commités dans `../m2x-codex`. À la fin : relire, tests, banc miroir, fusion.
 - Prochaine étape (ensuite) : enrichir le monde du sim (herbe → graines, fleurs, canne à sucre, argile, citrouilles/pastèques,
   pommes) + verbes manquants (agriculture, élevage…) sim/exécuteur → générateur de tâches longues.
 
