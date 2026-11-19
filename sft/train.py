@@ -147,6 +147,25 @@ def load_model(args):
     return tok, model
 
 
+def apply_liger(model):
+    """Swap K2's RMSNorm (1 group), SwiGLU and RoPE for Liger's fused Triton kernels (Linux only). Same math;
+    check with `sft/liger_check.py` (loss equal to ~1e-3, speed)."""
+    import sys
+    from liger_kernel.transformers.functional import liger_rms_norm, liger_rope, liger_swiglu
+    n = {"rms": 0, "mlp": 0}
+    for m in model.modules():
+        cn = type(m).__name__
+        if cn.endswith("RMSNorm") and getattr(m, "n_groups", 1) == 1:
+            m.forward = (lambda x, m=m: liger_rms_norm(x, m.weight, m.variance_epsilon, 0.0, "gemma", False))
+            n["rms"] += 1
+        elif cn.endswith("MLP") and hasattr(m, "gate_proj") and m.config.hidden_act == "silu":
+            m.forward = (lambda x, m=m: m.down_proj(liger_swiglu(m.gate_proj(x), m.up_proj(x))))
+            n["mlp"] += 1
+    mod = sys.modules[type(model.get_base_model() if hasattr(model, "get_base_model") else model).__module__]
+    mod.apply_rotary_pos_emb = lambda q, k, cos, sin, position_ids=None, unsqueeze_dim=1: liger_rope(q, k, cos, sin)
+    return n
+
+
 def set_gc(model, on):
     """Toggle per-layer gradient checkpointing (transformers GradientCheckpointingLayer flag) without re-wrapping."""
     for m in model.modules():
@@ -243,6 +262,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="first N train samples (smoke test)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--log-mb", action="store_true", help="log every micro-batch (time, shape, peak VRAM)")
+    ap.add_argument("--liger", action="store_true", help="Liger fused RMSNorm/SwiGLU/RoPE kernels (Linux + triton)")
     ap.add_argument("--bf16", action="store_true", help="bf16 base instead of 4-bit NF4 (big GPU, no bitsandbytes)")
     args = ap.parse_args()
     torch.manual_seed(args.seed)
@@ -257,6 +277,8 @@ def main():
 
     t0 = time.time()
     tok, model = load_model(args)
+    if args.liger:
+        say(dict(ev="liger", **apply_liger(model)))
     device = torch.device("cuda")
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     man = json.load(open(os.path.join(args.data, "manifest.json"), encoding="utf-8"))
