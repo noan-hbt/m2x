@@ -24,6 +24,7 @@ from client import Req, TEACHERS, Teacher  # noqa: E402
 from families import spawn_near  # noqa: E402
 from gen import BENCH_NAMES, BENCH_ORDERS, BENCH_SEEDS, NAMES, norm  # noqa: E402
 from m2x import World  # noqa: E402
+from style import maax_style  # noqa: E402
 
 assert not (BENCH_NAMES & set(NAMES))
 
@@ -188,6 +189,7 @@ async def generate_all(n, start_seed, batch_size=10):
             valid_players = set(spec["players"])
             turns = dlg.get("turns") or []
             lines = [make_obs(spec["seed"], spec["players"], random.Random(spec["seed"]))]
+            srng = random.Random(spec["seed"] * 31 + 5)
             good_turns = 0
             bench_hit = False
             for ti, tr in enumerate(turns[:4]):
@@ -208,9 +210,9 @@ async def generate_all(n, start_seed, batch_size=10):
                     em, iv = random.Random(spec["seed"] + 13).choice(THEME_MOODS[spec["kind"]])
                     lines.append(f"<mood {em} {iv:.1f}>")
                 if th:
-                    lines.append(f"<think> {th}")
+                    lines.append(f"<think> {maax_style(th, srng)}")
                 if sy:
-                    lines.append(f"<say> {sy}")
+                    lines.append(f"<say> {maax_style(sy, srng)}")
                 lines.append("<eot>")
                 good_turns += 1
             if bench_hit or good_turns == 0:

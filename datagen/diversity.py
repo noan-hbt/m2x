@@ -12,7 +12,7 @@ import random
 import re
 
 from families import (DIRS, HOSTILE, NAMES, Script, blueprint, bp_text, deaths, entities, ground, last_line, materials,
-                      peek, pick, spawn_near)
+                      peek, pick, rand_time, spawn_near)
 
 # ================================================================ 1. utility
 UTILITY_KINDS = ["blast", "smoke", "fish", "equip_best", "sort", "drop", "collect", "dig", "break", "set_spawn",
@@ -111,14 +111,14 @@ class UtilityBrain(Script):
         if k == "swim_up":
             if self.i >= 1:
                 return None
-            return "<think> je remonte a la surface vite\n<act> swim_up expect: !in_water in 20s"
+            return "<think> je remonte a la surface vite\n<act> swim_up expect: ok, y>=+2 in 20s"
         return None
 
 
 def utility_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 31)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     if k == "blast":
         setup += [dict(cmd="give", item="blast_furnace", n=1), dict(cmd="give", item=task["raw"], n=task["n"]), dict(cmd="give", item="coal", n=4)]
@@ -252,18 +252,18 @@ class TacticsBrain(Script):
 def tactics_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 37)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     after_ok = True
     if k == "attack":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="give", item="iron_sword", n=1)]
         def post(w):
             spawn_near(w, task["mob"], rng, 3, 5, aggro=False)
         order = f"mets un coup au {task['mob']} la"
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     elif k == "retreat":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="hp", v=8), dict(cmd="mark", name="home")]
         def post(w):
             x, y, z = w.state()["pos"]
@@ -273,7 +273,7 @@ def tactics_scenario(task):
         order = "replie toi vite a la base"
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     elif k == "avoid":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False)]
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False)]
         def post(w):
             spawn_near(w, task["mob"], rng, 5, 7, aggro=False)
         order = f"evite le {task['mob']} reste loin"
@@ -294,7 +294,7 @@ def tactics_scenario(task):
         order = "regarde moi 2 sec"
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     elif k == "if_combat":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="hp", v=task["hp"]), dict(cmd="food", v=12), dict(cmd="give", item="bread", n=4),
                  dict(cmd="give", item="iron_sword", n=1)]
         def post(w):
@@ -382,7 +382,7 @@ class MetaQBrain(Script):
 
 def meta_q_scenario(task):
     k = task["kind"]
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(random.Random(task["seed"] + 97), False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     after_ok = True
     if k == "recipe":
@@ -545,12 +545,12 @@ class ReactiveBrain(Script):
 def reactive_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 43)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     inject = None
     pre_do = []
     if k == "wave_2mobs":
-        setup = [dict(cmd="time", t=14500), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="interrupts", hurt=True, hostile=5),
                  dict(cmd="give", item="iron_sword", n=1), dict(cmd="give", item="stone_pickaxe", n=1),
                  dict(cmd="give", item="stone_axe", n=1), dict(cmd="give", item="bread", n=4)]
@@ -575,7 +575,7 @@ def reactive_scenario(task):
             got = s["inv"].get("cobblestone", 0) >= 8 if task["goal"] == "cobblestone" else sum(v for kk, v in s["inv"].items() if kk.endswith("_log")) >= 4
             return no_h and got
     elif k == "creeper_build":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="give", item="iron_sword", n=1), dict(cmd="give", item="stone_pickaxe", n=1)]
         def post(w):
             if task["with_player"]:

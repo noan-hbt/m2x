@@ -8,7 +8,7 @@ Adds 2 simulator-verified families to `datagen/families.py::FAMILIES`:
 """
 import random
 
-from families import DIRS, HOSTILE, NAMES, Script, deaths, entities, last_line, pick, spawn_near
+from families import DIRS, HOSTILE, NAMES, Script, deaths, entities, last_line, pick, rand_time, spawn_near
 from priority1 import sheet_refs
 
 # ================================================================ 1. memory (<meta> note + <q> recall)
@@ -81,7 +81,7 @@ class MemoryBrain(Script):
 def memory_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 67)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False),
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False),
              dict(cmd="give", item="oak_planks", n=8)]
     post = None
     inject = None
@@ -186,7 +186,7 @@ class SurpriseBrain(Script):
 def surprise_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 71)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     pre_do = []
     after_pre = []
@@ -209,7 +209,7 @@ def surprise_scenario(task):
         prompt = [f"<chat {task['who']}> mine 6 charbons stp"]
         check = lambda s, s0, ep: ep.m["acts"] >= 2 and ep.m["act_ok"] >= 1
     else:   # hurt_surprise
-        setup = [dict(cmd="time", t=14500), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="interrupts", hurt=True, hostile=5),
                  dict(cmd="give", item="iron_sword", n=1), dict(cmd="give", item="stone_pickaxe", n=1)]
         def post(w):

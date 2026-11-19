@@ -34,12 +34,19 @@ WEAPONS = ["wooden_sword", "stone_sword", "iron_sword", "diamond_sword", "stone_
 TICKS = 20
 NAMES = ["Nolan", "Jade", "Raph", "Ines", "Yanis", "Lou", "Matteo", "Chloe", "Enzo", "Lea", "Theo", "Manon", "Hugo",
          "Zoe", "Noah", "Ambre", "Sacha", "Mila", "Nael", "Emma", "xX_Dark_Xx", "pepito", "Bubu", "Frost", "Kaio",
-         "Lyna", "Axel", "Nina", "Tim", "Mael"]
+         "Axel", "Nina", "Tim", "Mael"]
 DIRS = ["north", "south", "east", "west"]
 
 
 def pick(rng, xs):
     return rng.choice(xs)
+
+
+def rand_time(rng, night=False):
+    """Varied Minecraft tick (day 1..15 + varied hour) so short episodes don't all start at day 1 07:00."""
+    day = rng.randint(0, 14) * 24000
+    tod = rng.choice([13500, 14500, 16500, 18500, 20000]) if night else rng.choice([500, 1500, 3500, 6000, 8000, 10000])
+    return day + tod
 
 
 def T(text):
@@ -450,7 +457,7 @@ class Survival(Script):
 
 def survival_scenario(task):
     k, rng = task["kind"], random.Random(task["seed"] + 7)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     pre_do, prompt, post = [], [], None
     give = {}
     if k in ("hungry", "hungry_chest", "hunt", "heal"):
@@ -659,7 +666,7 @@ class Storage(Script):
 
 def storage_scenario(task):
     rng = random.Random(task["seed"] + 11)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     setup += [dict(cmd="give", item=k, n=v) for k, v in task["inv"].items()]
     spots = [[3, 0, 3], [-3, 0, 3], [3, 0, -3], [-4, 0, -2], [5, 0, 0]]
     rng.shuffle(spots)
@@ -826,7 +833,7 @@ class Builder(Script):
 
 def build_scenario(task):
     rng = random.Random(task["seed"] + 13)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
 
     def post(w):
@@ -982,7 +989,7 @@ class Social(Script):
 def social_scenario(task):
     rng = random.Random(task["seed"] + 17)
     k = task["kind"]
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     pre_do = []
     if k == "give_have":
         setup.append(dict(cmd="give", item=task["item"], n=task["have"]))
@@ -1094,7 +1101,7 @@ class Multi(Script):
 
 def multi_scenario(task):
     rng = random.Random(task["seed"] + 19)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     setup += [dict(cmd="give", item=a, n=b) for a, b in task["kit"].items()]
     first = multi_text(task, 0)
     if task["mode"] == "one":

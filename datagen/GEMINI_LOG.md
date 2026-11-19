@@ -268,3 +268,50 @@ Enregistrée dans `families.FAMILIES` (poids 2). Épisodes de jeu continu avec r
 
 
 
+
+---
+
+## 2026-11-19 — Session 9 (Claude) : corrections de l'audit avant SFT
+
+### Changements
+- **Heures variées** : `families.rand_time(rng, night)` (jour 1-15 ; jour 500-10000, nuit 13500-20000 pour éviter
+  l'aube qui brûle les morts-vivants et la tombée de la nuit en cours d'épisode) appliqué à toutes les heures fixes
+  `1000`/`14000`/`14500` de `families.py`, `diversity.py`, `priority1.py`, `priority2.py`. Les heures exigées par un
+  scénario (crépuscule 12300/13200/13500, `task["t"]`) sont gardées. `gen.py` (`get` v0, donc expert/HER) inchangé.
+  `creeper_fast` reste à ~70 % de réussite avec l'ancienne comme la nouvelle heure (vérifié : pas une régression).
+- **`swim_up`** : `expect: ok, y>=+2` aussi dans `priority1.py` (`reflex_fast:drown_fast`) → 0 surprise.
+- **`Lyna`** retirée de `NAMES` (trop proche de `Lina`, banc) ; renommée `Elsa` dans les lots non régénérés
+  (`fam_chat_luna`, `sessions_v1`, `sessions_v2_mood`).
+- **Style Maax** (`datagen/style.py`, `maax_style`) : ~88 % des `<think>`/`<say>` sans accents ni apostrophes
+  (`PERSONA.md`), appliqué dans `vary_lang.rewrite_text` et `free_chat.py`. `vary_lang.py` : `--offline` (banque en
+  cache seulement, 0 appel) et `--style-only` (lots déjà variés).
+- **Banque Luna étendue** (accord de l'utilisateur) : 23 appels `gpt-6-luna`, 259 gabarits des familles p1/p2/reactive.
+- `combat` `flee … expect: hostile>16` contredit ~16 % (2e monstre proche) : surprise réaliste, gardée.
+- Attention : `gen.py`/`her.py` écrivent en **ajout** (`"a"`) → supprimer la sortie avant de régénérer.
+
+### Régénération (mêmes graines, `--jobs 24`, sorties supprimées d'abord ; anciens lots dans `m2x/data/gen/old_20261119/`)
+```
+BASE=survival,get_danger,utility,meta_q,social,storage,combat,multi,build,tactics
+gen.py --family $BASE --n 5000  --start 200000 --out m2x/data/gen/fam_v2.jsonl        # 4 779/5 000
+gen.py --family $BASE --n 15000 --start 210000 --out m2x/data/gen/fam_v3.jsonl        # 14 381/15 000
+gen.py --family refs,reflex_fast,traps --n 6000 --start 420000 --out .../fam_p1_v1.jsonl   # 5 794/6 000
+gen.py --family memory,surprise_adapt,build --n 3000 --start 440000 --out .../fam_p2_v1.jsonl  # 2 931/3 000
+gen.py --family reactive --n 2000 --start 400000 --out .../fam_reactive_v1.jsonl      # 1 865/2 000
+gen.py --family get --n 5000 --start 300000 --out .../expert_v1.jsonl                 # 4 590/5 000
+her.py --n 5000 --start 300000 --out .../her_v1.jsonl ; her.py --n 10000 --start 310000 --out .../her_v2.jsonl  # 374, 674
+vary_lang.py --in fam_p1_v1 fam_p2_v1 fam_reactive_v1 --max-per-kind 120            # 23 appels Luna
+vary_lang.py --offline --in fam_v2 fam_v3 expert_v1 her_v1 her_v2
+vary_lang.py --style-only --in fam_chat_luna sessions_v1 sessions_v2_mood nights_v1
+```
+
+### Audit après
+| lot | `<think>` distincts (avant) | accents | heures de départ distinctes |
+|---|---|---|---|
+| fam_p1_v1 | 274 (35) | 6 % | 165 (4) |
+| fam_p2_v1 | 367 (38) | 5 % | 164 (2) |
+| fam_reactive_v1 | 193 (15) | 5 % | 166 (4) |
+| fam_v3 | 1 395 | 3 % | 219 (56) |
+| fam_chat_luna | 336 | 5 % (60 % avant) | 4 |
+
+0 `Lyna`, 0 surprise `swim_up`. Tests : `test_families` OK, `test_sessions` OK, `test_sim` all passed.
+Reste ouvert : 38 think / 33 say / 53 chat des lots de base hors banque (≈ 10 appels Luna si voulu).

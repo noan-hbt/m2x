@@ -13,7 +13,7 @@ Adds 3 simulator-verified families to `datagen/families.py::FAMILIES`:
 import random
 import re
 
-from families import DIRS, HOSTILE, NAMES, Script, deaths, entities, ground, pick, spawn_near
+from families import DIRS, HOSTILE, NAMES, Script, deaths, entities, ground, pick, rand_time, spawn_near
 
 
 def sheet_refs(stream):
@@ -128,7 +128,7 @@ class RefsBrain(Script):
 def refs_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 51)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     if k == "mine_ref":
         setup.append(dict(cmd="give", item="iron_pickaxe", n=1))
@@ -144,7 +144,7 @@ def refs_scenario(task):
         order = f"va sur le bloc {task['block'].replace('_', ' ')} la bas"
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     elif k == "fight_ref":
-        setup = [dict(cmd="time", t=14000), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="give", item="iron_sword", n=1)]
         def post(w):
             spawn_near(w, task["mob"], rng, 4, 6, aggro=False)
@@ -220,7 +220,7 @@ class ReflexFastBrain(Script):
         _, e, _ = sheet_refs(stream)
 
         if k == "drown_fast":
-            return "<act> swim_up expect: !in_water in 15s"
+            return "<act> swim_up expect: ok, y>=+2 in 15s"
         if k == "creeper_fast":
             ref = next((r for r, (mob, _, _) in e.items() if mob == "creeper"), "#creeper")
             if t["armed"] and s["hp"] >= 16:
@@ -252,7 +252,7 @@ class ReflexFastBrain(Script):
 def reflex_fast_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 57)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     pre_do = []
     after_pre = []
@@ -265,7 +265,7 @@ def reflex_fast_scenario(task):
             w.setup(cmd="tp", pos=[x, y - 3, z])
         check = lambda s, s0, ep: ep.m["act_ok"] >= 1
     elif k == "creeper_fast":
-        setup = [dict(cmd="time", t=14500), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="interrupts", hurt=True, hostile=5), dict(cmd="give", item="stone_pickaxe", n=1)]
         if task["armed"]:
             setup.append(dict(cmd="give", item="iron_sword", n=1))
@@ -278,7 +278,7 @@ def reflex_fast_scenario(task):
         setup += [dict(cmd="hp", v=8), dict(cmd="food", v=8), dict(cmd="give", item=task["food"], n=4)]
         check = lambda s, s0, ep: s["food"] > s0["food"]
     elif k == "skeleton_fast":
-        setup = [dict(cmd="time", t=14500), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
+        setup = [dict(cmd="time", t=rand_time(rng, True)), dict(cmd="peaceful", on=False), dict(cmd="spawning", on=False),
                  dict(cmd="interrupts", hurt=True, hostile=6), dict(cmd="give", item="iron_sword", n=1),
                  dict(cmd="give", item="stone_pickaxe", n=1)]
         def post(w):
@@ -394,7 +394,7 @@ class TrapsBrain(Script):
 def traps_scenario(task):
     k = task["kind"]
     rng = random.Random(task["seed"] + 61)
-    setup = [dict(cmd="time", t=1000), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
+    setup = [dict(cmd="time", t=rand_time(rng, False)), dict(cmd="peaceful", on=True), dict(cmd="spawning", on=False)]
     post = None
     after_ok = True
     prompt = []

@@ -30,7 +30,7 @@ BENCH_SEEDS = range(900000, 1000000)
 BENCH_NAMES = {"Lina", "Tomy", "Sam", "Kev"}
 NAMES = ["Nolan", "Jade", "Raph", "Ines", "Yanis", "Lou", "Matteo", "Chloe", "Enzo", "Lea", "Theo", "Manon", "Hugo",
          "Zoe", "Noah", "Ambre", "Sacha", "Mila", "Nael", "Emma", "xX_Dark_Xx", "pepito", "Bubu", "Frost", "Kaio",
-         "Lyna", "Axel", "Nina", "Tim", "Mael"]
+         "Axel", "Nina", "Tim", "Mael"]
 assert not BENCH_NAMES & set(NAMES)
 
 

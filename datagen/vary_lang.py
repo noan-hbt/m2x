@@ -6,6 +6,9 @@ in compact JSON-schema batches for 10-12 natural French variations aligned with 
 variant (no `<`, no newlines, no emojis, no bench names/orders, preserves numbers & `@places`), and apply
 deterministic per-episode substitution to the pools.
 
+Every Maax `<think>`/`<say>` also gets the persona style pass (`style.maax_style`: mostly no accents/apostrophes).
+`--offline` applies the cached bank only (0 teacher call).
+
 Never touches `<act>`, `<q>`, `<meta>`, `<obs>`, `<d>`, `<res>`, or `<ev>`: simulator verification stays 100% exact.
 
     sim/.venv/Scripts/python datagen/vary_lang.py --in ../m2x/data/gen/fam_v2.jsonl ../m2x/data/gen/expert_v1.jsonl ../m2x/data/gen/sessions_v1.jsonl ../m2x/data/gen/nights_v1.jsonl
@@ -26,6 +29,7 @@ sys.path.insert(0, HERE)
 
 from client import Req, TEACHERS, Teacher  # noqa: E402
 from gen import BENCH_NAMES, BENCH_ORDERS, norm  # noqa: E402
+from style import maax_style  # noqa: E402
 
 SYSTEM_MAAX = (
     "Tu écris des variations courtes en français naturel pour Maax, un pote de serveur Minecraft (voir PERSONA.md). "
@@ -173,14 +177,14 @@ def rewrite_text(txt, bank, rng, stats):
             if alts and len(alts) > 1:
                 body = rng.choice(alts)
                 stats["think"] += 1
-            out.append(f"<think> {body}")
+            out.append(f"<think> {maax_style(body, rng)}")
         elif l.startswith("<say> "):
             body = l[6:].strip()
             alts = bank["say"].get(body)
             if alts and len(alts) > 1:
                 body = rng.choice(alts)
                 stats["say"] += 1
-            out.append(f"<say> {body}")
+            out.append(f"<say> {maax_style(body, rng)}")
         elif l.startswith("<chat "):
             head, sep, body = l.partition("> ")
             if sep:
@@ -225,10 +229,18 @@ def main():
     ap.add_argument("--bank", default=os.path.join(HERE, "lang_bank_luna.json"))
     ap.add_argument("--max-per-kind", type=int, default=80)
     ap.add_argument("--alts", type=int, default=8)
+    ap.add_argument("--offline", action="store_true", help="never call the teacher: apply the cached bank (+ style) only")
+    ap.add_argument("--style-only", action="store_true", help="only the Maax style pass (for lots already varied)")
     args = ap.parse_args()
+    if args.style_only:
+        apply_bank(args.inputs, {"think": {}, "say": {}, "chat": {}})
+        return
     templates = collect_templates(args.inputs, max_per_kind=args.max_per_kind)
-    print("templates selected:", {k: len(v) for k, v in templates.items()}, flush=True)
-    bank = asyncio.run(fetch_variations(templates, args.bank, n_alts=args.alts))
+    bank = json.load(open(args.bank, encoding="utf-8")) if os.path.exists(args.bank) else {"think": {}, "say": {}, "chat": {}}
+    missing = {k: sum(s not in bank.get(k, {}) for s in v) for k, v in templates.items()}
+    print("templates selected:", {k: len(v) for k, v in templates.items()}, "missing from bank:", missing, flush=True)
+    if not args.offline:
+        bank = asyncio.run(fetch_variations(templates, args.bank, n_alts=args.alts))
     apply_bank(args.inputs, bank)
 
 
