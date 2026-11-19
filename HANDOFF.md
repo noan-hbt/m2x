@@ -19,6 +19,15 @@
 - **`--max-fails 6`** (live) : après 6 échecs d'affilée, plus de réveil immédiat (le bot tournait à 0-1 s/action).
 - **Exécuteur** : `need …` choisit la variante de recette connue (planches du bois tenu, sinon oak/cobblestone)
   au lieu de l'ordre minecraft-data (« need 3 cobbled_deepslate », « need 4 cherry_planks », jamais vus en données).
+- **Décalage des réponses (live 15 h 10)** : (1) un message arrivé pendant que le modèle réfléchit (bot inactif)
+  n'interrompait pas l'action suivante → réponse une action plus tard ; corrigé (`chatFlag` armé au départ de
+  l'action si `heard` non vide). (2) **Données : 0 réponse sur 545 messages placés après `<res> interrupted`**
+  (danger/hurt : le modèle apprend à ignorer le chat après une interruption), ~22 % après un résultat ou une `<obs>`.
+  Le live met désormais une `<obs>` fraîche avant chaque message (`--no-obs-on-chat` pour couper) et accepte
+  `--temp` (0 = glouton). (3) Boucles par recopie du contexte : alternance `explore`/`chop`, `eat` « not hungry » ×6,
+  même avec `--temp 0.4`. **À mettre dans les données du SFT v2** : interruption par un message (`<res> interrupted`
+  puis `<chat>` → `<say>` + action liée), contre-ordres, questions en pleine tâche avec réponse factuelle,
+  échec → action différente (jamais la même après le même code d'échec).
 - **Diagnostic `results/live_20261119-1455.txt`** (175 actions) : départ sur `store chest=@home` sans coffre ni
   objet (×5, « pas de room ») ; pioche en pierre demandée → ne fabrique jamais la pioche en bois, boucle
   `mine stone`(tool_too_weak) → `chop` → `seq[… crafting_table; place …; stone_pickaxe]` ~20× (une table posée

@@ -75,6 +75,10 @@ def main():
     ap.add_argument("--log", default=None)
     ap.add_argument("--max-fails", type=int, default=6,
                     help="after N failed results in a row, stop waking it at once: wait for a message / --idle-wake")
+    ap.add_argument("--temp", type=float, default=0.0, help="sampling temperature (0 = greedy, like the bench)")
+    ap.add_argument("--no-obs-on-chat", action="store_true",
+                    help="do not put a fresh <obs> before a player's message (training data: 0/545 messages after an "
+                         "interruption got an answer, ~22%% after an <obs> or a result)")
     ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
     args = ap.parse_args()
 
@@ -92,13 +96,14 @@ def main():
     w = Real(host=args.host, port=args.port)
     if args.near:
         w.setup(cmd="command", c=f"tp {w.user} {args.near}", wait=1500)
-        time.sleep(2)
+        time.sleep(5)                            # chunks around the new spot (else an empty first <obs>)
     w.setup(cmd="chat_halt", on=not args.no_chat_halt)
     w.setup(cmd="interrupts", hurt=True, hostile=args.hostile)
     w.setup(cmd="clear_events")
     if not args.no_home:
         w.setup(cmd="mark", name="home")
     brain = make_brain(args.brain, max_tokens=TURN_MAX_TOKENS)
+    brain.temp = args.temp
     if args.view:
         from viewer import View, ViewBrain
         view = View(echo=False, quiet=not args.verbose_chat)
@@ -128,6 +133,10 @@ def main():
         pending = []
         fails = 0
         while True:
+            if not args.no_obs_on_chat and any(l.startswith("<chat ") for l in pending):
+                # fresh sheet (inventory, surroundings) right before the message, the layout the data answers
+                pending = [l for l in pending if not l.startswith("<d>")]
+                pending.insert(next(i for i, l in enumerate(pending) if l.startswith("<chat ")), w.obs())
             ep.add(*pending)
             pending = []
             r = ep.turn(mode="any")

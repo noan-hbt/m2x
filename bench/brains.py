@@ -81,8 +81,10 @@ class M2XBrain(LlamaBrain):
     `chat()` (general suite) still goes through the chat template, like K2."""
 
     def turn(self, stream, ctx, mode="any", scenario=None):
-        body = {"prompt": "\n".join(stream) + "\n", "n_predict": self.max_tokens, "temperature": 0.0,
-                "top_k": 1, "seed": 0, "cache_prompt": True, "stop": ["<eot>"]}
+        temp = getattr(self, "temp", 0.0)      # live play may sample (greedy: same stream -> same loop)
+        body = {"prompt": "\n".join(stream) + "\n", "n_predict": self.max_tokens, "temperature": temp,
+                "top_k": 1 if temp <= 0 else 40, "seed": 0 if temp <= 0 else -1, "cache_prompt": True,
+                "stop": ["<eot>"]}
         if self.grammar:
             body["grammar"] = self._grammar(ctx, mode)
         req = urllib.request.Request(self.url + "/completion", json.dumps(body).encode(),

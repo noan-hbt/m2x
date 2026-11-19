@@ -503,7 +503,9 @@ class Executor {
     const bases = conds.map(c => { const b = []; this.collectRel(c, b); return b })
     this.idle = false
     this.hurtFlag = false
-    this.chatFlag = false
+    // a message that arrived while the brain was thinking (bot idle) halts this action at once: without it the
+    // action chosen before the message ran to the end (a 1-min chop) and the bot answered one action late
+    this.chatFlag = this.chatHalt && this.heard.length > 0
     this.progress = 0
     this.probeN = 0
     this.probeLog = []
