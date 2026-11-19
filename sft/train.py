@@ -67,14 +67,17 @@ def encode(tok, s, max_len):
     return out
 
 
-def batches(chunks, tok_budget, rng, shuffle=True):
-    """Length-bucketed batches: sort by length in shuffled pools, cut at `tok_budget` padded tokens."""
+def batches(chunks, tok_budget, rng, shuffle=True, pool_size=256):
+    """Length-bucketed batches: sort by length in shuffled pools, cut at `tok_budget` padded tokens.
+
+    Batches are shuffled again afterwards, so a bigger pool only cuts padding (v1 data: 256 -> 17.9 % padded
+    tokens, 4096 -> 2.1 %), the training order stays random."""
     idx = list(range(len(chunks)))
     if shuffle:
         rng.shuffle(idx)
     out = []
-    for p in range(0, len(idx), 256):
-        pool = sorted(idx[p:p + 256], key=lambda i: len(chunks[i]["ids"]))
+    for p in range(0, len(idx), pool_size):
+        pool = sorted(idx[p:p + pool_size], key=lambda i: len(chunks[i]["ids"]))
         cur = []
         for i in pool:
             L = len(chunks[i]["ids"])
@@ -142,6 +145,13 @@ def load_model(args):
                     task_type="CAUSAL_LM")
     model = get_peft_model(model, lc)
     return tok, model
+
+
+def set_gc(model, on):
+    """Toggle per-layer gradient checkpointing (transformers GradientCheckpointingLayer flag) without re-wrapping."""
+    for m in model.modules():
+        if hasattr(m, "gradient_checkpointing") and not callable(m.gradient_checkpointing):
+            m.gradient_checkpointing = on
 
 
 def _chunk_ce(w, h, y):
@@ -226,8 +236,10 @@ def main():
     ap.add_argument("--wake-w", type=float, default=0.5)
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--max-steps", type=int, default=0)
+    ap.add_argument("--save-every", type=int, default=0, help="also save lora + wake head every N steps (out/ckpt)")
     ap.add_argument("--eval-every", type=int, default=50)
-    ap.add_argument("--val-limit", type=int, default=64)
+    ap.add_argument("--val-limit", type=int, default=64, help="val samples, drawn at random (seeded) over all sources")
+    ap.add_argument("--bucket-pool", type=int, default=256, help="length-sorting pool size (4096: ~2 %% padding)")
     ap.add_argument("--limit", type=int, default=0, help="first N train samples (smoke test)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--log-mb", action="store_true", help="log every micro-batch (time, shape, peak VRAM)")
@@ -251,7 +263,10 @@ def main():
     cw = man.get("wake_class_weights") or {}
     class_w = torch.tensor([cw.get(y, 1.0) for y in WAKE_Y], device=device)
     train = [c for s in load_jsonl(os.path.join(args.data, "train.jsonl"), args.limit or None) for c in encode(tok, s, args.max_len)]
-    val = [c for s in load_jsonl(os.path.join(args.data, "val.jsonl"), args.val_limit) for c in encode(tok, s, args.max_len)]
+    val_rows = load_jsonl(os.path.join(args.data, "val.jsonl"))
+    if args.val_limit and args.val_limit < len(val_rows):
+        val_rows = random.Random(args.seed + 1).sample(val_rows, args.val_limit)   # first N = one source only (no wake)
+    val = [c for s in val_rows for c in encode(tok, s, args.max_len)]
     head = WakeHead(model.config.hidden_size).to(device)
     n_tok = sum(len(c["ids"]) for c in train)
     n_tgt = sum(sum(l != -100 for l in c["labels"]) for c in train)
@@ -262,7 +277,7 @@ def main():
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW([{"params": params, "lr": args.lr}, {"params": head.parameters(), "lr": args.head_lr}],
                             weight_decay=0.0)
-    epoch_b = batches(train, args.tok_budget, rng)
+    epoch_b = batches(train, args.tok_budget, rng, pool_size=args.bucket_pool)
     total = args.max_steps or math.ceil(len(epoch_b) * args.epochs / args.accum)
     warm = max(1, total // 20)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
@@ -276,7 +291,7 @@ def main():
         try:
             b = next(it)
         except StopIteration:
-            epoch_b = batches(train, args.tok_budget, rng)
+            epoch_b = batches(train, args.tok_budget, rng, pool_size=args.bucket_pool)
             it = iter(epoch_b)
             b = next(it)
         batch = collate(train, b, pad_id, device)
@@ -307,6 +322,10 @@ def main():
             agg = dict(lm=0.0, tok=0, wl=0.0, nw=0, t=time.time(), seen=0)
         if step % args.eval_every == 0 or step == total:
             say(dict(ev="eval", step=step, **evaluate(model, head, val, args, class_w, device, pad_id)))
+        if args.save_every and step % args.save_every == 0 and step < total:
+            model.save_pretrained(os.path.join(args.out, "ckpt", "lora"))
+            torch.save(head.state_dict(), os.path.join(args.out, "ckpt", "wake_head.pt"))
+            say(dict(ev="ckpt", step=step))
     model.save_pretrained(os.path.join(args.out, "lora"))
     torch.save(head.state_dict(), os.path.join(args.out, "wake_head.pt"))
     say(dict(ev="done", steps=step, wall_min=round((time.time() - t0) / 60, 1)))

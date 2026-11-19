@@ -11,6 +11,15 @@
 - `sft/build.py build --out data/sft/v1` : **train 40 364 échantillons / 17,5 M tokens, val 973 / 0,74 M**, aucun
   manque (avant : plafonné à 9,3 M). Rapport : `data/sft/v1/report.md`.
 - Attention : `gen.py`/`her.py` écrivent en **ajout** → supprimer la sortie avant de régénérer.
+- **SFT v1 en cours** (2026-11-19, vast instance 61435516, A100 SXM4 40 Go 0,51 $/h, tmux `sft`, `/root/m2x/runs/sft_v1`,
+  SSH `ssh -i ~/.ssh/vast_m2x -p 44236 root@108.41.48.36`) : 402 étapes, ~3,2 k tok/s, pic 18 Go, ~2 h. Val LM
+  1,04 → 0,64 (50) → 0,50 (100). Points de sauvegarde `runs/sft_v1/ckpt/` toutes les 50 étapes. Défaut connu : val =
+  128 premiers exemples, sans exemple de réveil (`wake_n 0`) → mesurer la tête de réveil à part après.
+- **Optimisations pour les runs suivants (qualité inchangée)** : `--bucket-pool 4096` (remplissage 17,9 % → 2,1 %,
+  ~−16 % de calcul ; garder `--accum 3` pour un nombre d'étapes proche), val tirée au hasard (`--val-limit` mélange
+  les sources), `--eval-every 100`. Mesuré : sans recalcul (gradient checkpointing) ~10 Mo d'activations/token →
+  impossible au-delà de ~2,5 k tokens sur 40 Go, piste abandonnée. Attention flash déjà utilisée (pas de fenêtre
+  glissante). À tester au début du prochain run (Linux) : noyaux Liger (RMSNorm/SwiGLU, ~5-15 %).
 - **Prochaine étape : SFT sur vast** (section ci-dessous), après vérification du crédit (17,5 M tokens).
 
 ## (historique) SESSION précédente : finir les données, puis SFT sur vast
