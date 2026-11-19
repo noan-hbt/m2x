@@ -52,8 +52,25 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   Test : `sim/.venv/bin/python datagen/test_families.py`. `bench/episode.py` : crochets `post_setup`/`inject` (données
   seulement ; `--brain ref` toujours 26/26, 8/8, 4/4). Ordres identiques au banc désormais écartés (la v0 pouvait
   en produire, ex. « fais des torches » : refiltrer à la régénération).
-- Prochaines étapes : professeurs pour varier ordres/pensées/répliques (demander avant les gros lots, quota ChatGPT),
-  discussions libres, gros lot v1 (`--n 20000+` sur vast/Colab), puis nuits simulées — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
+- **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
+  1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
+     déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs
+     (`<meta> project`/`milestone done_when=`/`task`) et enchaîne les experts existants (récolter, fabriquer,
+     construire, ranger, dormir, se défendre) ; moments de choix (« base trop petite → agrandir », « coffres pauvres →
+     miner », « nuit → dormir ou miner sous terre ») ; épisodes longs avec compactions et reprise depuis `<world>` ;
+     stagnation étiquetée + récupération (changer de plan, `project drop`) ; découpage en fenêtres pour l'entraînement
+     (et cible de la tête critique). Mesure = métriques de la suite nuit du banc, sur graines hors banc.
+  2. **Réflexes** : dangers variés (lave, chute, noyade, nuit qui tombe en minant, inventaire plein, faim pendant
+     une longue tâche, creeper pendant une construction) ; format réflexe court (action immédiate sans `<think>`,
+     cible 100-200 ms).
+  3. **Tête de réveil** : étiquettes {rien, réfléchir, agir vite, parler} sur chaque événement, tirées des flux générés.
+  4. **Intuition** (demandé par l'utilisateur, à concevoir) : M2X doit « sentir » la bonne action sans tout
+     raisonner. Pistes : réponses directes sans `<think>` quand la situation est claire (le `<think>` réservé aux cas
+     durs), tête critique/valeur et tête d'imagination (prédire `<res>` avant d'agir, entraînées sur les `expect` et
+     `surprise`), classement de candidats par la valeur, distillation des choix de l'expert/du directeur. Proposer un
+     plan à l'utilisateur avant d'implémenter.
+- Ensuite : professeurs pour varier ordres/pensées/répliques (demander avant les gros lots, quota ChatGPT),
+  discussions libres, gros lot v1 (`--n 20000+` sur vast/Colab). — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
   la session Claude n'a que 4 cœurs).
 
 ### Étape 5 — banc M2X v0 → v1 (2026-11-18, machine vast.ai) — détails dans `bench/README.md`
