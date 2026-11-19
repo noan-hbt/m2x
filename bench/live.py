@@ -11,7 +11,11 @@ Same stream and loop as the bench (bench/episode.py), with real players instead 
   waits for a message, up to --idle-wake seconds, then wakes it again with what changed (`<d>`), so it can go
   on by itself;
 - hurt / a hostile closer than --hostile blocks halts the action too (like the reflex suite);
-- the whole stream goes to results/live_<time>.txt (read it afterwards) and to the console.
+- the whole stream goes to results/live_<time>.txt (read it afterwards) and to the console;
+- dashboard on http://127.0.0.1:8765 (bench/dash.py, --dash 0 to turn off): current thought / action, body and
+  inventory, turns grouped (thought -> action -> result, repeats folded), chat, loop / ignored-message alerts;
+- --view: in game, bossbar = current action and its result, action bar = thought, chat = real messages only
+  (admin command feedback turned off, it used to flood the ops' chat).
 Ctrl+C stops the bot.
 """
 import argparse
@@ -69,12 +73,21 @@ def main():
     ap.add_argument("--verbose-chat", action="store_true", help="with --view: everything in the chat")
     ap.add_argument("--near", default=None, help="teleport the bot next to this player at start")
     ap.add_argument("--log", default=None)
+    ap.add_argument("--max-fails", type=int, default=6,
+                    help="after N failed results in a row, stop waking it at once: wait for a message / --idle-wake")
+    ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
     args = ap.parse_args()
 
     log_path = args.log or os.path.join(ROOT, "results", f"live_{time.strftime('%Y%m%d-%H%M%S')}.txt")
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     tee = Tee(log_path)
     print(f"log : {log_path}", flush=True)
+    dash = None
+    if args.dash:
+        from dash import Dash, DashLog, DashBrain
+        dash = Dash(port=args.dash)
+        print(f"tableau de bord : {dash.serve()}", flush=True)
+        tee = DashLog(tee, dash)
 
     w = Real(host=args.host, port=args.port)
     if args.near:
@@ -89,33 +102,59 @@ def main():
     if args.view:
         from viewer import View, ViewBrain
         view = View(echo=False, quiet=not args.verbose_chat)
-        view.world = w
+        view.live_start(w)
         brain = ViewBrain(brain, view)
+    if dash:
+        brain = DashBrain(brain, dash)
+
+    def show_state():
+        if dash:
+            try:
+                dash.push("state", s=w.state())
+            except Exception:
+                pass
     brain.reset()
 
-    hdr = header(w.players(), not args.no_home)
+    players = w.players()
+    hdr = header(players, not args.no_home)
+    if dash:
+        dash.push("meta", brain=args.brain, players=players, log=os.path.relpath(log_path, ROOT))
+        show_state()
     ep = Episode(w, brain, {"name": "live"}, header=hdr, max_chars=args.max_chars, log=tee)
     ep.add(*hdr, w.obs())
     w.heard()                                    # drop what was said before the start
     print("pret : parle-lui dans le chat (Ctrl+C pour arreter)", flush=True)
     try:
         pending = []
+        fails = 0
         while True:
             ep.add(*pending)
             pending = []
             r = ep.turn(mode="any")
             pending += w.heard()                 # messages that arrived during the turn / halted the action
+            show_state()
+            last_res = next((l for l in reversed(ep.stream) if l.startswith("<res>")), "")
+            fails = fails + 1 if r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid")) else 0
+            if r == "act" and (pending or fails < args.max_fails):
+                continue
             if r == "act":
-                continue                         # woken after every result, like the bench
+                # failing in a loop (0-1 s per action, the GPU flat out): stop the immediate wake-ups, as if it yielded
+                fails = 0
+                if dash:
+                    dash.push("warn", kind="pause", text=f"{args.max_fails} échecs d'affilée : plus de réveil immédiat, "
+                              f"attend un message ou {int(args.idle_wake)} s")
             # yielded: wake on a message; every --idle-wake s, also on what changed (<d>), so it can go on alone.
             # Nothing new at all: keep waiting (waking it on an unchanged stream only makes it repeat itself).
             t0 = time.time()
+            if dash:
+                dash.push("status", s="idle", text="attend un message")
             while not pending:
                 time.sleep(0.4)
                 pending += w.heard()
                 if not pending and time.time() - t0 > args.idle_wake:
                     t0 = time.time()
                     d = w.delta()
+                    show_state()
                     if d:
                         pending.append(d)
     except KeyboardInterrupt:

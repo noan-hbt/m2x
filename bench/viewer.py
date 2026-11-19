@@ -37,6 +37,8 @@ class View:
     def __init__(self, follow=None, echo=True, quiet=False, pause=0.0):
         self.follow, self.echo, self.quiet, self.pause = follow, echo, quiet, pause
         self.world = None
+        self.live = False
+        self.act = ""
         self.ok = self.n = 0
 
     def cmd(self, c):
@@ -62,9 +64,35 @@ class View:
             comp["italic"] = True
         self.cmd(f"title {TARGET} actionbar " + json.dumps(comp, ensure_ascii=False, separators=(",", ":")))
 
+    def quiet_server(self):
+        """Admin feedback off: without it every display command the bot runs shows up as a grey
+        `[Maax: Showing new actionbar title for ...]` line in the chat of every op. Both rule spellings
+        (1.21.11 renamed game rules to snake_case; the wrong one only fails for the bot)."""
+        for r in ("logAdminCommands", "log_admin_commands", "sendCommandFeedback", "send_command_feedback",
+                  "commandBlockOutput", "command_block_output"):
+            self.cmd(f"gamerule {r} false")
+
+    def live_start(self, world):
+        """Live play (bench/live.py): bossbar = what the bot is doing, action bar = what it thinks, chat = real
+        messages only."""
+        self.world = world
+        self.live = True
+        self.quiet_server()
+        self.cmd("bossbar add m2x \"M2X\"")
+        self.cmd(f"bossbar set m2x players {TARGET}")
+        self.cmd("bossbar set m2x max 1")
+        self.cmd("bossbar set m2x value 1")
+        self.boss("Maax : prêt", "white")
+
+    def boss(self, text, color="blue"):
+        text = text if len(text) <= 80 else text[:79] + "…"
+        self.cmd("bossbar set m2x name " + json.dumps({"text": text}, ensure_ascii=False))
+        self.cmd(f"bossbar set m2x color {color}")
+
     def start(self, world, suite, i, total, name):
         """Called after the scenario's setup (the bot is in place)."""
         self.world = world
+        self.quiet_server()
         self.cmd("bossbar add m2x \"M2X\"")
         self.cmd(f"bossbar set m2x players {TARGET}")
         self.cmd(f"bossbar set m2x max {total}")
@@ -100,6 +128,8 @@ class View:
             return
         if self.echo:
             print("     " + l.replace("\n", " ")[:200], flush=True)
+        if self.live and self.quiet:
+            return self.live_line(l)
         for prefix, label, color, italic in STYLE:
             if not l.startswith(prefix):
                 continue
@@ -122,6 +152,22 @@ class View:
             body = l.partition(">")[2].strip()
             return self.tell(f"{BOT} {label} : {body}", color, italic)
         self.tell(l, "dark_gray")                      # untagged / unknown line
+
+
+    def live_line(self, l):
+        """Live + quiet: nothing in the chat (players see their own messages and the bot's real ones)."""
+        body = l.partition(">")[2].strip()
+        if l.startswith("<think>"):
+            return self.bar_text("💭 " + body, "gray", True)
+        if l.startswith("<act>"):
+            self.act = body.split(" expect:")[0]
+            return self.boss("⚒ " + self.act, "blue")
+        if l.startswith("<res>"):
+            head = body.split("|")[0].split()
+            st, code = (head[0] if head else "?"), " ".join(head[2:])
+            color = {"ok": "green", "partial": "yellow", "interrupted": "purple"}.get(st, "red")
+            return self.boss(f"⚒ {self.act} → {st} {code}".strip(), color)
+        return None
 
 
 class ViewBrain:

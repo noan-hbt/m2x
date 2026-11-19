@@ -1,8 +1,32 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~15 h Paris — mode live, banc réel réparé, passe « pensées ancrées »)
+# Handoff — M2X (mis à jour 2026-11-19 ~15 h 30 Paris — tableau de bord live, diagnostic du live)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ Nouveau (2026-11-19 ~15 h 30, Claude) : tableau de bord live, chat en jeu nettoyé, diagnostic du live
+
+- **Tableau de bord web** `bench/dash.py` + `bench/dash.html` : lancé par `bench/live.py` sur http://127.0.0.1:8765
+  (`--dash 0` = off). Statut (réfléchit / agit + chrono / attend), pensée et action courantes, vie/faim/inventaire
+  (`w.state()` après chaque tour), tours groupés pensée → action → résultat (répétitions identiques repliées « ×N »,
+  tours déjà vus grisés), chat, alertes (même action ratée 3/5/10×, cycle de 2-3 actions, message joueur sans
+  réponse depuis 2 tours), stats (latence, tokens, codes d'échec), dernière fiche `<obs>`, flux brut filtrable.
+  Relire un ancien flux : `sim/.venv/Scripts/python bench/dash.py results/live_X.txt --port 8766`.
+- **Chat en jeu pollué** : chaque commande d'affichage du bot (`/title`, `/tellraw`, `/bossbar`) renvoyait
+  `[Maax: …]` à tous les ops. `View.quiet_server()` coupe `logAdminCommands`/`sendCommandFeedback` (deux orthographes,
+  1.21.11 = snake_case). Live `--view` : barre de boss = action + résultat (couleur), barre d'action = pensée,
+  chat = vrais messages seulement.
+- **`--max-fails 6`** (live) : après 6 échecs d'affilée, plus de réveil immédiat (le bot tournait à 0-1 s/action).
+- **Exécuteur** : `need …` choisit la variante de recette connue (planches du bois tenu, sinon oak/cobblestone)
+  au lieu de l'ordre minecraft-data (« need 3 cobbled_deepslate », « need 4 cherry_planks », jamais vus en données).
+- **Diagnostic `results/live_20261119-1455.txt`** (175 actions) : départ sur `store chest=@home` sans coffre ni
+  objet (×5, « pas de room ») ; pioche en pierre demandée → ne fabrique jamais la pioche en bois, boucle
+  `mine stone`(tool_too_weak) → `chop` → `seq[… crafting_table; place …; stone_pickaxe]` ~20× (une table posée
+  à chaque fois) ; 5 messages sur 8 ignorés (« tu as fait quoi », « inventaire ? », « arrete de couper du bois »,
+  « recupere de la terre », « va dans l'eau ») ; « donne moi tout ton bois » → « ok » puis coupe du bois ;
+  `<think>` génériques (« bon, jvais le fabriquer » avant `mine stone`). Causes probables : décodage glouton
+  (même flux → même sortie), aucune `<obs>` fraîche avant compaction (inventaire invisible au modèle : 24 bâtons),
+  données sans récupération d'échec ancrée ni réponse aux messages en cours de tâche (lot `ground_lang` en cours).
 
 ## ▶ Nouveau (2026-11-19 ~15 h, Claude) : jeu libre, banc réel réparé, données de pensées/chat ancrées
 

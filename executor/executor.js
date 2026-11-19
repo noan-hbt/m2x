@@ -1103,7 +1103,12 @@ class Executor {
       const r = recipes.find(r => r.in.every(([i, c]) => this.count1(i) >= c))
       if (!r) {
         const missing = r => r.in.reduce((s, [i, c]) => s + Math.max(0, c - this.count1(i)), 0)
-        const r0 = recipes.reduce((p, q) => missing(q) < missing(p) ? q : p)
+        // ties (stone_pickaxe: cobblestone / blackstone / cobbled_deepslate; table: any planks): name the variant
+        // the bot can make (planks of a wood it holds), else the common one, like the simulator's data order
+        // (the minecraft-data order gave "need 3 cobbled_deepslate", "need 4 cherry_planks", never seen in training)
+        const rank = r => r.in.reduce((s, [i]) => s + (this.count1(i) > 0 || (i.endsWith('_planks') && this.count1(i.replace(/_planks$/, '_log')) > 0) ? 0
+          : /^(oak_|cobblestone$|stick$)/.test(i) ? 1 : 2), 0)
+        const r0 = recipes.reduce((p, q) => missing(q) < missing(p) || (missing(q) === missing(p) && rank(q) < rank(p)) ? q : p)
         const miss = r0.in.filter(([i, c]) => this.count1(i) < c).map(([i, c]) => `${c - Math.min(this.count1(i), c)} ${i}`)
         fail('missing_items', `need ${miss.join(', ')}`)
       }
