@@ -51,11 +51,17 @@ def norm(text):
 def bench_orders():
     """Order formulations of the frozen bench (memory/bench-frozen.md). Empty if the bench cannot be imported."""
     sys.path.insert(0, os.path.join(ROOT, "bench"))
+    cache = os.path.join(HERE, "bench_orders.json")   # for machines without the simulator (Colab)
     try:
         from scenarios import ALL
     except Exception:  # noqa: BLE001 — stats still work without the bench
-        return set()
-    return {norm(l.split(">", 1)[1]) for sc in ALL for l in sc.get("prompt", []) if l.startswith("<chat")}
+        return set(json.load(open(cache, encoding="utf-8"))) if os.path.exists(cache) else set()
+    orders = {norm(l.split(">", 1)[1]) for sc in ALL for l in sc.get("prompt", []) if l.startswith("<chat")}
+    try:
+        json.dump(sorted(orders), open(cache, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    except OSError:
+        pass
+    return orders
 
 
 # ================================================================ record -> samples
@@ -112,6 +118,8 @@ def samples_of(rec, src, kind):
         out.append(dict(base, text=text, targets=spans, wake=[]))
     elif kind == "long":
         for k, win in enumerate(rec.get("windows") or []):
+            if not win.strip():            # window rejected by datagen/quality.py (index kept for masking)
+                continue
             lines = win.rstrip("\n").split("\n")
             text, spans = mask_lines(lines, fresh_obs(lines) if k else 0)
             out.append(dict(base, text=text, targets=spans, wake=[], part=k))

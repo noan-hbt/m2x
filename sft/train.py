@@ -16,6 +16,7 @@ import json
 import math
 import os
 import random
+import shutil
 import time
 
 import torch
@@ -240,6 +241,43 @@ def evaluate(model, head, chunks, args, class_w, device, pad_id):
                 wake_recall=rec, wake_n=tot_nw)
 
 
+# ================================================================ checkpoints (resume)
+def save_ckpt(args, model, head, opt, sched, st):
+    """Full training state in out/ckpt, written to ckpt.tmp then swapped in: a crash (Colab disconnect) mid-save
+    leaves the previous checkpoint intact."""
+    d = os.path.join(args.out, "ckpt")
+    tmp, old = d + ".tmp", d + ".old"
+    shutil.rmtree(tmp, ignore_errors=True)
+    model.save_pretrained(os.path.join(tmp, "lora"))
+    torch.save(head.state_dict(), os.path.join(tmp, "wake_head.pt"))
+    torch.save(dict(opt=opt.state_dict(), sched=sched.state_dict(), torch_rng=torch.get_rng_state(),
+                    cuda_rng=torch.cuda.get_rng_state(), **st), os.path.join(tmp, "state.pt"))
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.isdir(d):
+        os.rename(d, old)
+    os.rename(tmp, d)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def load_ckpt(args, model, head, opt, sched):
+    """Restore out/ckpt (or ckpt.old if the swap was interrupted). Returns the saved loop state or None."""
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+    for d in (os.path.join(args.out, "ckpt"), os.path.join(args.out, "ckpt.old")):
+        if os.path.exists(os.path.join(d, "state.pt")):
+            break
+    else:
+        return None
+    set_peft_model_state_dict(model, load_file(os.path.join(d, "lora", "adapter_model.safetensors")))
+    head.load_state_dict(torch.load(os.path.join(d, "wake_head.pt"), map_location="cuda"))
+    st = torch.load(os.path.join(d, "state.pt"), map_location="cpu", weights_only=False)
+    opt.load_state_dict(st.pop("opt"))
+    sched.load_state_dict(st.pop("sched"))
+    torch.set_rng_state(st.pop("torch_rng"))
+    torch.cuda.set_rng_state(st.pop("cuda_rng"))
+    return st
+
+
 # ================================================================ main
 def main():
     ap = argparse.ArgumentParser()
@@ -255,7 +293,8 @@ def main():
     ap.add_argument("--wake-w", type=float, default=0.5)
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--max-steps", type=int, default=0)
-    ap.add_argument("--save-every", type=int, default=0, help="also save lora + wake head every N steps (out/ckpt)")
+    ap.add_argument("--save-every", type=int, default=0, help="save the full training state every N steps (out/ckpt)")
+    ap.add_argument("--resume", action="store_true", help="continue from out/ckpt if present (same data and args)")
     ap.add_argument("--eval-every", type=int, default=50)
     ap.add_argument("--val-limit", type=int, default=64, help="val samples, drawn at random (seeded) over all sources")
     ap.add_argument("--bucket-pool", type=int, default=256, help="length-sorting pool size (4096: ~2 %% padding)")
@@ -303,19 +342,24 @@ def main():
     total = args.max_steps or math.ceil(len(epoch_b) * args.epochs / args.accum)
     warm = max(1, total // 20)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
+    step, mb, pos = 0, 0, 0
+    st = load_ckpt(args, model, head, opt, sched) if args.resume else None
+    if st:
+        step, mb, pos, epoch_b = st["step"], st["mb"], st["pos"], st["epoch_b"]
+        rng.setstate(st["rng"])
+        say(dict(ev="resume", step=step, mb=mb, pos=pos))
     say(dict(ev="start", steps=total, micro_batches_per_epoch=len(epoch_b), **{k: v for k, v in vars(args).items()}))
-    say(dict(ev="eval", step=0, **evaluate(model, head, val, args, class_w, device, pad_id)))
+    if not st:
+        say(dict(ev="eval", step=0, **evaluate(model, head, val, args, class_w, device, pad_id)))
 
     model.train()
-    step, mb, it = 0, 0, iter(epoch_b)
     agg = dict(lm=0.0, tok=0, wl=0.0, nw=0, t=time.time(), seen=0)
     while step < total:
-        try:
-            b = next(it)
-        except StopIteration:
+        if pos >= len(epoch_b):
             epoch_b = batches(train, args.tok_budget, rng, pool_size=args.bucket_pool)
-            it = iter(epoch_b)
-            b = next(it)
+            pos = 0
+        b = epoch_b[pos]
+        pos += 1
         batch = collate(train, b, pad_id, device)
         loss, lm, wl, ntok, nw, _ = step_loss(model, head, batch, args.wake_w, class_w)
         (loss / args.accum).backward()
@@ -345,8 +389,7 @@ def main():
         if step % args.eval_every == 0 or step == total:
             say(dict(ev="eval", step=step, **evaluate(model, head, val, args, class_w, device, pad_id)))
         if args.save_every and step % args.save_every == 0 and step < total:
-            model.save_pretrained(os.path.join(args.out, "ckpt", "lora"))
-            torch.save(head.state_dict(), os.path.join(args.out, "ckpt", "wake_head.pt"))
+            save_ckpt(args, model, head, opt, sched, dict(step=step, mb=mb, pos=pos, epoch_b=epoch_b, rng=rng.getstate()))
             say(dict(ev="ckpt", step=step))
     model.save_pretrained(os.path.join(args.out, "lora"))
     torch.save(head.state_dict(), os.path.join(args.out, "wake_head.pt"))

@@ -9,6 +9,7 @@ Source: `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset` (CC BY-NC-SA 3.0, wi
     # 2. local judge (K2 on llama-server :8090, LoRA forced to 0 per request) -> data/ext/odyssey/judge.jsonl
     #    (append-only progress file: rerun the same command to resume)
     sim/.venv/Scripts/python datagen/ext_filter.py judge [--limit 500]
+    #    or on a GPU (Colab A100, transformers): ext_filter.py judge-hf --limit 40000 --sample --keep1
     # 3. export kept pairs -> data/know/odyssey_v1.jsonl (+ domain counts)
     sim/.venv/Scripts/python datagen/ext_filter.py export
 """
@@ -341,6 +342,74 @@ def stage_judge(args):
     print(f"judged {n} in {dt:.0f}s ({n/max(dt,1e-9):.2f}/s)")
 
 
+# ---------------------------------------------------------------- stage 2b: same judge on a GPU with transformers
+
+def k2_prompt(sys_msg, shots, q, a):
+    """K2 chat format by hand (chat_template.jinja), low effort, empty thinking: same text as the template."""
+    a = a if len(a) <= 900 else a[:900] + "..."
+    out = ["<|ifm|begin_of_text|><|ifm|im_start|>system\n" + sys_msg + "<|ifm|im_end|>"]
+    for sq, sa, sv in shots:
+        out.append("<|ifm|im_start|>user\n" + fmt_pair(sq, sa) + "<|ifm|im_end|>")
+        out.append("<|ifm|im_start|>assistant\n<ifm|think_faster>\n</ifm|think_faster>" + sv + "<|ifm|im_end|>")
+    out.append("<|ifm|im_start|>user\n" + fmt_pair(q, a) + "<|ifm|im_end|>")
+    out.append("<|ifm|im_start|>assistant\n<ifm|think_faster>\n</ifm|think_faster>")
+    return "".join(out)
+
+
+def stage_judge_hf(args):
+    """GPU judge (Colab A100): P(A/B/C) of the next token, softmax over the three letters only.
+    Writes the same judge.jsonl as `judge` (resumable, append-only). Note: the export threshold 0.6 was calibrated
+    on the llama-server Q4 judge; bf16 here gives close but not identical probabilities."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    done = set()
+    if os.path.exists(JUDGE):
+        for line in open(JUDGE, encoding="utf-8"):
+            try:
+                done.add(json.loads(line)["i"])
+            except Exception:
+                pass
+    todo = [r for r in (json.loads(l) for l in open(KEEP, encoding="utf-8")) if r["i"] not in done]
+    if args.sample and args.limit:
+        import random
+        random.Random(0).shuffle(todo)
+    if args.limit:
+        todo = todo[:max(0, args.limit - (len(done) if args.sample else 0))]
+    print(f"done {len(done)}, to judge {len(todo)}", flush=True)
+    tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, trust_remote_code=True,
+                                                 device_map="cuda").eval()
+    ids = [tok.encode(x, add_special_tokens=False) for x in LETTERS]
+    assert all(len(x) == 1 for x in ids), ids
+    ids = [x[0] for x in ids]
+    tok.padding_side = "left"
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+    todo.sort(key=lambda r: len(r["q"]) + min(len(r["a"]), 900))
+    t0 = time.time()
+    n = 0
+    with open(JUDGE, "a", encoding="utf-8") as f, torch.inference_mode():
+        for b in range(0, len(todo), args.batch):
+            rows = todo[b:b + args.batch]
+            enc = tok([k2_prompt(JUDGE_SYS, SHOTS, r["q"], r["a"]) for r in rows], return_tensors="pt",
+                      padding=True, add_special_tokens=False).to("cuda")
+            try:
+                out = model(**enc, logits_to_keep=1) if args.keep1 else model(**enc)
+            except TypeError:                   # custom modeling code without logits_to_keep
+                args.keep1 = False
+                out = model(**enc)
+            lg = out.logits[:, -1, ids].float().softmax(-1).cpu().tolist()
+            for r, p in zip(rows, lg):
+                pr = {L: round(x, 4) for L, x in zip(LETTERS, p)}
+                f.write(json.dumps({"i": r["i"], "v": max(pr, key=pr.get), "p": pr}) + "\n")
+            n += len(rows)
+            if (b // args.batch) % 20 == 0:
+                f.flush()
+                dt = time.time() - t0
+                print(f"{n}/{len(todo)} {n/dt:.1f}/s eta {(len(todo)-n)/(n/dt)/60:.1f} min", flush=True)
+    print(f"judged {n} in {time.time()-t0:.0f}s")
+
+
 # ---------------------------------------------------------------- stage 3: export
 
 def load_judge():
@@ -404,13 +473,16 @@ def stage_export(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["rules", "judge", "export"])
+    ap.add_argument("stage", choices=["rules", "judge", "judge-hf", "export"])
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--sample", action="store_true", help="judge: spread --limit items across the file")
     ap.add_argument("--thr", type=float, default=0.6, help="export: min renormalised P(A)")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--model", default="IFM/K2-Horizon-3.7B", help="judge-hf: HF id or local path")
+    ap.add_argument("--batch", type=int, default=32, help="judge-hf: prompts per forward pass")
+    ap.add_argument("--keep1", action="store_true", help="judge-hf: pass logits_to_keep=1 (saves memory)")
     args = ap.parse_args()
-    {"rules": stage_rules, "judge": stage_judge, "export": stage_export}[args.stage](args)
+    {"rules": stage_rules, "judge": stage_judge, "judge-hf": stage_judge_hf, "export": stage_export}[args.stage](args)
 
 
 if __name__ == "__main__":
