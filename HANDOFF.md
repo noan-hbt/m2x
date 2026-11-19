@@ -4,6 +4,24 @@
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
 
+## ▶ Bilan des données nettoyées v2 (2026-11-19 soir, Claude) — ce qui est réglé, ce qui manque
+
+Audit `datagen/audit_coverage.py --glob "data/clean/*.jsonl"` + sondes sur les flux (34 369 épisodes d'action).
+**Réglé ou nettement mieux** : même action après le même échec 0 ; `tool_too_weak` → fabrique l'outil (`fail_fix`,
+~870 cas, avant 0) ; réponse après `<res> interrupted` + message : 517/1 037 (avant 0/545) ; `<obs>` juste avant
+91 % des messages ; « arrête/stop/laisse tomber » : 158 (avant 0), dont ~50 « stop » seul ; mensonges filtrés ;
+`chop` avec ≥ 4 bûches 16 % (avant 35 %) ; plus de `<act> say` ; texte général + connaissances FR présents.
+**Toujours manquant** : (1) **tâches longues** : 79 % des épisodes ≤ 4 actions, 107 > 50 actions (piste A = 45 %
+visés, ~0 ici) ; (2) **pensées en gabarits** : 3 % distinctes, « go craft » ×1 193, une vingtaine de lignes à ~800
+(cible DATA_V2 : ≤ 20 / 100 k) — passe `ground_lang` non appliquée ; bug de gabarit « je lache coupe des buches » ;
+(3) **les 20 nouveaux verbes à 0** (plant, harvest, breed, feed, shear, tame, trade, enchant, brew…) : agriculture,
+élevage, villageois absents ; verbes mémoire/outils (`recall`, `find`, `recipe`, `note`, `task`) à 0 ;
+(4) **recettes** : Expert 370 planifiables, **22 fabriquées** (famille `get` = 19 cibles) : armures, outils
+diamant, porte, escalier, échelle, arc, lit… absents ; (5) 90 % des épisodes commencent par un message joueur
+(autonomie faible), 0 mort, faim 3,7 % ; (6) pas dans le paquet : `mc_guides_v1`, `fam_chat_luna`, `grounded/`,
+jugements Odyssey déjà faits sur le PC. **Conclusion** : SFT v2 = test valable pour les défauts de récupération et
+de chat ; les défauts « répétitif », « tâches longues », « pensées vides » ne sont pas encore corrigés par les données.
+
 ## ▶ NOUVEAU (2026-11-19 ~19 h, Claude, session cloud) : données triées, SFT v2 (test) prêt pour Colab
 
 Demande de l'utilisateur : enlever les doublons, ajouter les connaissances, faire le tri, puis lancer sur Colab
