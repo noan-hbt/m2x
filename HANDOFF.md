@@ -28,6 +28,17 @@
   même avec `--temp 0.4`. **À mettre dans les données du SFT v2** : interruption par un message (`<res> interrupted`
   puis `<chat>` → `<say>` + action liée), contre-ordres, questions en pleine tâche avec réponse factuelle,
   échec → action différente (jamais la même après le même code d'échec).
+- **Diagnostic large `bench/diag.py`** (hors banc figé, graines 910001+, pseudos du banc ; 60 scénarios : craft,
+  recover, inv, chat, auto, danger, build, long ; détecteurs de défauts ; rapport `results/diag_<tag>.md`, flux
+  rejouables dans `bench/dash.py`). `sim/.venv/Scripts/python bench/diag.py --brain m2x --tag m2x_v1` :
+  **40/60** (craft 10/12, recover 3/7, inv 4/6, chat 16/20, auto 2/5, danger 1/4, build 3/4, long 1/2).
+  Défauts : faux « c'est fait » (four → fait un coffre et dit « jai un four », « tout est rangé » après invalid,
+  « je porte ca » sans pioche) ; recettes rares fausses (seau → four, « cuis ton fer » → mur) ; repli bois après
+  échec ; même action après le même échec (`eat apple` sans pomme ni faim ×3, `mine stone` sans pioche) ; aveugle
+  au zombie présent dans `<obs>` (coupe du bois et meurt ×3) ; faim 4 + pain → `wait` ; « aide moi », « va dans le
+  nether » ignorés ; répond à un message entre deux autres joueurs ; « arrete » → `stop` puis reprend ; pensées
+  génériques 13, même pensée 3× (8). En simulateur le chat marche (16/20) alors qu'en live presque rien → l'écart
+  vient surtout de la mise en page (message après interruption) et des différences de l'exécuteur réel.
 - **« Il ne fait que couper du bois » (live 15 h 15, mesuré sur `data/sft/v1/train.jsonl`)** : `tool_too_weak`
   n'apparaît que **125 fois** et n'est **jamais** suivi de la fabrication de l'outil (goto/strip_mine/ascend…) ;
   après n'importe quel échec, le repli appris = explore/wander/chop ; le modèle ne lit pas son inventaire (24-30
