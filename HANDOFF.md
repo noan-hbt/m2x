@@ -1,8 +1,54 @@
-# Handoff — M2X (mis à jour 2026-11-19 soir Paris — audit de couverture des données)
+# Handoff — M2X (mis à jour 2026-11-19 ~19 h Paris — données nettoyées + SFT v2 prêt pour Colab)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-11-19 ~19 h, Claude, session cloud) : données triées, SFT v2 (test) prêt pour Colab
+
+Demande de l'utilisateur : enlever les doublons, ajouter les connaissances, faire le tri, puis lancer sur Colab
+(`memory/sft-v2-colab.md`). Fait dans un conteneur cloud (4 cœurs, sans GPU) sur la branche
+`claude/eloquent-cannon-i5biqb` (= `claude/sft` + ce travail). Données non versionnées, régénérables à l'identique.
+
+**Commandes (dans l'ordre, ~45 min sur 4 cœurs) :**
+1. `datagen/regen_v2.sh` (`JOBS=24` sur le PC) : familles `fam_v4` (30 k graines), `fam_p1_v2`, `fam_p2_v2`,
+   `fam_p3_v2`, `fam_reactive_v2`, `expert_v2`, `her_v3`, réveil `data/wake/wake_v1.jsonl` (8 000), passe de
+   langage hors ligne (banque Luna du dépôt). Puis `datagen/regen_long_v2.sh` : 400 sessions + 80 nuits.
+2. `python datagen/knowledge.py` et `--v2` → `data/know/mc_knowledge_v{1,2}.jsonl` (4 934 + 938).
+3. Odyssey : `data/ext/odyssey/qa.json` (téléchargé de HF) → `ext_filter.py rules` → 160 134 gardées (identique au PC).
+   Juge : nouvelle étape **`judge-hf`** (transformers, GPU, P(A/B/C) du prochain token, même `judge.jsonl`) →
+   lancée dans le notebook Colab sur 40 000 paires tirées au hasard. **Non testée sur GPU** (seulement le format
+   des prompts/tokens) ; le seuil 0,6 avait été calibré sur le juge llama-server Q4.
+4. **Texte général (piste F)** : `datagen/general.py` → `data/general/txt360_v1.jsonl` = rejeu des données SFT de
+   K2 elles-mêmes (`IFM/TxT360-3efforts`, CC BY 4.0, splits `low` = réflexion courte `think_faster`), rendu au
+   format de chat natif de K2 ; 4 parquets chat + 1 instructions ; 671 FR + 3 347 EN, 11 M car. (~2,3 M tokens).
+5. **Tri** : `python datagen/quality.py data/gen/*.jsonl data/know/mc_*.jsonl data/general/*.jsonl` →
+   `data/clean/` + `quality_report.md`. Barrières DATA_V2 §5 (banc, invalides, ordre ignoré, > 30 % d'échecs hors
+   familles de récupération, même action après le même échec, A/B/A/B, `chop` avec ≥ 16 bûches, « c'est bon »
+   après un échec — sauf HER), doublons normalisés (sans coordonnées/nombres), plafond 20 par signature (famille ×
+   ordre × suite d'actions, références `$b/$e` gardées), épisodes dont toutes les pensées/répliques sont déjà vues
+   150 fois. Longs : filtrés **fenêtre par fenêtre** (fenêtre rejetée = `""`, `sft/build.py` la saute).
+   **Résultat : 44 221 / 73 471 gardés.** Familles courtes 34 k / 63 k (surtout plafond de signature : `refs`
+   1 448 / 7 733, `reactive` 1 034 / 2 812 = mêmes décisions répétées). **Longs : seulement 176 fenêtres sur ~6 000**
+   (sessions 115/400, nuits 28/80) : > 30 % d'actions ratées presque partout → confirme DATA_V2 (à refaire, piste A).
+6. Mélange `sft/mix_v2.json` (poids réglés sur le volume réel ; longs 7 % au lieu de 28 %) ; ratios car./token
+   mesurés avec le tokenizer K2 (`sft/token_ratio.json` : général 4,8, Odyssey 5,15, connaissances 3,35).
+   Essai local sans Odyssey : **train 23,5 M tokens** (familles 50 %, get 15 %, réveil 12 %, général 9 %, longs 9 %,
+   HER 4 %, connaissances 2 %) ; avec Odyssey (7 %) dans Colab : `--tokens 25e6`.
+7. Entraîneur : **`--resume`** (état complet dans `out/ckpt` : LoRA, tête, optimiseur, planificateur, ordre des
+   lots, RNG ; écrit dans `ckpt.tmp` puis échangé). Non testé sur GPU : la cellule « essai rapide » du notebook le
+   vérifie (4 pas, puis reprise jusqu'à 6). `sft/build.py` lit `sft/bench_orders.json` quand le banc n'est pas
+   importable (Colab sans simulateur) : le filtre des ordres du banc reste actif.
+8. `sft/bundle.sh` → `out/m2x_bundle_v2.tgz` (29 Mo : code + `data/clean` + réveil + `rules_keep`) ;
+   notebook **`colab/sft_v2.ipynb`** : Drive → extraction → dépendances → modèle → juge Odyssey + export →
+   build → essai → SFT complet (sauvegarde Drive toutes les 25 étapes, relancer la cellule = reprise).
+
+**Pas dans ce paquet (seulement sur le PC)** : `mc_guides_v1` (350 guides Luna), `fam_chat_luna`, lots
+`grounded/` (`ground_lang`), les 11 100 jugements Odyssey déjà faits. À ajouter au prochain mélange.
+
+**Prochaine étape** : l'utilisateur lance le notebook sur Colab (A100) ; puis sur le PC : LoRA → GGUF, banc
+(`bench/run.py --brain m2x`), `bench/diag.py`, comparaison à SFT v1 (20/26, 6/8, 2/5, diag 40/60). Ensuite piste A
+(générateur de tâches longues) : c'est le plus gros manque des données.
 
 ## ▶ TÂCHE EN COURS (arrêtée sur demande, reprenable) : piste E « connaissances » des données v2
 
