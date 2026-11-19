@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-19 — étape 5 close, phase 2 : moteur de données en cours)
+# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données, familles de tâches v1 faites)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -29,7 +29,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
 | 5 | Banc M2X (`M2X_DESIGN.md` §8) | FAIT : v1 (`bench/`, solutions de référence 100 %) + **référence K2 v1 mesurée** (`results/bench_k2_v1.txt`) |
-| — | Phase 2 : moteur de données | **EN COURS** : v0 expert planificateur + HER faits (`datagen/README.md`) ; suite = professeurs, autres familles de tâches, nuits |
+| — | Phase 2 : moteur de données | **EN COURS** : v0 expert + HER + **v1 familles de tâches** faits (`datagen/README.md`) ; suite = professeurs, nuits |
 
 ### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
 - `datagen/expert.py` (planificateur exact + cerveau expert en boucle fermée avec solutions de repli) et
@@ -43,9 +43,17 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   des ré-étiquetages peu utiles (`→ stick` ~160) : à rééquilibrer/plafonner au moment de mélanger les données.
 - **Diversité v0 insuffisante** (mesures dans `datagen/README.md`) : 1 famille de tâches, 12/43 verbes, paisible
   de jour, pensées/répliques gabarits (~200 `<think>` et 89 `<say>` distincts).
+- **v1 familles de tâches** (2026-11-19, `datagen/families.py`, détails dans `datagen/README.md`) : combat, survie
+  (faim, soins, nuit/lit, remonter, rentrer), stockage (ranger, filtrer, garder, prendre, fabriquer un coffre, junk),
+  construction (plans procéduraux + `materials` + récolte + `build`), social (donner, rejoindre, répondre avec l'état
+  réel, marquer/aller à un lieu), plusieurs ordres (même message ou 2e ordre en cours de route), et `get_danger`
+  (v0 avec monstres, couche réflexe `Guard`). `gen.py --family all|liste` (défaut `get` = v0).
+  Mesure graines 30000-32999 : **2 841 / 3 000 réussis, 0 ligne invalide, 0 mort, 23 verbes** (12 en v0), 22 s sur 4 cœurs.
+  Test : `sim/.venv/bin/python datagen/test_families.py`. `bench/episode.py` : crochets `post_setup`/`inject` (données
+  seulement ; `--brain ref` toujours 26/26, 8/8, 4/4). Ordres identiques au banc désormais écartés (la v0 pouvait
+  en produire, ex. « fais des torches » : refiltrer à la régénération).
 - Prochaines étapes : professeurs pour varier ordres/pensées/répliques (demander avant les gros lots, quota ChatGPT),
-  nouvelles familles de tâches (survie, combat, stockage, construction, plusieurs ordres, discussions), dangers
-  activés, puis nuits simulées — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
+  discussions libres, gros lot v1 (`--n 20000+` sur vast/Colab), puis nuits simulées — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
   la session Claude n'a que 4 cœurs).
 
 ### Étape 5 — banc M2X v0 → v1 (2026-11-18, machine vast.ai) — détails dans `bench/README.md`

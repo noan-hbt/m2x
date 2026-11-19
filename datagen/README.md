@@ -48,3 +48,54 @@ Insuffisante pour entraîner M2X tel quel :
   (« tiens cest fait » / « ok cest fait » = 40 %) ; 520 ordres distincts ; aucune vraie conversation.
 - Suite : professeurs (Luna) pour pensées/ordres/répliques, nouvelles familles (survie, combat, stockage,
   construction, plusieurs ordres, interruptions de joueurs, discussions), dangers activés, nuits longues.
+
+## v1 : nouvelles familles de tâches (2026-11-19) — `families.py`
+Chaque famille = un tirage procédural (`sample`), un scénario au format du banc (`scenario` : setup, `pre_do`,
+ordre, vérification) et un expert scripté en boucle fermée qui lit l'état privilégié du simulateur (`brain`).
+Jouées par `gen.py` avec la même boucle que le banc, donc au format exact du flux ; seules les réussites vérifiées
+sont gardées.
+- **combat** : monstres (zombie, squelette, araignée, creeper ; 1 ou 2) qui interrompent une action de fond la nuit ;
+  PV, armes et armure tirés au hasard. L'expert se bat, ou fuit (PV bas, creeper sans bonne arme), mange, puis
+  reprend l'action interrompue. Réussite = vivant et plus de monstre à 16 blocs.
+- **survival** : faim (manger, prendre à manger dans un coffre avec `<q> find`, chasser puis cuire), soins (manger,
+  attendre la régénération), nuit (poser le lit et dormir, fabriquer un lit avec de la laine), remonter à la surface
+  depuis une grotte, rentrer à `@home`.
+- **storage** : tout ranger, ranger un objet (`filter=`), ranger sauf l'essentiel (`keep=`), prendre N objets dans
+  le bon coffre (`<q> find`, et « y en avait que 4 » s'il n'y en a pas assez), fabriquer et poser un coffre puis
+  ranger, jeter la junk (`<meta> keep` + `toss_junk`). Sémantique du simulateur : `store` sans filtre garde armes,
+  armures, nourriture, torches, outils et l'objet en main ; `toss_junk` ne jette que sa liste `JUNK`.
+- **build** : plans procéduraux (cabane `room` avec toit plat/2 pans/4 pans et fenêtres, tour `hollow`+piliers,
+  mur, plateforme), essence de bois = celle des arbres proches. L'expert écrit `<meta> blueprint`, demande
+  `<q> materials` (toujours si les matériaux manquent), récolte ce qui manque (planches depuis les bûches,
+  `chop species=`, `mine stone`), puis `build` ; il relance `build` au même endroit si `built() < 100`.
+  Tours limitées à 6 blocs de haut (pas d'échafaudage dans le simulateur : la construction s'arrête vers y+6).
+- **social** : donner un objet qu'on a, ou l'obtenir d'abord (expert v0) puis le donner ; rejoindre un joueur ;
+  répondre à « t'as combien de X / ça va ta vie / t'es où » avec l'état réel ; retenir un lieu (`<meta> mark`) ;
+  aller à un lieu retenu.
+- **multi** : deux objectifs dans le même message (« X puis Y »), ou un 2e ordre qui arrive en cours de route
+  (`inject`, ex. « ah et aussi 8 bûches ») ; les objets du 1er objectif sont réservés (`Expert(reserve=...)`).
+- **get_danger** : les tâches v0 avec monstres et apparition naturelle, de nuit le plus souvent, sous la couche
+  réflexe `Guard` (combat/fuite/manger puis retour à l'expert).
+
+`Guard` remplace la tête de réveil : interruptions (`hurt`, monstre < 5 m) actives pendant le travail normal,
+coupées pendant la réponse à la menace. Changements hors `datagen/` (aucun effet sur le banc, `--brain ref` toujours
+26/26, 8/8, 4/4) : `bench/episode.py` `run_task` accepte `post_setup(world)` et `inject(ep, world)` (utilisés
+seulement par le moteur de données).
+
+Garde-fous : graines et pseudos du banc interdits (assert), **ordres identiques à une formulation du banc écartés**
+(`BENCH_ORDERS`, comparaison sans accents ni ponctuation ; la v0 pouvait produire « fais des torches » = ordre du
+banc → à refiltrer quand on régénère la v0), épisodes où le bot meurt au tour d'après la réussite écartés (`died_after`).
+
+Lancer : `sim/.venv/bin/python datagen/gen.py --family all --n 20000 --start 30000 --jobs 24 --out data/gen/families_v1.jsonl`
+(`--family combat,build` pour en choisir ; `get` = v0 par défaut). Test : `sim/.venv/bin/python datagen/test_families.py`
+(40 tâches par famille, 0 ligne invalide, seuils de réussite ; ~3 s).
+
+**Mesure (graines 30000-32999, 4 cœurs, 22 s)** : 2 841 / 3 000 réussis (95 %), 0 ligne invalide, 0 mort.
+combat 87 %, build 93 % (tours 84 %), multi 96 %, social 98 %, storage 99 %, survival 98 %, get_danger ~92 %.
+Diversité sur les réussites : 23 verbes (contre 12 en v0 : en plus `eat fight build store take flee give wait goto
+toss_junk equip sleep come_to`), requêtes `materials`/`find`, méta `blueprint`/`mark`/`keep`.
+Texte toujours en gabarits : 6 933 `<think>` pour 481 distincts, 1 337 `<say>` pour 241 distincts → professeurs.
+
+Pas encore : discussions libres (sans action ; à faire avec les professeurs), `follow` (le simulateur fait durer
+l'action jusqu'à l'échéance), interruption « stop / laisse tomber » d'une action longue (les actions du simulateur
+sont atomiques), élevage/ferme (non simulés), nuits longues mêlant toutes les familles.

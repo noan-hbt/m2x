@@ -211,6 +211,8 @@ def run_task(world, brain, sc, log=None, after_success=True):
             p = world.state()["pos"]
             cmd["pos"] = [a + b for a, b in zip(p, cmd.pop("rel"))]
         world.setup(**cmd)
+    if sc.get("post_setup"):                     # data engine only: setup that needs the world (spawn on the ground...)
+        sc["post_setup"](world)
     s0 = world.state()
     ep = Episode(world, brain, sc, header=sc.get("header"), log=log)
     ep.add(*(sc.get("header") or []), world.obs(), *sc.get("pre", []))
@@ -233,6 +235,8 @@ def run_task(world, brain, sc, log=None, after_success=True):
         if time.time() - t_start > sc.get("max_wall_s", 600):
             end = "wall_time"
             break
+        if sc.get("inject"):                     # data engine only: lines arriving mid-episode (new orders...)
+            ep.add(*sc["inject"](ep, world))
         r = ep.turn(mode=sc.get("mode", "any"))
         idle = idle + 1 if r == "idle" else 0
         ok = sc["check"](world.state(), s0, ep)

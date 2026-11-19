@@ -11,7 +11,9 @@ import io
 import json
 import os
 import random
+import re
 import sys
+import unicodedata
 import time
 from collections import Counter, defaultdict
 from multiprocessing import Pool
@@ -30,6 +32,20 @@ NAMES = ["Nolan", "Jade", "Raph", "Ines", "Yanis", "Lou", "Matteo", "Chloe", "En
          "Zoe", "Noah", "Ambre", "Sacha", "Mila", "Nael", "Emma", "xX_Dark_Xx", "pepito", "Bubu", "Frost", "Kaio",
          "Lyna", "Axel", "Nina", "Tim", "Mael"]
 assert not BENCH_NAMES & set(NAMES)
+
+
+def norm(text):
+    text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", text).split())
+
+
+def bench_orders():
+    """Order formulations of the frozen bench (memory/bench-frozen.md): never reused verbatim in the data."""
+    from scenarios import ALL
+    return {norm(l.split(">", 1)[1]) for sc in ALL for l in sc.get("prompt", []) if l.startswith("<chat")}
+
+
+BENCH_ORDERS = bench_orders()
 
 # goal item -> (weight, n range, FR names)
 # goal item -> (weight, n range, [(phrase for 1, noun for N)])
@@ -93,16 +109,51 @@ def scenario(task, max_turns=60):
                 max_sim_s=3600 if item != "diamond" else 7200, max_wall_s=120, max_idle=2)
 
 
+class BenchOrder(Exception):
+    pass
+
+
 def run_one(task):
     assert task["seed"] not in BENCH_SEEDS
+    assert task.get("who") not in BENCH_NAMES
     w = World(task["seed"])
-    brain = Expert(w, task["item"], task["n"], rng=random.Random(task["seed"]), label=task.get("label"))
+    fam = task.get("family", "get")
+    if fam == "get":
+        brain = Expert(w, task["item"], task["n"], rng=random.Random(task["seed"]), label=task.get("label"))
+        sc = scenario(task)
+    else:
+        from families import FAMILIES
+        _, _, make_sc, make_brain = FAMILIES[fam]
+        brain = make_brain(w, task, random.Random(task["seed"]))
+        sc = make_sc(task)
+    if sc.get("inject"):
+        inner = sc["inject"]
+
+        def inject(ep, world):
+            lines = inner(ep, world)
+            if any(l.startswith("<chat") and norm(l.split(">", 1)[1]) in BENCH_ORDERS for l in lines):
+                raise BenchOrder()
+            return lines
+        sc["inject"] = inject
+    if any(l.startswith("<chat") and norm(l.split(">", 1)[1]) in BENCH_ORDERS for l in sc.get("prompt", [])):
+        return dict(ok=False, end="bench_order"), ""
     log = io.StringIO()
     try:
-        r, ep = run_task(w, brain, scenario(task), log=log)
+        r, ep = run_task(w, brain, sc, log=log)
+    except BenchOrder:
+        return dict(ok=False, end="bench_order"), ""
     except Exception as e:          # a crash is a failed episode, counted and reported
         return dict(ok=False, end=f"crash {type(e).__name__}: {e}"), log.getvalue()
+    if r["ok"] and r.get("deaths"):          # died in the turn after success: not an example to imitate
+        r["ok"], r["end"] = False, "died_after"
     return r, log.getvalue()
+
+
+def task_key(task):
+    fam = task.get("family", "get")
+    if fam in ("get", "get_danger"):
+        return f"{fam}:{task['item']}"
+    return f"{fam}:{task['kind']}" if "kind" in task else fam
 
 
 def main():
@@ -111,7 +162,8 @@ def main():
     ap.add_argument("--start", type=int, default=0, help="first seed (0-899999)")
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "gen", "expert_v0.jsonl"))
     ap.add_argument("--keep-fail", action="store_true")
-    ap.add_argument("--only", default="", help="comma list of goal items")
+    ap.add_argument("--only", default="", help="comma list of goal items (family get)")
+    ap.add_argument("--family", default="get", help="get (v0) | all | comma list of families (datagen/families.py)")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
@@ -121,22 +173,29 @@ def main():
     t0 = time.time()
     tasks = []
     only = args.only.split(",") if args.only else None
+    from families import FAMILIES
+    fams = list(FAMILIES) if args.family == "all" else args.family.split(",")
     for i in range(args.n):
-        tasks.append(sample_task(rng, args.start + i, rng.choice(only) if only else None))
+        fam = rng.choices(fams, [FAMILIES[f][0] if f in FAMILIES else 3 for f in fams])[0]
+        if fam == "get":
+            tasks.append(sample_task(rng, args.start + i, rng.choice(only) if only else None))
+        else:
+            tasks.append(FAMILIES[fam][1](rng, args.start + i))
     with open(args.out, "a", encoding="utf-8") as f, Pool(args.jobs) as pool:
         for task, (r, text) in zip(tasks, pool.imap(run_one, tasks)):
-            stats[task["item"]]["ok" if r["ok"] else "fail"] += 1
+            key = task_key(task)
+            stats[key]["ok" if r["ok"] else "fail"] += 1
             if not r["ok"]:
-                fails[f"{task['item']}: {r['end']}"] += 1
+                fails[f"{key}: {r['end']}"] += 1
             if r["ok"] or args.keep_fail:
-                f.write(json.dumps(dict(task=task, ok=r["ok"], end=r["end"], sim_s=r.get("sim_s"), turns=r.get("turns"),
+                f.write(json.dumps(dict(family=task.get("family", "get"), task=task, ok=r["ok"], end=r["end"], sim_s=r.get("sim_s"), turns=r.get("turns"),
                                         acts=r.get("acts"), act_ok=r.get("act_ok"), deaths=r.get("deaths"), stream=text),
                                    ensure_ascii=False) + "\n")
     ok = sum(c["ok"] for c in stats.values())
     print(f"{ok}/{args.n} ok in {time.time() - t0:.0f}s -> {args.out}")
     for it, c in sorted(stats.items()):
-        print(f"  {it:16} {c['ok']}/{c['ok'] + c['fail']}")
-    for k, v in fails.most_common(15):
+        print(f"  {it:28} {c['ok']}/{c['ok'] + c['fail']}")
+    for k, v in fails.most_common(25):
         print(f"  FAIL x{v} {k}")
 
 

@@ -253,14 +253,33 @@ def last_res(stream):
     return ""
 
 
+def without(inv, reserve):
+    """Inventory minus reserved items (canonical: reserving LOG takes from any log species)."""
+    if not reserve:
+        return inv
+    inv = dict(inv)
+    for item, n in reserve.items():
+        c = canon(item)
+        for k in sorted(inv):
+            if n <= 0:
+                break
+            if canon(k) == c:
+                d = min(n, inv[k])
+                inv[k] -= d
+                n -= d
+        inv = {k: v for k, v in inv.items() if v > 0}
+    return inv
+
+
 class Expert(Brain):
     """Brain that plays one 'get N ITEM' goal with the exact planner. Needs the World (privileged state).
     Closed loop: re-plans every turn from the real inventory; after a failed gathering action it switches to a
     fallback (explore for trees/stone, descend + branch mine for ores), which is useful recovery data."""
     name = "expert"
 
-    def __init__(self, world, item, n, rng=None, max_seq=6, label=None, max_fail=10):
+    def __init__(self, world, item, n, rng=None, max_seq=6, label=None, max_fail=10, reserve=None):
         self.w, self.item, self.n = world, item, n
+        self.reserve = reserve or {}     # items already promised (earlier goals of the same order): never spent
         self.label = label
         self.rng = rng or random.Random(0)
         self.max_seq, self.max_fail = max_seq, max_fail
@@ -316,7 +335,7 @@ class Expert(Brain):
 
     def turn(self, stream, ctx, mode="any", scenario=None):
         s = self.w.state()
-        inv, pos = s["inv"], s["pos"]
+        inv, pos = without(s["inv"], self.reserve), s["pos"]
         self.sky = pos[1] >= 60
         self.observe(stream, s)
         g = self.label or goal_fr(self.item, self.n)
