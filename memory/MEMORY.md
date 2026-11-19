@@ -13,3 +13,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Calcul des nuits](compute-nights.md) — nuits simulées / gros lots : pod vast.ai ou notebook Colab (runtime CPU de préférence)
 - [Priorité des données](data-focus.md) — autonomie/proactivité/tâches longues/multi-joueurs ; nuits secondaires ; Gemini = datagen, Claude = le reste
 - [Calcul du SFT](sft-compute.md) — pilote QLoRA sur le PC, vrai essai vast.ai, Colab réservé chirurgie + SFT final
+- [Décisions design v2](design-v2-decisions.md) — SFT test avant chirurgie, humeur = segment <mood>, A100 par défaut (2026-11-19)
