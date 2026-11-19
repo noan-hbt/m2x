@@ -13,7 +13,7 @@
   {"name": "get", "kind": "short", "weight": 10, "key_cap": 0.2, "path": "data/gen/expert_*.jsonl"},
   {"name": "her", "kind": "short", "weight": 3, "key_cap": 0.15, "path": "data/gen/her_*.jsonl"},
   {"name": "wake", "kind": "wake", "weight": 9, "path": "data/wake/wake_*.jsonl"},
-  {"name": "knowledge", "kind": "text", "weight": 5, "path": "data/know/*.jsonl"},
+  {"name": "knowledge", "kind": "text", "weight": 2.5, "path": "data/know/*.jsonl"},
   {"name": "general", "kind": "text", "weight": 15, "path": "data/general/*.jsonl"}
  ]
 }

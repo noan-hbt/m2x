@@ -1,9 +1,19 @@
-# Handoff — M2X (mis à jour 2026-11-19 midi — pilote SFT local FAIT ; prochaine session : finir les données puis SFT vast)
+# Handoff — M2X (mis à jour 2026-11-19 après-midi — données corrigées, jeu SFT v1 construit ; prochaine étape : SFT vast)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 
-## ▶ SESSION SUIVANTE (Claude, décidé 2026-11-19 midi) : finir les données, puis SFT sur vast
+## ▶ ÉTAT 2026-11-19 après-midi (Claude) : corrections de l'audit FAITES, `data/sft/v1` construit
+- Points 1-4 et 6 de l'audit ci-dessous corrigés sur `gemini/datagen` (commit `1020902`, détails et commandes :
+  `datagen/GEMINI_LOG.md` « Session 9 »), fusionné dans `claude/sft`. Lots régénérés (mêmes graines) dans
+  `data/gen/` ; anciens lots sauvegardés dans `data/gen/old_20261119/`. 23 appels Luna (accord utilisateur).
+- Point 5 : `sft/mix.json` knowledge 5 → 2,5 (3,3 %). `general` toujours vide.
+- `sft/build.py build --out data/sft/v1` : **train 40 364 échantillons / 17,5 M tokens, val 973 / 0,74 M**, aucun
+  manque (avant : plafonné à 9,3 M). Rapport : `data/sft/v1/report.md`.
+- Attention : `gen.py`/`her.py` écrivent en **ajout** → supprimer la sortie avant de régénérer.
+- **Prochaine étape : SFT sur vast** (section ci-dessous), après vérification du crédit (17,5 M tokens).
+
+## (historique) SESSION précédente : finir les données, puis SFT sur vast
 L'utilisateur a atteint sa limite Antigravity : **Claude termine le travail de données (à la place de Gemini), puis
 lance le SFT sur vast.ai** (accord de l'utilisateur pour louer ; A100 80 Go ≈ 0,87 $/h, crédit 1,36 $ le 19/11 →
 vérifier `vastai show user` ; couper l'instance dès l'adaptateur récupéré).
