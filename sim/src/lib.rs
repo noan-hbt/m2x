@@ -186,6 +186,59 @@ impl Sim {
                 }
             }
             "clear_mobs" => self.mobs.retain(|m| m.kind == 255),
+            "move_player" => {
+                let name = s("name");
+                let p = pos("pos").ok_or("move_player needs pos")?;
+                if let Some(m) = self.mobs.iter_mut().find(|m| m.kind == 255 && m.name.as_deref() == Some(&name)) {
+                    m.pos = sim::pf(p);
+                }
+            }
+            "despawn_player" => {
+                let name = s("name");
+                self.mobs.retain(|m| !(m.kind == 255 && m.name.as_deref() == Some(&name)));
+            }
+            "player_hp" => {
+                let name = s("name");
+                let hp = n("hp", 20.0) as f32;
+                if let Some(m) = self.mobs.iter_mut().find(|m| m.kind == 255 && m.name.as_deref() == Some(&name)) {
+                    m.hp = hp.clamp(1.0, 20.0);
+                }
+            }
+            "chest_add" => {
+                let p = pos("pos").ok_or("chest_add needs pos")?;
+                let id = d.item(&s("item")).ok_or(format!("unknown item {}", s("item")))?;
+                let delta = n("n", 1.0) as i32;
+                if let Some(inv) = self.chest_inv.get_mut(&p) {
+                    if delta > 0 {
+                        let mut rem = delta as u16;
+                        for (it, c) in inv.iter_mut() {
+                            if *it == id && *c < 64 {
+                                let add = rem.min(64 - *c);
+                                *c += add;
+                                rem -= add;
+                                if rem == 0 {
+                                    break;
+                                }
+                            }
+                        }
+                        while rem > 0 && inv.len() < 27 {
+                            let add = rem.min(64);
+                            inv.push((id, add));
+                            rem -= add;
+                        }
+                    } else if delta < 0 {
+                        let mut rem = (-delta) as u16;
+                        for (it, c) in inv.iter_mut() {
+                            if *it == id && rem > 0 {
+                                let take = rem.min(*c);
+                                *c -= take;
+                                rem -= take;
+                            }
+                        }
+                        inv.retain(|(_, c)| *c > 0);
+                    }
+                }
+            }
             "fill" => {
                 let (a, b) = (pos("from").ok_or("fill needs from")?, pos("to").ok_or("fill needs to")?);
                 let blk = d.block(&s("block")).ok_or(format!("unknown block {}", s("block")))?;

@@ -53,10 +53,63 @@ Généralise `director.py` en sessions jour + nuit de durée variable (1 h à 6 
 
 ### 3. Problèmes ouverts & prochaines étapes
 1. **Morts nocturnes restantes dans `director.py`** (~8,8/nuit) : majoritairement en surface lors de fuites (`flee`) ou de retour à la base au crépuscule. À réduire encore si besoin (ex. rentrer plus tôt avant la nuit complète ou éviter `explore` tard le soir).
-2. **Enrichir `sessions.py`** :
-   - Ajouter des tâches très longues orientées « préparation Nether / équipement complet / grande base multi-ailes ».
-   - Ajouter des situations de coopération (ex. suivre un joueur `follow`, construire à côté de lui, partager des ressources des coffres) et de proactivité supplémentaire (proposer un projet quand le bot finit le sien, prévenir d'une découverte de diamants/fer).
-   - Vérifier la diversité des verbes sur un lot de 48 sessions et inspecter plusieurs flux complets.
-3. **Proposition côté `sim/` (pour avis utilisateur avant toute implémentation)** :
-   - Aujourd'hui, `sim` permet de faire apparaître des joueurs (`setup spawn mob=player`), mais pas de les faire **partir** (déconnexion réelle de la fiche `<obs>`) ni **bouger** entre les tours.
-   - Proposition minimale : ajouter deux commandes `setup` (« données seulement », aucun effet sur le banc ni sur la physique) dans `sim/src/lib.rs` (et `executor/executor.js`) : `despawn_player` (retire le joueur de `mobs`) et `move_player` (déplace le joueur à une position au sol). Est-ce que tu valides cet ajout pour rendre les allées et venues de joueurs encore plus réalistes ?
+2. **Enrichir `sessions.py`** : fait en Session 2 ci-dessous.
+3. **Proposition côté `sim/`** : validée par l'utilisateur le 2026-11-19 → implémentée en Session 2 ci-dessous.
+
+---
+
+## 2026-11-19 — Session 2 : worktree dédié + joueurs simulés vivants (`sim/` & `executor/`) + tâches très longues variées & coopération poussée
+
+### 1. Organisation worktree
+- Worktree dédié créé à `C:\Users\noanh\Desktop\realtimeai\m2x-datagen` sur la branche `gemini/datagen` (à partir de `18940bb`, intégrant le mode sonde de Claude pour éviter tout conflit sur `sim/src/lib.rs`), avec son propre `sim/.venv`.
+- Le dépôt principal (`m2x/`) reste intact sur `claude/wake` (`18940bb`) pour éviter toute collision avec Claude.
+
+### 2. Commandes `setup` pour joueurs simulés (`sim/src/lib.rs` + `executor/executor.js`)
+Validation utilisateur obtenue (« il faudrait effectivement que les joueurs se déplacent et fassent des actions etc. »).
+Ajout de 4 commandes `setup` (« données seulement », aucun effet sur les règles du jeu ni sur le banc) portées à l'identique dans `sim/src/lib.rs` et `executor/executor.js` :
+- `move_player` (`name`, `pos`) : déplace réellement un joueur sur la carte.
+- `despawn_player` (`name`) : déconnecte réellement un joueur (disparaît de `<obs>` / `<d>`).
+- `player_hp` (`name`, `hp`) : met à jour les PV d'un joueur (scénarios joueur blessé / secours).
+- `chest_add` (`pos`, `item`, `n`) : ajoute ou retire réellement des objets dans un coffre (dépôts / retraits d'un joueur dans les coffres communs).
+
+Compilé avec `maturin develop --release` ; `sim/test_sim.py` (27/27), `node --check executor/executor.js` et `bench/run.py --brain ref` (`tasks 26/26`, `reflex 8/8`, `pro 4/5`) tous identiques / verts.
+
+### 3. Mise à niveau majeure de `datagen/sessions.py` (+ `datagen/test_sessions.py`)
+- **Acteurs joueurs vivants (`SimPlayer`)** :
+  - Arrivées réelles (`spawn`), déconnexions réelles (`despawn_player`), reconnexions, déplacements continus (`move_player` : autour de la base, en mine/forêt, vers Maax).
+  - Actions réelles dans le monde : dépôts de ressources dans le coffre commun (`chest_add` + message chat), pose de torches autour de la base (`setblock`), prise de dégâts (`player_hp`) avec monstre sur leur vraie position.
+- **6 tâches très longues variées** (projets multi-heures à 2–4 jalons `done_when=` vérifiés par le simulateur) :
+  - `nether_prep` (pioche fer, plastron fer, seau, stock cobble/torches/fer)
+  - `grande_base` (maison, coffres, tour, stock)
+  - `equip_equipe` (pioche/épée/armure en fer + stock de fer)
+  - `salle_coffres_pro` (4+ coffres, dalle, stock varié)
+  - `fortification` (mur, tour de guet, torches)
+  - `miner_profond` (pioche fer + stock minerais)
+- **Coopération poussée** :
+  - Escorte / suivi d'un joueur en mouvement (`FollowPlayer` → `follow #player.X`), travail partagé (« tu fais la cabane, je ramène du fer » → le joueur part et dépose vraiment le fer au coffre), secours d'un joueur blessé (combat + don de nourriture `give`), gestion des priorités urgentes entre joueurs (`order_reprioritize`), remerciements sur dépôt (`coop_thanks`).
+- **Annonces proactives enrichies** :
+  - Découvertes (`proactive_discovery` : diamants / gros filon de fer), proposition d'extension (`proactive_propose`), alerte danger (`proactive_warn`), coffre plein (sans répétition), tombée de la nuit, résumé du matin, points d'étape — toujours équilibrées avec des étiquettes de silence (`silence_chat`, `silence_event`).
+- **Correction de fiabilité (`SessionDirector.emit`)** : réserve les emplacements de `<meta> blueprint` si le tour courant appelle `<q> materials` / `<act> build`, ramenant les lignes invalides à **0/48** sessions.
+
+### 4. Correction des boucles relevées par Claude (`sft/build.py`, `loop_max=3`)
+Claude a relevé via `sft/build.py stats` que **27/50 fenêtres (54 %)** de `sessions.py` bouclaient sur `build X → <res> ok 0s`, et **8/32 fenêtres (25 %)** de `director.py` sur `chop`/`mine` sans gain ou `goto @home → no_path`.
+
+Causes racines identifiées et corrigées :
+1. **`build X → <res> ok 0s` (`director.py`)** : quand `Build.done()` renvoyait `True` sans que `<ev> milestone X done` ait été capté (ex. déjà atteint ou compaction), `Director` ne marquait pas le jalon `done=True` et relançait `Build` en boucle infinie. Corrigé : `Build.step` vérifie `self.done()` avant d'émettre `build` et stoppe sur `<res> ok 0s` ; `Director.turn` marque le jalon terminé dès `j.ok` sur `build/chests/tool/gear`.
+2. **Répétitions sans gain (`director.py`, `expert.py`)** : `Director.stuck()` ne comptait que les `<res> failed`, ignorant les `<res> ok` sans `+item` ; `Expert.observe()` remettait `fails = 0` sur `mine`/`chop` renvoyant `ok` sans gain. Corrigé dans les deux fichiers (avec distinction pour ne pas pénaliser `explore`/`descend` dans `Expert`).
+3. **Boucles `eat`, `goto @home → no_path` et `wait` interrompu (`families.py`, `director.py`)** : `Guard` limite à 2 `eat` consécutifs ; `Director` mémorise `home_no_path_until` (120 s → contournement `explore`) après `goto @home → no_path` ; `Shelter` passe à `wait 6m until(day)` et se décale s'il se fait toucher.
+
+### 5. Mesures finales (vérifiées avec `sft/build.py::loops(..., loop_max=3)`)
+- **48 sessions (`60000-60047`, 1–6 h, 0–3 joueurs)** :
+  - **48/48 ok** en 18 s, **0 crash, 0 cassée, 0 ligne invalide**.
+  - Base moy 273 blocs, coffres moy 1 713 objets, morts moy **3,12**, stagnation moy **21 %**, **24 verbes**, 275 actions joueurs, 521 annonces proactives, 646 silences.
+  - **Fenêtres coupées par `sft/build.py` (`loop_max=3`)** : **54 % (27/50) → 5,6 % (11/196)** (**0** boucle `build`, **0** `chop`/`mine`, **0** `goto @home`, **0** `eat`).
+- **16 nuits (`40000-40015`, 8 h, `--bench-like`)** :
+  - **Fenêtres coupées par `sft/build.py` (`loop_max=3`)** : **25 % (8/32) → 9,0 % (18/199)** (**0** boucle `build`, **0** `chop`/`mine`, **0** `goto @home`, **0** `wait`).
+- **Vérifications avant commit** :
+  - `sim/test_sim.py` : `all passed` (27/27)
+  - `datagen/test_families.py` : `OK` (0 ligne invalide)
+  - `datagen/test_sessions.py` : `OK` (16 sessions + test unitaire des 4 commandes `setup`, 0 crash, 0 cassée, 0 invalide)
+  - `bench/run.py --brain ref --suites tasks,reflex,pro` : `tasks 26/26`, `reflex 8/8`, `pro 4/5` (`pro_mine_rush --`, normal) ; `node --check executor/executor.js` OK.
+
+

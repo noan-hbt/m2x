@@ -160,6 +160,7 @@ class Guard(Brain):
         self.fled = False
         self.skip = 0
         self.zero = 0
+        self.eats = 0
         self.last_res = self.last_act = ""
 
     def arm(self, on):
@@ -219,6 +220,7 @@ class Guard(Brain):
     def turn(self, stream, ctx, mode="any", scenario=None):
         s = self.w.state()
         self.last_res, self.last_act = last_line(stream, "<res>"), last_line(stream, "<act>")
+        self.eats = self.eats + 1 if self.last_act.startswith("<act> eat ") else 0
         t = self.react(s)
         if t:
             return t
@@ -231,13 +233,13 @@ class Guard(Brain):
         if self.busy:
             self.busy = False
             fs = food_in(s["inv"])
-            if s["hp"] <= 14 and fs and s["food"] < 20:
+            if s["hp"] <= 12 and fs and s["food"] < 16 and self.eats < 2:
                 self.hand_over()
                 return T(f"<think> {pick(self.rng, TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
             self.fled = False
             pre = f"<think> {pick(self.rng, TH_AFTER_FLEE if 'flee' in last_line(stream, '<act>') else TH_AFTER)}\n"
         fs = food_in(s["inv"])
-        if (s["food"] <= 6 or (s["hp"] <= 14 and s["food"] < 18)) and fs:
+        if (s["food"] <= 6 or (s["hp"] <= 12 and s["food"] < 16)) and fs and self.eats < 2:
             self.hand_over()
             return T(f"<think> {pick(self.rng, TH_EAT if s['food'] <= 6 else TH_HEAL)}\n<act> eat food={fs[0]} expect: food>=+1 in 10s")
         self.arm(True)
