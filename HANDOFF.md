@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-19 nuit — phase 2 : moteur de données ; étiquettes de la tête de réveil v0 FAITES)
+# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données ; réveil v0 FAIT ; constructeur SFT v0 FAIT)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -31,6 +31,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 5 | Banc M2X (`M2X_DESIGN.md` §8) | FAIT : v1 (`bench/`, solutions de référence 100 %) + **référence K2 v1 mesurée** (`results/bench_k2_v1.txt`) |
 | — | Phase 2 : moteur de données | **EN COURS** : v0 expert + HER + v1 familles faits ; **directeur des nuits (autonomie) en cours** (`datagen/director.py`, voir plus bas) |
 | — | Tête de réveil : étiquettes | **FAIT v0** (Claude) : sonde du simulateur + contrefactuels, `heads/wake/` (voir plus bas) |
+| — | Constructeur du jeu SFT | **FAIT v0** (Claude, branche `claude/sft`) : `sft/build.py`, mélange en tokens, masques, réveil, filtre des boucles (voir plus bas) |
 
 ### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
 - `datagen/expert.py` (planificateur exact + cerveau expert en boucle fermée avec solutions de repli) et
@@ -77,6 +78,22 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
     nuits du directeur pas encore étiquetées (Gemini : activer `setup probe` + `WakeEpisode`) ; pas de « parler »
     spontané (professeurs plus tard). **Suite Claude** : constructeur du jeu SFT avec mélange en tokens (étiquettes de
     réveil incluses), plan de l'intuition (à proposer avant d'implémenter), puis réflexes après fusion de `Guard`.
+- **Constructeur du jeu SFT v0 FAIT (2026-11-19, Claude, branche `claude/sft`)** — détails `sft/README.md` :
+  - `sft/build.py build --out data/sft/v0` lit les lots (`data/gen/{sessions,nights,fam,expert,her}_*.jsonl`,
+    `data/wake/wake_*.jsonl`, texte brut), produit `train/val.jsonl` + `manifest.json` + `report.md`. Échantillon =
+    texte + `targets` (spans des lignes écrites par le modèle ; pas les `<act>` de fond `pre_do` ni les lignes
+    rejouées avant la nouvelle `<obs>` d'une fenêtre compactée) + `wake` (position, étiquette).
+  - Mélange en **tokens** (`sft/mix.json`, à valider) : session 20, night 8 (groupe long ≤ 28 %), families 30, get 10,
+    her 3, wake 9, knowledge 5, general 15 ; renormalisé sur les sources présentes ; `key_cap` par tâche
+    (HER `diamond -> iron_pickaxe`) ; val 2 % par (source, graine). Ratios car./token mesurés avec le tokenizer K2
+    (`calibrate`, `sft/token_ratio.json` : 2,28-2,61).
+  - Filtres : banc figé (graines, pseudos, ordres), `<res> invalid`, doublons, > 16k tokens, **boucles** (même
+    `<act>` → même `<res>` sans gain > 3 fois : échantillon coupé avant la 2e répétition).
+  - `sft/test_build.py` : 8/8. Mesure sur petits lots (`data/sftsrc/`, graines 70000-74005) : 711k tokens train.
+  - **Trouvé** : les sessions de Gemini bouclent (27/50 fenêtres écartées : `build maison`/`build sol` → `ok 0s`
+    sans rien poser, des dizaines de fois) ; nuits 1/32 + 7 coupées. À corriger dans `datagen/` (Gemini).
+  - Reste : `<sys>` court à décider et ajouter ; étiquettes critiques (`turns`) pas encore attachées ; sources
+    `knowledge`/`general` à produire ; puis plan de l'intuition (à proposer avant d'implémenter), puis réflexes.
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
      déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs
