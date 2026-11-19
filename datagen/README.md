@@ -22,3 +22,29 @@ Limites connues (prochaines étapes) :
 - Pas encore : ré-étiquetage a posteriori (HER) des échecs, tâches de survie/combat/construction/stockage,
   mélange de plusieurs ordres, dangers (monstres activés), nuits longues.
 - Diamants : stratégie de minage à améliorer (ou HER sur les épisodes ratés, qui ramassent quand même du minerai).
+
+## HER : ré-étiquetage a posteriori des échecs (2026-11-19) — `her.py`
+- Pour chaque tâche (même tirage que `gen.py`, mêmes graines), l'expert joue l'ordre d'origine. S'il échoue, on
+  regarde ce qu'il a vraiment obtenu en route (inventaire après chaque tour) et on choisit un objectif atteint
+  « obtenir N' de X » (objets de `GOALS` + matières premières : bûches, fer/cuivre/or brut, sable, redstone, lapis),
+  de préférence le plus tardif. On réécrit l'ordre et le nom de l'objectif dans les `<think>`, puis on **rejoue**
+  les tours de l'expert dans un monde neuf (même graine) jusqu'à X ≥ N' : le flux gardé est celui du rejeu, donc
+  vérifié par le simulateur, avec un `<say>` final. Refusé si le préfixe trahit l'ancien but (« diams », « en bas »…).
+- Lancer : `sim/.venv/bin/python datagen/her.py --n 20000 --start 0 --jobs 24 --out data/gen/her_v0.jsonl`
+  (champ `her: true`, `task.her_from` = but d'origine). Ne garde que les épisodes ré-étiquetés (les réussites
+  d'origine sont déjà dans `expert_v0.jsonl`).
+- Test (300 tâches difficiles) : 79 échecs → 56 ré-étiquetés, 0 rejeu divergent (le simulateur est déterministe).
+- **Run v0 (graines 0-19999)** : 18 441 réussites d'origine (identique à `gen.py`), **1 325 / 1 559 échecs
+  ré-étiquetés**, 234 sans objectif utilisable, 0 divergence ; 276 s sur 4 cœurs. Répartition déséquilibrée :
+  `diamond → iron_pickaxe` 699, `→ stick` ~160 (peu utile), `chest → oak_log` 68, `→ raw_iron`/`sand`/`cobblestone`…
+  À plafonner par paire (but d'origine → nouveau but) lors du mélange final.
+
+## Diversité des données v0 (mesurée le 2026-11-19 sur 1 878 épisodes)
+Insuffisante pour entraîner M2X tel quel :
+- 1 seule famille de tâches (obtenir N objets), 1 seul ordre par épisode, en plein jour, paisible, sans monstres.
+- 12 verbes sur 43 utilisés (`craft`, `seq`, `mine`, `place`, `chop`, `smelt`, `strip_mine`, `descend`,
+  `branch_mine`, `explore`, `wander`, `ascend`) ; aucun combat, coffre, construction, `<q>`/`<meta>`, sommeil, nourriture.
+- Texte gabarit : 8 324 `<think>` mais ~200 distincts (3 formules = 30 %) ; 1 957 `<say>` pour 89 distincts
+  (« tiens cest fait » / « ok cest fait » = 40 %) ; 520 ordres distincts ; aucune vraie conversation.
+- Suite : professeurs (Luna) pour pensées/ordres/répliques, nouvelles familles (survie, combat, stockage,
+  construction, plusieurs ordres, interruptions de joueurs, discussions), dangers activés, nuits longues.
