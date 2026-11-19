@@ -932,6 +932,8 @@ class Director(Brain):
     def choose(self, s, stream):
         """-> (reason think or '', meta lines, job)."""
         t, inv = s["t"], s["inv"]
+        if not s["night"]:
+            self.home_blocked = False
         # night: sleep or mine underground
         if s["night"] and self.night_day != s["day"]:
             self.night_day = s["day"]
