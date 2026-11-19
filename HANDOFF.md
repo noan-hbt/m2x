@@ -52,6 +52,12 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
   Test : `sim/.venv/bin/python datagen/test_families.py`. `bench/episode.py` : crochets `post_setup`/`inject` (données
   seulement ; `--brain ref` toujours 26/26, 8/8, 4/4). Ordres identiques au banc désormais écartés (la v0 pouvait
   en produire, ex. « fais des torches » : refiltrer à la régénération).
+- **Organisation décidée le 2026-11-19 soir (`memory/data-focus.md`)** : le moteur de données (`datagen/`) passe à
+  **Gemini** (brief `GEMINI.md`, branche `gemini/datagen`, journal `datagen/GEMINI_LOG.md`), recentré sur
+  autonomie, proactivité, tâches très longues et jeu multi-joueurs (sessions jour + nuit ; les nuits seul ne sont
+  qu'un cas). **Claude** fait le reste en parallèle : étiquettes de la tête de réveil (point 3 ci-dessous),
+  constructeur du jeu SFT avec mélange en tokens (longs épisodes plafonnés ~25-30 %), plan de l'intuition (point 4),
+  puis réflexes (point 2) après fusion du travail de Gemini sur `Guard`. Claude relit et fusionne, tient ce fichier.
 - **Décidé avec l'utilisateur (2026-11-19, fin de session) — à faire dans cet ordre, tout en local, sans professeurs :**
   1. **Autonomie** (priorité : K2 = base 0, stagnation ~100 % la nuit ; nos données ne sont que des épisodes courts
      déclenchés par un ordre) : nuits jouées par un **expert « directeur »** qui choisit seul ses objectifs

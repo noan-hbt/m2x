@@ -11,3 +11,4 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Professeurs : identifiants et modèle](teacher-setup.md) — clés sur vast, gpt-6-luna sinon gpt-6.2-sol low ; l'utilisateur ne peut pas taper de commandes
 - [Banc figé](bench-frozen.md) — banc M2X v0 : graines 900000-999999 et pseudos Lina/Tomy/Sam/Kev réservés, jamais dans les données
 - [Calcul des nuits](compute-nights.md) — nuits simulées / gros lots : pod vast.ai ou notebook Colab (runtime CPU de préférence)
+- [Priorité des données](data-focus.md) — autonomie/proactivité/tâches longues/multi-joueurs ; nuits secondaires ; Gemini = datagen, Claude = le reste
