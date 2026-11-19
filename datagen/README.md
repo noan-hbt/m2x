@@ -99,3 +99,20 @@ Texte toujours en gabarits : 6 933 `<think>` pour 481 distincts, 1 337 `<say>` p
 Pas encore : discussions libres (sans action ; à faire avec les professeurs), `follow` (le simulateur fait durer
 l'action jusqu'à l'échéance), interruption « stop / laisse tomber » d'une action longue (les actions du simulateur
 sont atomiques), élevage/ferme (non simulés), nuits longues mêlant toutes les familles.
+
+## v2 (en cours) : nuits autonomes jouées par un directeur — `director.py` (2026-11-19)
+But (HANDOFF, étape 1 « autonomie ») : des épisodes longs sans ordre, où le bot choisit ses objectifs.
+- `Director` (cerveau) + jobs : `Get` (expert v0), `Collect` (matériaux exacts d'un plan ; reprend d'abord dans les
+  coffres avec `take` ; bois récolté en dernier), `Build` (plan procédural de `families.blueprint` posé sur un site
+  libre de `Layout`, palette = essence d'arbre la plus présente, pierre s'il n'y a pas d'arbres), `Store` (un coffre
+  par catégorie, `store chest=@coffre_X filter=[...]`, le reste dans `@home`), `Chests` (fabrique, `mark` puis
+  `place chest at=`), `Sleep`, `Mine` (descente, branch mine, remontée, retour), `Shelter`, `Food`, `Gear`.
+- Plan initial : `abri` (built), `salle_coffres` (chests>=N), `pioche_fer`, `armure` (armor>=6), `stock`
+  (stored(...)) ; puis expansions : nouveaux projets de construction, plus de coffres, stocks variés.
+- Le tout sous `Normalize(Guard(Director))` (grammaire du tour : ≤ 2 `<think>`, ≤ 4 méta/say, 1 act/q ; métas en
+  trop reportées au tour suivant).
+- Sortie `--out` : une ligne par nuit `{task, metrics, windows: [flux par fenêtre de compaction], turns: [[t,
+  progrès, job, progrès dans les 10 min]], labels: [[t, événement, job]]}`.
+- Diagnostic utilisé pendant la mise au point : `run_night(task, log=fichier)` puis compter les `<act>` par verbe
+  et les paires (action, cause d'échec) les plus fréquentes → révèle les boucles.
+- Mesures et reste à faire : voir HANDOFF (section phase 2).

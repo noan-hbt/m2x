@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données, familles de tâches v1 faites)
+# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données, directeur des nuits autonomes EN COURS)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -29,7 +29,7 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
 | 3 | Exécuteur mineflayer, même interface DSL | FAIT (banc miroir 26 scénarios, run5 45/46 ; clos sur décision de l'utilisateur, voir `memory/feedback-sim-good-enough.md`) |
 | 4 | `teacher/` (client async, cache disque, ChatGPT + OpenRouter) | FAIT : client, tests, connexion ChatGPT, banc Luna/Sol (Luna = langage, Sol low = jugement) |
 | 5 | Banc M2X (`M2X_DESIGN.md` §8) | FAIT : v1 (`bench/`, solutions de référence 100 %) + **référence K2 v1 mesurée** (`results/bench_k2_v1.txt`) |
-| — | Phase 2 : moteur de données | **EN COURS** : v0 expert + HER + **v1 familles de tâches** faits (`datagen/README.md`) ; suite = professeurs, nuits |
+| — | Phase 2 : moteur de données | **EN COURS** : v0 expert + HER + v1 familles faits ; **directeur des nuits (autonomie) en cours** (`datagen/director.py`, voir plus bas) |
 
 ### Phase 2 — moteur de données (commencée 2026-11-18 soir) — détails dans `datagen/README.md`
 - `datagen/expert.py` (planificateur exact + cerveau expert en boucle fermée avec solutions de repli) et
@@ -69,6 +69,34 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
      durs), tête critique/valeur et tête d'imagination (prédire `<res>` avant d'agir, entraînées sur les `expect` et
      `surprise`), classement de candidats par la valeur, distillation des choix de l'expert/du directeur. Proposer un
      plan à l'utilisateur avant d'implémenter.
+- **Étape 1 « Autonomie » EN COURS (2026-11-19, session 2) — `datagen/director.py`** (détails `datagen/README.md`) :
+  directeur scripté qui joue une nuit seul : écrit `project`/`milestone done_when=`/`blueprint`/`keep`/`mark`,
+  enchaîne des jobs (Get = expert v0, Collect = matériaux exacts + `take` depuis les coffres, Build, Store = un coffre
+  par catégorie `@coffre_pierre/bois/minerais/mobs`, Chests, Sleep, Mine, Shelter, Food, Gear = plastron équipé) sous
+  `Guard` ; choix écrits en `<think>` (abri d'abord, base trop petite → agrandir, coffres pauvres → miner, nuit →
+  dormir/miner sous terre/s'abriter) ; stagnation détectée (budget de tours, temps sans progrès, même action ratée 3×)
+  → abandon + délai, `project drop` après 2 échecs. `NightEpisode` : `<world>` reconstruit (projets, jalons, plans,
+  lieux) à chaque compaction, fenêtres d'entraînement = flux avant chaque compaction, étiquette par tour = progrès
+  dans les 10 min suivantes, événements du directeur (`start/done/failed/stuck/drop/interrupt`). Nuit coupée et
+  `broken` au-delà de 25 morts.
+  - Lancer : `sim/.venv/bin/python datagen/director.py --n 8 --start 40000 --hours 8 --bench-like --jobs 4` (mesure,
+    réglage du banc, autres graines) ; données : `--out data/gen/nights_v1.jsonl` (sans `--bench-like` = kits,
+    heures, en-têtes variés). ~5-20 s par nuit de 8 h.
+  - **Dernière mesure** (graines 40000-40007, bench-like, 8 h, avant le correctif A* ci-dessous) : 7/8 nuits vont au
+    bout ; base moy 351 blocs (méd 272), coffres moy 3 635 objets (méd 4 533, ~16-19 sortes), stagnation méd 49 %,
+    morts ~10/nuit, 0 ligne invalide (K2 : base 0, stagnation ~100 %).
+  - Corrigés hors `datagen/` : **simulateur** `lib.rs` émet enfin `<ev> milestone X done` (perdu avant) ;
+    **`path.rs` : l'A* ne creuse plus les blocs posés par le bot ni coffres/fours/tables/lits** (il cassait les
+    coffres de la base en passant → stock à 0 sur 40001). `test_sim` vert, `--brain ref` toujours 26/26, 8/8, 4/4
+    (`pro_mine_rush` = mesure, « -- » avant comme après), `test_families` OK. **La mesure des nuits après ce correctif
+    A* n'a pas encore été relancée** (commande ci-dessus).
+  - `families.Guard` : acculé (`nowhere to run`/fuite à 0 s) → se bat ; 2 réactions à 0 s ou monstre inaccessible
+    → ignore la menace 3 tours ; sans arme → fuit (sauf araignée seule, PV ≥ 16).
+  - **Reste à faire** : relancer la mesure ; trop de morts (≈10/nuit, surtout la nuit en surface pendant des
+    fuites/combats) ; constructions qui échouent sur certaines graines (40001/40003 : bois introuvable, `chop`
+    `no_target_known` en boucle via l'expert v0) ; boucle `mine sand` sans sable ; budget 2 500 décisions parfois
+    épuisé ; puis générer un lot (`--out`), vérifier quelques flux à la main, mesurer sur 20+ graines, et seulement
+    ensuite étape 2 (réflexes). Diagnostic rapide : compter verbes/échecs par flux (voir `datagen/README.md`).
 - Ensuite : professeurs pour varier ordres/pensées/répliques (demander avant les gros lots, quota ChatGPT),
   discussions libres, gros lot v1 (`--n 20000+` sur vast/Colab). — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
   la session Claude n'a que 4 cœurs).

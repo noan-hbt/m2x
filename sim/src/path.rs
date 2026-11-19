@@ -43,6 +43,8 @@ pub struct Ctx<'a> {
     pub tools: &'a [ItemId],
     pub can_dig: bool,
     pub max_nodes: usize,
+    /// blocks the bot placed itself (its base): never dug through
+    pub keep: Option<&'a rustc_hash::FxHashSet<P>>,
 }
 
 /// Best break time over the available tools (None = unbreakable / forbidden).
@@ -61,6 +63,15 @@ pub fn dig_time(b: BlockId, tools: &[ItemId]) -> Option<f32> {
         }
     }
     best
+}
+
+/// dig_time, but the bot's own blocks and containers / stations are never dug by the pathfinder.
+fn dig_cost(q: P, b: BlockId, c: &Ctx) -> Option<f32> {
+    let d = data();
+    if c.keep.map_or(false, |k| k.contains(&q)) || b == d.b.chest || b == d.b.furnace || b == d.b.crafting_table || d.bname(b).ends_with("_bed") {
+        return None;
+    }
+    dig_time(b, c.tools)
 }
 
 fn dist(a: P, b: P) -> f32 {
@@ -92,7 +103,7 @@ fn clear_cost(w: &mut World, p: P, extra_head: bool, c: &Ctx, digs: &mut Vec<P>)
         if !c.can_dig || !dig_safe(w, q) {
             return None;
         }
-        let t = dig_time(b, c.tools)?;
+        let t = dig_cost(q, b, c)?;
         cost += t;
         digs.push(q);
     }
@@ -131,7 +142,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
             let hb = w.get(x, y + 2, z);
             if !d.passable(hb) {
                 if c.can_dig && dig_safe(w, [x, y + 2, z]) {
-                    match dig_time(hb, c.tools) {
+                    match dig_cost([x, y + 2, z], hb, c) {
                         Some(t) => {
                             cc += t;
                             digs.push([x, y + 2, z]);
@@ -199,7 +210,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
         if !d.passable(b) && floor_ok(w, q) {
             let below = w.get(x, y - 2, z);
             if below != d.b.lava && below != d.b.water {
-                if let Some(t) = dig_time(b, c.tools) {
+                if let Some(t) = dig_cost(q, b, c) {
                     out.push((q, t + 0.15, vec![q]));
                 }
             }

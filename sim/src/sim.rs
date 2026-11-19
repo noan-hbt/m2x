@@ -962,7 +962,7 @@ impl Sim {
     /// otherwise the head may be the part within reach (mining, using a block).
     pub fn path_to_ex(&mut self, goal: P, within: f32, max_nodes: usize, feet_only: bool) -> Option<Path> {
         let tools = self.tools();
-        let ctx = Ctx { tools: &tools, can_dig: true, max_nodes };
+        let ctx = Ctx { tools: &tools, can_dig: true, max_nodes, keep: Some(&self.placed) };
         let mut g = |_: &mut World, p: P| bdist(p, goal) <= within || !feet_only && bdist([p[0], p[1] + 1, p[2]], goal) <= within;
         path::find(&mut self.world, self.p.pos, &mut g, goal, &ctx)
     }
