@@ -1139,3 +1139,7 @@ FAMILIES = {
     "multi": (2, multi_sample, multi_scenario, multi_brain),
     "get_danger": (2, get_danger_sample, get_danger_scenario, get_danger_brain),
 }
+
+from diversity import DIVERSITY_FAMILIES  # noqa: E402
+
+FAMILIES.update(DIVERSITY_FAMILIES)

@@ -112,4 +112,26 @@ Causes racines identifiées et corrigées :
   - `datagen/test_sessions.py` : `OK` (16 sessions + test unitaire des 4 commandes `setup`, 0 crash, 0 cassée, 0 invalide)
   - `bench/run.py --brain ref --suites tasks,reflex,pro` : `tasks 26/26`, `reflex 8/8`, `pro 4/5` (`pro_mine_rush --`, normal) ; `node --check executor/executor.js` OK.
 
+---
+
+## 2026-11-19 — Session 3 : diversité DSL complète (`datagen/diversity.py`)
+
+### 1. Audit initial de couverture
+Avant ajout : 12 verbes simulés absents (`attack`, `avoid`, `blast`, `bridge`, `equip_best`, `fish`, `pillar_up`, `retreat`, `set_spawn`, `smoke`, `swim_up`, `whisper`), 3 requêtes absentes (`path_cost`, `recipe`, `scan`), 4 méta absents (`forget`, `note`, `save_routine`, `task`), ainsi que `if/else`, `repeat`, `routine` et `<say @NOM>`.
+
+### 2. Ajout de 3 nouvelles familles dans `datagen/diversity.py` (enregistrées dans `families.FAMILIES`)
+- **`utility`** (poids 3) : `blast`, `smoke`, `fish`, `equip_best`, `sort`, `drop`, `collect`, `dig`, `break`, `set_spawn`, `pillar_up`, `bridge`, `swim_up`.
+- **`tactics`** (poids 2) : `attack`, `retreat`, `avoid`, `whisper` + `<say @NOM>`, `look`, `if(hp<12) eat else fight #zombie`, `repeat(2) chop n=1`.
+- **`meta_q`** (poids 2) : `<q> recipe`, `<q> scan`, `<q> path_cost`, `<meta> note`, `<meta> forget`, `<meta> save_routine` + `routine`, `<meta> task add/done`.
+
+### 3. Mesures & vérifications
+- Lot test 1 000 épisodes (`sim/.venv/Scripts/python datagen/gen.py --family all --n 1000 --start 35000 --jobs 24 --out data/gen/families_v2_check.jsonl`) :
+  - **956/1 000 ok en 4 s**, **0 ligne invalide**.
+  - Couverture : **100 % des requêtes (5/5)**, **100 % des méta (9/9 avec `project`/`milestone` dans `sessions.py`)**, et **42/43 verbes simulés** réellement émis dans les flux vérifiés.
+- `sim/test_sim.py` : `all passed` (27/27)
+- `datagen/test_families.py` : `OK` (`utility 40/40`, `tactics 39/40`, `meta_q 40/40`, `invalid lines: 0`)
+- `datagen/test_sessions.py` : `OK` (0 crash, 0 cassée, 0 invalide)
+- `bench/run.py --brain ref --suites tasks,reflex,pro` : `tasks 26/26`, `reflex 8/8`, `pro 4/5` (`pro_mine_rush --`, normal).
+
+
 
