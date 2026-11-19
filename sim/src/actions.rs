@@ -582,13 +582,16 @@ impl Sim {
         };
         let n = n_arg(a, "n", 1).max(1);
         let mut skip = Vec::new();
-        for _ in 0..n {
+        let mut misses = 0;
+        let mut done = 0;
+        while done < n {
             let start = match a.get("at") {
                 Some(Val::Ref('b', i)) => self.obs_blocks.get(*i).map(|x| x.0).ok_or(Halt::Fail("invalid", format!("no $b{i}")))?,
                 _ => {
                     let c = self.p.pos;
                     let cand = self.find_blocks(c, &logs, 32, 32);
-                    match cand.into_iter().find(|p| !skip.contains(p)) {
+                    // logs the bot placed (tower pillars...) are its base, not trees
+                    match cand.into_iter().find(|p| !skip.contains(p) && !self.placed.contains(p)) {
                         Some(p) => p,
                         None => return fail("no_target_known", "no tree within 32"),
                     }
@@ -619,8 +622,14 @@ impl Sim {
                 }
             }
             if got == 0 {
-                return fail("unreachable", "could not reach the trunk");
+                // an enclosed / out-of-reach tree: try the next one (a few times) before giving up
+                misses += 1;
+                if a.get("at").is_some() || misses >= 4 {
+                    return fail("unreachable", "could not reach the trunk");
+                }
+                continue;
             }
+            done += 1;
             self.progress += 1;
         }
         Ok(())
@@ -725,6 +734,17 @@ impl Sim {
         }
     }
 
+    /// The bot's own base: blocks it placed, and containers / stations / beds. Tunnels never dig through
+    /// them (same rule as the pathfinder); stairs (descend / ascend) only spare chests (their content).
+    fn own_block(&self, q: P, b: BlockId) -> bool {
+        self.placed.contains(&q) || Self::is_base_station(b)
+    }
+
+    fn is_base_station(b: BlockId) -> bool {
+        let d = data();
+        b == d.b.chest || b == d.b.furnace || b == d.b.crafting_table || d.bname(b).ends_with("_bed")
+    }
+
     /// Tunnel `len` blocks 1x2 in (dx,dz), mining ores that touch the tunnel.
     fn tunnel(&mut self, dx: i32, dz: i32, len: i32) -> Res<u32> {
         let d = data();
@@ -736,6 +756,9 @@ impl Sim {
                 let b = self.world.get(q[0], q[1], q[2]);
                 if b == d.b.lava || self.world.get(q[0], q[1] + 1, q[2]) == d.b.lava {
                     return fail("danger", "lava ahead");
+                }
+                if !d.passable(b) && self.own_block(q, b) {
+                    return fail("unreachable", "own base block ahead");
                 }
                 if !d.passable(b) {
                     self.mine_at(q, None)?;
@@ -789,14 +812,32 @@ impl Sim {
         let d = data();
         let to = a.get("to_y").and_then(|v| v.as_num()).map_or(self.p.pos[1] - 12, |v| v as i32);
         let shaft = a.get("mode").and_then(|v| v.as_name()) == Some("shaft");
+        // staircase heading: north, unless the first step would dig one of the bot's chests
+        let (mut dx, mut dz) = (0, -1);
+        if !shaft {
+            let [x, y, z] = self.p.pos;
+            for (ex, ez) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+                let clear = [[x + ex, y + 1, z + ez], [x + ex, y, z + ez], [x + ex, y - 1, z + ez]].iter().all(|q| {
+                    let b = self.world.get(q[0], q[1], q[2]);
+                    b != d.b.chest
+                });
+                if clear {
+                    (dx, dz) = (ex, ez);
+                    break;
+                }
+            }
+        }
         while self.p.pos[1] > to {
             let [x, y, z] = self.p.pos;
-            let next = if shaft { [x, y - 1, z] } else { [x, y - 1, z - 1] };
-            let digs: Vec<P> = if shaft { vec![[x, y - 1, z]] } else { vec![[x, y + 1, z - 1], [x, y, z - 1], [x, y - 1, z - 1]] };
+            let next = if shaft { [x, y - 1, z] } else { [x + dx, y - 1, z + dz] };
+            let digs: Vec<P> = if shaft { vec![[x, y - 1, z]] } else { vec![[x + dx, y + 1, z + dz], [x + dx, y, z + dz], [x + dx, y - 1, z + dz]] };
             for q in &digs {
                 let b = self.world.get(q[0], q[1], q[2]);
                 if b == d.b.lava || self.world.get(q[0], q[1] - 1, q[2]) == d.b.lava {
                     return fail("danger", "lava below");
+                }
+                if b == d.b.chest {
+                    return fail("unreachable", "own chest below");
                 }
                 if !d.passable(b) {
                     self.mine_at(*q, None)?;
@@ -835,6 +876,10 @@ impl Sim {
                 let b = self.world.get(q[0], q[1], q[2]);
                 if d.is_liquid(b) {
                     return fail("danger", "liquid above");
+                }
+                // only chests: digging up through its own floor must stay possible (else trapped under the base)
+                if b == d.b.chest {
+                    return fail("unreachable", "own chest above");
                 }
                 if !d.passable(b) {
                     self.mine_at(q, None)?;

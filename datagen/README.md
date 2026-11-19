@@ -116,3 +116,6 @@ But (HANDOFF, étape 1 « autonomie ») : des épisodes longs sans ordre, où le
 - Diagnostic utilisé pendant la mise au point : `run_night(task, log=fichier)` puis compter les `<act>` par verbe
   et les paires (action, cause d'échec) les plus fréquentes → révèle les boucles.
 - Mesures et reste à faire : voir HANDOFF (section phase 2).
+- Session 3 (PC) : protections de la base dans le simulateur/l'exécuteur (tunnels, escaliers, `chop`), essence de bois
+  locale, mémoire « introuvable » (`Director.scarce`, `SCARCE_GIVES`, `unglass`). Mesure 48 graines dans HANDOFF.
+- Sous Windows : `sim/.venv/Scripts/python` au lieu de `sim/.venv/bin/python`, et `PYTHONIOENCODING=utf-8`.

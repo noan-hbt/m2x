@@ -167,6 +167,19 @@ def fr(item):
 
 
 # ================================================================ jobs
+# a mined block that is not found makes what it gives scarce too (no sand around -> no glass)
+SCARCE_GIVES = {"sand": ["sand", "glass"], "copper_ore": ["raw_copper"], "iron_ore": ["raw_iron", "iron_ingot"],
+                "coal_ore": ["coal", "torch"], "stone": ["cobblestone"], "redstone_ore": ["redstone"]}
+
+
+def unglass(prims):
+    """Same plan, windows made of the wall block (no sand around)."""
+    if not any("g=glass" in p for p in prims):
+        return prims
+    m = re.search(r"\b[wc]=(\w+)", prims[0])
+    return [p.replace("g=glass", f"g={m[1] if m else 'cobblestone'}") for p in prims]
+
+
 class Job:
     """One sub-goal of the director. step(s, stream, ctx) -> turn text (no <eot>) or None when finished
     (self.ok tells success / failure). Budgets: max_turns and max game seconds without progress."""
@@ -267,6 +280,8 @@ class Collect(Job):
         if not miss:
             return self.finish(True)
         item = sorted(miss, key=lambda k: (k.endswith(("_planks", "_log")), k))[0]   # wood last: crafting stations eat planks
+        if self.d.is_scarce(item, s["t"]) and not s["stored"].get(item):
+            return self.finish(False)
         n = miss[item]
         stored = {k: v for k, v in s["stored"].items() if k in miss and k not in self.took}
         if stored:                        # already in the chests: take it back first
@@ -342,6 +357,11 @@ class Build(Job):
                 ok = self.collect.ok
                 self.collect = None
                 if not ok:
+                    if self.d.is_scarce("glass") and unglass(b["prims"]) != b["prims"] and not getattr(self, "replanned", False):
+                        self.replanned = True          # no sand around: same plan, windows in the wall block
+                        b["prims"] = unglass(b["prims"])
+                        th = pick(self.rng, ["pas de sable par ici, tant pis pour les vitres", "pas de verre, je fais sans fenetres", "trouve pas de sable, je change le plan"])
+                        return f"<think> {th}\n<meta> {bp_text(b['name'], b['size'], b['prims'])}"
                     return self.finish(False)
             self.phase = "build"
         if self.phase == "build":
@@ -729,6 +749,7 @@ class Director(Brain):
         self.night_mine = None
         self.home_blocked = False
         self.cool = {}                 # job key -> game time until which it is not retried
+        self.scarce = {}               # block / item -> game time until which it counts as not found around here
         self.labels = []               # (t, event, job) for the training labels
         self.n_build = 0
         self.seen = set()
@@ -802,7 +823,9 @@ class Director(Brain):
             if sp is None:                # no trees around: a stone build
                 prims = [p.replace("WOOD", "cobblestone").replace("oak_planks", "cobblestone").replace("l=oak_log", "l=cobblestone") for p in prims]
             else:
-                prims = [p.replace("WOOD", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in prims]
+                prims = [p.replace("WOOD", f"{sp}_planks").replace("oak_planks", f"{sp}_planks").replace("l=oak_log", f"l={sp}_log") for p in prims]
+            if self.is_scarce("glass"):
+                prims = unglass(prims)
             name = name if name not in self.known_bp and name not in self.milestones else f"{name}{self.n_build + 2}"
             facing = pick(self.rng, DIRS)
             origin = self.layout.site(size, facing)
@@ -812,11 +835,15 @@ class Director(Brain):
         return None
 
     def wood_here(self):
-        trees = Counter(re.findall(r"^\$b\d+ (\w+)_log .* tree$", peek(self.w), re.M))
-        for k, n in self.w.state()["inv"].items():
-            if k.endswith("_log"):
-                trees[k[:-4]] += n / 4
-        ok = [k for k, n in trees.most_common() if n >= 2 and k in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove")]
+        # trees in sight decide: logs carried (e.g. the start kit) only break ties / help when no tree is visible
+        # (else a taiga base was planned in oak from the kit's oak logs and `chop species=oak_log` failed all night)
+        species = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove")
+        seen = Counter(re.findall(r"^\$b\d+ (\w+)_log .* tree$", peek(self.w), re.M))
+        carried = Counter({k[:-4]: n for k, n in self.w.state()["inv"].items() if k.endswith("_log")})
+        ok = [k for k in sorted(seen, key=lambda k: (-seen[k], -carried[k])) if k in species]
+        if ok:
+            return ok[0]
+        ok = [k for k, n in carried.most_common() if n >= 8 and k in species]
         return ok[0] if ok else None
 
     def init_lines(self, s):
@@ -873,6 +900,7 @@ class Director(Brain):
             k = len([m for m in self.milestones if m.startswith("stock")]) + 1
             pool = [("cobblestone", 64), ("LOG", 32), ("coal", 16), ("raw_iron", 8), ("iron_ingot", 8), ("raw_copper", 12), ("sand", 16),
                     ("torch", 16), ("glass", 8), ("stick", 16), ("charcoal", 8), ("redstone", 8)]
+            pool = [x for x in pool if not self.is_scarce(x[0], t)] or pool
             picks = self.rng.sample(pool, 3)
             tgt = {i: s["stored"].get("oak_log" if i == "LOG" else i, 0) + n for i, n in picks}
             cond = " & ".join(f"stored({'tag:logs' if i == 'LOG' else i})>={n}" for i, n in tgt.items())
@@ -1005,7 +1033,8 @@ class Director(Brain):
         if self.rng.random() < 0.4 and any(k in s["inv"] for k in ("stone_pickaxe", "iron_pickaxe", "diamond_pickaxe")) \
                 and self.cool.get("mine:miner", 0) <= s["t"]:
             return pick(self.rng, TH["poor"]), [], Mine(self, pick(self.rng, [16, 16, 40, 0]), rounds=2)
-        item = pick(self.rng, ["cobblestone", "oak_log", "coal", "sand", "raw_copper", "raw_iron"])
+        items = [i for i in ["cobblestone", "oak_log", "coal", "sand", "raw_copper", "raw_iron"] if not self.is_scarce(i, s["t"])]
+        item = pick(self.rng, items or ["cobblestone"])
         if item == "oak_log" and self.wood_here() is None:
             item = "cobblestone"
         inv = canon_inv(s["inv"]) if item == "oak_log" else s["inv"]
@@ -1015,6 +1044,19 @@ class Director(Brain):
         return pick(self.rng, TH["poor"]), [], Get(self, item, have + n, label="le stock")
 
     # ----------------------------------------------------------------- one turn
+    def watch_scarce(self, s, stream):
+        res = last_line(stream, "<res>")
+        if "no_target_known" not in res:
+            return
+        m = re.match(r"<act> mine (\w+)", last_line(stream, "<act>"))
+        if m:
+            for it in [m[1]] + SCARCE_GIVES.get(m[1], []):
+                self.scarce[it] = s["t"] + 2 * 3600 * TICKS
+
+    def is_scarce(self, item, t=None):
+        t = self.w.state()["t"] if t is None else t
+        return self.scarce.get(item, -1) > t
+
     def forget(self):
         if self.job is not None:
             self.job.forget()
@@ -1039,6 +1081,7 @@ class Director(Brain):
         s = self.w.state()
         self.just_done = []
         self.watch(stream)
+        self.watch_scarce(s, stream)
         p = progress(s, self.seen)
         if self.last_p is None or p > self.last_p:
             self.last_p, self.progress_t = p, s["t"]

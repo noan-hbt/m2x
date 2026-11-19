@@ -91,6 +91,7 @@ class Executor {
     this.notes = []
     this.tasks = []
     this.keep = []
+    this.placed = new Set()   // pkey of blocks the bot placed (place / build), like sim `placed`
     this.explored = new Set()
     // references of the last <obs>
     this.obsBlocks = []       // [pos, name]
@@ -783,10 +784,12 @@ class Executor {
     else logs = [...D.blocks.keys()].filter(b => D.isLog(b) && !b.endsWith('_stem'))
     const n = Math.max(nArg(a, 'n', 1), 1)
     const skip = new Set()
-    for (let k = 0; k < n; k++) {
+    let misses = 0
+    for (let k = 0; k < n;) {
       let start
       if (a.at?.ref === 'b') { const x = this.obsBlocks[a.at.i]; if (!x) fail('invalid', `no $b${a.at.i}`); start = x[0] } else {
-        const cand = this.findBlocks(this.me(), logs, 32, 32).filter(p => !skip.has(pkey(p)))
+        // logs the bot placed (tower pillars...) are its base, not trees (same as sim)
+        const cand = this.findBlocks(this.me(), logs, 32, 32).filter(p => !skip.has(pkey(p)) && !this.placed.has(pkey(p)))
         if (!cand.length) fail('no_target_known', 'no tree within 32')
         start = cand[0]
       }
@@ -805,7 +808,11 @@ class Executor {
           throw e
         }
       }
-      if (!got) fail('unreachable', 'could not reach the trunk')
+      if (!got) {   // enclosed / out-of-reach tree: try the next one (a few times), like the sim
+        if (a.at || ++misses >= 4) fail('unreachable', 'could not reach the trunk')
+        continue
+      }
+      k++
       this.progress++
     }
   }
@@ -861,6 +868,11 @@ class Executor {
     }
   }
 
+  // The bot's own base: blocks it placed, and containers / stations / beds. Tunnels never dig them; stairs
+  // (descend / ascend) only spare chests (same as sim).
+  isBaseStation (n) { return n === 'chest' || n === 'furnace' || n === 'crafting_table' || n.endsWith('_bed') }
+  ownBlock (q) { return this.placed.has(pkey(q)) || this.isBaseStation(this.blockName(q)) }
+
   // Tunnel `len` blocks 1x2 in (dx,dz), mining ores that touch the tunnel.
   async tunnel (dx, dz, len) {
     let ores = 0
@@ -869,6 +881,7 @@ class Executor {
       const [nx, nz] = [x + dx, z + dz]
       for (const q of [[nx, y, nz], [nx, y + 1, nz]]) {
         if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] + 1, q[2]]) === 'lava') fail('danger', 'lava ahead')
+        if (!D.passable(this.blockName(q)) && this.ownBlock(q)) fail('unreachable', 'own base block ahead')
         if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
       }
       if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
@@ -905,12 +918,21 @@ class Executor {
   async vDescend (a) {
     const to = num(a.to_y) ?? this.me()[1] - 12
     const shaft = asName(a.mode) === 'shaft'
+    // staircase heading: north, unless the first step would dig one of the bot's chests (same as sim)
+    let [dx, dz] = [0, -1]
+    if (!shaft) {
+      const [x, y, z] = this.me()
+      for (const [ex, ez] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        if ([[x + ex, y + 1, z + ez], [x + ex, y, z + ez], [x + ex, y - 1, z + ez]].every(q => this.blockName(q) !== 'chest')) { [dx, dz] = [ex, ez]; break }
+      }
+    }
     while (this.me()[1] > to) {
       const [x, y, z] = this.me()
-      const next = shaft ? [x, y - 1, z] : [x, y - 1, z - 1]
-      const digs = shaft ? [[x, y - 1, z]] : [[x, y + 1, z - 1], [x, y, z - 1], [x, y - 1, z - 1]]
+      const next = shaft ? [x, y - 1, z] : [x + dx, y - 1, z + dz]
+      const digs = shaft ? [[x, y - 1, z]] : [[x + dx, y + 1, z + dz], [x + dx, y, z + dz], [x + dx, y - 1, z + dz]]
       for (const q of digs) {
         if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] - 1, q[2]]) === 'lava') fail('danger', 'lava below')
+        if (this.blockName(q) === 'chest') fail('unreachable', 'own chest below')
         if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
       }
       const below = this.blockName([next[0], next[1] - 1, next[2]])
@@ -930,6 +952,7 @@ class Executor {
       if (steps > 200) fail('timeout')
       for (const q of [[x, y + 2, z], [x, y + 1, z - 1], [x, y + 2, z - 1]]) {
         if (D.isLiquid(this.blockName(q))) fail('danger', 'liquid above')
+        if (this.blockName(q) === 'chest') fail('unreachable', 'own chest above')   // only chests: never trapped under the base
         if (!D.passable(this.blockName(q))) await this.mineAt(q, null)
       }
       if (!D.solid(this.blockName([x, y, z - 1]))) {
@@ -1148,6 +1171,7 @@ class Executor {
       fail('invalid', 'would place inside the bot')
     }
     await this.placeAt(q, blk)
+    this.placed.add(pkey(q))
     if (bid === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
     return true
   }
@@ -1212,6 +1236,7 @@ class Executor {
         if (e instanceof Halt && e.kind === 'fail') { missing.set(it, missing.get(it) || 0); continue }
         throw e
       }
+      this.placed.add(pkey(q))
       if (b === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
       this.progress++
     }
@@ -1915,7 +1940,7 @@ class Executor {
       case 'command': return this.cmd(v.c, v.wait ?? 200)   // executor only: raw server command
       case 'reset_memory': {
         const fresh = new Executor(bot, { log: this.log })
-        for (const k of ['places', 'chests', 'chestInv', 'routines', 'blueprints', 'builds', 'projects', 'focus', 'notes', 'tasks', 'keep', 'explored', 'obsBlocks', 'obsEnts', 'events', 'chat', 'interrupts']) this[k] = fresh[k]
+        for (const k of ['places', 'chests', 'chestInv', 'routines', 'blueprints', 'builds', 'projects', 'focus', 'notes', 'tasks', 'keep', 'explored', 'obsBlocks', 'obsEnts', 'events', 'chat', 'interrupts', 'placed']) this[k] = fresh[k]
         return
       }
     }

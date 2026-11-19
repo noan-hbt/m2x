@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-11-19 — phase 2 : moteur de données, directeur des nuits autonomes EN COURS)
+# Handoff — M2X (mis à jour 2026-11-19 soir — phase 2 : moteur de données, directeur des nuits autonomes EN COURS)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -90,15 +90,32 @@ Rust, données vérifiées par le simulateur, professeurs LLM, RL long terme. Ta
     coffres de la base en passant → stock à 0 sur 40001). `test_sim` vert, `--brain ref` toujours 26/26, 8/8, 4/4
     (`pro_mine_rush` = mesure, « -- » avant comme après), `test_families` OK. **Mesure après correctif A*** (mêmes
     graines) : 7/8 nuits complètes, base moy 256 (méd 230), coffres moy 3 329 (méd 3 432, ~16 sortes), stagnation méd
-    49 %, morts 8/nuit, 0 invalide. **40001 a toujours 0 objet en coffre** (coffres perdus autrement qu'en creusant ?
-    à investiguer en premier : chercher dans le flux quand la section `chests` de `<obs>` se vide).
+    49 %, morts 8/nuit, 0 invalide.
+  - **Session 3 (2026-11-19, PC Windows 32 threads : 48 nuits en ~80 s avec `--jobs 24`)** — corrigé :
+    - **coffres vidés (40001, 40019)** : `branch_mine y=72` lancé en surface à la base traversait le coffre `@home`
+      (le coffre et son contenu étaient ramassés). Simulateur **et** exécuteur : les tunnels (`strip_mine`,
+      `branch_mine`) ne creusent plus les blocs posés par le bot ni coffres/fours/tables/lits (`unreachable` « own
+      base block ahead ») ; les escaliers (`descend`/`ascend`) épargnent seulement les **coffres** (`descend` choisit
+      une autre direction si la 1re marche touche un coffre) — protéger aussi les stations cassait `pro_diamond`
+      (le script de réf. descend à côté de son four). L'exécuteur suit les blocs posés (`this.placed`).
+    - **`chop`** (sim + exécuteur) : ignore les bûches posées par le bot (piliers des tours, pris pour des arbres
+      enfermés → 250 `could not reach the trunk` sur 40019) et essaie l'arbre suivant (4 ratés max) au lieu d'échouer.
+    - **directeur** : essence de bois = arbres visibles d'abord (le kit de chêne faisait choisir le chêne en taïga) ;
+      `oak_planks` des plans remplacé par l'essence locale ; mémoire « introuvable » (`mine X` → `no_target_known` :
+      X et ce qu'il donne, ex. sable → verre, marqués 2 h ; le remplissage et les jalons de stock les évitent,
+      `Collect` abandonne tout de suite, `Build` re-planifie sans vitres) — avant : ~330 `mine sand` ratés sur 40017.
+    - Vérifié : `test_sim` vert, `--brain ref` 26/26, 8/8, 4/5 (identique à avant : `pro_mine_rush` = mesure),
+      `test_families` OK, `node --check` exécuteur (banc miroir **non relancé**).
+    - **Mesure 48 graines (40000-40047, bench-like, 8 h)** : 42/48 complètes (6 coupées par le budget de 2 500
+      décisions), base moy 468 / méd 382 / min 20 (1 seule < 100), coffres méd 5 957 / min 1 219 (~21 sortes, 0 nuit
+      vide), morts méd 8 (max 24, 0 nuit cassée), stagnation méd 47 %, 0 invalide.
   - `families.Guard` : acculé (`nowhere to run`/fuite à 0 s) → se bat ; 2 réactions à 0 s ou monstre inaccessible
     → ignore la menace 3 tours ; sans arme → fuit (sauf araignée seule, PV ≥ 16).
-  - **Reste à faire** : relancer la mesure ; trop de morts (≈10/nuit, surtout la nuit en surface pendant des
-    fuites/combats) ; constructions qui échouent sur certaines graines (40001/40003 : bois introuvable, `chop`
-    `no_target_known` en boucle via l'expert v0) ; boucle `mine sand` sans sable ; budget 2 500 décisions parfois
-    épuisé ; puis générer un lot (`--out`), vérifier quelques flux à la main, mesurer sur 20+ graines, et seulement
-    ensuite étape 2 (réflexes). Diagnostic rapide : compter verbes/échecs par flux (voir `datagen/README.md`).
+  - **Reste à faire** : trop de morts (méd 8/nuit, surtout la nuit en surface pendant des fuites/combats) ;
+    stagnation encore ~47 % ; budget 2 500 décisions épuisé sur 6/48 nuits ; puis générer un lot (`--out`), vérifier
+    quelques flux à la main, et seulement ensuite étape 2 (réflexes). Diagnostic rapide : compter verbes/échecs par
+    flux (voir `datagen/README.md`) ; pour trouver le tour où un compteur chute, envelopper `NightEpisode.turn`
+    et comparer `w.state()` avant/après.
 - Ensuite : professeurs pour varier ordres/pensées/répliques (demander avant les gros lots, quota ChatGPT),
   discussions libres, gros lot v1 (`--n 20000+` sur vast/Colab). — gros lots sur un pod vast.ai ou Colab en runtime CPU (`memory/compute-nights.md` ;
   la session Claude n'a que 4 cœurs).
