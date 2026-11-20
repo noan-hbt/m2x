@@ -99,7 +99,7 @@ class UtilityBrain(Script):
         if k == "set_spawn":
             if self.i >= 1:
                 return None
-            return f"<think> je pose le lit et je fixe mon spawn\n<act> seq[place {t['bed']}; set_spawn] expect: ok in 15s\n<say> spawn pose"
+            return f"<think> je pose le lit et je fixe mon spawn\n<say> je pose mon spawn ici\n<act> seq[place {t['bed']}; set_spawn] expect: ok in 15s"
         if k == "pillar_up":
             if self.i >= 1:
                 return None

@@ -29,7 +29,11 @@ RX_BENCH = re.compile(r"\b(?:Lina|Tomy|Sam|Kev)\b")
 FR = set("le la les des une est pas que qui pour dans avec sur vous nous je tu il elle mais ou donc car ce cette "
          "sont être avoir fait plus très bien comme".split())
 EN = set("the and is are of to in that it for with you this be on not as have was but what can".split())
-RX_WORD = re.compile(r"[a-zàâçéèêëîïôûùüÿœ']+", re.I)
+# Spanish / Italian / Portuguese share "la", "que", "il", "con"... with French: words that are NOT French
+OTHER = set("el los las del y es por para como más pero este esta también muy hola gracias usted puedo "
+            "della che è sono gli delle nel questo anche perché più degli alla di per una sulla "
+            "não uma com os em mais você obrigado".split())
+RX_WORD = re.compile(r"[a-zàâçéèêëîïôûùüÿœñãõòì']+", re.I)
 
 
 def lang(text):
@@ -38,6 +42,9 @@ def lang(text):
         return None
     fr = sum(x in FR for x in w) / len(w)
     en = sum(x in EN for x in w) / len(w)
+    other = sum(x in OTHER for x in w) / len(w)
+    if other > 0.03 or "¿" in text or "¡" in text:
+        return None
     if fr > 0.08 and fr > en:
         return "fr"
     if en > 0.08 and en > fr:

@@ -1,8 +1,76 @@
-# Handoff — M2X (mis à jour 2026-11-19 ~21 h Paris — données v3 sans `chop`, tâches longues, SFT de test v3 prêt)
+# Handoff — M2X (mis à jour 2026-11-20 ~11 h 40 Paris — famille `life` (verbes manquants), régén v3 en cours sur le PC, chirurgie étape 0 commencée)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-11-20 matin, Claude, sur le PC) : couverture complète avant le SFT, famille `life`, chirurgie étape 0
+
+Demande de l'utilisateur : lancer la régén v3 + le paquet, **valider que les données couvrent TOUT** (jouer, DSL
+correct, quoi utiliser… et bien le faire, pas quelques exemples) avant le SFT de test, et commencer la chirurgie en
+parallèle (`memory/full-coverage.md`). Pas d'agent Codex (sous-agents Claude OK pour chercher/explorer).
+Dépôt du PC passé sur `main` (était sur `claude/sft`, déjà inclus dans main).
+
+**Régén v3 : EN COURS au moment du handoff** (`runs/regen_all.sh`, log `runs/regen_all.log`, lancé 11 h 04) :
+sim recompilé (maturin, Codex fusionné), TxT360 téléchargé (4 chat + 1 instructions dans `data/ext/txt360/`),
+`general.py`, puis `JOBS=24 datagen/regen_v3.sh`, puis `CLEAN=data/clean_v3 sft/bundle.sh out/m2x_bundle_final.tgz`.
+À 11 h 32 : long, expert, familles, réflexes, HER faits ; sessions en cours ; restent nuits, réveil, vary_lang,
+quality, paquet. Fin attendue ~11 h 50. **Vérifier** : `tail runs/regen_all.log` doit finir par `ALL_DONE`.
+(`pyarrow` installé dans `sim/.venv` pour `general.py`.)
+
+**Audit des verbes (sous-agent, sur les anciens `data/gen` v1/v2)** : le sim exécute tous les verbes du catalogue,
+mais **20 verbes n'étaient émis par aucun générateur** : plant, harvest, bonemeal, breed, feed, shear, milk, lead,
+tame, trade, enchant, repair, brew, stonecut, smith, shoot, use, water_bucket_save, extinguish, `stop` (+ prims
+`layer`/`stairs`/`fill`). Rares / un seul gabarit : follow (0), look/attack/avoid/retreat/whisper, `<say @>`,
+`<mood>` (~72 lignes pour 160 k actions), project/milestone (seulement longtask v3). recall/find/recipe/note/task
+sont présents (la ligne « à 0 » plus bas est périmée).
+
+**Fait :**
+1. **`datagen/life.py`** (famille `life`, enregistrée dans `families.py`) : 24 sortes — till_plant (houe + plant),
+   harvest, harvest_bread (récolte → établi → pain), bonemeal, cane, breed, breed_harvest (pas de nourriture →
+   récolte d'abord), feed_baby, milk, shear, shear_craft (pas de cisailles → craft), lead (+ retour @home), tame,
+   trade (3 métiers × 2 offres), enchant, enchant_low (pas assez de niveaux → slot 1 + le dire), repair (outil
+   abîmé par un `pre_do`), brew (5 potions), stonecut (6 coupes), smith (netherite), shoot, extinguish, bucket
+   (eau/lave), follow (`#player.Nom`). Ordres et pensées variés en français, 20 % autonomes (sans ordre), coordonnées
+   **absolues** lues dans l'obs (les `~` bougent avec le joueur entre deux actions), zones aplanies autour des
+   stations/animaux. Essai 1 200 épisodes : **1 198 ok, 0 `<res> invalid`**.
+2. **Bug du flux corrigé** : un `<act>` termine le tour → tout `<say>` écrit après dans le même tour était perdu.
+   `life` met la réponse finale dans un tour à part (après `<res>`) ; `diversity.py` `set_spawn` : `<say>` avant
+   `<act>`. (Chercher d'autres cas : `grep -n 'expect[^"]*\\n<say>' datagen/*.py` → plus aucun.)
+3. **`datagen/general.py`** : ~40 % des lignes « fr » de TxT360 étaient de l'espagnol/italien → filtre de mots
+   non français. Résultat : fr 291 lignes (propres) + en 3 598, 11 M car. Le français général reste rare (piste :
+   autre source FR plus tard).
+4. **`datagen/regen_v3b.sh`** (à lancer APRÈS la régén v3) : `life` 20 000 graines (820000+) → vary_lang → quality
+   → `data/clean_v3/fam_life_v1.jsonl` (pris par `sft/mix_final.json` via `fam_*.jsonl`). Attention : `gen.py`
+   **ajoute** au fichier de sortie, d'où les `rm -f`.
+5. **Chirurgie, étape 0** (`surgery/`) :
+   - `surgery/vocab.py` : comptage des tokens K2 par source (pondéré), ensemble gardé **fermé par parents de fusion
+     BPE** (K2 = BPE niveau octet, 250 000 + 626 ajoutés, pas de repli octet), construit le tokenizer élagué et
+     mesure le surcoût sur des textes mis de côté + aller-retour exact ; compte les tokens des chaînes du jeu
+     (verbes, marqueurs, `$b/$e`, noms d'objets/blocs). Essai sans les données du flux (3 M car.) : à 46 000 tokens,
+     général ×1,046, Odyssey ×1,007, connaissances ×1,002, aller-retour ok.
+   - `surgery/layers.py` (écrit, **pas encore lancé**) : K2 en 4 bits sur la 4070 ; Block Influence (ShortGPT) +
+     ablation couche par couche (perte sur les lignes du modèle / texte général), puis candidats de retrait conjoint
+     de 8 couches (plus bas BI, plus basse ablation, glouton, bloc contigu). ~25 min. Ne pas lancer pendant une régén
+     (16 Go de RAM, 3 Go libres pendant `JOBS=24`).
+
+**Prochaines étapes (dans l'ordre) :**
+1. Attendre `ALL_DONE` dans `runs/regen_all.log` (sinon lire l'erreur et relancer `bash runs/regen_all.sh`, il
+   saute ce qui est déjà téléchargé ; `runs/` n'est pas versionné : les commandes sont listées ci-dessus).
+2. `JOBS=24 bash datagen/regen_v3b.sh` (famille `life`).
+3. **Audit de couverture complet** sur `data/clean_v3/*.jsonl` (y compris `life`) :
+   `sim/.venv/Scripts/python datagen/audit_coverage.py --glob "data/clean_v3/*.jsonl"` + compter chaque verbe du
+   catalogue, recettes, `<q>`/`<meta>`/`<mood>`/`<say @>`, diversité des pensées ; donner les chiffres à
+   l'utilisateur et combler les trous restants (mood, follow, look/attack/avoid…) **avant** de lancer Colab.
+4. Refaire le paquet : `CLEAN=data/clean_v3 bash sft/bundle.sh out/m2x_bundle_final.tgz` (celui fait par
+   `regen_all.sh` n'a pas `life`) → Drive → `colab/sft_final.ipynb` (l'utilisateur lance).
+5. Chirurgie : `sft/.venv/Scripts/python surgery/vocab.py --target 46000` puis `surgery/layers.py` (sorties
+   `results/surgery_vocab*`, `results/surgery_layers.{md,json}`), puis brouillon du nouveau vocabulaire (+ ~2 000
+   tokens du jeu) et du choix des couches.
+
+**Limites du simulateur repérées** (pas des générateurs) : les offres des villageois ne sont pas dans l'obs (le modèle
+apprend l'index par cœur) ; une chute n'est pas visible dans l'obs (`water_bucket_save` pas générable proprement) ;
+`<act> stop` inutile (un message du joueur interrompt déjà l'action).
 
 ## ▶ NOUVEAU (2026-11-19 ~21 h, Claude, session cloud) : données v3 — plus de `chop`, `get` élargi, tâches longues
 
