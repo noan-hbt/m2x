@@ -14,9 +14,18 @@ L=/content/llama.cpp; M=/content/models; mkdir -p $M results runs
 # ---------------------------------------------------------------- setup
 if [ ! -f /content/.py_ok ]; then
   log "python deps"
-  pip install -q "transformers==5.23.0" "peft==0.21.3" accelerate safetensors einops flash-linear-attention sentencepiece liger-kernel \
+  pip install -q "transformers==5.23.0" "peft==0.21.3" accelerate safetensors einops fla-core sentencepiece liger-kernel \
     && touch /content/.py_ok
   python -c "import torch,transformers,peft;print(torch.__version__,transformers.__version__,peft.__version__,torch.cuda.get_device_name())"
+fi
+pip uninstall -y -q torchao 2>/dev/null     # Colab's torchao 0.10 breaks peft's import ("only versions above 0.16.0")
+# Ling-3's remote code targets transformers 4.5x (is_torch_fx_available, rope "default"...): own venv on top of the
+# system packages (torch, fla-core = kernels only: the full flash-linear-attention package imports transformers 5
+# model classes), with transformers 4.57 / peft 0.18 shadowing the 5.x ones.
+if [ ! -x /content/venv_ling/bin/python ]; then
+  log "Ling venv (transformers 4.57)"
+  uv venv -q --system-site-packages -p "$(which python3)" /content/venv_ling     && uv pip install -q -p /content/venv_ling/bin/python "transformers>=4.57,<4.58" "peft>=0.17,<0.19"
+  /content/venv_ling/bin/python -c "import transformers,peft;print('ling venv',transformers.__version__,peft.__version__)"
 fi
 # Mamba kernels for Granite (torch fallback is slow): prebuilt wheel if one matches, else source build; in background.
 if [ ! -f /content/.mamba_tried ]; then
@@ -36,21 +45,26 @@ build_llama() {
   cd $L && cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=80 -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF      -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF >/dev/null     && cmake --build build --target llama-server llama-quantize -j"$(nproc)" >/dev/null
 }
 LLAMA_PID=
-if [ ! -x $L/build/bin/llama-server ]; then
+if [ ! -x $L/build/bin/llama-server ] && ! pgrep -f "cmake --build" >/dev/null; then
   log "llama.cpp CUDA build (background)"
   (build_llama > /content/llama_build.log 2>&1; echo "exit $?" >> /content/llama_build.log) &
   LLAMA_PID=$!
 fi
-wait_llama() { [ -n "$LLAMA_PID" ] && { log "wait llama.cpp build"; wait $LLAMA_PID; LLAMA_PID=; tail -1 /content/llama_build.log;   log "llama.cpp $(cd $L && git rev-parse --short HEAD)"; }; return 0; }
+wait_llama() {
+  [ -x $L/build/bin/llama-server ] && ! pgrep -f "cmake --build" >/dev/null && return 0
+  log "wait llama.cpp build"; while pgrep -f "cmake --build" >/dev/null; do sleep 15; done
+  tail -1 /content/llama_build.log; log "llama.cpp $(cd $L && git rev-parse --short HEAD)"
+}
 
 declare -A MODEL=( [k2]=IFM/K2-Horizon-3.7B [granite]=ibm-granite/granite-4.0-h-tiny [ling]=inclusionAI/Ling-3.0-tiny )
+declare -A PY=( [k2]=python [granite]=python [ling]=/content/venv_ling/bin/python )
 TRAIN_ARGS="--data data/sft/mini --bf16 --max-len 8192 --tok-budget 16384 --bucket-pool 4096 --accum 2 --epochs 1
   --val-limit 256 --eval-every 50 --save-every 50 --resume"
 
 smoke() { tag=$1
   [ -f runs/smoke_$tag/ok ] && return 0
   log "smoke $tag"
-  python sft/train.py --data data/sft/mini --out runs/smoke_$tag --model ${MODEL[$tag]} --bf16 --limit 32 --val-limit 16 \
+  ${PY[$tag]} sft/train.py --data data/sft/mini --out runs/smoke_$tag --model ${MODEL[$tag]} --bf16 --limit 32 --val-limit 16 \
     --max-steps 2 --accum 1 --eval-every 2 > runs/smoke_$tag.log 2>&1 \
     && touch runs/smoke_$tag/ok && grep -E '"ev": "(lora|eval|train)"' runs/smoke_$tag.log | cut -c1-240 \
     || { log "FAIL smoke $tag"; tail -25 runs/smoke_$tag.log; return 1; }
@@ -60,14 +74,14 @@ full() { tag=$1; o=runs/mini_$tag
   if [ ! -f $o/lora/adapter_model.safetensors ]; then
     log "train $tag"
     extra=; [ $tag = k2 ] && extra=--liger      # fused RMSNorm/SwiGLU/RoPE, K2 only (sft/liger_check.py)
-    python sft/train.py --out $o --model ${MODEL[$tag]} $TRAIN_ARGS $extra > $o.log 2>&1 \
+    ${PY[$tag]} sft/train.py --out $o --model ${MODEL[$tag]} $TRAIN_ARGS $extra > $o.log 2>&1 \
       || { log "FAIL train $tag"; tail -25 $o.log; return 1; }
   fi
   grep '"ev": "eval"' $o/log.jsonl | tail -1 | cut -c1-200
   wait_llama
   if [ ! -f $M/mini_$tag-Q4_K_M.gguf ]; then
     log "merge + gguf $tag"
-    python sft/merge_lora.py --model ${MODEL[$tag]} --lora $o/lora --out $M/mini_$tag-hf > $o.merge.log 2>&1 \
+    ${PY[$tag]} sft/merge_lora.py --model ${MODEL[$tag]} --lora $o/lora --out $M/mini_$tag-hf > $o.merge.log 2>&1 \
       && python $L/convert_hf_to_gguf.py $M/mini_$tag-hf --outtype bf16 --outfile $M/mini_$tag-bf16.gguf >> $o.merge.log 2>&1 \
       && $L/build/bin/llama-quantize $M/mini_$tag-bf16.gguf $M/mini_$tag-Q4_K_M.gguf Q4_K_M >> $o.merge.log 2>&1 \
       || { log "FAIL gguf $tag"; tail -25 $o.merge.log; return 1; }
@@ -89,7 +103,8 @@ full() { tag=$1; o=runs/mini_$tag
 TAGS=${ONLY:-k2 granite ling}
 for t in $TAGS; do [ $t = granite ] && continue; smoke $t; done      # fail fast (Ling remote code, fla)
 for t in $TAGS; do
-  if [ $t = granite ] && [ -n "${MAMBA_PID:-}" ]; then log "wait mamba kernels"; wait $MAMBA_PID; tail -2 /content/mamba_pip.log; fi
+  if [ $t = granite ] && pgrep -f "causal-conv1d mamba-ssm" >/dev/null; then
+    log "wait mamba kernels"; while pgrep -f "causal-conv1d mamba-ssm" >/dev/null; do sleep 15; done; tail -2 /content/mamba_pip.log; fi
   [ $t = granite ] && smoke granite
   [ -f runs/smoke_$t/ok ] && full $t
 done

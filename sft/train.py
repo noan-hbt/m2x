@@ -197,6 +197,11 @@ def load_model(args):
     lc = LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.0 if params else 0.05,
                     target_modules=mods, target_parameters=params or None, task_type="CAUSAL_LM")
     model = get_peft_model(model, lc)
+    if args.gc_skip:        # big GPU: no recompute on the last N decoder layers (faster, more activation memory)
+        layers = [m for m in model.modules()
+                  if hasattr(m, "gradient_checkpointing") and not callable(m.gradient_checkpointing)]
+        for m in layers[-args.gc_skip:]:
+            m.gradient_checkpointing = False
     model.m2x_targets = dict(modules=mods, parameters=params)
     return tok, model
 
@@ -364,6 +369,7 @@ def main():
     ap.add_argument("--bf16", action="store_true", help="bf16 base instead of 4-bit NF4 (big GPU, no bitsandbytes)")
     ap.add_argument("--lora-targets", default="auto", help="auto (per architecture) or comma-separated module names")
     ap.add_argument("--lora-experts", action="store_true", help="also LoRA the routed MoE experts (slower)")
+    ap.add_argument("--gc-skip", type=int, default=0, help="no gradient checkpointing on the last N layers (big GPU)")
     ap.add_argument("--layers", type=int, default=0, help="keep only the first N layers (smoke test)")
     args = ap.parse_args()
     torch.manual_seed(args.seed)

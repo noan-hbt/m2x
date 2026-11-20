@@ -17,3 +17,6 @@
 | model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
 | bailingmoe3 7.9B.A1.3B Q4_K - Medium |   4.57 GiB |     7.89 B | CUDA       |  99 |   1 |           pp512 |     4742.16 ± 897.94 |
 | bailingmoe3 7.9B.A1.3B Q4_K - Medium |   4.57 GiB |     7.89 B | CUDA       |  99 |   1 |           tg128 |        154.91 ± 7.87 |
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |   1 |           pp512 |    12245.69 ± 534.20 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |   1 |           tg128 |        174.85 ± 0.25 |

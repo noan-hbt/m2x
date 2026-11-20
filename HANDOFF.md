@@ -41,7 +41,17 @@ identique à celle de HF y compris `logits_scaling` ; K2 réel 4-bit OK) :
 - Pas de forçage des noyaux SDPA pour Granite/Ling. Ling nécessite `fla` (Triton → Linux seulement).
 - **`sft/merge_lora.py`** : LoRA → checkpoint HF fusionné (→ `convert_hf_to_gguf.py`).
 
-**Mini-SFT comparatif : EN COURS sur Colab A100 (session `mini`, lancé 14 h 05)** — `colab/mini_sft.sh` :
+**Mini-SFT, 1er essai PERDU** : la VM A100 `mini` a disparu vers 14 h 50 (cause inconnue), sans rien de rapatrié.
+**2e essai, K2 seul, EN COURS (session Colab `k2`, A100 40 Go, lancé ~15 h 20)** — `colab/k2_fast.sh` : sans tests
+fumée ni venv Ling ; téléchargement du modèle et builds (llama.cpp, sim) en arrière-plan ; micro-batch 32k × accum 1
+(mêmes tokens par étape) ; sonde VRAM pour `--gc-skip` (nouvelle option de `train.py` : pas de gradient checkpointing
+sur les N dernières couches ; sur A100 40 Go la sonde donne 0, pic 25 Go) → **3 460 tok/s au lieu de 2 400**, ~30 min.
+Rapatriement : la VM écrit `/content/sync/k2.tgz` (log + checkpoint) toutes les 10 min ; le PC le récupère dans
+`runs/colab_sync/` (boucle `colab download`). Reprise après perte de VM : téléverser ce tgz en
+`/content/k2_resume.tgz` puis relancer le script (`--resume`). Granite et Ling : plus tard, même principe.
+Fin de K2 : GGUF Q4_K_M + `bench_mini_k2.txt` dans `/content/sync/` (récupérés aussi).
+
+Recette du 1er essai, toujours valable pour Granite/Ling — `colab/mini_sft.sh` :
 données `data/sft/mini` (`sft/build.py build --config sft/mix_final.json --tokens 6e6` : 11 538 éch. / 6,0 M tokens,
 val 1 368), même recette (bf16, LoRA r16, lr 2e-4, 1 époque, max-len 8192, budget 16k, accum 2, val 256), tests
 fumée d'abord, puis par modèle : entraînement → fusion → GGUF Q4_K_M → banc `--brain m2x` (tasks,reflex,pro).
