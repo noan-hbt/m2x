@@ -14,7 +14,7 @@ L=/content/llama.cpp; M=/content/models; mkdir -p $M results runs
 # ---------------------------------------------------------------- setup
 if [ ! -f /content/.py_ok ]; then
   log "python deps"
-  pip install -q "transformers==5.23.0" "peft==0.21.3" accelerate safetensors einops flash-linear-attention sentencepiece \
+  pip install -q "transformers==5.23.0" "peft==0.21.3" accelerate safetensors einops flash-linear-attention sentencepiece liger-kernel \
     && touch /content/.py_ok
   python -c "import torch,transformers,peft;print(torch.__version__,transformers.__version__,peft.__version__,torch.cuda.get_device_name())"
 fi
@@ -30,14 +30,18 @@ if [ ! -x sim/.venv/bin/python ]; then
   [ -x "$HOME/.cargo/bin/cargo" ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
   (cd sim && uv venv .venv -p 3.12 -q && uv pip install -q -p .venv maturin httpx && .venv/bin/maturin develop --release -q)
 fi
-if [ ! -x $L/build/bin/llama-server ]; then
-  log "llama.cpp CUDA build"
+# llama.cpp is only needed for GGUF + bench: build it in the background while the first model trains.
+build_llama() {
   [ -d $L ] || git clone -q --depth 1 https://github.com/ggml-org/llama.cpp $L
-  (cd $L && cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=80 -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF \
-     -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF >/dev/null \
-    && cmake --build build --target llama-server llama-quantize -j"$(nproc)" >/dev/null)
+  cd $L && cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=80 -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF      -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF >/dev/null     && cmake --build build --target llama-server llama-quantize -j"$(nproc)" >/dev/null
+}
+LLAMA_PID=
+if [ ! -x $L/build/bin/llama-server ]; then
+  log "llama.cpp CUDA build (background)"
+  (build_llama > /content/llama_build.log 2>&1; echo "exit $?" >> /content/llama_build.log) &
+  LLAMA_PID=$!
 fi
-log "llama.cpp $(cd $L && git rev-parse --short HEAD)"
+wait_llama() { [ -n "$LLAMA_PID" ] && { log "wait llama.cpp build"; wait $LLAMA_PID; LLAMA_PID=; tail -1 /content/llama_build.log;   log "llama.cpp $(cd $L && git rev-parse --short HEAD)"; }; return 0; }
 
 declare -A MODEL=( [k2]=IFM/K2-Horizon-3.7B [granite]=ibm-granite/granite-4.0-h-tiny [ling]=inclusionAI/Ling-3.0-tiny )
 TRAIN_ARGS="--data data/sft/mini --bf16 --max-len 8192 --tok-budget 16384 --bucket-pool 4096 --accum 2 --epochs 1
@@ -55,10 +59,12 @@ smoke() { tag=$1
 full() { tag=$1; o=runs/mini_$tag
   if [ ! -f $o/lora/adapter_model.safetensors ]; then
     log "train $tag"
-    python sft/train.py --out $o --model ${MODEL[$tag]} $TRAIN_ARGS > $o.log 2>&1 \
+    extra=; [ $tag = k2 ] && extra=--liger      # fused RMSNorm/SwiGLU/RoPE, K2 only (sft/liger_check.py)
+    python sft/train.py --out $o --model ${MODEL[$tag]} $TRAIN_ARGS $extra > $o.log 2>&1 \
       || { log "FAIL train $tag"; tail -25 $o.log; return 1; }
   fi
   grep '"ev": "eval"' $o/log.jsonl | tail -1 | cut -c1-200
+  wait_llama
   if [ ! -f $M/mini_$tag-Q4_K_M.gguf ]; then
     log "merge + gguf $tag"
     python sft/merge_lora.py --model ${MODEL[$tag]} --lora $o/lora --out $M/mini_$tag-hf > $o.merge.log 2>&1 \
