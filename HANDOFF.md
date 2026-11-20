@@ -1,8 +1,54 @@
-# Handoff — M2X (mis à jour 2026-11-20 ~11 h 40 Paris — famille `life` (verbes manquants), régén v3 en cours sur le PC, chirurgie étape 0 commencée)
+# Handoff — M2X (mis à jour 2026-11-20 ~14 h 10 Paris — choix de la base MoE de Large : mini-SFT comparatif K2/Granite/Ling sur Colab A100 en cours)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-11-20 après-midi, Claude) : choix de la base de Large (MoE), mini-SFT comparatif EN COURS
+
+Demande de l'utilisateur : trouver des MoE plus rapides et meilleurs que K2 (Large sur la 4070 8 Go, small/nano sur
+Iris Xe : `memory/deploy-targets.md`), tester sur Colab via le **Colab CLI** ; puis **toutes** les méthodes
+d'adaptation, testées vite en petit (plan VALIDÉ : `memory/adaptation-methods.md`, A100 + vast).
+
+**Colab CLI** : `C:\Users\noanh\AppData\Roaming\Python\Python313\Scripts\colab.exe` (pas dans le PATH), en Git Bash
+avec `PYTHONIOENCODING=utf-8 MSYS_NO_PATHCONV=1`. `colab new -s X --gpu A100|L4`, `colab upload -s X local /content/…`,
+`colab exec -s X` lit du **Python sur stdin** (lancer les scripts avec `subprocess.Popen("nohup bash … &")`),
+`colab download -s X /content/log local` (fiable pour suivre un log), `colab stop -s X`, `colab usage`.
+Tarball : `git ls-files` + fichiers en plus → `tar czf /c/…/m2x.tgz --transform 's,^,m2x/,' -T files.txt`
+(chemin POSIX : `C:/…` fait croire à tar à un hôte distant). Coûts : L4 1,94 u/h, A100 6,73 u/h.
+
+**Banc prompté (GBNF typée, L4, `colab/moe_bench*.sh`, `results/bench_<tag>.txt`)** — tâches / réflexes / pro, ms méd. :
+
+| modèle | tâches | réflexes | pro | ms | 4070 tok/s (Q4) |
+|---|---|---|---|---|---|
+| K2-Horizon-3.7B (témoin) | 9/26 | 3/8 | 0/5 | 490 | ~73 |
+| Granite-4.0-H-Tiny (7B/1B act., Mamba2 hybride) | 7/26 | 1/8 | 0 | 378 | 148 (pp 6 682) |
+| Ling-3.0-tiny (7,9B/1,3B, KDA+MLA, MIT) | 7/26 | 1/8 | 0 | 338 | 155 (pp 4 742) |
+| Moon-Beam 8B-A1B | 6/26 | 2/8 | 0 | 294 | – |
+| Ling-mini-2.0 IQ3 | 5/26 | 1/8 | 0 | 170 | 140 (ncmoe 8) |
+| LFM2.5-8B Hermes / brut / 24B brut, DavidAU tbrill, Qwen3.5-MoE 0.6B | ≤ 4/26 | | | | LFM 183 |
+
+Olala-mini : architecture `olala` = fork OVH de llama.cpp, build en échec (assets UI) → abandonné. Vitesses 4070 :
+`results/moe_speed_4070.md`. Candidats retenus : **K2 vs Granite-H-Tiny vs Ling-3.0-tiny** → mini-SFT A/B.
+
+**`sft/train.py` rendu générique** (testé sur le PC : Granite miniature aléatoire 4 couches, 4-bit et bf16, perte
+identique à celle de HF y compris `logits_scaling` ; K2 réel 4-bit OK) :
+- `--model` quelconque ; `--lora-targets auto` = tous les Linear sauf lm_head, routeurs et experts routés
+  (Granite : in_proj/out_proj Mamba, q/k/v/o, shared_mlp ; Ling : regex qui exclut `experts.N.`) ; `--lora-experts`
+  ajoute les experts (Granite : tenseurs 3D via `target_parameters`) ; `--layers N` (test fumée).
+- **`val_bpc`** (bits par caractère des cibles) = seul chiffre comparable entre tokenizers.
+- BOS : seulement si le tokenizer en ajoute (K2 oui ; Granite/Ling non, comme llama-server).
+- Pas de forçage des noyaux SDPA pour Granite/Ling. Ling nécessite `fla` (Triton → Linux seulement).
+- **`sft/merge_lora.py`** : LoRA → checkpoint HF fusionné (→ `convert_hf_to_gguf.py`).
+
+**Mini-SFT comparatif : EN COURS sur Colab A100 (session `mini`, lancé 14 h 05)** — `colab/mini_sft.sh` :
+données `data/sft/mini` (`sft/build.py build --config sft/mix_final.json --tokens 6e6` : 11 538 éch. / 6,0 M tokens,
+val 1 368), même recette (bf16, LoRA r16, lr 2e-4, 1 époque, max-len 8192, budget 16k, accum 2, val 256), tests
+fumée d'abord, puis par modèle : entraînement → fusion → GGUF Q4_K_M → banc `--brain m2x` (tasks,reflex,pro).
+Sorties sur la VM : `runs/mini_<tag>/log.jsonl`, `runs/mini_<tag>/lora`, `results/bench_mini_<tag>.txt`,
+log `/content/mini.log`. Relancer un seul modèle : `ONLY=ling bash colab/mini_sft.sh` (étapes finies sautées).
+**Prochaine étape** : récupérer les résultats (`colab download`), comparer val_bpc + banc + vitesse 4070 → choisir
+la base de Large ; `colab stop -s mini` ; puis le plan de `memory/adaptation-methods.md` depuis ce socle.
 
 ## ▶ NOUVEAU (2026-11-20 matin, Claude, sur le PC) : couverture complète avant le SFT, famille `life`, chirurgie étape 0
 

@@ -1,4 +1,5 @@
-"""SFT pilot on K2-Horizon-3.7B: QLoRA, loss only on the model's own lines, wake head trained jointly.
+"""SFT on K2-Horizon-3.7B or a MoE base (Granite-4.0-H, Ling-3.0): (Q)LoRA, loss only on the model's own lines, wake
+head trained jointly.
 
 Reads `sft/build.py` output (train/val.jsonl + manifest.json). Built for an 8 GB GPU (RTX 4070 Laptop):
 - base in 4-bit NF4 (bitsandbytes), bf16 compute, LoRA on every projection, gradient checkpointing;
@@ -10,6 +11,11 @@ Wake head: MLP(hidden -> 256 -> 4) on the last hidden state at the end of each l
 cross-entropy with `manifest.wake_class_weights`, loss = LM + `--wake-w` * wake.
 
     sft/.venv/Scripts/python sft/train.py --data data/sft/test --out runs/sft_pilot [--max-steps 50]
+
+Other bases: `--model ibm-granite/granite-4.0-h-tiny` / `inclusionAI/Ling-3.0-tiny` (needs `fla` = Linux). LoRA targets
+are found per architecture (`--lora-targets auto`: every Linear except lm_head, routers and routed experts; routed
+experts with `--lora-experts`). Val loss is also reported in bits per target character (`val_bpc`), the only number
+comparable across tokenizers. `--layers N` keeps the first N layers (smoke test of a model too big for the GPU).
 """
 import argparse
 import json
@@ -27,7 +33,8 @@ from torch.utils.checkpoint import checkpoint
 
 MODEL = "IFM/K2-Horizon-3.7B"
 WAKE_Y = ["none", "think", "act", "say"]
-LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]   # K2 (dense)
+LOOSE_SDPA = {"granitemoehybrid", "bailing_hybrid", "bailing_moe_v3"}   # own attention paths: no SDPA kernel forcing
 
 
 # ================================================================ data
@@ -42,11 +49,13 @@ def encode(tok, s, max_len):
     enc = tok(s["text"], return_offsets_mapping=True, add_special_tokens=False)
     ids, offs = enc["input_ids"], enc["offset_mapping"]
     spans = s["targets"]
-    labels, j = [], 0
+    labels, tch, j = [], [], 0
     for (a, b), t in zip(offs, ids):
         while j < len(spans) and spans[j][1] <= a:
             j += 1
-        labels.append(t if j < len(spans) and spans[j][0] <= a < spans[j][1] else -100)
+        on = j < len(spans) and spans[j][0] <= a < spans[j][1]
+        labels.append(t if on else -100)
+        tch.append(b - a if on else 0)
     # wake label at the token that ends the labelled line (last token with start < pos)
     ends = [b for _, b in offs]
     wake = []
@@ -56,7 +65,9 @@ def encode(tok, s, max_len):
             k += 1
         if k < len(offs) and ends[k] >= pos - 1:
             wake.append((k, WAKE_Y.index(y)))
-    bos = [tok.bos_token_id] if tok.bos_token_id is not None else []
+    # prefix = what the tokenizer itself adds (K2: BOS; Granite/Ling: nothing), as llama-server does at inference
+    a, b = tok("x")["input_ids"], tok("x", add_special_tokens=False)["input_ids"]
+    bos = a[:len(a) - len(b)] if a[len(a) - len(b):] == b else []
     out = []
     n = max_len - len(bos)
     for c in range(0, len(ids), n):
@@ -64,7 +75,9 @@ def encode(tok, s, max_len):
         ch_lab = [-100] * len(bos) + labels[c:c + n]
         ch_w = [(p - c + len(bos), y) for p, y in wake if c <= p < c + n]
         if any(l != -100 for l in ch_lab) or ch_w:
-            out.append(dict(ids=ch_ids, labels=ch_lab, wake=ch_w))
+            # chars of the targets that get a loss (without BOS the first token of a chunk is never predicted)
+            ch_c = sum(tch[c:c + n]) if bos else sum(tch[c + 1:c + n])
+            out.append(dict(ids=ch_ids, labels=ch_lab, wake=ch_w, chars=ch_c))
     return out
 
 
@@ -123,14 +136,51 @@ class WakeHead(nn.Module):
         return self.net(x.float())
 
 
+def lora_targets(model, args):
+    """LoRA target module names. `auto`: every Linear (bnb Linear4bit included) except the LM head, MoE routers
+    (gate/router layers whose output is the expert count) and, unless `--lora-experts`, routed experts.
+    Granite's routed experts are fused 3D parameters (not Linear): `--lora-experts` adds them as target_parameters."""
+    if args.lora_targets != "auto":
+        return args.lora_targets.split(","), []
+    n_exp = {getattr(model.config, k, None) for k in ("num_experts", "num_local_experts", "n_routed_experts")} - {None}
+    mods, params = set(), set()
+    for name, m in model.named_modules():
+        if not isinstance(m, nn.Linear) and type(m).__name__ not in ("Linear4bit", "Linear8bitLt"):
+            continue
+        leaf = name.rsplit(".", 1)[-1]
+        if leaf == "lm_head" or "router" in name or (m.out_features in n_exp and "gate" in name):
+            continue
+        if ".experts." in name and not args.lora_experts:
+            continue
+        mods.add(leaf)
+    if args.lora_experts:
+        for name, p in model.named_parameters():
+            if p.dim() == 3 and ".experts." in name:
+                params.add(name.rsplit(".", 1)[-1])
+    # a leaf name shared by a routed expert and a kept module (Ling: shared_experts.gate_proj vs experts.N.gate_proj)
+    # would also hit the experts: use full-path regex instead
+    if not args.lora_experts:
+        clash = {n.rsplit(".", 1)[-1] for n, _ in model.named_modules() if ".experts." in n} & mods
+        if clash:
+            alt = "|".join(sorted(mods))
+            return rf"^(?!.*\.experts\.\d+\.).*\.({alt})$", sorted(params)
+    return sorted(mods), sorted(params)
+
+
 def load_model(args):
     from peft import LoraConfig, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     q = None if args.bf16 else BitsAndBytesConfig(
         load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
         bnb_4bit_use_double_quant=True, llm_int8_skip_modules=["lm_head"])
-    model = AutoModelForCausalLM.from_pretrained(args.model, trust_remote_code=True, quantization_config=q,
+    cfg = AutoConfig.from_pretrained(args.model, trust_remote_code=True)
+    if args.layers:
+        cfg.num_hidden_layers = args.layers
+        for k in ("layer_types", "layers_block_type"):
+            if isinstance(getattr(cfg, k, None), list):
+                setattr(cfg, k, getattr(cfg, k)[:args.layers])
+    model = AutoModelForCausalLM.from_pretrained(args.model, config=cfg, trust_remote_code=True, quantization_config=q,
                                                  dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa")
     model.config.use_cache = False
     # No flash SDPA on Windows builds, and the memory-efficient kernel rejects `enable_gqa`: transformers would then
@@ -142,9 +192,12 @@ def load_model(args):
         p.requires_grad_(False)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
-    lc = LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.05, target_modules=LORA_TARGETS,
-                    task_type="CAUSAL_LM")
+    k2 = args.lora_targets == "auto" and "K2" in args.model
+    mods, params = (LORA_TARGETS, []) if k2 else lora_targets(model, args)
+    lc = LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.0 if params else 0.05,
+                    target_modules=mods, target_parameters=params or None, task_type="CAUSAL_LM")
     model = get_peft_model(model, lc)
+    model.m2x_targets = dict(modules=mods, parameters=params)
     return tok, model
 
 
@@ -174,11 +227,11 @@ def set_gc(model, on):
             m.gradient_checkpointing = on
 
 
-def _chunk_ce(w, h, y):
-    return F.cross_entropy(F.linear(h, w).float(), y, reduction="sum")
+def _chunk_ce(w, h, y, scale=1.0):
+    return F.cross_entropy(F.linear(h, w).float() * scale, y, reduction="sum")
 
 
-def lm_loss(lm_head, hidden, labels, chunk=512):
+def lm_loss(lm_head, hidden, labels, chunk=512, scale=1.0):
     """Next-token CE on target positions only, the vocab projection done in chunks.
 
     Each chunk is checkpointed: its 250k-wide logits are recomputed in backward instead of kept, so only one
@@ -193,9 +246,9 @@ def lm_loss(lm_head, hidden, labels, chunk=512):
     for c in range(0, y.numel(), chunk):
         hc, yc = h[c:c + chunk], y[c:c + chunk]
         if torch.is_grad_enabled():
-            tot = tot + checkpoint(_chunk_ce, lm_head.weight, hc, yc, use_reentrant=False)
+            tot = tot + checkpoint(_chunk_ce, lm_head.weight, hc, yc, scale, use_reentrant=False)
         else:
-            tot = tot + _chunk_ce(lm_head.weight, hc, yc)
+            tot = tot + _chunk_ce(lm_head.weight, hc, yc, scale)
     return tot / y.numel(), y.numel()
 
 
@@ -204,10 +257,14 @@ def step_loss(model, head, batch, wake_w, class_w):
     base = model.get_base_model()
     # Right padding + causal attention: real tokens never attend to pads and pads carry no target, so no padding
     # mask is needed. Passing one makes SDPA fall back to the math kernel (full L x L scores: OOM at 4k on 8 GB).
-    with sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION]):
-        out = base.model(input_ids=ids)
-    hid = out.last_hidden_state
-    lm, ntok = lm_loss(base.lm_head, hid, lab)
+    if base.config.model_type in LOOSE_SDPA:
+        out = base.get_decoder()(input_ids=ids)
+    else:
+        with sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION]):
+            out = base.get_decoder()(input_ids=ids)
+    hid = out.last_hidden_state if hasattr(out, "last_hidden_state") else out[0]
+    scale = 1.0 / (getattr(base.config, "logits_scaling", None) or 1.0)     # Granite divides its logits
+    lm, ntok = lm_loss(base.get_output_embeddings(), hid, lab, scale=scale)
     wl, nw, pred = torch.zeros((), device=ids.device), 0, None
     if wy.numel():
         logits = head(hid[wb, wp])
@@ -222,6 +279,7 @@ def evaluate(model, head, chunks, args, class_w, device, pad_id):
     model.eval()
     head.eval()
     tot_lm, tot_tok, tot_w, tot_nw, hits = 0.0, 0, 0.0, 0, 0
+    chars = sum(c["chars"] for c in chunks)
     conf = [[0] * 4 for _ in range(4)]
     for b in batches(chunks, args.tok_budget, random.Random(0), shuffle=False):
         batch = collate(chunks, b, pad_id, device)
@@ -237,7 +295,8 @@ def evaluate(model, head, chunks, args, class_w, device, pad_id):
     model.train()
     head.train()
     rec = {y: round(conf[i][i] / max(1, sum(conf[i])), 3) for i, y in enumerate(WAKE_Y)}
-    return dict(val_lm=round(tot_lm / max(1, tot_tok), 4), val_tok=tot_tok, wake_acc=round(hits / max(1, tot_nw), 3),
+    return dict(val_lm=round(tot_lm / max(1, tot_tok), 4), val_bpc=round(tot_lm / max(1, chars) / math.log(2), 4),
+                val_tok=tot_tok, wake_acc=round(hits / max(1, tot_nw), 3),
                 wake_recall=rec, wake_n=tot_nw)
 
 
@@ -303,6 +362,9 @@ def main():
     ap.add_argument("--log-mb", action="store_true", help="log every micro-batch (time, shape, peak VRAM)")
     ap.add_argument("--liger", action="store_true", help="Liger fused RMSNorm/SwiGLU/RoPE kernels (Linux + triton)")
     ap.add_argument("--bf16", action="store_true", help="bf16 base instead of 4-bit NF4 (big GPU, no bitsandbytes)")
+    ap.add_argument("--lora-targets", default="auto", help="auto (per architecture) or comma-separated module names")
+    ap.add_argument("--lora-experts", action="store_true", help="also LoRA the routed MoE experts (slower)")
+    ap.add_argument("--layers", type=int, default=0, help="keep only the first N layers (smoke test)")
     args = ap.parse_args()
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
@@ -331,6 +393,8 @@ def main():
     head = WakeHead(model.config.hidden_size).to(device)
     n_tok = sum(len(c["ids"]) for c in train)
     n_tgt = sum(sum(l != -100 for l in c["labels"]) for c in train)
+    say(dict(ev="lora", trainable=sum(p.numel() for p in model.parameters() if p.requires_grad),
+             **{k: v if isinstance(v, str) else list(v) for k, v in model.m2x_targets.items()}))
     say(dict(ev="data", train_chunks=len(train), train_tok=n_tok, target_tok=n_tgt, val_chunks=len(val),
              wake=sum(len(c["wake"]) for c in train), load_s=round(time.time() - t0, 1),
              vram_gb=round(torch.cuda.memory_allocated() / 2**30, 2)))
