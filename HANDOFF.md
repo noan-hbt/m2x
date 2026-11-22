@@ -21,9 +21,19 @@ Demande : un agent qui apprend Minecraft tout seul dans le sim, sans LLM, puis �
 - **Sim ×1,8 à résultats identiques** (commit a4a001e) : A* (listes de creusage fixes, entrées périmées sautées mais
   comptées), cache de la dernière colonne dans `World::get`, `find_blocks` par index de palette. Mesuré par
   `cargo run --release [--features prof] --bin replay -- workload.jsonl` (rejoue des épisodes RL, empreinte des
-  `res`/obs/état identique avant/après : `21ac01adc2802f20`) ; `test_sim.py` vert. Reste : l'A* = 85 % du temps,
-  surtout des `mine` qui échouent en épuisant le budget (l'heuristique ignore le coût de creusage) → piste qui
-  CHANGE le comportement, pas faite sans accord. run1 repris à 2,13 M : ~2 500-4 400 pas/s (vs ~1 500).
+  `res`/obs/état identique avant/après : `21ac01adc2802f20`) ; `test_sim.py` vert. run1 repris à 2,13 M :
+  ~2 500-4 400 pas/s (vs ~1 500).
+- **Problème des `mine` réglé (2026-11-23, accord de l'utilisateur, CHANGE le comportement)** : l'A* passait 85 % du
+  temps sur des `mine` de minerais sous terre qui épuisaient le budget (heuristique 0,35 s/bloc alors que creuser la
+  pierre coûte ~0,7 s → la recherche remplissait la roche autour du départ). `path.rs::h_per_block` : une fois par
+  recherche, échantillonne la ligne droite départ→cible et ajoute le coût moyen de creusage de ses blocs solides
+  (plafond 2 s/bloc) à l'heuristique ; en surface (ligne dans l'air) rien ne change. Mesures sur 24 403 actions RL
+  rejouées (épisodes de run1) : **46,5 s → 14,0 s (×3,3)**, échecs de chemin par budget 3 696 → 393, `mine` réussis
+  2 893 → 3 214 ; coût des chemins vs quasi-optimal (budget 200 k) : médiane ×1,00, moyenne ×1,08 (poids ×2 testé :
+  ×5,6 mais chemins +46 %, rejeté). `test_sim.py` vert, datagen `--family all --n 600` : 575 → 576 ok.
+  **Le module installé dans `sim/.venv` n'est PAS encore reconstruit** (run1 tourne et le verrouille) : après run1,
+  `cd sim && .venv/Scripts/maturin develop --release` (puis `rl/` et datagen en profitent). Charge de rejeu :
+  reconstruire `workload.jsonl` depuis `rl/runs/run1/episodes.jsonl` en rejouant les noms d'actions via `rl/env.py`.
   À 2,26 M : diamant 75 %, pioche diamant 32 %, morts 34 % (il échange des morts contre des diamants).
 - **Prochaines étapes** : lire `rl/runs/run1/log.jsonl` (taux de chaque succès), ajuster récompenses/menu si ça
   plafonne ; script de rejeu d'une politique dans le vrai Minecraft via l'exécuteur (`Maax`) pour filmer ; courbes

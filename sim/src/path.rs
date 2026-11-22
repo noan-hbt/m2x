@@ -14,6 +14,8 @@ const UP: f32 = 0.45;
 const SWIM: f32 = 0.5;
 /// heuristic weight (weighted A*: faster, paths within ~1.5x of optimal)
 const HW: f32 = 1.5;
+/// cap of a block's dig time in the heuristic (hand-digging stone would make it far too greedy)
+const DIG_CAP: f32 = 2.0;
 
 #[derive(Clone, Debug, Default)]
 pub struct Path {
@@ -66,6 +68,25 @@ pub struct Ctx<'a> {
     pub max_nodes: usize,
     /// blocks the bot placed itself (its base): never dug through
     pub keep: Option<&'a rustc_hash::FxHashSet<P>>,
+}
+
+/// Heuristic cost per block: walking, plus the expected digging when the straight line to the target
+/// runs through solid ground (an ore deep in the rock), sampled once per search. Without it the search
+/// flooded the rock around the start before digging towards the goal, and most mines underground ran out
+/// of node budget (85% of the sim's time). A stronger weight digs straight through too often.
+fn h_per_block(w: &mut World, start: P, h: P, c: &Ctx) -> f32 {
+    let d = data();
+    let n = dist(start, h).ceil().max(1.0) as i32;
+    let mut cost = 0.0;
+    for i in 1..n {
+        let t = i as f32 / n as f32;
+        let q = [0, 1, 2].map(|k| (start[k] as f32 + 0.5 + (h[k] - start[k]) as f32 * t).floor() as i32);
+        let b = w.get(q[0], q[1], q[2]);
+        if !d.passable(b) {
+            cost += dig_cost(q, b, c).unwrap_or(0.0).min(DIG_CAP);
+        }
+    }
+    (WALK + cost / n as f32) * HW
 }
 
 /// Best break time over the available tools (None = unbreakable / forbidden).
@@ -254,7 +275,8 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
     let mut open = BinaryHeap::new();
     let mut seen: FxHashMap<P, (f32, P, Digs)> = FxHashMap::default();
     seen.insert(start, (0.0, start, Digs::default()));
-    open.push(Node { f: dist(start, h) * WALK, p: start });
+    let hk = h_per_block(w, start, h, c);
+    open.push(Node { f: dist(start, h) * hk, p: start });
     let mut nb = Vec::with_capacity(16);
     let mut expanded = 0;
     let mut best: (f32, P) = (f32::MAX, start);
@@ -262,7 +284,7 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
         let g = seen[&p].0;
         // a stale entry (the node was pushed again with a lower g, already expanded with it): re-expanding
         // it would insert nothing. Count it like before so the node budget, and so every result, is unchanged.
-        let stale = p != start && f != g + dist(p, h) * WALK * HW;
+        let stale = p != start && f != g + dist(p, h) * hk;
         if goal(w, p) {
             return Some(rebuild(&seen, start, p, g));
         }
@@ -283,7 +305,7 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
             let ng = g + cost;
             if seen.get(&q).map_or(true, |e| ng < e.0) {
                 seen.insert(q, (ng, p, digs));
-                open.push(Node { f: ng + dist(q, h) * WALK * HW, p: q });
+                open.push(Node { f: ng + dist(q, h) * hk, p: q });
             }
         }
     }
