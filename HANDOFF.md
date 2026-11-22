@@ -1,8 +1,24 @@
-# Handoff — M2X (mis à jour 2026-11-20 ~14 h 10 Paris — choix de la base MoE de Large : mini-SFT comparatif K2/Granite/Ling sur Colab A100 en cours)
+# Handoff — M2X (mis à jour 2026-11-22 — projet annexe RL sans LLM en cours ; chemin principal : choix de la base MoE)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
+
+Demande : un agent qui apprend Minecraft tout seul dans le sim, sans LLM, puis éventuellement à jouer comme un pro
+(`memory/rl-fun-video.md`). Ne touche pas au chemin principal (base MoE / mini-SFT ci-dessous, toujours à reprendre).
+- **`rl/env.py`** : `VecEnv` sur `m2x_sim.VecSim` ; 64 macro-actions du DSL, obs 171 valeurs, récompense par succès
+  (bois → pierre → fer → diamant → armure diamant), mort −10. ~3 000 pas/s sur le PC (goulot CPU/Python).
+  Vérifié par un script fixe : pioche en fer atteinte en ~40 actions sur 3 graines, diamant sur 1/3 (le puits tombe
+  dans des grottes, `descend` s'arrête au-dessus des grottes, la pioche s'use : réaliste, gardé tel quel).
+  Agent aléatoire : meurt à 100 % (zombies la nuit, noyés en mer, creepers).
+- **`rl/ppo.py`** : PPO style CleanRL (MLP 256×2), logs/checkpoints/épisodes dans `rl/runs/<tag>/` (non versionné).
+- **EN COURS** : `sft/.venv/Scripts/python rl/ppo.py --tag run1 --envs 128 --rollout 64 --steps 2e7` (~2 h), log
+  `rl/runs/run1/stdout.log`. Reprise : même commande + `--resume`.
+- **Prochaines étapes** : lire `rl/runs/run1/log.jsonl` (taux de chaque succès), ajuster récompenses/menu si ça
+  plafonne ; script de rejeu d'une politique dans le vrai Minecraft via l'exécuteur (`Maax`) pour filmer ; courbes
+  pour la vidéo ; phase « pro » (pénalité de temps, objectifs plus durs).
 
 ## ▶ NOUVEAU (2026-11-20 après-midi, Claude) : choix de la base de Large (MoE), mini-SFT comparatif EN COURS
 
