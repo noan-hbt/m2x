@@ -14,8 +14,10 @@ Demande : un agent qui apprend Minecraft tout seul dans le sim, sans LLM, puis �
   dans des grottes, `descend` s'arrête au-dessus des grottes, la pioche s'use : réaliste, gardé tel quel).
   Agent aléatoire : meurt à 100 % (zombies la nuit, noyés en mer, creepers).
 - **`rl/ppo.py`** : PPO style CleanRL (MLP 256×2), logs/checkpoints/épisodes dans `rl/runs/<tag>/` (non versionné).
-- **EN COURS** : `sft/.venv/Scripts/python rl/ppo.py --tag run1 --envs 128 --rollout 64 --steps 2e7` (~2 h), log
-  `rl/runs/run1/stdout.log`. Reprise : même commande + `--resume`.
+- **EN COURS** : run1, repris à 0,66 M en multi-processus : `sft/.venv/Scripts/python rl/ppo.py --tag run1 --envs 256
+  --workers 16 --rollout 64 --minibatch 4096 --steps 2e7 --resume` (~1 500-3 600 pas/s, goulot = le sim ; ~3-4 h),
+  log `rl/runs/run1/stdout.log`. À 0,95 M : morts 15 %, pioche en fer 77 %, **diamant 30 %**, pioche diamant 4 %.
+- **Tableau de bord** : `sft/.venv/Scripts/python rl/dash.py` → http://127.0.0.1:8790 (courbes en direct).
 - **Prochaines étapes** : lire `rl/runs/run1/log.jsonl` (taux de chaque succès), ajuster récompenses/menu si ça
   plafonne ; script de rejeu d'une politique dans le vrai Minecraft via l'exécuteur (`Maax`) pour filmer ; courbes
   pour la vidéo ; phase « pro » (pénalité de temps, objectifs plus durs).

@@ -9,29 +9,36 @@ import argparse, json, os, random, sys, time
 from collections import Counter, deque
 
 import numpy as np
-import torch
-import torch.nn as nn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import env as E  # noqa: E402
 
+# torch is imported lazily so spawned env workers (rl/vec.py) stay light.
 
-class Policy(nn.Module):
-    def __init__(self, obs_dim, n_act, hid=256):
-        super().__init__()
-        self.body = nn.Sequential(nn.Linear(obs_dim, hid), nn.Tanh(), nn.Linear(hid, hid), nn.Tanh())
-        self.pi = nn.Linear(hid, n_act)
-        self.v = nn.Linear(hid, 1)
-        nn.init.orthogonal_(self.pi.weight, 0.01)
-        nn.init.zeros_(self.pi.bias)
 
-    def forward(self, x):
-        h = self.body(x)
-        return self.pi(h), self.v(h).squeeze(-1)
+def make_policy(obs_dim, n_act, hid=256):
+    import torch.nn as nn
+
+    class Policy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.body = nn.Sequential(nn.Linear(obs_dim, hid), nn.Tanh(), nn.Linear(hid, hid), nn.Tanh())
+            self.pi = nn.Linear(hid, n_act)
+            self.v = nn.Linear(hid, 1)
+            nn.init.orthogonal_(self.pi.weight, 0.01)
+            nn.init.zeros_(self.pi.bias)
+
+        def forward(self, x):
+            h = self.body(x)
+            return self.pi(h), self.v(h).squeeze(-1)
+
+    return Policy()
 
 
 def main():
+    import torch
+    import torch.nn as nn
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="run1")
     ap.add_argument("--envs", type=int, default=128)
@@ -49,6 +56,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--workers", type=int, default=1, help="env processes (rl/vec.py)")
     args = ap.parse_args()
 
     out = os.path.join(HERE, "runs", args.tag)
@@ -56,16 +64,23 @@ def main():
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     dev = torch.device(args.device)
     # env seeds well away from the frozen bench range (900000-999999)
-    env = E.VecEnv(n=args.envs, seed=10_000_000 + args.seed * 1_000_000, max_steps=args.max_steps,
-                   max_days=args.max_days)
-    pol = Policy(E.OBS_DIM, E.N_ACTIONS).to(dev)
+    kw = dict(max_steps=args.max_steps, max_days=args.max_days)
+    seed0 = 10_000_000 + args.seed * 1_000_000
+    if args.workers > 1:
+        from vec import ProcVecEnv
+        env = ProcVecEnv(n=args.envs, workers=args.workers, seed=seed0, **kw)
+    else:
+        env = E.VecEnv(n=args.envs, seed=seed0, **kw)
+    pol = make_policy(E.OBS_DIM, E.N_ACTIONS).to(dev)
     opt = torch.optim.Adam(pol.parameters(), lr=args.lr, eps=1e-5)
     done_steps, upd = 0, 0
+    elapsed0 = 0.0
     ck = os.path.join(out, "ckpt.pt")
     if args.resume and os.path.exists(ck):
         s = torch.load(ck, map_location=dev)
         pol.load_state_dict(s["pol"]); opt.load_state_dict(s["opt"])
         done_steps, upd = s["steps"], s["upd"]
+        elapsed0 = s.get("elapsed_min", 0.0)
         env.next_seed = s.get("next_seed", env.next_seed)
         print(f"resumed at {done_steps} steps")
 
@@ -150,21 +165,22 @@ def main():
         # logging
         ach = Counter(a for e in recent for a in e["ach"])
         n_ep = max(1, len(recent))
-        top_actions = Counter(E.ACTIONS[i][0] for i in act_b.reshape(-1).tolist()).most_common(6)
+        top_actions = Counter(E.ACTIONS[i][0] for i in act_b.reshape(-1).tolist()).most_common(10)
         rec = {"upd": upd, "steps": done_steps, "sps": round(T * N / (time.time() - t0)),
                "roll_s": round(t_roll, 1), "ret": round(float(np.mean([e["ret"] for e in recent])) if recent else 0, 2),
                "died": round(float(np.mean([e["died"] for e in recent])) if recent else 0, 3),
                "len": round(float(np.mean([e["len"] for e in recent])) if recent else 0, 1),
                "ent": round(stats["ent"] / stats["n"], 3), "vl": round(stats["vl"] / stats["n"], 3),
                "ach": {k: round(ach[k] / n_ep, 3) for k in E.ACH_NAMES if ach[k]},
-               "top": top_actions, "best": round(best_ret, 1), "elapsed_min": round((time.time() - t_start) / 60, 1)}
+               "top": top_actions, "n_act": T * N, "best": round(best_ret, 1), "elapsed_min": round(elapsed0 + (time.time() - t_start) / 60, 1),
+               "n_ep": len(recent)}
         log.write(json.dumps(rec) + "\n"); log.flush()
         hi = [k for k in E.ACH_NAMES if ach[k] / n_ep > 0.05]
         print(f"[{done_steps/1e6:6.2f}M] ret {rec['ret']:6.2f} died {rec['died']:.2f} len {rec['len']:5.1f} "
               f"ent {rec['ent']:.2f} sps {rec['sps']} | top ach: {hi[-4:]}", flush=True)
 
         state = {"pol": pol.state_dict(), "opt": opt.state_dict(), "steps": done_steps, "upd": upd,
-                 "next_seed": env.next_seed, "args": vars(args), "obs_dim": E.OBS_DIM, "n_act": E.N_ACTIONS,
+                 "next_seed": env.next_seed, "elapsed_min": rec["elapsed_min"], "args": vars(args), "obs_dim": E.OBS_DIM, "n_act": E.N_ACTIONS,
                  "actions": [a[0] for a in E.ACTIONS]}
         if upd % 10 == 0:
             torch.save(state, ck + ".tmp"); os.replace(ck + ".tmp", ck)

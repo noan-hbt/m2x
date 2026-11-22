@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>M2X RL — entraînement en direct</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f4f3f0; --surface-1: #fcfcfb; --border: #e3e2dd;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --grid: #ecebe7; --axis: #c9c8c2;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #e87ba4;
+  --bar: #2a78d6; --critical: #e34948; --good: #008300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111110; --surface-1: #1a1a19; --border: #2c2c2a;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --grid: #262624; --axis: #3d3d3a;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+    --bar: #3987e5; --critical: #e66767; --good: #0ca30c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 20px 24px 40px; }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+.sub { color: var(--text-secondary); }
+select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; }
+.tile { padding: 12px 14px; }
+.tile .k { color: var(--text-secondary); font-size: 12px; }
+.tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .d { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.card { padding: 14px 16px; position: relative; }
+.card h2 { font-size: 15px; margin: 0 0 2px; font-weight: 620; }
+.card .note { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .lbl { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+       padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; min-width: 150px; z-index: 5; }
+.tip .t { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+.tip .r b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.bars .row { display: grid; grid-template-columns: 150px 1fr 52px; align-items: center; gap: 8px; height: 22px; }
+.bars .name { color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bars .track { height: 10px; }
+.bars .fill { height: 10px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 1px; }
+.bars .val { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.bars .row:hover .name, .bars .row:hover .val { color: var(--text-primary); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.res { color: var(--text-secondary); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ep { max-height: 520px; overflow: auto; }
+.ok { color: var(--good); } .bad { color: var(--critical); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>M2X apprend Minecraft</h1>
+    <span class="sub">PPO sans LLM, dans le simulateur</span>
+    <label class="sub">Run <select id="run"></select></label>
+    <span class="sub" id="upd"></span>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid2">
+    <div class="card"><h2>Progression dans l'arbre technologique</h2>
+      <div class="note">% des épisodes récents qui obtiennent l'objet au moins une fois</div>
+      <div class="legend" id="lg-tree"></div><div id="c-tree"></div></div>
+    <div class="card"><h2>Retour moyen par épisode</h2>
+      <div class="note">somme des récompenses (succès − morts − échecs), 500 derniers épisodes</div>
+      <div id="c-ret"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Taux de mort</h2>
+      <div class="note">% des épisodes récents qui finissent par une mort</div>
+      <div id="c-died"></div></div>
+    <div class="card"><h2>Tous les succès, maintenant</h2>
+      <div class="note">% des épisodes récents, dernière mise à jour</div>
+      <div class="bars" id="b-ach"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Actions favorites</h2>
+      <div class="note">part des actions choisies pendant le dernier rollout</div>
+      <div class="bars" id="b-act"></div></div>
+    <div class="card"><h2>Meilleur épisode</h2>
+      <div class="note" id="ep-note"></div>
+      <div class="ep"><table id="ep"></table></div></div>
+  </div>
+</div>
+<script>
+const TREE = [["wooden_pickaxe","Pioche en bois"],["stone_pickaxe","Pioche en pierre"],["iron_pickaxe","Pioche en fer"],
+              ["diamond","Diamant"],["diamond_pickaxe","Pioche en diamant"]];
+const css = n => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(n).trim();
+const fmtM = s => (s/1e6).toFixed(s < 1e7 ? 2 : 1) + " M";
+const pct = v => (100*v).toFixed(v < 0.1 ? 1 : 0) + " %";
+let run = null, rows = [];
+
+function niceTicks(lo, hi, n=4) {
+  if (hi <= lo) hi = lo + 1;
+  const step0 = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1,2,2.5,5,10].map(m => m*p).find(s => s >= step0);
+  const t = []; for (let v = Math.floor(lo/step)*step; v <= hi + 1e-9; v += step) t.push(+v.toFixed(10));
+  return t;
+}
+
+function lineChart(el, series, {yFmt = v => v, yMin = null, yMax = null, height = 230} = {}) {
+  const W = el.clientWidth || 500, H = height, m = {l: 44, r: 112, t: 8, b: 26};
+  const xs = rows.map(r => r.steps);
+  if (!xs.length) { el.innerHTML = ""; return; }
+  const all = series.flatMap(s => rows.map(s.get));
+  const lo = yMin ?? Math.min(...all), hi = yMax ?? Math.max(...all);
+  const yt = niceTicks(lo, hi), y0 = Math.min(lo, yt[0]), y1 = Math.max(hi, yt[yt.length-1]);
+  const x0 = xs[0], x1 = Math.max(xs[xs.length-1], x0 + 1);
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  for (const v of yt) s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--grid')}"/>` +
+                          `<text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${yFmt(v)}</text>`;
+  s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y0)}" y2="${Y(y0)}" stroke="${css('--axis')}"/>`;
+  for (const v of niceTicks(x0, x1, 5)) if (v >= x0 && v <= x1)
+    s += `<text x="${X(v)}" y="${H-8}" text-anchor="middle">${(v/1e6).toFixed(v%1e6 ? 1 : 0)}M</text>`;
+  // end labels, nudged apart
+  const ends = series.map(se => ({se, y: Y(se.get(rows[rows.length-1]))})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i-1].y < 13) ends[i].y = ends[i-1].y + 13;
+  for (const se of series) {
+    const d = rows.map((r, i) => `${i ? "L" : "M"}${X(r.steps).toFixed(1)},${Y(se.get(r)).toFixed(1)}`).join("");
+    s += `<path d="${d}" fill="none" stroke="${css(se.color)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  if (series.length > 1 || series[0].label) for (const e of ends)
+    s += `<text class="lbl" x="${W-m.r+8}" y="${e.y+4}">${e.se.label} ${yFmt(e.se.get(rows[rows.length-1]))}</text>`;
+  s += `<line class="cx" y1="${m.t}" y2="${H-m.b}" stroke="${css('--axis')}" stroke-width="1" visibility="hidden"/>`;
+  s += series.map((se, k) => `<circle class="dot" data-k="${k}" r="4" fill="${css(se.color)}" stroke="${css('--surface-1')}" stroke-width="2" visibility="hidden"/>`).join("");
+  s += `<rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cx = svg.querySelector(".cx"), dots = svg.querySelectorAll(".dot");
+  svg.addEventListener("mousemove", ev => {
+    const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width;
+    let i = 0, best = 1e18;
+    rows.forEach((r, j) => { const d = Math.abs(X(r.steps) - px); if (d < best) { best = d; i = j; } });
+    const r = rows[i], x = X(r.steps);
+    cx.setAttribute("x1", x); cx.setAttribute("x2", x); cx.setAttribute("visibility", "visible");
+    dots.forEach((c, k) => { c.setAttribute("cx", x); c.setAttribute("cy", Y(series[k].get(r))); c.setAttribute("visibility", "visible"); });
+    tip.innerHTML = `<div class="t">${fmtM(r.steps)} pas · ${r.elapsed_min} min</div>` + series.map(se =>
+      `<div class="r"><span><span class="sw" style="background:${css(se.color)}"></span>${se.label || se.name}</span><b>${yFmt(se.get(r))}</b></div>`).join("");
+    tip.style.display = "block";
+    const left = x * b.width / W;
+    tip.style.left = Math.min(left + 14, b.width - tip.offsetWidth) + "px"; tip.style.top = "40px";
+  });
+  svg.addEventListener("mouseleave", () => { tip.style.display = "none"; cx.setAttribute("visibility", "hidden"); dots.forEach(c => c.setAttribute("visibility", "hidden")); });
+}
+
+function bars(el, items, fmt) {
+  const max = Math.max(1e-9, ...items.map(i => i[1]));
+  el.innerHTML = items.map(([n, v]) => `<div class="row" title="${n} : ${fmt(v)}"><span class="name">${n}</span>` +
+    `<div class="track"><div class="fill" style="width:${(100*v/max).toFixed(1)}%"></div></div><span class="val">${fmt(v)}</span></div>`).join("");
+}
+
+function tiles(r) {
+  const first = rows[0];
+  const T = [["Pas d'entraînement", fmtM(r.steps), `${r.upd} mises à jour`],
+             ["Vitesse", r.sps.toLocaleString("fr") + " pas/s", ""],
+             ["Retour moyen", r.ret.toFixed(1), `départ ${first.ret.toFixed(1)}`],
+             ["Morts", pct(r.died), `départ ${pct(first.died)}`],
+             ["Diamant", pct(r.ach.diamond || 0), `pioche en fer ${pct(r.ach.iron_pickaxe || 0)}`],
+             ["Meilleur épisode", r.best.toFixed(1), `${r.elapsed_min} min de calcul`]];
+  document.getElementById("tiles").innerHTML = T.map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+}
+
+function draw() {
+  if (!rows.length) return;
+  const r = rows[rows.length-1];
+  tiles(r);
+  document.getElementById("upd").textContent = "mis à jour " + new Date().toLocaleTimeString("fr");
+  const tree = TREE.map(([k, label], i) => ({name: k, label, color: `--series-${i+1}`, get: row => row.ach[k] || 0}));
+  document.getElementById("lg-tree").innerHTML = tree.map(t => `<span><i style="background:${css(t.color)}"></i>${t.label}</span>`).join("");
+  lineChart(document.getElementById("c-tree"), tree, {yFmt: v => Math.round(100*v) + "%", yMin: 0, yMax: 1});
+  lineChart(document.getElementById("c-ret"), [{name: "Retour", color: "--series-1", get: row => row.ret}], {yFmt: v => (+v).toFixed(0)});
+  lineChart(document.getElementById("c-died"), [{name: "Morts", color: "--series-1", get: row => row.died}], {yFmt: v => Math.round(100*v) + "%", yMin: 0});
+  bars(document.getElementById("b-ach"), Object.entries(r.ach).sort((a, b) => b[1] - a[1]), pct);
+  const tot = r.n_act || r.top.reduce((a, t) => a + t[1], 0) || 1;
+  bars(document.getElementById("b-act"), r.top.map(([n, c]) => [n, c / tot]), pct);
+}
+
+async function loadBest() {
+  const e = await (await fetch(`/api/best?run=${run}`)).json();
+  const note = document.getElementById("ep-note"), tb = document.getElementById("ep");
+  if (!e) { note.textContent = "pas encore"; tb.innerHTML = ""; return; }
+  note.textContent = `retour ${e.ret.toFixed(1)} · ${e.len} actions · ${e.days.toFixed(2)} jour(s) · graine ${e.seed} · trouvé à ${fmtM(e.steps)} pas` + (e.died ? " · mort" : "");
+  tb.innerHTML = "<tr><th>#</th><th>action</th><th>résultat</th><th>réc.</th></tr>" + e.hist.map((h, i) => {
+    const cls = h[1].startsWith("<res> ok") ? "ok" : (h[1] === "noop" || /failed|died/.test(h[1])) ? "bad" : "";
+    return `<tr><td class="num">${i+1}</td><td>${h[0]}</td><td class="res ${cls}">${h[1].replace(/^<res> /, "").replace(/</g, "&lt;")}</td><td class="num">${h[2] > 0 ? "+" + h[2] : ""}</td></tr>`;
+  }).join("");
+}
+
+async function tick() {
+  try {
+    rows = await (await fetch(`/api/log?run=${run}`)).json();
+    draw();
+    if (!tick.n++ % 3) loadBest();
+  } catch (e) { document.getElementById("upd").textContent = "serveur injoignable"; }
+}
+tick.n = 0;
+
+(async () => {
+  const runs = await (await fetch("/api/runs")).json();
+  const sel = document.getElementById("run");
+  sel.innerHTML = runs.map(r => `<option>${r}</option>`).join("");
+  run = new URLSearchParams(location.search).get("run") || runs[0];
+  sel.value = run;
+  sel.onchange = () => { run = sel.value; tick.n = 0; tick(); };
+  tick(); setInterval(tick, 5000);
+  addEventListener("resize", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+})();
+</script>
+</body>
+</html>
