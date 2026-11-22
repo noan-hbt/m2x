@@ -18,6 +18,13 @@ Demande : un agent qui apprend Minecraft tout seul dans le sim, sans LLM, puis �
   --workers 16 --rollout 64 --minibatch 4096 --steps 2e7 --resume` (~1 500-3 600 pas/s, goulot = le sim ; ~3-4 h),
   log `rl/runs/run1/stdout.log`. À 0,95 M : morts 15 %, pioche en fer 77 %, **diamant 30 %**, pioche diamant 4 %.
 - **Tableau de bord** : `sft/.venv/Scripts/python rl/dash.py` → http://127.0.0.1:8790 (courbes en direct).
+- **Sim ×1,8 à résultats identiques** (commit a4a001e) : A* (listes de creusage fixes, entrées périmées sautées mais
+  comptées), cache de la dernière colonne dans `World::get`, `find_blocks` par index de palette. Mesuré par
+  `cargo run --release [--features prof] --bin replay -- workload.jsonl` (rejoue des épisodes RL, empreinte des
+  `res`/obs/état identique avant/après : `21ac01adc2802f20`) ; `test_sim.py` vert. Reste : l'A* = 85 % du temps,
+  surtout des `mine` qui échouent en épuisant le budget (l'heuristique ignore le coût de creusage) → piste qui
+  CHANGE le comportement, pas faite sans accord. run1 repris à 2,13 M : ~2 500-4 400 pas/s (vs ~1 500).
+  À 2,26 M : diamant 75 %, pioche diamant 32 %, morts 34 % (il échange des morts contre des diamants).
 - **Prochaines étapes** : lire `rl/runs/run1/log.jsonl` (taux de chaque succès), ajuster récompenses/menu si ça
   plafonne ; script de rejeu d'une politique dans le vrai Minecraft via l'exécuteur (`Maax`) pour filmer ; courbes
   pour la vidéo ; phase « pro » (pénalité de temps, objectifs plus durs).
