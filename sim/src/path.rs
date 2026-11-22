@@ -22,6 +22,27 @@ pub struct Path {
     pub cost: f32,
 }
 
+/// Blocks to break before entering a node (at most 3: step-up head + feet + head, or dig-down with extra head).
+#[derive(Copy, Clone, Default)]
+struct Digs {
+    n: u8,
+    p: [P; 3],
+}
+impl Digs {
+    #[inline]
+    fn push(&mut self, q: P) {
+        self.p[self.n as usize] = q;
+        self.n += 1;
+    }
+    #[inline]
+    fn is_empty(&self) -> bool {
+        self.n == 0
+    }
+    fn to_vec(&self) -> Vec<P> {
+        self.p[..self.n as usize].to_vec()
+    }
+}
+
 #[derive(Copy, Clone, PartialEq)]
 struct Node {
     f: f32,
@@ -87,7 +108,7 @@ fn dig_safe(w: &mut World, p: P) -> bool {
 }
 
 /// cost to clear feet+head at (x,y,z) (and optionally a third block above head)
-fn clear_cost(w: &mut World, p: P, extra_head: bool, c: &Ctx, digs: &mut Vec<P>) -> Option<f32> {
+fn clear_cost(w: &mut World, p: P, extra_head: bool, c: &Ctx, digs: &mut Digs) -> Option<f32> {
     let d = data();
     let mut cost = 0.0;
     let ys: &[i32] = if extra_head { &[0, 1, 2] } else { &[0, 1] };
@@ -116,14 +137,14 @@ fn floor_ok(w: &mut World, p: P) -> bool {
     (d.blocks[b as usize].solid || d.is_water(b)) && b != d.b.cactus && b != d.b.lava
 }
 
-fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
+fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Digs)>) {
     let d = data();
     let [x, y, z] = p;
     let in_water = d.is_water(w.get(x, y, z));
     for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
         let (nx, nz) = (x + dx, z + dz);
         // flat
-        let mut digs = Vec::new();
+        let mut digs = Digs::default();
         if floor_ok(w, [nx, y, nz]) {
             if let Some(cc) = clear_cost(w, [nx, y, nz], false, c, &mut digs) {
                 let swim = in_water || d.is_water(w.get(nx, y, nz));
@@ -135,7 +156,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
             }
         }
         // step up (needs head room above current position)
-        let mut digs = Vec::new();
+        let mut digs = Digs::default();
         if floor_ok(w, [nx, y + 1, nz]) {
             let mut ok = true;
             let mut cc = 0.0;
@@ -177,7 +198,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
                     break;
                 }
                 if floor_ok(w, q) {
-                    out.push((q, WALK + 0.1 * k as f32, Vec::new()));
+                    out.push((q, WALK + 0.1 * k as f32, Digs::default()));
                     break;
                 }
             }
@@ -185,7 +206,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
             // dig a step down: clear (nx,y,nz),(nx,y-1,nz)? -> stand at (nx,y-1,nz) with head at (nx,y,nz)
             let q = [nx, y - 1, nz];
             if floor_ok(w, q) {
-                let mut digs = Vec::new();
+                let mut digs = Digs::default();
                 // head room at (nx, y+1) is not needed when going down; clear feet+head of q
                 if let Some(cc) = clear_cost(w, q, true, c, &mut digs) {
                     out.push((q, cc + WALK + 0.1, digs));
@@ -200,7 +221,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
             d.passable(w.get(a, y, b)) && d.passable(w.get(a, y + 1, b)) && w.get(a, y, b) != d.b.lava
         };
         if clear(w, nx, nz) && clear(w, x + dx, z) && clear(w, x, z + dz) && floor_ok(w, [nx, y, nz]) {
-            out.push(([nx, y, nz], DIAG, Vec::new()));
+            out.push(([nx, y, nz], DIAG, Digs::default()));
         }
     }
     // dig straight down
@@ -211,7 +232,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
             let below = w.get(x, y - 2, z);
             if below != d.b.lava && !d.is_water(below) {
                 if let Some(t) = dig_cost(q, b, c) {
-                    out.push((q, t + 0.15, vec![q]));
+                    out.push((q, t + 0.15, Digs { n: 1, p: [q, [0; 3], [0; 3]] }));
                 }
             }
         }
@@ -220,7 +241,7 @@ fn neighbours(w: &mut World, p: P, c: &Ctx, out: &mut Vec<(P, f32, Vec<P>)>) {
     if in_water {
         let up = w.get(x, y + 1, z);
         if d.is_water(up) || d.passable(up) && d.is_water(w.get(x, y + 2, z)) {
-            out.push(([x, y + 1, z], SWIM, Vec::new()));
+            out.push(([x, y + 1, z], SWIM, Digs::default()));
         }
     }
 }
@@ -231,14 +252,17 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
         return Some(Path::default());
     }
     let mut open = BinaryHeap::new();
-    let mut seen: FxHashMap<P, (f32, P, Vec<P>)> = FxHashMap::default();
-    seen.insert(start, (0.0, start, Vec::new()));
+    let mut seen: FxHashMap<P, (f32, P, Digs)> = FxHashMap::default();
+    seen.insert(start, (0.0, start, Digs::default()));
     open.push(Node { f: dist(start, h) * WALK, p: start });
     let mut nb = Vec::with_capacity(16);
     let mut expanded = 0;
     let mut best: (f32, P) = (f32::MAX, start);
-    while let Some(Node { p, .. }) = open.pop() {
+    while let Some(Node { f, p }) = open.pop() {
         let g = seen[&p].0;
+        // a stale entry (the node was pushed again with a lower g, already expanded with it): re-expanding
+        // it would insert nothing. Count it like before so the node budget, and so every result, is unchanged.
+        let stale = p != start && f != g + dist(p, h) * WALK * HW;
         if goal(w, p) {
             return Some(rebuild(&seen, start, p, g));
         }
@@ -249,6 +273,9 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
         expanded += 1;
         if expanded > c.max_nodes {
             break;
+        }
+        if stale {
+            continue;
         }
         nb.clear();
         neighbours(w, p, c, &mut nb);
@@ -263,12 +290,12 @@ pub fn find(w: &mut World, start: P, goal: &mut dyn FnMut(&mut World, P) -> bool
     None
 }
 
-fn rebuild(seen: &FxHashMap<P, (f32, P, Vec<P>)>, start: P, end: P, g: f32) -> Path {
+fn rebuild(seen: &FxHashMap<P, (f32, P, Digs)>, start: P, end: P, g: f32) -> Path {
     let mut steps = Vec::new();
     let mut p = end;
     while p != start {
         let (_, parent, digs) = &seen[&p];
-        steps.push((p, digs.clone()));
+        steps.push((p, digs.to_vec()));
         p = *parent;
     }
     steps.reverse();

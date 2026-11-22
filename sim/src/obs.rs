@@ -164,6 +164,7 @@ impl Sim {
 
     /// Full <obs> sheet. Renumbers $b / $e / $c references.
     pub fn obs(&mut self) -> String {
+        crate::prof!("obs");
         let d = data();
         self.adopt_spawns();
         let [x, y, z] = self.p.pos;

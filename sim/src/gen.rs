@@ -183,6 +183,7 @@ fn splitmix_h(h: u64) -> u64 {
 }
 
 pub fn gen_column(seed: u64, cx: i32, cz: i32) -> (Column, Vec<(u8, [i32; 3])>) {
+    crate::prof!("gen_column");
     let d = data();
     let bb = &d.b;
     let mut b = Builder { a: vec![bb.air; NSEC * 4096] };

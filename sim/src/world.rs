@@ -71,6 +71,9 @@ pub struct World {
     pub cols: FxHashMap<(i32, i32), Arc<Column>>,
     /// passive mobs created by terrain generation, drained by the Sim
     pub spawns: Vec<(u8, [i32; 3])>,
+    /// last column read by `get` (pathfinding reads the same column many times in a row). Holds an extra Arc
+    /// reference, so `set` drops it before `Arc::make_mut` (otherwise the column would be copied).
+    last: Option<((i32, i32), Arc<Column>)>,
 }
 
 #[inline]
@@ -80,7 +83,7 @@ fn sidx(x: i32, y: i32, z: i32) -> usize {
 
 impl World {
     pub fn new(seed: u64) -> Self {
-        World { seed, cols: FxHashMap::default(), spawns: Vec::new() }
+        World { seed, cols: FxHashMap::default(), spawns: Vec::new(), last: None }
     }
 
     #[inline]
@@ -100,14 +103,23 @@ impl World {
         if y >= YMAX {
             return data().b.air;
         }
-        let c = self.col(x >> 4, z >> 4);
-        c.secs[((y - YMIN) >> 4) as usize].get(sidx(x, y, z))
+        let key = (x >> 4, z >> 4);
+        if let Some((k, c)) = &self.last {
+            if *k == key {
+                return c.secs[((y - YMIN) >> 4) as usize].get(sidx(x, y, z));
+            }
+        }
+        let c = self.col(key.0, key.1).clone();
+        let b = c.secs[((y - YMIN) >> 4) as usize].get(sidx(x, y, z));
+        self.last = Some((key, c));
+        b
     }
 
     pub fn set(&mut self, x: i32, y: i32, z: i32, b: BlockId) {
         if !(YMIN..YMAX).contains(&y) {
             return;
         }
+        self.last = None;
         self.col(x >> 4, z >> 4);
         let c = Arc::make_mut(self.cols.get_mut(&(x >> 4, z >> 4)).unwrap());
         Arc::make_mut(&mut c.secs[((y - YMIN) >> 4) as usize]).set(sidx(x, y, z), b);

@@ -9,6 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 python = ["pyo3", "rayon"]
+prof = []
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

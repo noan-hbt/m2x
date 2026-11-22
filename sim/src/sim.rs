@@ -319,6 +319,7 @@ impl Sim {
     }
 
     pub fn light(&mut self) -> u8 {
+        crate::prof!("light");
         let [x, y, z] = self.p.pos;
         let mut l = 0u8;
         let sky_l: u8 = if self.is_night() { 4 } else { 15 };
@@ -364,6 +365,7 @@ impl Sim {
     }
 
     fn step(&mut self, dt: f32) -> Res<()> {
+        crate::prof!("step");
         let ticks = (dt * 20.0).round() as u64;
         self.t += ticks;
         self.elapsed += ticks;
@@ -439,7 +441,10 @@ impl Sim {
         if !self.world.spawns.is_empty() {
             self.adopt_spawns();
         }
-        self.mobs_step(dt)?;
+        {
+            crate::prof!("step.mobs");
+            self.mobs_step(dt)?;
+        }
         if !self.xp_orbs.is_empty() {
             self.pickup_experience();
         }
@@ -511,6 +516,7 @@ impl Sim {
     /// Apply damage (armor-reduced when `armored`). Kills -> Halt::Died after respawn.
     /// Drop the player onto the first support below when the block under the feet is gone (fall damage as `walk`).
     pub fn settle(&mut self) -> Res<()> {
+        crate::prof!("step.settle");
         let saved_fall = self.pending_fall.take();
         let d = data();
         let [x, y, z] = self.p.pos;
@@ -954,6 +960,7 @@ impl Sim {
 
     /// Nearest blocks matching `ids` around `c` (sections without them are skipped).
     pub fn find_blocks(&mut self, c: P, ids: &[BlockId], r: i32, max: usize) -> Vec<P> {
+        crate::prof!("find_blocks");
         if ids.is_empty() {
             return Vec::new();
         }
@@ -980,9 +987,19 @@ impl Sim {
                             continue;
                         }
                         let by = YMIN + sy * 16;
+                        // paletted section: compare palette indices (u8) instead of decoding every block
+                        let mut want = [false; 256];
+                        if let Section::Pal { pal, .. } = &**sec {
+                            for (k, b) in pal.iter().enumerate() {
+                                want[k] = ids.contains(b);
+                            }
+                        }
                         for i in 0..4096usize {
-                            let b = sec.get(i);
-                            if ids.contains(&b) {
+                            let hit = match &**sec {
+                                Section::Pal { idx, .. } => want[idx[i] as usize],
+                                _ => ids.contains(&sec.get(i)),
+                            };
+                            if hit {
                                 let (lx, lz, ly) = ((i & 15) as i32, ((i >> 4) & 15) as i32, (i >> 8) as i32);
                                 let p = [cx * 16 + lx, by + ly, cz * 16 + lz];
                                 if (p[0] - c[0]).abs() <= rr && (p[1] - c[1]).abs() <= rr && (p[2] - c[2]).abs() <= rr {
@@ -1091,6 +1108,7 @@ impl Sim {
     /// `feet_only`: the goal is where the feet end up (goto a place/mob, like mineflayer's GoalNear);
     /// otherwise the head may be the part within reach (mining, using a block).
     pub fn path_to_ex(&mut self, goal: P, within: f32, max_nodes: usize, feet_only: bool) -> Option<Path> {
+        crate::prof!("path");
         let tools = self.tools();
         let ctx = Ctx { tools: &tools, can_dig: true, max_nodes, keep: Some(&self.placed) };
         let mut g = |_: &mut World, p: P| bdist(p, goal) <= within || !feet_only && bdist([p[0], p[1] + 1, p[2]], goal) <= within;

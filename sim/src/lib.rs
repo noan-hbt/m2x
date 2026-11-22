@@ -6,6 +6,7 @@ pub mod data;
 pub mod gen;
 pub mod obs;
 pub mod path;
+pub mod prof;
 pub mod rng;
 pub mod sim;
 pub mod world;
