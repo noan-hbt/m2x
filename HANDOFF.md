@@ -35,6 +35,13 @@ Demande : un agent qui apprend Minecraft tout seul dans le sim, sans LLM, puis �
   `cd sim && .venv/Scripts/maturin develop --release` (puis `rl/` et datagen en profitent). Charge de rejeu :
   reconstruire `workload.jsonl` depuis `rl/runs/run1/episodes.jsonl` en rejouant les noms d'actions via `rl/env.py`.
   À 2,26 M : diamant 75 %, pioche diamant 32 %, morts 34 % (il échange des morts contre des diamants).
+- **Jouer la politique dans le vrai Minecraft** (2026-11-23) : `rl/play_real.py` (copie du checkpoint, marche
+  pendant l'entraînement) : `sft/.venv/Scripts/python rl/play_real.py --tag run1 [--ckpt ckpt_2M.pt] --steps 300
+  --fresh [--greedy] [--spot X,Z]` ; mêmes obs/menu que le sim, bossbar + barre d'action pour filmer, journal
+  `rl/runs/<tag>/real_<date>.jsonl`. Serveur avec le **Java 21 du launcher** (le `java` du PATH = Java 8 32 bits,
+  refuse `-Xmx2G`) : `%LOCALAPPDATA%\Packages\Microsoft.4297127D64EC6_8wekyb3d8bbwe\LocalCache\Local\runtime\
+  java-runtime-delta\windows-x64\java-runtime-delta\bin\java.exe -Xmx2G -jar server.jar nogui` (dans `server/`).
+  Test à 5,9 M : 8/8 actions ok (bûches, planches, bâtons) ; épisode de 300 lancé.
 - **Prochaines étapes** : lire `rl/runs/run1/log.jsonl` (taux de chaque succès), ajuster récompenses/menu si ça
   plafonne ; script de rejeu d'une politique dans le vrai Minecraft via l'exécuteur (`Maax`) pour filmer ; courbes
   pour la vidéo ; phase « pro » (pénalité de temps, objectifs plus durs).
