@@ -215,6 +215,13 @@ commencent par du bois), supprimer `chop` (on mine les bûches), tâches longues
   animaux ; le réveil (`heads/wake/label.py`) n'a pas de filtre bois (12 % de 1res actions bois) ; épisodes longs
   ~13 actions en moyenne (cible 10-80) ; l'exécuteur `mine` de bûches ne saute pas les bûches posées par le bot.
 
+**Données dans le dépôt** : `datapack/clean_v3/*.jsonl.gz` (31 Mo, sommes dans `SHA256SUMS`) = sources v3 filtrées.
+Restaurer : `datapack/unpack.sh` (écrit `data/clean_v3/`, vérifie les sommes), puis `sft/build.py build --config
+sft/mix_final.json …` (le jeu construit de 168 Mo reste hors dépôt, il se reconstruit en quelques secondes). Voir `datapack/README.md`.
+
+**Prochaine étape (mise à jour)** : sur le PC, `git pull` puis `datapack/unpack.sh` ; pas besoin de régénérer. Ensuite
+guides Luna + `fam_chat_luna` via quality → `data/clean_v3`, `CLEAN=data/clean_v3 sft/bundle.sh`, Drive, `colab/sft_final.ipynb`.
+(Ancienne étape de régénération ci-dessous, à ignorer si `datapack/` est à jour.)
 **Prochaine étape** : sur le PC (données non versionnées) : `git pull`, `JOBS=… datagen/regen_v3.sh` (mêmes
 graines = mêmes données), y ajouter `mc_guides_v1` + `fam_chat_luna` via `datagen/quality.py … --out data/clean_v3`
 (utiles mais pas indispensables : ~1 % des tokens), puis `CLEAN=data/clean_v3 sft/bundle.sh out/m2x_bundle_final.tgz`
