@@ -48,9 +48,14 @@ pas générés en masse ni commités.
    (craft 5/12, recover 2/7, inv 2/6, chat 12/20, auto 3/5, danger 0/4, build 0/4, long 0/2). ≈ égalité avec K2,
    un peu plus rapide et meilleur en pro/réveil. Le « exit 2 » après « merge + gguf » dans le log est sans gravité
    (GGUF produit, `runs/mini_ministral.merge.log`).
-10. **Granite** en cours sur la L40S (lancé 22:06 UTC) : OOM à 32k et 16k → 8k×4, ~1 500 tok/s (noyaux mamba en
-   repli PyTorch, `causal_conv1d`/`mamba_ssm` non installés), ~70 min. `data/sft/v3c` (55 M tokens) envoyé sur OVH
-   pour le SFT complet du gagnant : `RUN=full DATA=data/sft/v3c bash colab/mini_one.sh <tag>` (dans tmux).
+10. **Granite écarté** : OOM même à 8k×4 sur la L40S (pas 35/208 ; noyaux mamba en repli PyTorch, `causal_conv1d`/
+   `mamba_ssm` non installés, ~1 500 tok/s) et départ moins bon (val_bpc 1,04 contre 0,85 Ministral / 0,89 K2).
+11. **EN COURS : SFT complet Ministral 3 3B** sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
+   tmux `full`, log `/content/full.log`, `runs/full_ministral/`, synchro `/content/sync/ministral.tgz` (le tgz du
+   mini est renommé `mini_ministral.tgz`). Commande (activer le venv dans tmux, sinon `python: command not found`) :
+   `tmux new -d -s full "source /content/venv/bin/activate; RUN=full DATA=data/sft/v3c bash colab/mini_one.sh ministral > /content/full.log 2>&1"`.
+   À la fin : GGUF `/content/models/full_ministral-Q4_K_M.gguf`, banc + diag `results/*full_ministral*` ; puis
+   **détruire l'instance OVH**.
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 
