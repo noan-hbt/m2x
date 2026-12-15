@@ -21,4 +21,5 @@ Une ligne par souvenir. Les fichiers sont dans ce dossier, versionnés avec le d
 - [Matériel cible](deploy-targets.md) — Large sur 4070 8 Go, small/nano sur Iris Xe ; MoE doit tenir en VRAM (2026-11-20)
 - [Méthodes d'adaptation](adaptation-methods.md) — plan VALIDÉ : tout tester en petit (LoRA delta depuis socle mini-SFT), A100 Colab + vast en parallèle ; quoi distiller dans les poids (2026-11-20)
 - [RL pour le fun (vidéo)](rl-fun-video.md) — agent PPO sans LLM qui apprend Minecraft dans le sim, `rl/` ; CPU, pas Colab (2026-11-22)
-- [Colab sans limite](colab-unlimited.md) — depuis 2026-12-15 : runs Colab sans redemander (A100 en parallèle OK), vast/API toujours sur accord
+- [Colab sans limite](colab-unlimited.md) — depuis 2026-12-15 : runs Colab sans redemander (mais 1 GPU à la fois), vast/API toujours sur accord
+- [Colab = 1 GPU à la fois](colab-one-gpu.md) — une 2e session GPU tue la 1re ; paralléliser via OVH (200 € d essai) ; rapatrier les sync en boucle

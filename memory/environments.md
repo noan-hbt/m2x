@@ -23,3 +23,8 @@ compte avec 5 $ de crédit sans moyen de paiement (s'arrête quand c'est épuis�
 SSH : `ssh -i ~/.ssh/vast_m2x -p 13434 root@ssh2.vast.ai` (clé sur le PC). Dépôt dans `~/m2x`, accès GitHub par clé de
 déploiement limitée au dépôt (`~/.ssh/m2x_deploy`). `setup_vast.sh` OK (tests verts, K2 en CUDA ≈ 145 tok/s, sim 274 actions/s).
 CLI vast sur le PC : `~/.local/bin/vastai.exe` (installé via `uv tool`, clé API dans `~/.config/vastai/`).
+
+OVH Public Cloud (2026-12-15) : identifiants API dans `~/.ovh.conf` (droits `/cloud/*` seulement, hors dépôt), client
+Python `ovh` installé dans `sim/.venv`. 1 projet, crédit « Free Trial Offer » 200 € valable jusqu'au 2027-01-15.
+Quota GRA11 : 8 instances, 34 vCPU, 90 Go RAM. Prix HT/h : l40s-90 1,40 € (seule GPU dispo le 15/12 au soir),
+a100-180 2,75, h100-380 2,80, l4-90 0,75. Demander avant chaque location.
