@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"I need cobblestone, like 16\" key=home\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 874,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<meta> note \"I need cobblestone, like 16\" key=home\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 332,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<meta> note \"I need cobblestone, like 16\" key=home\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 371,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<meta> note \"I need cobblestone, like 16\" key=home\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 335,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The user gave a stream and chat. The AI must respond with a line (short) and possibly a meta note\n<say> text, then at most one act, then eot. The instructions: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c\"\n<q> find item_frame\n<eot>",
+"ms": 1283,
+"tok": 125
+},
+{
+"t": 1060,
+"text": "<think> We need to parse the request. The user gave an observation and chat. The AI must produce a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The user says: \"Ton de Maax\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 694,
+"tok": 79
+},
+{
+"t": 1080,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The user gave a stream and chat. The AI must respond with a short line, then possibly an act, and\n<eot>",
+"ms": 610,
+"tok": 55
+},
+{
+"t": 1100,
+"text": "<think> We need to understand the context. The user gave a stream (obs) and chat. The AI is Maax, a Minecraft survival AI, speaking in a casual French style, using lowercase, no accents, no apostrophes. The \"\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 719,
+"tok": 81
+},
+{
+"t": 1100,
+"text": "<think> We need to produce a response as Maax. The user gave a stream and chat. The AI must produce a short line (like a chat message) and then optionally an act, then eot. The instructions: \"Ton de Maax when\n<act> mine cobblestone n=16 expect: have(cobblestone)>=16 in 5m\n<eot>",
+"ms": 756,
+"tok": 82
+}
+]

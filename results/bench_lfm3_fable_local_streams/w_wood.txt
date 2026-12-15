@@ -1,0 +1,75 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 short_grass 1m N (0,66,-1)
+$b1 poppy 6m S (-1,66,6)
+$b2 tall_grass 9m NW (-8,66,-5) x2
+entities
+$e0 chicken 9m NW adult
+$e1 chicken 14m NW adult
+$e2 chicken 27m S adult
+$e3 chicken 28m SW adult
+$e4 chicken 28m S adult
+$e5 chicken 30m SW adult
+chests
+</obs>
+<chat Lina> ramene moi 8 buches stp
+<think> We need to produce the next turn for player Lina. The flux shows:
+<meta> note "t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15"
+<meta> note "body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-"
+<meta> note "inv - ; free 36/36"
+<meta> blueprint none size=(2,6,1) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; wall c (4,3,4) (0,0,0) ; door oak_door (2,1,0) }
+<res> invalid 0s | x=4 is outside the blueprint size 2x6x1
+<q> scan radius=5 filter=plain_feed
+<eot>
+<res q> $b0 short_grass 1m N (0,66,-1) ; $e0 chicken 9m NW adult ; $e1 chicken 14m NW adult ; $e2 chicken 27m S adult ; $e3 chicken 28m SW adult ; $e4 chicken 28m S adult ; $e5 chicken 30m SW adult
+<think> We need to produce the next turn for player Lina. The flux shows a previous result from a scan (presumably done by someone else, maybe me in a prior turn). The current state: It's day 1 hour 7:00? The
+<meta> note "t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15" key=now
+<meta> note "body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-"
+<meta> note "inv - ; free 36/36"
+<q> scan radius=5 filter=plain_feed
+<eot>
+<res q> $b0 short_grass 1m N (0,66,-1) ; $e0 chicken 9m NW adult ; $e1 chicken 14m NW adult ; $e2 chicken 27m S adult ; $e3 chicken 28m SW adult ; $e4 chicken 28m S adult ; $e5 chicken 30m SW adult
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<think> We need to produce the next turn for player Lina. The flux shows a previous result from a scan (presumably done by someone else, maybe me in a prior turn). The current state: It's day 1 hour 7:00? The
+<meta> note "t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15"
+<meta> note "body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-"
+<meta> note "inv - ; free 36/36"
+<q> scan radius=5 filter=plain_feed
+<eot>
+<res q> $b0 short_grass 1m N (0,66,-1) ; $e0 chicken 9m NW adult ; $e1 chicken 14m NW adult ; $e2 chicken 27m S adult ; $e3 chicken 28m SW adult ; $e4 chicken 28m S adult ; $e5 chicken 30m SW adult
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<think> We need to produce the next turn for player Lina. The current state from the flux: after a scan result (presumably done by me in a prior turn), player Lina performed a "look $e0 until(light==15)" loop
+<act> look $e0 until(light==15) expect: near($e0)==1 in 2m
+<eot>
+<res> ok 0s
+<ev> surprise near($e0)==1
+<act> wait 8m until(near($e0)>0) expect: near($e0)==1 in 12m
+<eot>
+<res> ok 8m
+<ev> surprise near($e0)==1
+<act> wait 2m until(near($e0)>0) expect: near($e0)==1 in 12m
+<eot>
+<res> ok 2m
+<ev> surprise near($e0)==1
+<d> night

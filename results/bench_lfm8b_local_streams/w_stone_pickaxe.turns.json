@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"pote de serveur\" key=jarrive\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 889,
+"tok": 49
+},
+{
+"t": 1078,
+"text": "<meta> note \"pote de serveur\" key=jarrive\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 342,
+"tok": 46
+},
+{
+"t": 1153,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: \"Ton de Maax quand il parle : pote de\n<think> The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \"jarrive\", \"tkt\"), une ligne courte\n<say> texte  (chat public)   ...\". So we need to produce a short line in that style, presumably a reply to the chat message \"il te faut une pioche en pierre\". The chat message is from Lina: \"il te faut une\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 1604,
+"tok": 199
+},
+{
+"t": 1202,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: \"Ton de Maax quand il parle : pote de\n<think> The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \"jarrive\", \"tkt\"), une ligne courte\n<say> texte  (chat public)   ...\". So we need to produce a short line in that style, presumably a reply to the chat message \"il te faut une pioche en pierre\". The chat message is from Lina: \"il te faut une\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 740,
+"tok": 198
+},
+{
+"t": 1291,
+"text": "<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, using French chat style (lowercase, no accents). The chat message is \"il te faut une pioche en pierre\". The AI should reply.\n<say> The reply should be something like \"jarrive, j'ai de la pierre en mine\" or similar. Must be a single line, no extra formatting, no emojis, no language service. Use \"tkt\" maybe? The style: \"jsuis\", \"c'\n<say> jarrive, j'ai de la pierre en mine | tkt\" but we need to avoid apostrophes? The instruction says \"sans accents ni apostrophes\". So we cannot use apostrophes. So we need to write without apostrophes. \"\n<say> jarrive j'ai de la pierre en mine tkt\" That's a short line, no emojis, no extra. That seems appropriate. It's a reply to \"il te faut une pioche en pierre\". It says \"jarrive, j'ai de la pierre en mine\"\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 2689,
+"tok": 269
+},
+{
+"t": 1320,
+"text": "<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: \"Ton de Maax quand il\n<say> texte  (chat public)   ...\". So we need to produce a short line in that style, presumably a reply to the chat message \"il te faut une pioche en pierre\". The chat message is from Lina: \"il te faut une\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 655,
+"tok": 137
+},
+{
+"t": 1369,
+"text": "<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, using French chat style (lowercase, no accents, no apostrophes). The chat message is \"il te faut une pioche en pierre\". The\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 587,
+"tok": 84
+},
+{
+"t": 1418,
+"text": "<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: \"Ton de Maax quand il\n<say> texte  (chat public)   ...\". So we need to produce a short line in that style, presumably a reply to the chat message \"il te faut une pioche en pierre\". The chat message is from Lina: \"il te faut une\n<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m\n<eot>",
+"ms": 578,
+"tok": 137
+}
+]

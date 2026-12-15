@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 609,
+"tok": 31
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 295,
+"tok": 30
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 256,
+"tok": 30
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 294,
+"tok": 30
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 271,
+"tok": 30
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 295,
+"tok": 30
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 283,
+"tok": 30
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find stone_pickaxe in=chests\n<eot>",
+"ms": 289,
+"tok": 30
+}
+]

@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 10s\n<eot>",
+"ms": 672,
+"tok": 35
+},
+{
+"t": 1020,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 558,
+"tok": 31
+},
+{
+"t": 1020,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 243,
+"tok": 31
+},
+{
+"t": 1020,
+"text": "<act> mine oak_log n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 300,
+"tok": 29
+},
+{
+"t": 1401,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 294,
+"tok": 31
+},
+{
+"t": 1411,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 238,
+"tok": 31
+},
+{
+"t": 1421,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 271,
+"tok": 31
+},
+{
+"t": 1431,
+"text": "<act> craft oak_planks n=4 expect: have(oak_planks)>=+4 in 5s\n<eot>",
+"ms": 257,
+"tok": 31
+}
+]

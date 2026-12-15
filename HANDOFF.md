@@ -1,8 +1,34 @@
-# Handoff — M2X (mis à jour 2026-11-22 — projet annexe RL sans LLM en cours ; chemin principal : choix de la base MoE)
+# Handoff — M2X (mis à jour 2026-12-15 — reprise de l'entraînement : données v3c + mini-SFT K2/Granite/Ling sur Colab)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
 > Lire aussi `M2X_DESIGN.md` **v2** (2026-11-19) et `memory/design-v2-decisions.md`.
+
+## ▶ NOUVEAU (2026-12-15, Claude, sur le PC) : reprise de l'entraînement, Colab sans limite
+
+L'utilisateur relance le travail sur le modèle (résultats jugés « très peu prometteurs » : SFT v1 = 20/26 au banc sim
+mais mauvais en vrai jeu) et autorise **autant de Colab que nécessaire** (`memory/colab-unlimited.md`, solde ~389 u).
+État trouvé : le mini-SFT K2 du 2026-11-20 n'avait jamais fini (sync arrêtée à l'étape 90, `runs/colab_sync/`),
+Granite/Ling jamais lancés ; les 6 modules `datagen/life_*.py` des agents Codex étaient validés (97-100 % ok) mais
+pas générés en masse ni commités.
+
+**Fait :**
+1. Sim recompilé (`maturin develop --release`, heuristique A* du 2026-11-23 enfin installée), `test_sim` vert ;
+   `httpx` réinstallé dans `sim/.venv` (manquait : `vary_lang.py` plantait).
+2. **`datagen/regen_v3c.sh`** (`JOBS=24`, ~2 min) : `life` 20 000 (graines 820000+) + chaque `life_<x>` 8 000
+   (840000, 848000, … 880000) → vary_lang → quality → `data/clean_v3/fam_life*_v1.jsonl` : **28 726 / 67 964 gardés**
+   (surtout plafond de signature : mêmes décisions répétées). Audit `results/coverage.md` : 79 323 épisodes, 286
+   recettes fabriquées, tous les verbes d'action présents (use 8 184, trade 5 208, plant 3 572, breed 2 189, shoot
+   2 122, harvest 1 383, follow 1 361, brew 956, enchant 920… ; rares : dig/break/fish/sort 20, pillar_up 40).
+3. **`data/sft/mini`** reconstruit avec `life` (`sft/build.py build --config sft/mix_final.json --tokens 6e6`) :
+   train 11 923 éch. / 6,0 M tokens, val 1 914 ; l'ancien mini est dans `data/sft/mini_v3`. Total disponible ~68 M tokens.
+4. **`colab/mini_one.sh TAG`** (k2|granite|ling) : un modèle par VM, téléchargement/llama.cpp/sim en arrière-plan,
+   test fumée, train 32k×1 (repli 16k×2 si OOM), synchro `/content/sync/<tag>.tgz` toutes les 10 min, fusion → GGUF
+   Q4_K_M → banc tasks/reflex/pro + `bench/diag.py`. Reprise : téléverser le tgz en `/content/<tag>_resume.tgz`.
+   Paquet : `git ls-files` (sans `results/`) + nouveaux fichiers + `data/sft/mini` → `m2x.tgz` (6,5 Mo).
+5. **Colab GPU indisponible le 2026-12-15 au soir** : `colab new --gpu A100|L4|G4` → « Service Unavailable », H100
+   refusé (pas de droit). CPU OK. Une session T4 inconnue (`[?]`, pas lancée par Claude) est active : ne pas y toucher.
+   Boucle de nouvelles tentatives en cours.
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 

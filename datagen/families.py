@@ -1183,3 +1183,14 @@ FAMILIES.update(PRIORITY3_FAMILIES)
 from life import LIFE_FAMILIES  # noqa: E402
 
 FAMILIES.update(LIFE_FAMILIES)
+
+# Data v3c (2026-11-20): `life` split into themed modules (one per Codex agent), each exporting FAMILIES = {"life_<x>": ...}.
+import importlib  # noqa: E402
+
+LIFE_GROUPS = ["life_farm", "life_animals", "life_village", "life_stations", "life_tools", "life_social"]
+for _m in LIFE_GROUPS:
+    try:
+        FAMILIES.update(importlib.import_module(_m).FAMILIES)
+    except ModuleNotFoundError as _e:
+        if _e.name != _m:
+            raise

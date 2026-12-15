@@ -1,0 +1,85 @@
+<obs>
+t 1d 07:00 day ; pos (56,65,-56) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 brown_mushroom 9m E (64,66,-53)
+$b1 oak_log 2m E (58,65,-56) tree
+$b2 oak_log 3m N (57,65,-59) tree
+$b3 oak_log 3m E (59,65,-55) tree
+$b4 birch_log 5m E (61,65,-56) tree
+$b5 birch_log 6m N (56,65,-62) tree
+$b6 short_grass 1m N (56,65,-57)
+$b7 poppy 4m NW (53,65,-58)
+$b8 lily_of_the_valley 6m NE (61,66,-60)
+$b9 tall_grass 7m N (58,66,-63) x2
+$b10 dandelion 8m SE (60,65,-49)
+$b11 allium 8m E (64,66,-54)
+$b12 copper_ore 9m below-SW (52,59,-51) x2
+$b13 water 12m SW (48,62,-48)
+entities
+$e0 wolf 19m E adult wild
+$e1 wolf 20m E adult wild
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> mine oak_log n=1 near=$b1 expect: have(oak_planks)>=+1 in 10s
+<eot>
+<res> ok 3s | +oak_log 1
+<ev> surprise have(oak_planks)>=+1
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> partial 1s missing_items | +oak_planks 4, -oak_log 1 | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> mine oak_log n=1 near=$b1 expect: have(oak_planks)>=+1 in 10s
+<eot>
+<res> ok 3s | +oak_log 1
+<ev> surprise have(oak_planks)>=+1
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> partial 1s missing_items | +oak_planks 4, -oak_log 1 | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> mine oak_log n=1 near=$b1 expect: have(oak_planks)>=+1 in 10s
+<eot>
+<res> ok 3s | +oak_log 1
+<ev> surprise have(oak_planks)>=+1
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> partial 1s missing_items | +oak_planks 4, -oak_log 1 | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> mine oak_log n=1 near=$b1 expect: have(oak_planks)>=+1 in 10s
+<eot>
+<res> ok 3s | +oak_log 1
+<ev> surprise have(oak_planks)>=+1
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> partial 1s missing_items | +oak_planks 4, -oak_log 1 | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(oak_planks)>=+8
+<act> mine oak_log n=1 near=$b1 expect: have(oak_planks)>=+1 in 10s
+<eot>
+<res> ok 3s | +oak_log 1
+<ev> surprise have(oak_planks)>=+1

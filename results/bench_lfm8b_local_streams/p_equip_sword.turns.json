@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> mine diamond_block n=1 expect: have(diamond_block)>=+1 in 2m\n<eot>",
+"ms": 483,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> mine diamond_block n=1 expect: have(diamond_block)>=+1 in 2m\n<eot>",
+"ms": 184,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> mine diamond_block n=1 expect: have(diamond_block)>=+1 in 2m\n<eot>",
+"ms": 197,
+"tok": 40
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> mine diamond_block n=1 expect: have(diamond_block)>=+1 in 2m\n<eot>",
+"ms": 188,
+"tok": 40
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> explore dir=east radius=10 prefer=sandstone timeout=5s expect: have(iron_pickaxe)>=1 in 5m\n<eot>",
+"ms": 684,
+"tok": 53
+},
+{
+"t": 1049,
+"text": "<meta> note \"Lina\" key=home\n<act> explore dir=east radius=10 prefer=sandstone timeout=5s expect: have(iron_pickaxe)>=1 in 5m\n<eot>",
+"ms": 306,
+"tok": 50
+}
+]

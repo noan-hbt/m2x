@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<act> whisper $e0 \"warn craft oak_planks\" until(have(oak_planks)>=+8) expect: have(oak_planks)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 815,
+"tok": 56
+},
+{
+"t": 1040,
+"text": "<think> We need to produce the next turn for Maax. The current flux shows:\n<meta> task done -4\n<meta> task done 1\n<meta> milestone done zero\n<meta> note \"player Lina unmade craft oak_planks (need +7, have 0): will try again and reuse the same block\" key=task\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 1502,
+"tok": 99
+},
+{
+"t": 1040,
+"text": "<think> We need to produce the next turn for Maax. The current state: \n<meta> task done -4\n<meta> task done 1\n<meta> milestone done zero\n<meta> note \"player Lina unmade craft oak_planks (need +7, have 0): will try again and reuse the same block\" key=task\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 532,
+"tok": 91
+},
+{
+"t": 1060,
+"text": "<think> We need to produce the next turn for Maax. The current flux (state) is given in the prompt as part of a chain-of-thought? Actually the user gave us a full \"current state\" block: it includes obs, chat,\n<act> whisper $e0 \"warn craft oak_planks\" until(have(oak_planks)>=+8) expect: have(oak_planks)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 828,
+"tok": 106
+},
+{
+"t": 1080,
+"text": "<act> craft oak_planks n=8 expect: have(raw_iron)>=+8, hp>=~-4 in 30m\n<eot>",
+"ms": 373,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<act> mine raw_iron_block n=2 expect: hp>=~-4, in_water in 5m\n<eot>",
+"ms": 594,
+"tok": 34
+},
+{
+"t": 1080,
+"text": "<act> mine raw_iron_block n=2 expect: hp>=~-4, in_water in 5m\n<eot>",
+"ms": 275,
+"tok": 30
+},
+{
+"t": 1100,
+"text": "<think> We need to produce the next turn for Maax. The current flux is given in the prompt as part of a chain-of-thought? Actually the user gave us a full \"current state\" block: it includes obs, chat, task, m\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 532,
+"tok": 69
+},
+{
+"t": 1100,
+"text": "<act> mine raw_iron_block n=2 expect: hp>=~-4, in_water in 5m\n<eot>",
+"ms": 268,
+"tok": 30
+}
+]

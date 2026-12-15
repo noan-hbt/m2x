@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 353,
+"tok": 22
+},
+{
+"t": 1000,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 307,
+"tok": 22
+},
+{
+"t": 1000,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 310,
+"tok": 22
+},
+{
+"t": 1020,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 331,
+"tok": 23
+},
+{
+"t": 1020,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 423,
+"tok": 23
+},
+{
+"t": 1040,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 348,
+"tok": 23
+}
+]

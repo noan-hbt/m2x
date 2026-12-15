@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> break $b3 max=1 expect: stored(glass)>=+6 in 10s\n<eot>",
+"ms": 726,
+"tok": 30
+},
+{
+"t": 1048,
+"text": "<act> break $b3 max=1 expect: stored(glass)>=+6 in 10s\n<eot>",
+"ms": 283,
+"tok": 27
+}
+]

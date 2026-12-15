@@ -1,0 +1,26 @@
+[
+{
+"t": 14569,
+"text": "<think> We need to produce the next turn for Maax. The flux shows:\n<meta> note \"t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-\"\n<meta> note \"inv stone_pickaxe 1, stone_sword 1 ; free 34/36\"\n<meta> blueprint blocks size=(32,16,8) { palette w=oak_planks c=cobblestone f=dirt p=stone_slab ; floor c ((0,0,0),(4,0,4)) ; wall w (0,2,0) (4,2,4) ; stairs p (0,3,0) (4,3,4) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<q> scan radius=2 filter=plain_texts\n<eot>",
+"ms": 2682,
+"tok": 255
+},
+{
+"t": 14589,
+"text": "<think> We need to produce the next turn for Maax. The current flux (state after previous action, presumably interrupted by a second player's action? Actually we see a scan result from previous attempt: The \"\n<q> scan radius=2 filter=plain_texts\n<eot>",
+"ms": 666,
+"tok": 60
+},
+{
+"t": 14589,
+"text": "<think> We need to produce the next turn for Maax. The current flux (state after previous action, presumably interrupted by a second player's action? Actually we see a scan result from previous attempt: The \"\n<q> scan radius=2 filter=plain_texts\n<eot>",
+"ms": 362,
+"tok": 60
+},
+{
+"t": 14609,
+"text": "<think> We need to produce the next turn for Maax. The current flux (state after previous action, presumably interrupted by a second player's action? Actually we see a scan result from previous attempt: The \"\n<q> scan radius=2 filter=plain_texts\n<eot>",
+"ms": 360,
+"tok": 60
+}
+]

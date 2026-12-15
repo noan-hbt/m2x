@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 590,
+"tok": 44
+},
+{
+"t": 1000,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 230,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 212,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 231,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 228,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<meta> note \"Bien sur !\" key=test\n<act> craft cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 272,
+"tok": 42
+}
+]

@@ -1,0 +1,44 @@
+[
+{
+"t": 14587,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully. The format: \n<meta> task add \"></obs> (but they wrote <obs>). Actually typical M2X feed: lines like \" project=mine_script0d1h3r5m4n6o8u9p7q6r5\n<meta> note \"[state]\" key=projecttl\n<meta> mark pos at=(32,65,-32)\n<meta> keep [allay_spawn_egg]\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 2791,
+"tok": 161
+},
+{
+"t": 14607,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully. The format:\n<meta> task add \"></obs> (but they wrote <obs>). Actually typical M2X feed: lines like \" project=mine_script0d1h3r5m4n6o8u9p7q6r5\n<meta> note \"[state]\" key=projecttl\n<meta> mark pos at=(32,65,-32)\n<meta> keep [allay_spawn_egg]\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 435,
+"tok": 136
+},
+{
+"t": 14647,
+"text": "<think> We need to produce the next turn for Maax given the current state and the fact that the player's order is finite. The prompt says: \"Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, d\n<say> un message public (zero emoji, familier french sans accents ni apostrophes ; 'je suis', 'c est', etc.) puis termine par tu. En fait: 'Si l'ordre est fini, dis-le en une ligne et termine par tu.' So we\n<say> le nombre d'éléments de l'ordre (sur le serveur) sur une seule ligne et puis tu. No extra output.\" But wait, the exact phrase from system prompt: \"Un ordre d'un joueur passe avant tes projets. Si l'Or\n<say> texte public chat   (prive) \n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 2033,
+"tok": 195
+},
+{
+"t": 14647,
+"text": "<say> ordre vide (zero actions) : rien à faire\n<eot>",
+"ms": 394,
+"tok": 18
+},
+{
+"t": 14667,
+"text": "<act> follow $e0 until(hp==20) expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 499,
+"tok": 31
+},
+{
+"t": 14727,
+"text": "<say> ordre vide (zero actions) : rien à faire\n<eot>",
+"ms": 399,
+"tok": 18
+},
+{
+"t": 14727,
+"text": "<act> follow $e0 until(hp==20) expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 306,
+"tok": 30
+}
+]

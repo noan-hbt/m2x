@@ -1,0 +1,62 @@
+[
+{
+"t": 1000,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 436,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 274,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 213,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 295,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 276,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 286,
+"tok": 34
+},
+{
+"t": 1040,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 333,
+"tok": 34
+},
+{
+"t": 1040,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 334,
+"tok": 34
+},
+{
+"t": 1040,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 344,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> build cabane at=(0,65,0) facing=south expect: built(cabane)>=100 in 5m\n<eot>",
+"ms": 308,
+"tok": 34
+}
+]

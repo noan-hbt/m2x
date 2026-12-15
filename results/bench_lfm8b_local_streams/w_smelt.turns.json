@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Je suis prêt pour le serveur, français familier écrit comme sur un chat (minuscules, sans accents ni apostrophes : \"\n<q> find item_frame\n<eot>",
+"ms": 871,
+"tok": 49
+},
+{
+"t": 1020,
+"text": "<meta> note \"Je suis prêt pour le serveur, français familier écrit comme sur un chat (minuscules, sans accents ni apostrophes : \" key=note\n<q> find item_frame\n<eot>",
+"ms": 499,
+"tok": 50
+},
+{
+"t": 1040,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI, and we need to respond as the AI in the same style. The current chat shows that Lina has sent a message: \"cuis le fer que t as\" (which translates:\n<q> find item_frame\n<eot>",
+"ms": 780,
+"tok": 67
+},
+{
+"t": 1040,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The chat shows Lina says \"cuis le fer que t as\" meaning \"I want iron for you\". The AI must respond in the same style: lowercase, no accents, no em\n<q> find item_frame\n<eot>",
+"ms": 766,
+"tok": 69
+},
+{
+"t": 1060,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The chat shows Lina says \"cuis le fer que t as\" meaning \"I want iron for you\". The AI must respond in the same style: lowercase, no accents, no em\n<q> find item_frame\n<eot>",
+"ms": 455,
+"tok": 69
+},
+{
+"t": 1060,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The chat shows Lina says \"cuis le fer que t as\" meaning \"I want iron for you\". The AI must respond in the same style: lowercase, no accents, no em\n<q> find item_frame\n<eot>",
+"ms": 474,
+"tok": 69
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The chat shows Lina says \"cuis le fer que t as\" meaning \"I want iron for you\". The AI must respond in the same style: lowercase, no accents, no em\n<q> find item_frame\n<eot>",
+"ms": 474,
+"tok": 69
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The chat shows Lina says \"cuis le fer que t as\" meaning \"I want iron for you\". The AI must respond in the same style: lowercase, no accents, no em\n<q> find item_frame\n<eot>",
+"ms": 469,
+"tok": 69
+}
+]

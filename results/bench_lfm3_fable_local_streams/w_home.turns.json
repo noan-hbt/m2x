@@ -1,0 +1,50 @@
+[
+{
+"t": 1215,
+"text": "<think> We need to produce the next turn for Maax. The input is a flux: pos, weather, inventory line, blocks, entities, chests, and a chat message. Then we must write exactly one \"tour\" (one action block) in \n<think> We need to parse the state and decide what Maax should do. Maax is an AI player on Minecraft survival server. He reads the flux and writes a turn: lines starting with tag, then optionally meta or say,\n<act> stonecut orange_wool orange_wool expect: have(orange_wool)>=+3, hp>=~-4 in 30s\n<eot>",
+"ms": 2017,
+"tok": 149
+},
+{
+"t": 1215,
+"text": "<act> fight $e1 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 344,
+"tok": 24
+},
+{
+"t": 1215,
+"text": "<act> look $e1 expect: near($e1)>=+1, hp>=~-4 in 20s\n<eot>",
+"ms": 484,
+"tok": 31
+},
+{
+"t": 1237,
+"text": "<think> We need to produce the next turn for Maax. The input is a flux: pos, weather, inventory line, blocks, entities, chests, and a chat message. Then we must write exactly one \"tour\" (one action block) in \n<act> stonecut orange_wool orange_wool expect: have(orange_wool)>=+3, hp>=~-4 in 30s\n<eot>",
+"ms": 698,
+"tok": 94
+},
+{
+"t": 1237,
+"text": "<act> fight $e1 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 281,
+"tok": 24
+},
+{
+"t": 1257,
+"text": "<act> attack $e1 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 386,
+"tok": 24
+},
+{
+"t": 1257,
+"text": "<think> We need to produce the next turn for Maax. The input is a flux: pos, weather, inventory line, blocks, entities, chests, and a chat message. Then we must write exactly one \"tour\" (one action block) in\n<act> stonecut orange_wool orange_wool expect: have(orange_wool)>=+3, hp>=~-4 in 30s\n<eot>",
+"ms": 506,
+"tok": 93
+},
+{
+"t": 1257,
+"text": "<act> attack $e1 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 249,
+"tok": 24
+}
+]

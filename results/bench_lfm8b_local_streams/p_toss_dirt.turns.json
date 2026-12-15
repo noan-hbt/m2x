@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 705,
+"tok": 56
+},
+{
+"t": 1000,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 255,
+"tok": 54
+},
+{
+"t": 1020,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 253,
+"tok": 54
+},
+{
+"t": 1020,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 260,
+"tok": 54
+},
+{
+"t": 1020,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 267,
+"tok": 54
+},
+{
+"t": 1040,
+"text": "<meta> note \"debarrasse toi de la terre\" key=debarrasse_to_la_terre\n<act> mine cobblestone n=31 expect: have(cobblestone)>=+31 in 1m\n<eot>",
+"ms": 267,
+"tok": 54
+}
+]

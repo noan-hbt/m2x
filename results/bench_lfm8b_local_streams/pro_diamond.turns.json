@@ -1,0 +1,698 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 852,
+"tok": 38
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 316,
+"tok": 36
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 278,
+"tok": 36
+},
+{
+"t": 1040,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a scenario: we have an obs with some data, then a chat message from Lina: \n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 709,
+"tok": 74
+},
+{
+"t": 1040,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a scenario: we have an obs with some data, then a chat message from Lina: \n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 376,
+"tok": 74
+},
+{
+"t": 1060,
+"text": "<think> we need to understand the context. The user is describing a scenario where we are Maax, a Minecraft survival AI reading a flux M2X stream and writing a turn. The user gave an observation (obs) and a \"\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 675,
+"tok": 71
+},
+{
+"t": 1080,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 881,
+"tok": 75
+},
+{
+"t": 1080,
+"text": "<think> Let's analyze the scenario step by step. The user has provided an observation (obs) and a chat message from Lina. The obs includes a player's position (136,65,56), environment details, and entities. L\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 777,
+"tok": 73
+},
+{
+"t": 1100,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a scenario: we have an obs with some data, then a chat message from Lina. \n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 575,
+"tok": 76
+},
+{
+"t": 1120,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 573,
+"tok": 74
+},
+{
+"t": 1120,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a scenario: we have an obs with some data, then a chat message from Lina. \n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 576,
+"tok": 76
+},
+{
+"t": 1120,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 380,
+"tok": 75
+},
+{
+"t": 1140,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 953,
+"tok": 68
+},
+{
+"t": 1160,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 653,
+"tok": 63
+},
+{
+"t": 1180,
+"text": "<think> We have an observation (obs) that includes a player's position (136,65,56) and environment details. The user also includes a chat message from Lina: \"trouve des diamants\". There's a note that Lina has\n<q> find item_frame\n<eot>",
+"ms": 833,
+"tok": 66
+},
+{
+"t": 1180,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 592,
+"tok": 64
+},
+{
+"t": 1200,
+"text": "<think> Let's analyze the scenario. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 565,
+"tok": 74
+},
+{
+"t": 1200,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 398,
+"tok": 75
+},
+{
+"t": 1220,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 440,
+"tok": 64
+},
+{
+"t": 1220,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 569,
+"tok": 63
+},
+{
+"t": 1240,
+"text": "<think> We have an observation (obs) that includes a player's position (136,65,56) and environment details. The user also includes a chat message from Lina: \"trouve des diamants\". There's a note that Lina has\n<q> find item_frame\n<eot>",
+"ms": 425,
+"tok": 66
+},
+{
+"t": 1240,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 537,
+"tok": 64
+},
+{
+"t": 1260,
+"text": "<think> Let's parse the user's request carefully. The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat from\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 710,
+"tok": 74
+},
+{
+"t": 1280,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 497,
+"tok": 64
+},
+{
+"t": 1280,
+"text": "<think> Let's break down the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an obs (a \"\n<q> find item_frame\n<eot>",
+"ms": 764,
+"tok": 64
+},
+{
+"t": 1300,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 523,
+"tok": 63
+},
+{
+"t": 1300,
+"text": "<think> Let's analyze the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation\n<q> find item_frame\n<eot>",
+"ms": 553,
+"tok": 60
+},
+{
+"t": 1320,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 314,
+"tok": 36
+},
+{
+"t": 1320,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 523,
+"tok": 75
+},
+{
+"t": 1340,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 525,
+"tok": 63
+},
+{
+"t": 1340,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 435,
+"tok": 64
+},
+{
+"t": 1360,
+"text": "<think> Let's analyze the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation\n<q> find item_frame\n<eot>",
+"ms": 604,
+"tok": 60
+},
+{
+"t": 1360,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 602,
+"tok": 75
+},
+{
+"t": 1380,
+"text": "<think> Let's analyze the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation\n<q> find item_frame\n<eot>",
+"ms": 567,
+"tok": 60
+},
+{
+"t": 1380,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 436,
+"tok": 64
+},
+{
+"t": 1400,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 589,
+"tok": 63
+},
+{
+"t": 1420,
+"text": "<think> Let's analyze the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation\n<q> find item_frame\n<eot>",
+"ms": 598,
+"tok": 60
+},
+{
+"t": 1420,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 330,
+"tok": 36
+},
+{
+"t": 1440,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 561,
+"tok": 75
+},
+{
+"t": 1440,
+"text": "<think> Let's analyze the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation\n<q> find item_frame\n<eot>",
+"ms": 660,
+"tok": 60
+},
+{
+"t": 1460,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 510,
+"tok": 64
+},
+{
+"t": 1460,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<q> find item_frame\n<eot>",
+"ms": 685,
+"tok": 63
+},
+{
+"t": 1480,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 409,
+"tok": 49
+},
+{
+"t": 1480,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 586,
+"tok": 74
+},
+{
+"t": 1500,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 409,
+"tok": 49
+},
+{
+"t": 1500,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 393,
+"tok": 36
+},
+{
+"t": 1520,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 336,
+"tok": 36
+},
+{
+"t": 1520,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 326,
+"tok": 36
+},
+{
+"t": 1520,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 343,
+"tok": 36
+},
+{
+"t": 1540,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 381,
+"tok": 75
+},
+{
+"t": 1540,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 430,
+"tok": 74
+},
+{
+"t": 1560,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 515,
+"tok": 64
+},
+{
+"t": 1560,
+"text": "<think> Let's analyze the scenario step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (O\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 627,
+"tok": 74
+},
+{
+"t": 1580,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 387,
+"tok": 49
+},
+{
+"t": 1580,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 316,
+"tok": 36
+},
+{
+"t": 1580,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 319,
+"tok": 36
+},
+{
+"t": 1600,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 333,
+"tok": 36
+},
+{
+"t": 1600,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 480,
+"tok": 75
+},
+{
+"t": 1600,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 356,
+"tok": 36
+},
+{
+"t": 1620,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 346,
+"tok": 36
+},
+{
+"t": 1620,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 316,
+"tok": 36
+},
+{
+"t": 1620,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 310,
+"tok": 36
+},
+{
+"t": 1640,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 313,
+"tok": 36
+},
+{
+"t": 1640,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 379,
+"tok": 49
+},
+{
+"t": 1640,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 383,
+"tok": 36
+},
+{
+"t": 1660,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 475,
+"tok": 74
+},
+{
+"t": 1660,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 357,
+"tok": 36
+},
+{
+"t": 1680,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 368,
+"tok": 36
+},
+{
+"t": 1680,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 362,
+"tok": 36
+},
+{
+"t": 1680,
+"text": "<think> the user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 492,
+"tok": 62
+},
+{
+"t": 1700,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 433,
+"tok": 49
+},
+{
+"t": 1700,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 411,
+"tok": 36
+},
+{
+"t": 1720,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 385,
+"tok": 36
+},
+{
+"t": 1720,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 403,
+"tok": 49
+},
+{
+"t": 1720,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 381,
+"tok": 36
+},
+{
+"t": 1740,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 416,
+"tok": 36
+},
+{
+"t": 1740,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 478,
+"tok": 62
+},
+{
+"t": 1760,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 384,
+"tok": 49
+},
+{
+"t": 1760,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 399,
+"tok": 49
+},
+{
+"t": 1780,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 355,
+"tok": 62
+},
+{
+"t": 1780,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 384,
+"tok": 49
+},
+{
+"t": 1780,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 339,
+"tok": 62
+},
+{
+"t": 1800,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 394,
+"tok": 49
+},
+{
+"t": 1800,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 368,
+"tok": 62
+},
+{
+"t": 1800,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 373,
+"tok": 49
+},
+{
+"t": 1820,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 378,
+"tok": 36
+},
+{
+"t": 1820,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 412,
+"tok": 49
+},
+{
+"t": 1840,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 387,
+"tok": 36
+},
+{
+"t": 1840,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 365,
+"tok": 62
+},
+{
+"t": 1840,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 384,
+"tok": 49
+},
+{
+"t": 1860,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 355,
+"tok": 62
+},
+{
+"t": 1860,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 388,
+"tok": 49
+},
+{
+"t": 1860,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 438,
+"tok": 74
+},
+{
+"t": 1880,
+"text": "<think> Let's break down the scenario and constraints. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an obs (a \"\n<q> find item_frame\n<eot>",
+"ms": 630,
+"tok": 64
+},
+{
+"t": 1880,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 379,
+"tok": 49
+},
+{
+"t": 1900,
+"text": "<think> Let's analyze the situation step by step. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (\n<q> find item_frame\n<eot>",
+"ms": 645,
+"tok": 62
+},
+{
+"t": 1920,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 416,
+"tok": 49
+},
+{
+"t": 1920,
+"text": "<think> Let's analyze the situation. The user is playing a Minecraft survival game, and we are Maax, an AI that reads the flux M2X stream and writes a turn. The user has provided an observation (obs) and a\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 543,
+"tok": 74
+},
+{
+"t": 1940,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 406,
+"tok": 49
+},
+{
+"t": 1940,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 360,
+"tok": 36
+},
+{
+"t": 1940,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 383,
+"tok": 49
+},
+{
+"t": 1960,
+"text": "<think> the user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 442,
+"tok": 62
+},
+{
+"t": 1960,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 406,
+"tok": 49
+},
+{
+"t": 1960,
+"text": "<meta> note \"Lina found diamonds\" key=value\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 338,
+"tok": 36
+},
+{
+"t": 1980,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 447,
+"tok": 62
+},
+{
+"t": 1980,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 525,
+"tok": 64
+},
+{
+"t": 2000,
+"text": "<think> Let's break down the user's request and the context. The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user provided an observation (obs),\n<q> find item_frame\n<eot>",
+"ms": 713,
+"tok": 63
+},
+{
+"t": 2020,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 512,
+"tok": 64
+},
+{
+"t": 2020,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 473,
+"tok": 64
+},
+{
+"t": 2040,
+"text": "<think> Let's parse the user's request carefully. The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat from\n<q> find item_frame\n<eot>",
+"ms": 641,
+"tok": 63
+},
+{
+"t": 2040,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 445,
+"tok": 64
+},
+{
+"t": 2060,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 396,
+"tok": 64
+},
+{
+"t": 2060,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 391,
+"tok": 64
+},
+{
+"t": 2060,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list of\n<q> find item_frame\n<eot>",
+"ms": 404,
+"tok": 64
+},
+{
+"t": 2080,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and a chat message from Lina. The obs includes a list\n<q> find item_frame\n<eot>",
+"ms": 431,
+"tok": 64
+},
+{
+"t": 2080,
+"text": "<think> Let's break down the user's request and the context. The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave an observation (obs) and\n<q> find item_frame\n<eot>",
+"ms": 433,
+"tok": 63
+}
+]

@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> collect sweet_berries max=8 expect: food==20 in 1m\n<eot>",
+"ms": 907,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> look $b7 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 450,
+"tok": 25
+},
+{
+"t": 1042,
+"text": "<think> We need to produce a game turn for Maax. The prompt gives us an observation sheet and a chat line. The chat line is Sam asking for cobblestone, like 16 (so he wants 16 cobblestone). We need to write a\n<act> collect sweet_berries max=8 expect: food==20 in 1m\n<eot>",
+"ms": 867,
+"tok": 78
+},
+{
+"t": 1042,
+"text": "<think> We need to produce a game turn for Maax. The prompt gives an observation sheet (fiche) and a chat line. The chat line is Sam asking for cobblestone, like 16 (so he wants 16 cobblestone). We need to as\n<act> collect sweet_berries max=8 expect: food==20 in 1m\n<eot>",
+"ms": 650,
+"tok": 80
+},
+{
+"t": 1062,
+"text": "<act> whisper $e1 \"cobblestone\" until(chests>=16) expect: have(cobblestone)>=+16 in 2m\n<eot>",
+"ms": 744,
+"tok": 41
+},
+{
+"t": 1062,
+"text": "<act> whisper $e1 \"cobblestone\" until(chests>=16) expect: have(cobblestone)>=+16 in 2m\n<eot>",
+"ms": 263,
+"tok": 39
+},
+{
+"t": 1082,
+"text": "<act> whisper $e1 \"cobblestone\" until(chests>=16) expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 278,
+"tok": 37
+},
+{
+"t": 1082,
+"text": "<act> whisper $e1 \"cobblestone\" until(chests>=16) expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 310,
+"tok": 37
+}
+]

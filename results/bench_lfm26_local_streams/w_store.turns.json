@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 903,
+"tok": 32
+},
+{
+"t": 1022,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 179,
+"tok": 27
+},
+{
+"t": 1024,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 251,
+"tok": 27
+},
+{
+"t": 1026,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 240,
+"tok": 27
+},
+{
+"t": 1028,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 282,
+"tok": 27
+},
+{
+"t": 1050,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 278,
+"tok": 27
+},
+{
+"t": 1052,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 264,
+"tok": 27
+},
+{
+"t": 1054,
+"text": "<act> look $b0 expect: near(copper_golem)==0 in 10s\n<eot>",
+"ms": 280,
+"tok": 27
+}
+]

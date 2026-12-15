@@ -1,0 +1,38 @@
+[
+{
+"t": 14549,
+"text": "<think> We need to produce the next turn for Maax. The current flux shows:\n<meta> note \"t 1d 20:30 night ; pos (0,70,0) taiga sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 6 air ok ; held diamond_sword ; worn -/iron_chestplate/-/-\"\n<meta> note \"inv diamond_sword 1, stone_pickaxe 1 ; free 34/36\"\n<meta> blueprint blocks size=(3,4,5) { floor w ((0,0,0),(2,0,2)) ; wall w (0,1,0) (0,2,4) ; roof gable w ((0,4,0),(2,4,4)) }\n<q> scan radius=3 filter=plain_feed\n<eot>",
+"ms": 1742,
+"tok": 208
+},
+{
+"t": 14569,
+"text": "<act> mine stone n=3 expect: have(cobblestone)>=+3, hp>=~-17 in 2m\n<eot>",
+"ms": 446,
+"tok": 33
+},
+{
+"t": 14669,
+"text": "<think> We need to produce the next turn for Maax. The current flux (state after previous action, presumably interrupted mid-mine). Let's parse the given state and determine what Maax should do as his move, i\n<meta> note \"t 1d 20:30 night ; pos (0,70,0) taiga sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 6 air ok ; held diamond_sword ; worn -/iron_chestplate/-/=\"\n<meta> note \"inv diamond_sword 1, stone_pickaxe 1 ; free 34/36\"\n<meta> blueprint blocks size=(3,4,5) { floor w ((0,0,0),(2,0,2)) ; wall w (0,1,0) (0,2,4) ; roof gable w ((0,4,0),(2,4,4)) }\n<q> scan radius=3 filter=plain_feed\n<eot>",
+"ms": 1001,
+"tok": 224
+},
+{
+"t": 14669,
+"text": "<act> mine stone n=3 expect: have(cobblestone)>=+3, hp>=~-17 in 2m\n<eot>",
+"ms": 270,
+"tok": 33
+},
+{
+"t": 14743,
+"text": "<think> We need to produce the next turn for Maax. The current flux shows a previous action that was interrupted: they started mining stone n=30 but only got n=3 done (then an invalid scan? Actually the text:\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 624,
+"tok": 75
+},
+{
+"t": 14743,
+"text": "<think> We need to produce the next turn for Maax. The current flux shows a previous action that was interrupted: they started mining stone n=30 but only got n=3 done (then an invalid scan? Actually the text:\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 312,
+"tok": 74
+}
+]

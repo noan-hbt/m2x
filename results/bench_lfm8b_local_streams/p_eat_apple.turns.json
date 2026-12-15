@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Eat an apple\" key=apple\n<act> eat food=apple expect: have(apple)>=+3 in 2m\n<eot>",
+"ms": 512,
+"tok": 40
+},
+{
+"t": 1032,
+"text": "<meta> note \"Eat an apple\" key=apple\n<act> eat food=apple expect: have(apple)>=+3 in 2m\n<eot>",
+"ms": 236,
+"tok": 38
+}
+]

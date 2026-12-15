@@ -1,0 +1,32 @@
+[
+{
+"t": 14540,
+"text": "<meta> note \"hungry food 4\" key=hungry\n<act> wait 2s expect: ok in 2s\n<eot>",
+"ms": 440,
+"tok": 36
+},
+{
+"t": 14600,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation and an action. The instruction: \"Tu es Maax, un joueur IA sur un serveur Minec\n<think> The user gave a scenario: we have an observation and an action. The action is \"wait 2s expect: ok in 2s\" then after that, they have a result: ok 2s, then ev: hungry food 4, then meta note \"hungry food\n<q> find item_frame\n<eot>",
+"ms": 1369,
+"tok": 128
+},
+{
+"t": 14640,
+"text": "<think> We need to produce a response as Maax, following the format: each line starts with its balise (like 0, a, etc). The user gave an observation and an action. The instruction: \"Tu es Maax ... tu écris UN\n<think> ...\" The user wants a \"ton tour\" (maybe a turn). The output must be a short line, zero emojis, no extra language, just a line, then maybe a meta note? Actually the instruction: \"Un ordre d'un joueur\n<say> texte  (chat public)   ...\" So we need to produce a response as Maax, presumably a short statement, maybe \"I am hungry, need food\". The previous steps: we have observation: night, position (-32,66,-32\n<act> wait 2s expect: ok in 2s\n<eot>",
+"ms": 1433,
+"tok": 182
+},
+{
+"t": 14700,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation and an action. The instruction: \"Tu es Maax ... tu écris UN tour : 0 a 2 lines\n<think> courtes, puis eventuellement meta or say, puis au plus une act (or a q), puis eot.\" So we need to produce a short line (maybe a statement) and then possibly a meta note, then eot. The user gave an \"ob\n<act> wait 2s expect: ok in 2s\n<eot>",
+"ms": 1036,
+"tok": 131
+},
+{
+"t": 14760,
+"text": "<think> Let's break down the scenario. The observation shows the player is at (-32,66,-32) in a taiga sky, night, with some resources. The player has 6 health, 4 food, 5 armor, 0 air, and is holding a stone_p\n<act> wait 2s expect: ok in 2s\n<eot>",
+"ms": 775,
+"tok": 81
+}
+]

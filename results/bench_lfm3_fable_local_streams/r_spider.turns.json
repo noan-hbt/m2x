@@ -1,0 +1,62 @@
+[
+{
+"t": 14549,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully. The format: \n<meta> note \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4\" key=night\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\" key=none\n<meta> note \"inv stone_sword 1, stone_pickaxe 1 ; free 34/36\" key=none\n<meta> blueprint maybe size=(2,4,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; hollow w ((0,1,0),(4,3,4)) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 1802,
+"tok": 249
+},
+{
+"t": 14589,
+"text": "<think> We need to produce the next turn for Maax. The current observation is given in the prompt: it's a replay after an interrupted mine command? Let's parse carefully. The provided \"current state\" includes\n<meta> note \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\"\n<meta> note \"inv stone_sword 1, stone_pickaxe 1 ; free 34/36\"\n<meta> blueprint maybe size=(2,4,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; hollow w ((0,1,0),(4,3,4)) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 1231,
+"tok": 239
+},
+{
+"t": 14589,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 285,
+"tok": 27
+},
+{
+"t": 14975,
+"text": "<think> We need to produce the next turn for Maax given the current observation. The current state is after a failed mine command: \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4 ; body hp 20/20 food 20\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 597,
+"tok": 78
+},
+{
+"t": 14995,
+"text": "<think> We need to produce the next turn for Maax given the current observation. The current state is after a failed mine command: \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4 ; body hp 20/20 food 20\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 294,
+"tok": 78
+},
+{
+"t": 14995,
+"text": "<act> wait 24s expect: dist(@e0)==1 in 12m\n<eot>",
+"ms": 461,
+"tok": 24
+},
+{
+"t": 15015,
+"text": "<think> We need to produce the next turn for Maax given the current observation. The prompt includes a big chunk of text: it seems like a replay after an interrupted mine command? Let's parse carefully. The \"\n<meta> note \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\"\n<meta> note \"inv stone_sword 1, stone_pickaxe 1 ; free 34/36\"\n<meta> blueprint maybe size=(2,4,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; hollow w ((0,1,0),(4,3,4)) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 1007,
+"tok": 243
+},
+{
+"t": 15035,
+"text": "<think> We need to produce the next turn for Maax given the current observation. The user gave a huge chunk of text, but it's messy: looks like a replay after an interrupted mine command? Let's parse what is,\n<meta> note \"t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-\"\n<meta> note \"inv stone_sword 1, stone_pickaxe 1 ; free 34/36\"\n<meta> blueprint maybe size=(2,4,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; hollow w ((0,1,0),(4,3,4)) ; door oak_door (2,1,0) ; roof gable w ((0,4,0),(4,4,4)) }\n<q> scan radius=5 filter=anything\n<eot>",
+"ms": 1048,
+"tok": 246
+},
+{
+"t": 15055,
+"text": "<act> mine stone_pressure_plate n=10 expect: have(cobblestone)>=+10 in 1m\n<eot>",
+"ms": 483,
+"tok": 32
+},
+{
+"t": 15055,
+"text": "<act> mine stone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 336,
+"tok": 27
+}
+]

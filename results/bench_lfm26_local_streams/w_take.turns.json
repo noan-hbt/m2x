@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 759,
+"tok": 35
+},
+{
+"t": 1037,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 311,
+"tok": 30
+},
+{
+"t": 1047,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 306,
+"tok": 30
+},
+{
+"t": 1057,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 363,
+"tok": 30
+},
+{
+"t": 1067,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 259,
+"tok": 30
+},
+{
+"t": 1097,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 348,
+"tok": 30
+},
+{
+"t": 1107,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 344,
+"tok": 30
+},
+{
+"t": 1137,
+"text": "<act> take item_frame n=1 chest=$b0 expect: have(item_frame)>=+1 in 5s\n<eot>",
+"ms": 338,
+"tok": 30
+}
+]

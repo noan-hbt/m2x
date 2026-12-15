@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> look $b3 until(light==15) expect: near(zombie)==0 in 1m\n<eot>",
+"ms": 657,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> We need to produce the next turn for Maax. The current flux (obs) shows:\n<think> t 1d 07:00 day ; pos (-144,65,-96) forest sky ; light 15\n<say> fer = 20  / 20 iron_ingot ; held iron_ingot ; worn -/-/-/-\n<say> Lina: combien de fer sur toi ? (public chat)\n<act> look $b3 until(light==15) expect: near(zombie)==0 in 1m\n<eot>",
+"ms": 1090,
+"tok": 124
+},
+{
+"t": 1040,
+"text": "<think> We need to produce the next turn for Maax. The current state: flux shown, chat Lina asks about iron amount. Maax's response: he \"look$b3 until(light==15)\"? But note: light condition is on the pos line\n<say> t 1d 07:00 day ; pos (-144,65,-96) forest sky ; light 15 — that means current light level is already 15. So looking for until(light==15) will immediately be true at distance 0? In Minecraft API, many?\n<act> look $b3 until(light==15) expect: near(zombie)==0 in 1m\n<eot>",
+"ms": 1195,
+"tok": 150
+},
+{
+"t": 1060,
+"text": "<act> mine iron_ore n=2 expect: have(raw_iron)>=+2, hp>=~-4 in 2m\n<eot>",
+"ms": 428,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> mine iron_ore n=2 expect: have(raw_iron)>=+2, hp>=~-4 in 2m\n<eot>",
+"ms": 284,
+"tok": 34
+},
+{
+"t": 1080,
+"text": "<think> We need to produce the next turn for Maax. The current flux (obs) shows:\n<say> t 1d 07:00 day ; pos (-144,65,-96) forest sky ; light 15\n<say> hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-\n<say> inv iron_ingot 7, cobblestone 20 ; free 34/36\n<say> blocks $b0 red_mushroom 9m NW (-152,65,-101)\n<act> look $b3 until(light==15) expect: near(zombie)==0 in 1m\n<eot>",
+"ms": 1125,
+"tok": 157
+}
+]

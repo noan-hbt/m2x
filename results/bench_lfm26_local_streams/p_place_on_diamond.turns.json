@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 989,
+"tok": 44
+},
+{
+"t": 1020,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 287,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 243,
+"tok": 42
+},
+{
+"t": 1020,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 241,
+"tok": 42
+},
+{
+"t": 1040,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 267,
+"tok": 42
+},
+{
+"t": 1040,
+"text": "<act> place cobblestone at=$b1 face=north until(near($e0)==0) expect: have(cobblestone)>=+1 in 5s\n<eot>",
+"ms": 278,
+"tok": 42
+}
+]

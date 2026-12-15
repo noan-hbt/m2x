@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 384,
+"tok": 32
+},
+{
+"t": 1000,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 311,
+"tok": 31
+},
+{
+"t": 1020,
+"text": "<act> mine oak_log n=1 near=$b0 expect: have(oak_log)>=+1 in 10s\n<eot>",
+"ms": 614,
+"tok": 31
+},
+{
+"t": 1121,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 431,
+"tok": 31
+},
+{
+"t": 1151,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 332,
+"tok": 31
+},
+{
+"t": 1151,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 367,
+"tok": 31
+},
+{
+"t": 1151,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 365,
+"tok": 31
+},
+{
+"t": 1171,
+"text": "<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 5s\n<eot>",
+"ms": 343,
+"tok": 31
+}
+]

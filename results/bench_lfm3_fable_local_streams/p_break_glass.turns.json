@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<act> look $e2 until(hostile==0) expect: near(cow)==0 in 1m\n<eot>",
+"ms": 652,
+"tok": 33
+},
+{
+"t": 1062,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully and decide what Maax should do as his move. The prompt says: \"Tu lis le flux (f\n<say> , changements ), et tu ecris UN tour : 0 a 2 lignes ''' courtes, puis eventuellement meta ou say, puis au plus une act (ou une q), puis eot.\" So we must output exactly one turn of play, in Maax's own话\n<act> stonecut orange_carpet wither_rose timeout=2m expect: near(copper_golem)==0 in 1m\n<eot>",
+"ms": 2885,
+"tok": 167
+},
+{
+"t": 1082,
+"text": "<think> We need to produce the next turn for Maax. Current state from observation block:\n<meta> task done -2\n<meta> task done 3\n<meta> milestone done world\n<meta> note \"c'est une grille 100x100\" key=pos\n<eot>",
+"ms": 1087,
+"tok": 68
+},
+{
+"t": 1102,
+"text": "<think> We need to produce the next turn for Maax. Current state from observation block:\n<meta> task done -2\n<meta> task done 3\n<meta> milestone done world\n<meta> note \"c'est une grille 100x100\" key=pos\n<eot>",
+"ms": 637,
+"tok": 64
+}
+]

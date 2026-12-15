@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> goto $b1 expect: dist($b1)<1 in 10s\n<eot>",
+"ms": 989,
+"tok": 24
+},
+{
+"t": 1051,
+"text": "<act> goto $b1 expect: dist($b1)<1 in 10s\n<eot>",
+"ms": 320,
+"tok": 24
+},
+{
+"t": 1051,
+"text": "<act> goto $b1 expect: dist($b1)<1 in 10s\n<eot>",
+"ms": 362,
+"tok": 24
+},
+{
+"t": 1071,
+"text": "<act> mine $b1 n=3 tool=iron_pickaxe expect: have(raw_iron)>=+3 in 5s\n<eot>",
+"ms": 611,
+"tok": 35
+},
+{
+"t": 1071,
+"text": "<act> mine $b1 n=3 tool=iron_pickaxe expect: have(raw_iron)>=+3 in 5s\n<eot>",
+"ms": 290,
+"tok": 35
+},
+{
+"t": 1071,
+"text": "<act> mine $b1 n=3 tool=iron_pickaxe expect: have(raw_iron)>=+3 in 5s\n<eot>",
+"ms": 293,
+"tok": 35
+}
+]

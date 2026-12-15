@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 1245,
+"tok": 57
+},
+{
+"t": 1052,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 326,
+"tok": 50
+},
+{
+"t": 1052,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 288,
+"tok": 50
+},
+{
+"t": 1072,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 313,
+"tok": 50
+},
+{
+"t": 1072,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 342,
+"tok": 50
+},
+{
+"t": 1072,
+"text": "<act> dig ((3000,150,3000),(3000,150,2950)) max=1 until(dist($e0)<5) expect: free_slots>=+1 in 10s\n<eot>",
+"ms": 353,
+"tok": 50
+}
+]

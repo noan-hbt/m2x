@@ -1,0 +1,14 @@
+[
+{
+"t": 1020,
+"text": "<meta> note \"puisque c'est un ordre de joueur qui passe avant mes projets, je dois d'abord exécuter cet ordre avant de planifier quoi que ce soit.\"\n<act> follow $e0 dist=10 expect: near($e0)==0 in 5s\n<eot>",
+"ms": 1241,
+"tok": 67
+},
+{
+"t": 2220,
+"text": "<think> we need to parse the request. The user says: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche ...) et tu ec\n<act> follow $e0 dist=10 expect: near($e0)==0 in 5s\n<eot>",
+"ms": 635,
+"tok": 88
+}
+]

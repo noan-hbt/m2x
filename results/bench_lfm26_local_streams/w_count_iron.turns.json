@@ -1,0 +1,50 @@
+[
+{
+"t": 1020,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 1097,
+"tok": 56
+},
+{
+"t": 1020,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 350,
+"tok": 51
+},
+{
+"t": 1020,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 415,
+"tok": 51
+},
+{
+"t": 1040,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 422,
+"tok": 51
+},
+{
+"t": 1040,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 392,
+"tok": 51
+},
+{
+"t": 1060,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 449,
+"tok": 51
+},
+{
+"t": 1060,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 439,
+"tok": 51
+},
+{
+"t": 1060,
+"text": "<act> say \"tu as 7 fer_ingot sur toi\" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s\n<eot>",
+"ms": 423,
+"tok": 51
+}
+]

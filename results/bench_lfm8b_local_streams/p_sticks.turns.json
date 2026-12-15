@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"I need sticks\" key=stick\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 620,
+"tok": 44
+},
+{
+"t": 1000,
+"text": "<meta> note \"I need sticks\" key=stick\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 244,
+"tok": 41
+},
+{
+"t": 1020,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The user gave a scenario: we have an obs with some data, a chat message \"Make some sticks\", and a\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 611,
+"tok": 78
+},
+{
+"t": 1020,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The user gave a scenario: we have an obs with some data, a chat message \"Make some sticks\", and a\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 319,
+"tok": 80
+},
+{
+"t": 1040,
+"text": "<think> we need to understand the context. The user is describing a scenario where Maax is a Minecraft survival AI, reading a stream and writing a turn. The user gave an observation (obs) and a chat message, \n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 579,
+"tok": 75
+},
+{
+"t": 1060,
+"text": "<think> Let's break down the situation. The user is playing a Minecraft survival game, and Maax is the AI that reads the stream and writes a turn. The current obs shows that the player (Lina) is at position (\n<think> The user wants a response as Maax, a Minecraft survival AI, reading the stream and writing a turn. The scenario includes an obs with the player's position, inventory, and some blocks. There's a chat: \n<say> \"Make some sticks\". \n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 2m\n<eot>",
+"ms": 1111,
+"tok": 137
+}
+]

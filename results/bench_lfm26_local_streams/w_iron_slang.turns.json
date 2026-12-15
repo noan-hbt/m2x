@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 493,
+"tok": 25
+},
+{
+"t": 1000,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 227,
+"tok": 24
+},
+{
+"t": 1000,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 216,
+"tok": 24
+},
+{
+"t": 1020,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 227,
+"tok": 24
+},
+{
+"t": 1020,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 219,
+"tok": 24
+},
+{
+"t": 1020,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 243,
+"tok": 24
+},
+{
+"t": 1020,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 240,
+"tok": 24
+},
+{
+"t": 1040,
+"text": "<act> fight #ender_dragon expect: near(enderman)==0 in 30s\n<eot>",
+"ms": 250,
+"tok": 24
+}
+]

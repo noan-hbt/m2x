@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> craft raw_iron_block n=4 expect: have(raw_iron_block)>=+4 in 10s\n<eot>",
+"ms": 828,
+"tok": 35
+},
+{
+"t": 1020,
+"text": "<act> craft raw_iron_block n=4 expect: have(raw_iron_block)>=+4 in 10s\n<eot>",
+"ms": 257,
+"tok": 30
+},
+{
+"t": 1020,
+"text": "<act> mine iron_ore n=5 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 433,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> mine iron_ore n=5 near=$b0 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 364,
+"tok": 32
+},
+{
+"t": 1040,
+"text": "<act> mine iron_ore n=5 near=$b0 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 306,
+"tok": 32
+},
+{
+"t": 1040,
+"text": "<act> mine iron_ore n=5 near=$b0 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 274,
+"tok": 32
+},
+{
+"t": 1040,
+"text": "<act> mine iron_ore n=5 near=$b0 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 301,
+"tok": 32
+},
+{
+"t": 1060,
+"text": "<act> mine iron_ore n=5 near=$b0 expect: have(raw_iron)>=+5 in 5m\n<eot>",
+"ms": 279,
+"tok": 32
+}
+]

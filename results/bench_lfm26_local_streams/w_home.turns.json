@@ -1,0 +1,50 @@
+[
+{
+"t": 1175,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 209,
+"tok": 22
+},
+{
+"t": 1316,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 190,
+"tok": 22
+},
+{
+"t": 1446,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 232,
+"tok": 22
+},
+{
+"t": 1556,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 257,
+"tok": 22
+},
+{
+"t": 1702,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 329,
+"tok": 22
+},
+{
+"t": 1860,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 332,
+"tok": 22
+},
+{
+"t": 1970,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 317,
+"tok": 22
+},
+{
+"t": 2140,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 329,
+"tok": 22
+}
+]

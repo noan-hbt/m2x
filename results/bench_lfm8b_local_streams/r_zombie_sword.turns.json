@@ -1,0 +1,26 @@
+[
+{
+"t": 14567,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Maax, a Minecraft survival AI, writes a segment of the M2X flux. He reads the flux (obs) and writes a turn. The input includes an observation (\n<think> ... etc) and an action: \"mine stone n=30 expect: have(cobblestone)>=+30 in 3m\". Then they say \"ton tour\" meaning \"your turn\". The instruction: \"Tu es Maax... écris UN tour : 0 a 2 lines  // short, ...\n<act> store until(dist(#player)==0) expect: built(iron_door)>=100 in 5m\n<eot>",
+"ms": 2000,
+"tok": 163
+},
+{
+"t": 14587,
+"text": "<think> We need to produce a response in the format described: a short line (0 a ...), then possibly a meta or say, then at most one act, then eot. The user gave an observation and an action. The instruction:\n<act> store until(dist(#player)==0) expect: built(iron_door)>=100 in 5m\n<eot>",
+"ms": 721,
+"tok": 81
+},
+{
+"t": 14607,
+"text": "<think> We need to parse the request. The user gave a scenario: \"Maax, a Minecraft survival AI, writes a segment of the M2X flux. He reads the flux (obs) and writes a turn: ...\". Then they ask: \"Ton de Maax\"?\n<say> ... but they want a turn. The instruction: \"Tu es Maax... écris UN tour : 0 a 2 lines  // short, then eventuellement meta or say, then at most one act, then eot.\" So we need to output something like a\n<act> store until(dist(#player)==0) expect: built(iron_door)>=100 in 5m\n<eot>",
+"ms": 1062,
+"tok": 152
+},
+{
+"t": 14627,
+"text": "<think> Let's break down the request. The user gave an observation and an action. The observation includes a line: \"t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4\". Then body stats, etc. Then an act\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 665,
+"tok": 88
+}
+]

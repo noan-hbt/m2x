@@ -1,0 +1,54 @@
+<obs>
+t 1d 07:00 day ; pos (0,65,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 128, cobblestone 64, oak_door 1 ; free 32/36
+blocks
+$b0 sweet_berry_bush 2m E (2,65,0)
+$b1 red_mushroom 9m NE (7,65,-6)
+$b2 spruce_log 1m W (-1,65,0) tree
+$b3 spruce_log 6m SE (5,65,4) tree
+$b4 spruce_log 7m N (0,65,-7) tree
+$b5 short_grass 4m NE (2,65,-3)
+entities
+chests
+</obs>
+<chat Lina> construis toi une petite cabane
+<act> say "#q raw_payloads spruce_log n=6 materials=spruce_log</say> <act> q raw_payloads spruce_log n=6 materials=spruce_log </q> <eot></think><act> build spruce_log at=(5,65,4) facing=north expect: built(spruc" max=1000 expect: built(spruc)>=+1 in 1m
+<eot>
+<res> invalid 0s | unknown blueprint 'spruc' (no blueprints yet)
+<act> collect oak_planks radius=2 expect: have(oak_planks)>=+120, hp>=~-4 in 6m
+<eot>
+<res> failed 0s no_target_known | no such item on the ground
+<ev> surprise have(oak_planks)>=+120
+<act> craft spruce_log n=6 expect: have(raw_iron)>=+6, hp>=~-4 in 2m
+<eot>
+<res> failed 0s invalid | spruce_log cannot be crafted
+<ev> surprise have(raw_iron)>=+6
+<act> say "la forêt est belle" until(day) expect: light==2 in 50m
+<eot>
+<res> ok 0s
+<ev> surprise light==2
+<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m
+<eot>
+<res> ok 20s | +spruce_log 6
+<ev> surprise have(tube_coral)>=+6
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3
+<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m
+<eot>
+<res> ok 21s | +spruce_log 6
+<ev> surprise have(tube_coral)>=+6
+<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m
+<eot>
+<res> ok 21s | +spruce_log 6
+<ev> surprise have(tube_coral)>=+6
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3

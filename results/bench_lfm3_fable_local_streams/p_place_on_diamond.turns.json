@@ -1,0 +1,44 @@
+[
+{
+"t": 1000,
+"text": "<act> look $e1 timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 560,
+"tok": 30
+},
+{
+"t": 1022,
+"text": "<think> We need to produce the next turn for Maax. The flux shows:\n<meta> task add \"mud\" project=colonne\n<meta> note \"no mud in water\" key=colonne\n<meta> mark cobblestone at=(3000,150,300)\n<meta> mark diamond at=(2998,152,302)\n<q> scan radius=2 filter=plain_feed\n<eot>",
+"ms": 1425,
+"tok": 101
+},
+{
+"t": 1062,
+"text": "<think> We need to produce the next turn for Maax, the AI player. The flux is given: an observation sheet, a chat line from Lina (\"pose un bloc de cobble sur le bloc de diamant\"), and presumably the player's \n<act> plant ink_sac at=((3000,150,300),(2998,152,302)) timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 1386,
+"tok": 101
+},
+{
+"t": 1062,
+"text": "<act> look $e0 timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 307,
+"tok": 28
+},
+{
+"t": 1064,
+"text": "<act> look $e0 timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 266,
+"tok": 28
+},
+{
+"t": 1086,
+"text": "<act> look $e0 timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 228,
+"tok": 28
+},
+{
+"t": 1088,
+"text": "<act> look $e2 timeout=30s expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 263,
+"tok": 28
+}
+]

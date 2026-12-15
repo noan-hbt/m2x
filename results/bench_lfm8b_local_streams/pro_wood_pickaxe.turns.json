@@ -1,0 +1,92 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"jarrive\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 413,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<meta> note \"jarrive\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 237,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<meta> note \"jarrive\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 241,
+"tok": 35
+},
+{
+"t": 1020,
+"text": "<think> Let's break down the situation. The user is playing as Maax, a survival AI on Minecraft. The current chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden pick). Then there's a \n<meta> note \"jarrive\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 717,
+"tok": 91
+},
+{
+"t": 1040,
+"text": "<think> Let's analyze the current situation. The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" which translates to \"make a wooden pl\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 608,
+"tok": 74
+},
+{
+"t": 1040,
+"text": "<think> Let's analyze the situation. The user is playing as Maax, a survival AI on Minecraft. The current chat shows a message from Lina: \"fais toi une pioche en bois\" which translates to \"make a wooden plank\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 495,
+"tok": 76
+},
+{
+"t": 1060,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 654,
+"tok": 81
+},
+{
+"t": 1060,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 393,
+"tok": 81
+},
+{
+"t": 1080,
+"text": "<meta> note \"jarrive\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 277,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 371,
+"tok": 81
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 398,
+"tok": 81
+},
+{
+"t": 1100,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 390,
+"tok": 81
+},
+{
+"t": 1100,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 385,
+"tok": 81
+},
+{
+"t": 1100,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 378,
+"tok": 81
+},
+{
+"t": 1120,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The chat shows a message from Lina: \"fais toi une pioche en bois\" (make a wooden plank). Then there's a note \"jarrive\" saved under key \"home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 381,
+"tok": 81
+}
+]

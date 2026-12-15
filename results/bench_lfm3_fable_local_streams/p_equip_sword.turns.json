@@ -1,0 +1,38 @@
+[
+{
+"t": 1020,
+"text": "<think> We need to produce a game turn for Minecraft survival server. The user gave us the current flux: obs, changes, resultats, evenements, chat line. We must write ONE turn in the specified format: a block\n<act> stonecut orange_banner item_frame expect: chests>=+6, hp==-1 in 2m\n<eot>",
+"ms": 1717,
+"tok": 92
+},
+{
+"t": 1040,
+"text": "<think> We need to produce a game turn for Minecraft survival server, in the specified format. The user gave an \"flux\" (fiche, changes, resultats, evenements, chat). We must write ONE turn: a block line(s) as\n<act> stonecut orange_banner item_frame expect: chests>=+6, hp==-1 in 2m\n<eot>",
+"ms": 838,
+"tok": 86
+},
+{
+"t": 1040,
+"text": "<act> craft iron_ore n=4 expect: have(raw_iron)>=+2, hp>=~-4 in 2m\n<eot>",
+"ms": 414,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> craft iron_ore n=4 expect: have(raw_iron)>=+2, hp>=~-4 in 2m\n<eot>",
+"ms": 256,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> craft iron_ore n=4 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 315,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> look $e1 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 453,
+"tok": 24
+}
+]

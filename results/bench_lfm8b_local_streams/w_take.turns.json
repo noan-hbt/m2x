@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 524,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 291,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 272,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 318,
+"tok": 34
+},
+{
+"t": 1040,
+"text": "<think> Let's break down the situation. The user is playing as Maax, a survival AI on Minecraft. The current observation shows that Lina has taken bread from the chest at @home. The AI (Maax) is currently at:\n<act> toss_junk expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 1140,
+"tok": 77
+},
+{
+"t": 1060,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, playing in real time, reading the flux M2X feed, and writing a turn. The user gave a scenario: Lina took bread from the chest at @home. \n<act> toss_junk expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 791,
+"tok": 76
+},
+{
+"t": 1080,
+"text": "<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X feed and writing a turn. The scenario: Lina has taken bread from the chest at @home. The AI currently is at a state: \"t\n<act> toss_junk expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 785,
+"tok": 78
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax, a Minecraft survival AI. The scenario: Lina has taken bread from the chest at @home. The AI (Maax) is currently at a state where they have just executed \"toss_junk expect:\n<act> toss_junk expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 702,
+"tok": 78
+}
+]

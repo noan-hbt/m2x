@@ -1,0 +1,12 @@
+banc M2X v1 (gel d5e2760e8d89cd61) | cerveau llama | monde sim | GPU NVIDIA GeForce RTX 4070 Laptop GPU | 2026-11-20 11:57
+
+tasks    success 7/26 | segments 154, invalid 16, lignes hors format 0 | tok/appel 31 | ms med 330 | s'arrete apres reussite 0/7
+reflex   success 2/8 | segments 26, invalid 0, lignes hors format 0 | tok/appel 27 | ms med 274
+         reaction (1er appel) med 244 ms, morts 6
+pro      success 0/5 | segments 230, invalid 0, lignes hors format 0 | tok/appel 32 | ms med 278
+         pro_wood_pickaxe     -- 23.5 s jeu
+         pro_stone_pickaxe    -- 7.0 s jeu
+         pro_iron_pickaxe     -- 15.0 s jeu
+         pro_diamond          -- 20.0 s jeu
+         pro_mine_rush        -- 70.0 s jeu, 12.86 minerais/min
+

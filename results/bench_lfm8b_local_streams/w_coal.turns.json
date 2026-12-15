@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 705,
+"tok": 33
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 320,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 304,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 303,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 281,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 291,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 316,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find chest in=chests n=5\n<eot>",
+"ms": 307,
+"tok": 29
+}
+]

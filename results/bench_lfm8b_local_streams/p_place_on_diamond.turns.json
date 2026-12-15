@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 643,
+"tok": 52
+},
+{
+"t": 1000,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 330,
+"tok": 52
+},
+{
+"t": 1020,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 321,
+"tok": 52
+},
+{
+"t": 1020,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 325,
+"tok": 52
+},
+{
+"t": 1020,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 341,
+"tok": 52
+},
+{
+"t": 1040,
+"text": "<meta> note \"I'll help you with your Minecraft survival actions. Let's see what you need.\"\n<act> mine cobblestone n=2 expect: have(cobblestone)>=2 in 1m\n<eot>",
+"ms": 349,
+"tok": 52
+}
+]

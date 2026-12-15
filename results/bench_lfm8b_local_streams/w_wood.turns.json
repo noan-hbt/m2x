@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 413,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 255,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the format described. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 700,
+"tok": 86
+},
+{
+"t": 1020,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the specified format. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 372,
+"tok": 85
+},
+{
+"t": 1040,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the specified format. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 346,
+"tok": 85
+},
+{
+"t": 1040,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the specified format. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 339,
+"tok": 85
+},
+{
+"t": 1040,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the specified format. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 330,
+"tok": 85
+},
+{
+"t": 1060,
+"text": "<think> The user is Maax, a Minecraft survival AI. The request is to produce a turn in the specified format. The input includes an observation (obs) and a chat message from Lina. The AI must respond with a \"0\n<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 341,
+"tok": 85
+}
+]

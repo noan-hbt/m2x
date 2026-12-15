@@ -1,0 +1,260 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 short_grass 2m S (-64,69,170)
+$b2 tall_grass 5m SE (-60,69,171) x2
+$b3 cornflower 8m S (-65,70,176)
+$b4 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 rabbit 12m SE adult
+$e1 rabbit 15m S adult
+$e2 sheep 15m S adult woolly
+$e3 sheep 16m SW adult woolly
+$e4 sheep 17m SW adult woolly
+$e5 rabbit 18m SE adult
+$e6 sheep 21m SE adult woolly
+$e7 sheep 25m SE adult woolly
+$e8 rabbit 26m SW adult
+$e9 sheep 27m SE adult woolly
+$e10 rabbit 31m SW adult
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 14s | +dirt 3, +raw_iron 3
+<d> -$e6 ; -$e7 ; -$e9 ; +$e11 rabbit 19m S adult
+<think> We need to produce the next turn for Maax. The current state is given in the observation: stream pos (-64,69,168) plains sky; entity list etc. The chat shows Lina says "mine un max de minerais pendant
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 5s | +raw_iron 3, +dirt 1
+<think> We need to produce the next turn for Maax. The current state: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So Lina is mining iron
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 4s | +raw_iron 3, +dirt 1
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 16s | +cobblestone 14, +raw_iron 3, +dirt 1
+<d> -$e5 ; +$e12 chicken 23m above-N adult
+<act> mine iron_ore n=2 expect: have(raw_iron)>=+2, hp>=~-4 in 3m
+<eot>
+<res> ok 4s | +cobblestone 2, +raw_iron 2
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 19s | +dirt 5, +raw_iron 3
+<d> -$e0 ; -$e1
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<q> scan radius=10 filter=mineral
+<eot>
+<res q> $b0 iron_ore 4m S (-105,64,179) ; $b1 iron_ore 5m S (-105,65,180) x2 ; $b2 iron_ore 11m SW (-111,67,184) x7 ; $b3 spruce_log 10m above-W (-110,75,174) tree ; $b4 short_grass 4m above (-104,71,176) ; $b5 dandelion 7m above-SE (-100,72,178) ; $b6 cornflower 11m above-SW (-111,72,183) ; $b7 coal_ore 5m NW (-108,67,173) x10 ; $b8 coal_ore 6m S (-104,67,182) x4 ; $b9 coal_ore 6m S (-106,67,182) x4 ; $e0 rabbit 18m above-E adult ; $e1 rabbit 18m above-SE adult ; $e2 rabbit 20m above-SE adult ; $e3 chicken 27m above-N adult ; $e4 chicken 27m above-N adult ; $e5 sheep 27m above-E adult woolly ; $e6 sheep 28m above-E adult woolly
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s
+<eot>
+<res> failed 0s no_target_known | $e7 is gone
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 7s | +cobblestone 5, +raw_iron 3
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 14s | +cobblestone 13, +raw_iron 3
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 5s | +raw_iron 3, +cobblestone 2
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 16s | +cobblestone 15, +raw_iron 3
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says "mine un max de minerais pendant 10 min". So L+
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> ok 8s | +cobblestone 5, +raw_iron 3
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8
+<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+8

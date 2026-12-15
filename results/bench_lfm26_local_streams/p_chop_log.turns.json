@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> mine oak_log n=5 expect: have(oak_planks)>=+5 in 3m\n<eot>",
+"ms": 539,
+"tok": 30
+},
+{
+"t": 1092,
+"text": "<act> mine oak_log n=5 expect: have(oak_planks)>=+5 in 3m\n<eot>",
+"ms": 330,
+"tok": 29
+}
+]

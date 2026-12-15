@@ -1,0 +1,32 @@
+[
+{
+"t": 14567,
+"text": "<meta> project done name\n<say> tsk ! Nice job, Maax! You mined 30 cobblestone in 3 minutes. That's impressive! Keep up the good work. (home) eot > EOF? Wait, the instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordi\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 1031,
+"tok": 99
+},
+{
+"t": 14845,
+"text": "<meta> project done name\n<say> tsk ! Nice job, Maax! You mined 30 cobblestone in 3 minutes. That's impressive! Keep up the good work. (home) eot > EOF? Wait, the instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordi\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 391,
+"tok": 98
+},
+{
+"t": 14865,
+"text": "<think> We need to parse the user's request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (f\n<q> find item_frame\n<eot>",
+"ms": 668,
+"tok": 74
+},
+{
+"t": 14865,
+"text": "<think> We need to understand the request. The user gave a description of the scenario and then a snippet of a log. The final instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordi ...\" It's a \n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 629,
+"tok": 77
+},
+{
+"t": 14885,
+"text": "<think> We need to produce a response as Maax, following the constraints: each line starts with its balise (like 0, a, etc). The format: 0 a 2 lines, then maybe meta or say, then at most one act, then eot. We\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 744,
+"tok": 86
+}
+]

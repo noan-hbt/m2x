@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 712,
+"tok": 32
+},
+{
+"t": 1000,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 285,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 290,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 224,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 314,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<act> eat food=apple until(have(apple)>=1) expect: food>=0 in 10s\n<eot>",
+"ms": 242,
+"tok": 29
+}
+]

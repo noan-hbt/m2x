@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> equip diamond_sword slot=hand expect: have(diamond_sword)>=1 in 5s\n<eot>",
+"ms": 625,
+"tok": 31
+},
+{
+"t": 1006,
+"text": "<act> equip diamond_sword slot=hand expect: have(diamond_sword)>=1 in 5s\n<eot>",
+"ms": 241,
+"tok": 29
+}
+]

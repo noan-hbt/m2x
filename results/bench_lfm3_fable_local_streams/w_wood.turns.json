@@ -1,0 +1,68 @@
+[
+{
+"t": 1020,
+"text": "<think> We need to produce the next turn for player Lina. The flux shows:\n<meta> note \"t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\"\n<meta> note \"inv - ; free 36/36\"\n<meta> blueprint none size=(2,6,1) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(4,0,4)) ; wall c (4,3,4) (0,0,0) ; door oak_door (2,1,0) }\n<q> scan radius=5 filter=plain_feed\n<eot>",
+"ms": 1770,
+"tok": 189
+},
+{
+"t": 1060,
+"text": "<think> We need to produce the next turn for player Lina. The flux shows a previous result from a scan (presumably done by someone else, maybe me in a prior turn). The current state: It's day 1 hour 7:00? The\n<meta> note \"t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15\" key=now\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\"\n<meta> note \"inv - ; free 36/36\"\n<q> scan radius=5 filter=plain_feed\n<eot>",
+"ms": 1234,
+"tok": 157
+},
+{
+"t": 1060,
+"text": "<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 710,
+"tok": 33
+},
+{
+"t": 1080,
+"text": "<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 303,
+"tok": 30
+},
+{
+"t": 1080,
+"text": "<think> We need to produce the next turn for player Lina. The flux shows a previous result from a scan (presumably done by someone else, maybe me in a prior turn). The current state: It's day 1 hour 7:00? The\n<meta> note \"t 1d 07:00 day ; pos (0,66,0) plains sky ; light 15\"\n<meta> note \"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\"\n<meta> note \"inv - ; free 36/36\"\n<q> scan radius=5 filter=plain_feed\n<eot>",
+"ms": 529,
+"tok": 148
+},
+{
+"t": 1080,
+"text": "<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 273,
+"tok": 30
+},
+{
+"t": 1100,
+"text": "<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 278,
+"tok": 30
+},
+{
+"t": 1100,
+"text": "<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 317,
+"tok": 30
+},
+{
+"t": 1120,
+"text": "<think> We need to produce the next turn for player Lina. The current state from the flux: after a scan result (presumably done by me in a prior turn), player Lina performed a \"look $e0 until(light==15)\" loop\n<act> look $e0 until(light==15) expect: near($e0)==1 in 2m\n<eot>",
+"ms": 783,
+"tok": 84
+},
+{
+"t": 1120,
+"text": "<act> wait 8m until(near($e0)>0) expect: near($e0)==1 in 12m\n<eot>",
+"ms": 609,
+"tok": 33
+},
+{
+"t": 10740,
+"text": "<act> wait 2m until(near($e0)>0) expect: near($e0)==1 in 12m\n<eot>",
+"ms": 403,
+"tok": 33
+}
+]

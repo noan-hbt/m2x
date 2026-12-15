@@ -1,0 +1,8 @@
+[
+{
+"t": 14529,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 242,
+"tok": 27
+}
+]

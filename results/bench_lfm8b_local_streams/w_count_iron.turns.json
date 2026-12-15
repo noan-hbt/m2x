@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 662,
+"tok": 30
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 325,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 287,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 292,
+"tok": 29
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 267,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 268,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 291,
+"tok": 29
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=value\n<q> find iron_ingot in=chests\n<eot>",
+"ms": 316,
+"tok": 29
+}
+]

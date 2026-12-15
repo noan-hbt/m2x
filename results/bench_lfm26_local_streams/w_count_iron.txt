@@ -1,0 +1,50 @@
+<obs>
+t 1d 07:00 day ; pos (-144,65,-96) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 7, cobblestone 20 ; free 34/36
+blocks
+$b0 red_mushroom 9m NW (-152,65,-101)
+$b1 oak_log 6m S (-145,65,-90) tree
+$b2 birch_log 8m W (-152,65,-96) tree
+$b3 oak_log 8m NW (-151,65,-100) tree
+$b4 oak_log 8m S (-146,65,-88) tree
+$b5 birch_log 9m SW (-149,65,-89) tree
+$b6 short_grass 1m W (-145,65,-96)
+$b7 lily_of_the_valley 5m W (-149,65,-98)
+$b8 dandelion 7m W (-151,65,-95)
+entities
+chests
+</obs>
+<chat Lina> t as combien de fer sur toi ?
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7
+<act> say "tu as 7 fer_ingot sur toi" max=7 until(have(iron_ingot)>=+1) expect: have(iron_ingot)>=+7 in 10s
+<eot>
+<res> ok 0s
+<ev> surprise have(iron_ingot)>=+7

@@ -1,0 +1,119 @@
+<obs>
+t 1d 07:00 day ; pos (64,78,32) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 cactus 6m below-SW (61,73,34) x3
+$b1 dead_bush 8m below-SW (62,71,36)
+$b2 oak_log 8m NW (61,80,25) tree
+$b3 short_grass 2m E (66,78,32) x4
+$b4 dandelion 5m S (66,78,37)
+$b5 azure_bluet 8m SE (69,78,38)
+$b6 coal_ore 11m below-E (72,71,35) x6
+entities
+$e0 rabbit 27m SE adult
+$e1 rabbit 28m S adult
+$e2 sheep 30m above-NW adult woolly
+chests
+</obs>
+<chat Lina> go pioche en pierre
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1
+<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s
+<eot>
+<res> failed 0s no_target_known | no more stone_pressure_plate within 32
+<ev> surprise have(stone_pressure_plate)>=+1

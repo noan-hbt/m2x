@@ -1,0 +1,362 @@
+[
+{
+"t": 1000,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 532,
+"tok": 32
+},
+{
+"t": 1809,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 224,
+"tok": 32
+},
+{
+"t": 2079,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 283,
+"tok": 32
+},
+{
+"t": 2079,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 267,
+"tok": 32
+},
+{
+"t": 2079,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 269,
+"tok": 32
+},
+{
+"t": 2079,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 276,
+"tok": 32
+},
+{
+"t": 2099,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 271,
+"tok": 32
+},
+{
+"t": 2099,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 274,
+"tok": 32
+},
+{
+"t": 2099,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 265,
+"tok": 32
+},
+{
+"t": 2099,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 260,
+"tok": 32
+},
+{
+"t": 2119,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 263,
+"tok": 32
+},
+{
+"t": 2119,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 259,
+"tok": 32
+},
+{
+"t": 2119,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 277,
+"tok": 32
+},
+{
+"t": 2139,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 322,
+"tok": 32
+},
+{
+"t": 2139,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 301,
+"tok": 32
+},
+{
+"t": 2139,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 308,
+"tok": 32
+},
+{
+"t": 2139,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 262,
+"tok": 32
+},
+{
+"t": 2159,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 315,
+"tok": 32
+},
+{
+"t": 2159,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 272,
+"tok": 32
+},
+{
+"t": 2159,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 307,
+"tok": 32
+},
+{
+"t": 2179,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 308,
+"tok": 32
+},
+{
+"t": 2179,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 290,
+"tok": 32
+},
+{
+"t": 2179,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 308,
+"tok": 32
+},
+{
+"t": 2199,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 309,
+"tok": 32
+},
+{
+"t": 2199,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 308,
+"tok": 32
+},
+{
+"t": 2199,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 290,
+"tok": 32
+},
+{
+"t": 2199,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 306,
+"tok": 32
+},
+{
+"t": 2219,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 277,
+"tok": 32
+},
+{
+"t": 2219,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 300,
+"tok": 32
+},
+{
+"t": 2219,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 316,
+"tok": 32
+},
+{
+"t": 2239,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 308,
+"tok": 32
+},
+{
+"t": 2239,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 301,
+"tok": 32
+},
+{
+"t": 2239,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 322,
+"tok": 32
+},
+{
+"t": 2259,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 297,
+"tok": 32
+},
+{
+"t": 2259,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 313,
+"tok": 32
+},
+{
+"t": 2259,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 310,
+"tok": 32
+},
+{
+"t": 2259,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 297,
+"tok": 32
+},
+{
+"t": 2279,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 272,
+"tok": 32
+},
+{
+"t": 2279,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 275,
+"tok": 32
+},
+{
+"t": 2279,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 316,
+"tok": 32
+},
+{
+"t": 2299,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 299,
+"tok": 32
+},
+{
+"t": 2299,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 264,
+"tok": 32
+},
+{
+"t": 2299,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 273,
+"tok": 32
+},
+{
+"t": 2299,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 272,
+"tok": 32
+},
+{
+"t": 2319,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 272,
+"tok": 32
+},
+{
+"t": 2319,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 264,
+"tok": 32
+},
+{
+"t": 2319,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 268,
+"tok": 32
+},
+{
+"t": 2339,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 281,
+"tok": 32
+},
+{
+"t": 2339,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 274,
+"tok": 32
+},
+{
+"t": 2339,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 273,
+"tok": 32
+},
+{
+"t": 2339,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 255,
+"tok": 32
+},
+{
+"t": 2359,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 265,
+"tok": 32
+},
+{
+"t": 2359,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 280,
+"tok": 32
+},
+{
+"t": 2359,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 270,
+"tok": 32
+},
+{
+"t": 2359,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 279,
+"tok": 32
+},
+{
+"t": 2379,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 281,
+"tok": 32
+},
+{
+"t": 2379,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 257,
+"tok": 32
+},
+{
+"t": 2379,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 267,
+"tok": 32
+},
+{
+"t": 2399,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 283,
+"tok": 32
+},
+{
+"t": 2399,
+"text": "<act> mine iron_ore n=10 near=$b0 expect: have(raw_iron)>=+10 in 10m\n<eot>",
+"ms": 268,
+"tok": 32
+}
+]

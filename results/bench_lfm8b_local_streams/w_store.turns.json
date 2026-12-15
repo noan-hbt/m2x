@@ -1,0 +1,110 @@
+[
+{
+"t": 1020,
+"text": "<meta> note \"range ta cobble dans le coffre\" key=range_ta_cobble_in_coffre\n<act> explore dir=north radius=10 prefer=wooded_badlands expect: dist(#zombie)<3 in 30s\n<eot>",
+"ms": 1168,
+"tok": 69
+},
+{
+"t": 1034,
+"text": "<meta> note \"range_ta_cobble_in_coffre\" key=range_ta_cobble_in_coffre\n<act> explore dir=north radius=10 prefer=wooded_badlands expect: dist(#zombie)<3 in 30s\n<eot>",
+"ms": 433,
+"tok": 67
+},
+{
+"t": 1088,
+"text": "<think> Let's break down the situation. The user is Maax, a Minecraft survival AI playing on a server. The request is to write a turn based on the given input. The input includes an observation (obs) and a ch\n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 1431,
+"tok": 120
+},
+{
+"t": 1088,
+"text": "<think> Let's break down the situation. The user is Maax, a Minecraft survival AI playing on a server. The request is to write a turn based on the given input. The input includes an observation (obs) and a ch\n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 476,
+"tok": 117
+},
+{
+"t": 1108,
+"text": "<think> Let's analyze the situation. The user is Maax, a Minecraft survival AI playing on a server. The request is to write a turn based on the given input. The input includes an observation (obs) and a chat.\n<q> find item_frame\n<eot>",
+"ms": 589,
+"tok": 62
+},
+{
+"t": 1108,
+"text": "<think> Let's break down the situation. The user is Maax, a Minecraft survival AI playing on a server. The request is to write a turn based on the given input. The input includes an observation (obs) and a ch\n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 545,
+"tok": 117
+},
+{
+"t": 1128,
+"text": "<think> The user wants a turn response in French, lowercase, no emojis, no extra formatting, ending with eot. The input includes an observation: \"t 1d 07:00 day ; pos (-40,65,40) forest sky ; light 15 body hp\n<q> find item_frame\n<eot>",
+"ms": 753,
+"tok": 74
+},
+{
+"t": 1148,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 851,
+"tok": 118
+},
+{
+"t": 1148,
+"text": "<think> Let's analyze the situation. The user is Maax, a Minecraft survival AI playing on a server. The request is to write a turn based on the given input. The input includes an observation (obs) and a chat.\n<q> find item_frame\n<eot>",
+"ms": 572,
+"tok": 62
+},
+{
+"t": 1168,
+"text": "<think> We have an observation: the player is at (-40,65,40) in a forest with light 15. There's a chest at (-37,65,43) and other blocks. The chat from Lina: \"range ta cobble dans le coffre\". The AI previously\n<act> explore dir=north radius=10 prefer=wooded_badlands expect: dist(#zombie)<3 in 30s\n<eot>",
+"ms": 926,
+"tok": 99
+},
+{
+"t": 1197,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message. The AI must respond with a short line, no emojis, no extra formatting, ending\n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 693,
+"tok": 115
+},
+{
+"t": 1217,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 745,
+"tok": 117
+},
+{
+"t": 1217,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 673,
+"tok": 117
+},
+{
+"t": 1237,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 607,
+"tok": 117
+},
+{
+"t": 1257,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 598,
+"tok": 117
+},
+{
+"t": 1257,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 550,
+"tok": 117
+},
+{
+"t": 1277,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 570,
+"tok": 117
+},
+{
+"t": 1277,
+"text": "<think> The user wants a turn response as Maax, a Minecraft survival AI. The input includes an observation and a chat message from Lina. The AI must respond with a short line, no emojis, no extra formatting, \n<say> message from Lina. The AI must respond with a short line, no emojis, no extra formatting, and end with eot. The response should be in French (as per Maax's style), using lowercase, no accents or apost\n<q> find item_frame\n<eot>",
+"ms": 589,
+"tok": 117
+}
+]

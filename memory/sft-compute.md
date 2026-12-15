@@ -12,5 +12,5 @@ chirurgie et le SFT final après chirurgie.
 
 **Why:** budget Colab 200 u/mois réservé aux étapes finales ; le PC ne coûte rien mais 8 Go imposent 4 bits,
 séquences ≤ 4k et perte calculée seulement sur les positions cibles (vocab 250k).
-**How to apply:** ne pas lancer d'essai sur Colab sans demander ; garder le pilote local court ; sur vast, louer à
+**How to apply:** (remplacé le 2026-12-15 par [[colab-unlimited]] : Colab sans redemander) ; garder le pilote local court ; sur vast, louer à
 l'heure et couper l'instance après. Voir [[m2x-plan]], [[compute-nights]], [[environments]].

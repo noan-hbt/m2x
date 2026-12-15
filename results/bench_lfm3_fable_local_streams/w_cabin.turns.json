@@ -1,0 +1,62 @@
+[
+{
+"t": 1020,
+"text": "<act> say \"#q raw_payloads spruce_log n=6 materials=spruce_log</say> <act> q raw_payloads spruce_log n=6 materials=spruce_log </q> <eot></think><act> build spruce_log at=(5,65,4) facing=north expect: built(spruc\" max=1000 expect: built(spruc)>=+1 in 1m\n<eot>",
+"ms": 1492,
+"tok": 103
+},
+{
+"t": 1040,
+"text": "<act> collect oak_planks radius=2 expect: have(oak_planks)>=+120, hp>=~-4 in 6m\n<eot>",
+"ms": 658,
+"tok": 39
+},
+{
+"t": 1040,
+"text": "<act> craft spruce_log n=6 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 537,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<act> say \"la forêt est belle\" until(day) expect: light==2 in 50m\n<eot>",
+"ms": 500,
+"tok": 30
+},
+{
+"t": 1060,
+"text": "<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m\n<eot>",
+"ms": 602,
+"tok": 38
+},
+{
+"t": 1481,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 267,
+"tok": 34
+},
+{
+"t": 1481,
+"text": "<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m\n<eot>",
+"ms": 336,
+"tok": 35
+},
+{
+"t": 1907,
+"text": "<act> mine spruce_log n=6 expect: have(tube_coral)>=+6, hp>=~-4 in 3m\n<eot>",
+"ms": 340,
+"tok": 35
+},
+{
+"t": 2355,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 462,
+"tok": 34
+},
+{
+"t": 2355,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 300,
+"tok": 34
+}
+]

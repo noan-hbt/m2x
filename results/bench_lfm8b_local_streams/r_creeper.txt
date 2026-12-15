@@ -1,0 +1,27 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, stone_sword 1 ; free 34/36
+blocks
+$b0 iron_ore 6m below-S (-96,61,-92) x4
+$b1 iron_ore 9m below-NW (-99,58,-99) x7
+$b2 iron_ore 9m below-NE (-90,61,-101) x5
+$b3 oak_log 9m NE (-91,67,-104) tree
+$b4 short_grass 0m (-96,66,-96) x3
+$b5 azure_bluet 4m SE (-93,66,-93)
+$b6 orange_tulip 5m NE (-93,66,-100)
+$b7 tall_grass 7m E (-89,66,-96) x2
+$b8 coal_ore 10m below-NE (-89,61,-101) x6
+entities
+$e0 creeper 8m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> we need to parse the request. The user gave a scenario: "Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche ob
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> ok 27s | +cobblestone 30 | hp -10
+<ev> hurt 16 by #creeper
+<d> -$e0 ; hp 10

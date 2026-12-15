@@ -1,0 +1,59 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, stone_pickaxe 1, bread 4 ; free 33/36
+blocks
+$b0 iron_ore 9m below-NW (-101,59,-100) x4
+$b1 oak_log 6m E (-90,66,-98) tree
+$b2 oak_log 10m SW (-104,65,-90) tree
+$b3 short_grass 1m SW (-97,66,-95)
+$b4 tall_grass 4m SW (-99,66,-94) x2
+$b5 red_tulip 6m SW (-101,66,-93)
+$b6 white_tulip 6m N (-98,65,-102)
+$b7 cornflower 7m NE (-91,66,-101)
+$b8 azure_bluet 11m NW (-104,65,-103)
+$b9 coal_ore 9m below-S (-98,61,-89)
+$b10 coal_ore 10m below-S (-99,61,-88)
+$b11 coal_ore 10m below-S (-98,60,-88) x2
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<ev> hurt 3 by #zombie
+<d> hp 17
+<think> We need to produce the next turn for Maax. The input is a flux: obs, changes, resultats, evenements, even more. Then we must write ONE turn in the specified format: lines starting with tags like "look
+<act> look $e0 until(chests==1) expect: near(zombie)==0 in 30s
+<eot>
+<res> ok 0s
+<ev> surprise near(zombie)==0
+<act> mine stone n=4 expect: have(cobblestone)>=+4, hp>=+4 in 2m
+<eot>
+<res> ok 5s | +cobblestone 4, +dirt 1 | hp -8
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> surprise hp>=+4
+<d> hp 9
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<d> hp 4
+<think> We need to produce the next turn for Maax, given the flux. The provided "tuple" appears to be a previous turn (maybe from an earlier prompt) but we must generate fresh based on the current flux. Let's
+<think> We have the current flux in the user message:
+<say> ... (that's just context? Actually the user gave a whole block labeled "t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4 body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 4s died | -bread 4, -cobblestone 4, -dirt 2, -iron_sword 1, -stone_pickaxe 1 | hp -4 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (-96,64,-96)
+<ev> surprise have(cobblestone)>=+30
+<d> -$e0 ; hp 20
+<act> mine stone n=4 expect: have(cobblestone)>=+4, hp>=+4 in 2m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+4
+<ev> surprise hp>=+4

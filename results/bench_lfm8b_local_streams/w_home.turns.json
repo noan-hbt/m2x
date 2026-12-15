@@ -1,0 +1,50 @@
+[
+{
+"t": 1175,
+"text": "<meta> note \"Lina\" key=home\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 501,
+"tok": 37
+},
+{
+"t": 1336,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche ob\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 741,
+"tok": 83
+},
+{
+"t": 1466,
+"text": "<think> We need to understand the request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie...\". They gave an observation (obs) and an action (act) sequence. The request: \"T\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 617,
+"tok": 76
+},
+{
+"t": 1596,
+"text": "<think> We need to produce a response according to the instructions. The user says: \"Ton ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en une ligne et termine par eot without act.\" So\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 685,
+"tok": 71
+},
+{
+"t": 1722,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 330,
+"tok": 22
+},
+{
+"t": 1900,
+"text": "<think> We need to parse the request. The user gave a scenario: we are Maax, an AI player in a Minecraft survival server. We read the flux (obs) and write a turn. The obs includes a series of actions and chat\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 817,
+"tok": 73
+},
+{
+"t": 2030,
+"text": "<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 316,
+"tok": 22
+},
+{
+"t": 2180,
+"text": "<think> Let's break down the request. The user has provided a series of actions and observations. The initial action is \"explore dir=east radius=32 expect: ok in 1m\". Then there's an \"eot\" (end of turn) and a\n<act> explore dir=east radius=32 expect: ok in 1m\n<eot>",
+"ms": 830,
+"tok": 79
+}
+]

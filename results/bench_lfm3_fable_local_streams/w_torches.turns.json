@@ -1,0 +1,50 @@
+[
+{
+"t": 1040,
+"text": "<think> We need to produce a Minecraft survival server turn as Maax. The input: obs line and a chat line. The chat message is from player Lina: \"fais des torches\" which means \"make torches\" (in French, \"crete\n<act> whisper $e0 \"$toks` maybe? But we need to parse the flux. The provided obs: it's a world scan snapshot at timestamp 2026-07-07 07:00:00 day. It includes pos (-80,65,48) plains sky; blocks listed, entities list. We\" timeout=1h max=3 expect: ok in 2m\n<eot>",
+"ms": 2405,
+"tok": 158
+},
+{
+"t": 1080,
+"text": "<think> We need to produce a Minecraft survival server turn as Maax. The input includes an obs (world scan snapshot) and a chat line from player Lina: \"fais des torches\". We must write ONE turn in the spec's \n<act> stonecut shaper_armor_trim_smithing_template tag:logs expect: near(#zombie)==0 in 30s\n<eot>",
+"ms": 2181,
+"tok": 107
+},
+{
+"t": 1100,
+"text": "<act> whisper $e1 \"$toks` — Lina points at the second rabbit entity (same tag adult, nearest). Body: near($e1)=1 (>=+1 needed? rule: must be > cond or >= for some? spec says \" until(hostile>10) expect: near(copper_golem)==2 in 30s\n<eot>",
+"ms": 1208,
+"tok": 85
+},
+{
+"t": 1120,
+"text": "<act> whisper $e1 \"$toks` — Lina points at the second rabbit entity (same tag adult, nearest). Body: near($e1)=1 (>=+1 needed? rule: must be > cond or >= for some? spec says \" until(hostile>10) expect: near(copper_golem)==2 in 30s\n<eot>",
+"ms": 330,
+"tok": 81
+},
+{
+"t": 1120,
+"text": "<act> whisper $e1 \"$toks` — Lina cible le deuxième animal (même tag adult, le plus proche). Body: near($e1)=1 (>=0 requis ? la règle dit : doit être > cond ou >= pour certains ?). spec says \" until(hostile>10) expect: near(copper_golem)==2 in 30s\n<eot>",
+"ms": 588,
+"tok": 86
+},
+{
+"t": 1140,
+"text": "<think> We need to produce a Minecraft survival turn as Maax. The input: obs line and a chat line. The chat message is from player Lina: \"fais des torches\". In French, \"fais des torches\" means \"make torches\"(\n<act> whisper $e0 \"$toks` maybe? But we need to parse the flux. The provided obs: it's a world scan snapshot at timestamp 2026-07-07 07:00:00 day. It includes pos (-80,65,48) plains sky; blocks listed, entities list. We\" timeout=1h max=3 expect: ok in 2m\n<eot>",
+"ms": 709,
+"tok": 146
+},
+{
+"t": 1160,
+"text": "<act> whisper $e0 \"$toks` — Lina veut des torches au loin (entité rabbit, cible $e0). Body: near($e0)==1 (>=1 requis ? la règle dit : doit être > cond ou >= pour certains ?). spec says \" until(hostile>10) expect: near(copper_golem)==2 in 30s\n<eot>",
+"ms": 665,
+"tok": 88
+},
+{
+"t": 1160,
+"text": "<act> whisper $e0 \"$toks` — Lina pointe vers un chien au loin (entité rabbit, cible $e0). Body: near($e0)==1 (>=1 requis ? la règle dit : doit être > cond ou >= pour certains ?). spec says \" until(hostile>10) expect: near(copper_golem)==2 in 30s\n<eot>",
+"ms": 483,
+"tok": 90
+}
+]

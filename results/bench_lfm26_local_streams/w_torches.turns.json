@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> craft torch n=8 expect: have(torch)>=+8 in 5s\n<eot>",
+"ms": 479,
+"tok": 25
+},
+{
+"t": 1020,
+"text": "<act> craft torch n=8 expect: have(torch)>=+8 in 5s\n<eot>",
+"ms": 225,
+"tok": 25
+}
+]

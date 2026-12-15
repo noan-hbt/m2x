@@ -1,0 +1,334 @@
+<obs>
+t 1d 07:00 day ; pos (136,65,56) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 short_grass 0m (136,65,56)
+$b1 cornflower 1m E (137,65,56)
+$b2 poppy 6m SE (140,65,60)
+$b3 tall_grass 7m S (135,65,63) x2
+entities
+$e0 squid 31m SW
+chests
+</obs>
+<chat Lina> trouve des diamants
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+20
+<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+20
+<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+20
+<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+20
+<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+5
+<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+5
+<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+5
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+10
+<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m
+<eot>
+<res> failed 0s no_target_known | no more diamond_ore within 32
+<ev> surprise have(diamond)>=+5

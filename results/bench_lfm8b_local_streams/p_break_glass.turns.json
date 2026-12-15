@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"casse la vitre\" key=casse_glass\n<act> break $b3 expect: have(glass)>=1 in 2s\n<eot>",
+"ms": 585,
+"tok": 43
+},
+{
+"t": 1028,
+"text": "<meta> note \"casse la vitre\" key=casse_glass\n<act> break $b3 expect: have(glass)>=1 in 2s\n<eot>",
+"ms": 196,
+"tok": 40
+}
+]

@@ -1,0 +1,98 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 673,
+"tok": 37
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 375,
+"tok": 33
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 321,
+"tok": 33
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 286,
+"tok": 33
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 314,
+"tok": 33
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 337,
+"tok": 33
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 312,
+"tok": 33
+},
+{
+"t": 1040,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 313,
+"tok": 33
+},
+{
+"t": 1060,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 307,
+"tok": 33
+},
+{
+"t": 1060,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 295,
+"tok": 33
+},
+{
+"t": 1060,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 304,
+"tok": 33
+},
+{
+"t": 1080,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 342,
+"tok": 33
+},
+{
+"t": 1080,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 321,
+"tok": 33
+},
+{
+"t": 1080,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 312,
+"tok": 33
+},
+{
+"t": 1100,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 299,
+"tok": 33
+},
+{
+"t": 1100,
+"text": "<meta> note \"Lina\" key=home\n<q> find iron_pickaxe in=chests n=5\n<eot>",
+"ms": 303,
+"tok": 33
+}
+]

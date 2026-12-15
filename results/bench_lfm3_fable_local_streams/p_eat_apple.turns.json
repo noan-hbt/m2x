@@ -1,0 +1,38 @@
+[
+{
+"t": 1200,
+"text": "<think> We need to produce the next turn for Maax. The flux shows:\n<meta> task done -3\n<meta> task done 0\n<meta> note \"player Lina is eating a fruit (apple) from chest 12\" key=task\n<meta> mark eat\n<act> say \"Eat an apple\" until(ok) expect: in_lava, food==1, sat==0, ok, night, day, rain, inv_full, sky, light==15, time==1, day | (chests>20), chests==19, chests==12, idle, near(zombie)==0, hp==20, hp==20, food==10, food==10, armor==2, armor==2, air==3, air==3, y==1, xp==100, light==20, light==20, light==20, light==15, light==15, light==16, light==16, light==19, light==19, light==14, light==14, light==13, light==13, light==12, light==12, y==1, xp==100, light==16, light==16, light==15, light==15, light==14, light==14, light==13, light==13, light==12, light==12, y==1, xp==100, light==17, light==17, light==18, light==19, light==20, light==21, light==22, light==23, light==24, light==25, light==26, light==27, light==28, light==29, light==30, light==31, light==32, light==33, light==34, light==35, light==36, light==37, light==38, light==39, light==40, light==41, light==42, light==43, light==44, light==45, light==46, light==47, light==48, light==49, light==50, light==51, light==52, light==53, light==54, light==55, light==56, light==57, light==58, light==59, light==60, light==61, light==62, light==63, light==64, light==65, light==66, light==67, light==68, light==69, light==70, light==71, light==72, light==73, light==74, light==75, light==76, light==77, light==78, light==79, light==80, light==81, light==82, light==83, light==84, light==85, light==86, light==87, light==88, light==89, light==90, light==91, light==92, light==93, light==94, light==95, light==96, light==97, light==98, light==99, light==100, y==2, xp==101, xp==102, xp==103, xp==104, xp==105, xp==106, xp==107, xp==108, xp==109, xp==110, xp==111, xp==112, xp==113, xp==114, xp==115, xp==116, xp==117, xp==118, xp==119, xp==120, x",
+"ms": 10677,
+"tok": 1024
+},
+{
+"t": 1220,
+"text": "<act> mine $b3 expect: have(raw_iron)>=+1, hp>=~-4 in 14m\n<eot>",
+"ms": 603,
+"tok": 32
+},
+{
+"t": 1328,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the flux after the apple task done. Let's parse carefully what the flux shows at the end (the \"resultats\" section). The flux is\n<meta> task done -3\n<meta> task done 0\n<meta> note \"player Lina is eating a fruit (apple) from chest 12\" key=task\n<meta> mark eat\n<act> say \"Eat an apple\" until(ok) expect: in_lava, food==1, sat==0, ok, night, day, rain, inv_full, sky, light==15, time==1, day | (chests>20), chests==19, chests==12, idle, near(zombie)==0, hp==20, hp==20, food==10, food==10, armor==2, armor==2, air==3, air==3, y==1, xp==100, light==20, light==20, light==20, light==15, light==15, light==16, light==16, light==19, light==19, light==14, light==14, light==13, light==13, light==12, light==12, y==1, xp==100, light==17, light==17, light==18, light==19, light==20, light==21, light==22, light==23, light==24, light==25, light==26, light==27, light==28, light==29, light==30, light==31, light==32, light==33, light==34, light==35, light==36, light==37, light==38, light==39, light==40, light==41, light==42, light==43, light==44, light==45, light==46, light==47, light==48, light==49, light==50, light==51, light==52, light==53, light==54, light==55, light==56, light==57, light==58, light==59, light==60, light==61, light==62, light==63, light==64, light==65, light==66, light==67, light==68, light==69, light==70, light==71, light==72, light==73, light==74, light==75, light==76, light==77, light==78, light==79, light==80, light==81, light==82, light==83, light==84, light==85, light==86, light==87, light==88, light==89, light==90, light==91, light==92, light==93, light==94, light==95, light==96, light==97, light==98, light==99, light==100, y==2, xp==101, xp==102, xp==103, xp==104, xp==105, xp==106, xp==107, xp==108, xp==109, xp==110, xp==111, xp==112, xp==113, xp==114, xp==115, xp==116, xp==117, xp==118, xp==119, xp==120, xp==121, xp==122, xp==123, xp==124, xp==125, xp==126, xp==127, xp==128, xp==129, xp==130, xp==131, xp==132, xp==133, xp==134, xp==135, xp==136, xp==137, xp==138, xp==139, xp==140, xp==141, xp==142, xp==143, xp==144, xp==145, xp==146, xp==147, xp==148, xp==149, xp==150, xp==151, xp==152, xp==153, xp==154, xp==155, xp==156, xp==157, xp==158, xp==159, xp==160, xp==161, xp==162, xp==163, xp==164, xp==165, xp==166, xp==167, xp==168, xp==169, xp==170, xp==171, xp==172, xp==173, xp==174, xp==175, xp==176, xp==177, xp==178, xp==179, xp==180,",
+"ms": 4638,
+"tok": 1024
+},
+{
+"t": 1348,
+"text": "<think> We need to produce the next turn for Maax given the current state after the apple task done. The flux shows a long result list; I need to parse what changed from the previous state (before the apple).\n<say> Eat an apple\n<eot>",
+"ms": 820,
+"tok": 57
+},
+{
+"t": 1408,
+"text": "<act> collect apple until(ok) expect: in_lava, food==2, sat==0, ok, night, day, rain, inv_full, sky, light==15, time==2, day | (chests>20), chests==12, idle, near(zombie)==0, hp==20, hp==20, food==10, food==10, armor==3, armor==3, air==3, air==3, y==1, xp==100, light==17, light==17, light==18, light==19, light==20, light==21, light==22, light==23, light==24, light==25, light==26, light==27, light==28, light==29, light==30, light==31, light==32, light==33, light==34, light==35, light==36, light==37, light==38, light==39, light==40, light==41, light==42, light==43, light==44, light==45, light==46, light==47, light==48, light==49, light==50, light==51, light==52, light==53, light==54, light==55, light==56, light==57, light==58, light==59, light==60, light==61, light==62, light==63, light==64, light==65, light==66, light==67, light==68, light==69, light==70, light==71, light==72, light==73, light==74, light==75, light==76, light==77, light==78, light==79, light==80, light==81, light==82, light==83, light==84, light==85, light==86, light==87, light==88, light==89, light==90, light==91, light==92, light==93, light==94, light==95, light==96, light==97, light==98, light==99, light==100, y==2, xp==101, xp==102, xp==103, xp==104, xp==105, xp==106, xp==107, xp==108, xp==109, xp==110, xp==111, xp==112, xp==113, xp==114, xp==115, xp==116, xp==117, xp==118, xp==119, xp==120, xp==121, xp==122, xp==123, xp==124, xp==125, xp==126, xp==127, xp==128, xp==129, xp==130, xp==131, xp==132, xp==133, xp==134, xp==135, xp==136, xp==137, xp==138, xp==139, xp==140, xp==141, xp==142, xp==143, xp==144, xp==145, xp==146, xp==147, xp==148, xp==149, xp==150, xp==151, xp==152, xp==153, xp==154, xp==155, xp==156, xp==157, xp==158, xp==159, xp==160, xp==161, xp==162, xp==163, xp==164, xp==165, xp==166, xp==167, xp==168, xp==169, xp==170, xp==171, xp==172, xp==173, xp==174, xp==175, xp==176, xp==177, xp==178, xp==179, xp==180, xp==181, xp==182, xp==183, xp==184, xp==185, xp==186, xp==187, xp==188, xp==189, xp==190, y==3, xp==101, xp==102, xp==103, xp==104, xp==105, xp==106, xp==107, xp==108, xp==109, xp==110, xp==111, xp==112, xp==113, xp==114, xp==115, xp==116, xp==117, xp==118, xp==119, xp==120, xp==121, xp==122, xp==123, xp",
+"ms": 2985,
+"tok": 1024
+},
+{
+"t": 1428,
+"text": "<think> We need to produce the next turn for Maax given the current state after the apple task done. The flux shows a long result list; I need to parse what changed from the previous state (before the apple).\n<say> Eat an apple\n<eot>",
+"ms": 403,
+"tok": 56
+}
+]

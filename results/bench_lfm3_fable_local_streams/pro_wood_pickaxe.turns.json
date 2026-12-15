@@ -1,0 +1,92 @@
+[
+{
+"t": 1000,
+"text": "<act> craft oak_log n=2 expect: have(oak_planks)>=+2, hp>=~-18 in 3m\n<eot>",
+"ms": 395,
+"tok": 36
+},
+{
+"t": 1020,
+"text": "<think> We need to produce the next turn for Maax. The input: current game state and a chat line: \"Lina: fais toi une pioche en bois\" (in French: Lina says make me a bow in wood). This is a private message?It\n<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 1325,
+"tok": 107
+},
+{
+"t": 1020,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 176,
+"tok": 35
+},
+{
+"t": 1040,
+"text": "<think> We need to produce the next turn for Maax. The input includes current game state (obs block list, entities, etc.) and a chat line: \"Lina: fais toi une pioche en bois\". This is a private message? The \"\n<act> craft oak_log n=2 expect: have(oak_planks)>=+2, hp>=~-18 in 3m\n<eot>",
+"ms": 538,
+"tok": 88
+},
+{
+"t": 1040,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 243,
+"tok": 35
+},
+{
+"t": 1040,
+"text": "<act> craft oak_log n=2 expect: have(oak_planks)>=+2, hp>=~-18 in 3m\n<eot>",
+"ms": 268,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> craft oak_log n=2 expect: have(oak_planks)>=+2, hp>=~-18 in 3m\n<eot>",
+"ms": 220,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 270,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> craft oak_log n=2 expect: have(oak_planks)>=+2, hp>=~-18 in 3m\n<eot>",
+"ms": 252,
+"tok": 35
+},
+{
+"t": 1060,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 257,
+"tok": 35
+},
+{
+"t": 1080,
+"text": "<think> We need to produce the next turn for Maax. The input includes current game state and a chat line: \"Lina: fais toi une pioche en bois\". This is a private message? It's from Lina, so it's a chat message\n<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 474,
+"tok": 89
+},
+{
+"t": 1080,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 230,
+"tok": 35
+},
+{
+"t": 1100,
+"text": "<think> We need to produce the next turn for Maax. The input is a game state (obs, entities, blocks, etc.) and a chat line: \"Lina: fais toi une pioche en bois\". This is a private message (whisper). In Mineflr\n<think> We need to decide what action Maax should take. The chat line is from Lina, asking to make a bow in wood (\"fais toi une pioche en bois\"). This is a request for the player Lina? Or is it directed at Ma\n<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 1059,
+"tok": 148
+},
+{
+"t": 1100,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 231,
+"tok": 35
+},
+{
+"t": 1120,
+"text": "<act> whisper #lingering_potion \"fais toi une pioche en bois\" expect: on_fire & night in 20s\n<eot>",
+"ms": 241,
+"tok": 35
+}
+]

@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> mine $b1 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 599,
+"tok": 32
+},
+{
+"t": 1034,
+"text": "<think> We need to produce the next turn for Maax. The input is a flux: pos, weather, player inventory line, crafting table, block list, entity list, chest list, and a chat message. There's also a prior mine/\n<act> mine $b1 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 818,
+"tok": 82
+},
+{
+"t": 1034,
+"text": "<act> follow $e3 expect: near(chicken)==1 in 40s\n<eot>",
+"ms": 362,
+"tok": 23
+},
+{
+"t": 2269,
+"text": "<act> look $e3 expect: near(chicken)==0 in 30s\n<eot>",
+"ms": 270,
+"tok": 23
+},
+{
+"t": 2331,
+"text": "<think> We need to produce the next turn for Maax, given the flux and prior actions. The input includes an observation line, a chat message, prior mine/ follow etc. But as per the prompt, we just need to read\n<say> text (public chat), even if there is a prior action? Actually in Minecraft server bots, each turn you output your own action sequence and then the result. The \"prior\" actions are from previous turns; \n<say> il te faut une pioche en pierre means Lina says that. Maax must respond as an AI: maybe he checks his inventory and decides what to do? But we need to follow the format: output one turn, starting with\n<say> ... or an action? The prompt says: \"Tu lis le flux (fiche $>, changements $d>, resultats $res>, evenements $ev>, messages $chat NOM>) et tu ecris UN tour : 0 a 2 lignes ... Chacune commence par sa bal\n<act> stonecut orange_wool orange_wool until(chests==3) expect: have(ink_sac)>=+1, hp>=~-4 in 5m\n<eot>",
+"ms": 3527,
+"tok": 273
+},
+{
+"t": 2351,
+"text": "<think> We need to produce the next turn for Maax, a Minecraft survival server AI. The input includes an observation (fiche), changes (changements), resultats, evenements, messages, and prior actions (mine/fe\n<act> mine $b1 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 781,
+"tok": 81
+},
+{
+"t": 2351,
+"text": "<think> We need to produce the next turn for Maax, a Minecraft survival server AI. The input includes an observation (fiche), changes (changements), resultats, evenements, messages, and prior actions (mine/fe\n<act> mine $b1 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 378,
+"tok": 81
+},
+{
+"t": 2371,
+"text": "<act> mine $b1 expect: have(raw_iron)>=+6, hp>=~-4 in 2m\n<eot>",
+"ms": 267,
+"tok": 31
+}
+]

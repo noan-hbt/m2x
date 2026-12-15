@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche ob\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 544,
+"tok": 88
+},
+{
+"t": 14629,
+"text": "<think> We need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave a scenario: we have an act \"mine stone n=30 expect: have(cobblestone)>=+30 in 3m\". Then there\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 658,
+"tok": 86
+},
+{
+"t": 14629,
+"text": "<think> We need to understand the situation. The user gave a scenario: we are Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave a snippet of the stream and an action. The request: \"Ton\n<think> we need to parse the request. The user gave a scenario: ... We need to produce a response as Maax ... Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en une ligne et termine\n<eot>",
+"ms": 777,
+"tok": 105
+},
+{
+"t": 14649,
+"text": "<think> Let's break down the scenario and understand what's happening. The user is presenting a Minecraft stream log snippet. The AI is Maax, a survival AI that reads the flux M2X stream and writes segments. \n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 705,
+"tok": 75
+}
+]

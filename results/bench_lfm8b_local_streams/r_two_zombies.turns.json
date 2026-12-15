@@ -1,0 +1,26 @@
+[
+{
+"t": 14569,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Maax, a Minecraft survival AI, writes a segment of the M2X flux. He reads the flux (obs) and writes a turn. The input includes an observation (\n<think> ... etc) and an action: \"mine stone n=30 expect: have(cobblestone)>=+30 in 3m\". Then they say \"ton tour\" meaning \"your turn\". The instruction: \"Tu es Maax... écris UN tour : 0 a 2 lines ... then meta/\n<say> ... then at most one act (or a q), then eot.\" So we need to produce a response that follows the format: first line (short), then optionally a meta statement, then at most one act, then eot. The line(s\n<act> strip_mine down len=0 y=0 until(air==0) expect: have(stone)>=+30 in 3m\n<eot>",
+"ms": 2370,
+"tok": 227
+},
+{
+"t": 14589,
+"text": "<think> The user gave a scenario: we have an observation and an action. The action is \"mine stone n=30 expect: have(cobblestone)>=+30 in 3m\". The AI must respond with a turn: first a short line, then option a\n<meta> note \"ton tour\" key=line0a2lines0s0s0s0s0s0s0s0s0s0s\n<act> strip_mine down len=0 y=0 until(air==0) expect: have(stone)>=+30 in 3m\n<eot>",
+"ms": 1159,
+"tok": 130
+},
+{
+"t": 14609,
+"text": "<think> Let's break down the request. The user provides an observation and an action. The AI is Maax, a Minecraft survival AI. The instruction says: \"Tu es Maax... écris UN tour : 0 a 2 lines  // ... then atm\n<say> ... then at most one act (or a q), then eot.\" So we need to produce a turn: first a short line (maybe a chat message), then optionally a meta statement, then at most one act, then eot. The short line:\n<act> strip_mine down len=0 y=0 until(air==0) expect: have(stone)>=+30 in 3m\n<eot>",
+"ms": 997,
+"tok": 153
+},
+{
+"t": 14629,
+"text": "<think> Let's parse the scenario. The observation shows that the player is mining stone, and there's a zombie nearby causing damage. The AI's turn: we need to respond with a short line, then optionally a meta\n<say> ... then at most one act, then eot. The short line could be something like \"damage\". But the instruction says \"zero emoji, never of service language, French, written like on a chat (jsuis, c est, etc)\n<act> strip_mine down len=0 y=0 until(air==0) expect: have(stone)>=+30 in 3m\n<eot>",
+"ms": 1132,
+"tok": 141
+}
+]

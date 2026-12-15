@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<act> mine coal_ore n=4 expect: have(raw_copper)>=+4, hp>=~-5 in 3m\n<eot>",
+"ms": 668,
+"tok": 37
+},
+{
+"t": 1216,
+"text": "<act> mine coal_ore n=4 expect: have(raw_copper)>=+4, hp>=~-5 in 3m\n<eot>",
+"ms": 251,
+"tok": 35
+}
+]

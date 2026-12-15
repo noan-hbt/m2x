@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 245,
+"tok": 28
+},
+{
+"t": 14861,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 268,
+"tok": 27
+},
+{
+"t": 14861,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 294,
+"tok": 27
+},
+{
+"t": 14881,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 290,
+"tok": 27
+}
+]

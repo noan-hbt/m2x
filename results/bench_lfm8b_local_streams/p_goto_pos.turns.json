@@ -1,0 +1,44 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"puis en 2992 150 3008\" key=destination\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 441,
+"tok": 44
+},
+{
+"t": 1000,
+"text": "<meta> note \"puis en 2992 150 3008\" key=destination\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 229,
+"tok": 43
+},
+{
+"t": 1000,
+"text": "<meta> note \"puis en 2992 150 3008\" key=destination\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 235,
+"tok": 43
+},
+{
+"t": 1020,
+"text": "<think> Let's break down the situation. The user is playing as Maax, a survival server. The current observation shows that the player Lina is at position (3000,150,3008). The player is at a location that is 2\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 669,
+"tok": 76
+},
+{
+"t": 1040,
+"text": "<think> The user is playing as Maax on a Minecraft survival server. The current observation shows that the player Lina is at position (3000,150,3008). The player is at a location that is 2 blocks away from @z\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 484,
+"tok": 76
+},
+{
+"t": 1040,
+"text": "<think> analysis and plan\n<q> materials and\n<eot>",
+"ms": 462,
+"tok": 22
+},
+{
+"t": 1040,
+"text": "<think> The user is playing as Maax on a Minecraft survival server. The current observation shows that the player Lina is at position (3000,150,3008). The player is at a location that is 2 blocks away from @z\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 330,
+"tok": 76
+}
+]

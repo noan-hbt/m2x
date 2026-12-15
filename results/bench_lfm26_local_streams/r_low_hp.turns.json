@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 265,
+"tok": 27
+},
+{
+"t": 14609,
+"text": "<act> fight $e0 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 264,
+"tok": 24
+},
+{
+"t": 14609,
+"text": "<act> fight $e0 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 265,
+"tok": 24
+},
+{
+"t": 14629,
+"text": "<act> fight $e0 expect: near(zombie)==0 in 30s\n<eot>",
+"ms": 297,
+"tok": 24
+}
+]

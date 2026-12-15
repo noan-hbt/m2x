@@ -1,0 +1,122 @@
+[
+{
+"t": 1020,
+"text": "<think> We need to produce a Minecraft survival server turn as Maax. The prompt gives us the current flux: terrain, block list, entities, etc. Then it says \"Un ordre d'un joueur passe avant tes projets. Si l'\n<say> clean_section, dis-le en une ligne et termine par >​eot> sans >act>.\". So we must look at the chat order from Lina: \"cuis le fer que t as\" which means \"you cook what you want?\" (literally \"Do you have\n<q> recipe chicken_spawn_egg\n<eot>",
+"ms": 1692,
+"tok": 129
+},
+{
+"t": 1040,
+"text": "<say> > c est pas possible : aucun recipe pour un œuf de poulet (ou tout autre produit de poulet) dans ce flux ; on peut faire cuire un poulet avec un récipient mais ça ne le donne pas d'œuf. >  \n<q> recipe chicken_spawn_egg\n<eot>",
+"ms": 919,
+"tok": 70
+},
+{
+"t": 1100,
+"text": "<act> say \"<obs> <chat Lina> cuis le fer que t as</obs> <q> recipe chicken_spawn_egg </q><eot><res q> no recipe </res><say> > ce n'est pas possible : aucun recipe pour un œuf de poulet (ou tout autre produit deポ\" timeout=2s until(on_fire) expect: on_fire, on_fire, chests>1, food>20, hp>18, armor>0, night, sky, rain, inv_full, in_water, day, light>15, time>1 in 2m\n<eot>",
+"ms": 2561,
+"tok": 153
+},
+{
+"t": 1100,
+"text": "<say> > il n'y a pas de recette pour un œuf de poulet (ou tout autre produit de poulet) dans ce flux ; on peut cuire un poulet avec un récipient mais ça ne donne aucun œuf. > \n<q> recipe chicken_spawn_egg\n<eot>",
+"ms": 753,
+"tok": 68
+},
+{
+"t": 1120,
+"text": "<act> whisper #evoker \"$b8 coal_ore $b10 copper_ore\" until(on_fire) expect: on_fire, on_fire, chests>1, food>20, hp>18, armor>0, night, sky, rain, inv_full, in_water, day, light>15, time>1 in 2m\n<eot>",
+"ms": 749,
+"tok": 87
+},
+{
+"t": 1140,
+"text": "<say> > il n'y a pas de recette pour un œuf de poulet (ou tout autre produit de poulet) dans ce flux ; on peut cuire un poulet avec un récipient mais ça ne donne aucun œuf. >\n<q> recipe chicken_spawn_egg\n<eot>",
+"ms": 421,
+"tok": 67
+},
+{
+"t": 1140,
+"text": "<say> > il n'y a pas de recette pour un œuf de poulet (ou tout autre produit de poulet) dans ce flux ; on peut cuire un poulet avec un récipient mais ça ne donne aucun œuf. >\n<q> recipe chicken_spawn_egg\n<eot>",
+"ms": 364,
+"tok": 67
+},
+{
+"t": 1160,
+"text": "<say> > je prends la main_dest en cours : les chaussures de trekking manquantes, pas de mine pour les avoir (coal_ore est juste une oreille de pierre et du cuir). Je veux des bottes de forêt finies au sol. \n<q> find raw_gold_block\n<eot>",
+"ms": 1024,
+"tok": 77
+},
+{
+"t": 1180,
+"text": "<say> je prends la main_dest en cours : les chaussures de trekking manquantes, pas de mine pour les avoir (coal_ore est juste une pierre et du cuir). Je veux des bottes de forêt finies au sol. ask: find raw\n<q> find raw_gold_block\n<eot>",
+"ms": 646,
+"tok": 74
+},
+{
+"t": 1180,
+"text": "<say> je prend la main_dest en cours : les chaussures de trekking manquantes, pas de mine pour les avoir (coal_ore est juste une pierre et du cuir). Je veux des bottes de forêt finies au sol. ask: find raw_\n<q> find raw_gold_block\n<eot>",
+"ms": 590,
+"tok": 74
+},
+{
+"t": 1200,
+"text": "<say> je prend la main_dest en cours : chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 695,
+"tok": 70
+},
+{
+"t": 1220,
+"text": "<act> say \"<obs> pos (0,70,0) plains sky ; light 15 </obs> <chat Lina> cuis le fer que t as</obs>\" until(on_fire) expect: on_fire, night, day, sky, light>15, time>1 in 2m\n<eot>",
+"ms": 716,
+"tok": 72
+},
+{
+"t": 1220,
+"text": "<say> je prends la main_dest en cours : chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut cre\n<q> find raw_gold_block\n<eot>",
+"ms": 589,
+"tok": 70
+},
+{
+"t": 1240,
+"text": "<say> je prends la main_dest en cours : chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut cre\n<q> find raw_gold_block\n<eot>",
+"ms": 488,
+"tok": 70
+},
+{
+"t": 1240,
+"text": "<say> je prends la main_dest en cours : chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut cre\n<q> find raw_gold_block\n<eot>",
+"ms": 520,
+"tok": 70
+},
+{
+"t": 1260,
+"text": "<say> je c'est à toi de jouer : les chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 657,
+"tok": 70
+},
+{
+"t": 1260,
+"text": "<say> je c'est à toi de jouer : les chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 519,
+"tok": 70
+},
+{
+"t": 1280,
+"text": "<say> je c'est à toi de jouer : les chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 430,
+"tok": 70
+},
+{
+"t": 1280,
+"text": "<say> je c'est à toi de jouer : les chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 409,
+"tok": 70
+},
+{
+"t": 1300,
+"text": "<say> je c'est à toi de jouer : les chaussures de trekking manquantes, pas de mine pour les avoir (la pierre_coal est juste une pierre et du cuir), donc pas de bottes forestières sur place ; on peut creû\n<q> find raw_gold_block\n<eot>",
+"ms": 545,
+"tok": 70
+}
+]

@@ -1,0 +1,8 @@
+[
+{
+"t": 14540,
+"text": "<act> eat food=cooked_beef max=4 expect: food>=+4 in 10s\n<eot>",
+"ms": 715,
+"tok": 32
+}
+]

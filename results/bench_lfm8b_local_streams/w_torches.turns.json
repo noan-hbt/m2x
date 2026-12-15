@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 561,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 298,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> Let's break down the situation. The user is playing as Maax, a survival AI on Minecraft. The current observation shows the game state: player position (-80,65,48), day time, sky light 15, inventory: 2\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 830,
+"tok": 77
+},
+{
+"t": 1040,
+"text": "<think> Let's analyze the current situation. The user is playing as Maax in a Minecraft survival server. The observation shows the player at (-80,65,48) on plains with sky light 15. The player has some items:\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 759,
+"tok": 74
+},
+{
+"t": 1060,
+"text": "<think> We have a situation where the player is looking for @home but it's not found. The note \"Lina\" key=home was set earlier, but apparently the home location hasn't been set yet. The player is at (-80,65,0\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 797,
+"tok": 78
+},
+{
+"t": 1060,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The current observation shows the player at (-80,65,48) on plains with sky light 15. The player has some items:\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 527,
+"tok": 67
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The current observation shows the player at (-80,65,48) on plains with sky light 15. The player has some items: 2 coal, 4 sticks, free 34/36\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 640,
+"tok": 81
+},
+{
+"t": 1080,
+"text": "<think> The user is playing as Maax in a Minecraft survival server. The current observation shows the player at (-80,65,48) on plains with sky light 15. The player has some items: 2 coal, 4 sticks, free 34/36\n<act> look @home expect: dist(@home)<3 in 5s\n<eot>",
+"ms": 431,
+"tok": 81
+}
+]

@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 453,
+"tok": 35
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 246,
+"tok": 34
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 221,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 255,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 228,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 276,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 310,
+"tok": 34
+},
+{
+"t": 1060,
+"text": "<think> Let's break down the situation. The user is playing as Maax in a Minecraft survival server. The request is to generate a turn according to the specified format. The input includes an observation (obs)\n<think> The user is currently at position (128,65,-8) on plains with sky light 15. They have an oak_log in hand, and are holding a -/- (no gear). Their inventory has oak_log 3, free slots 35/36. There's a red\n<q> find item_frame\n<eot>",
+"ms": 1501,
+"tok": 124
+},
+{
+"t": 1100,
+"text": "<think> We need to produce a turn according to the format. The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"j\n<think> The user is playing as Maax. The request: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \"jarrive\n<say> texte  (chat public)   \" and then the rest of the instructions. The user wants a turn: \"Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en une ligne et termine par eot.\" So,:\n<say> texte  (chat public) ... then the turn. So we need to produce a line (short) in French, no accents, no apostrophes, no emojis. Then we need to output a turn according to the format: 0 a 2 lines, then,\n<meta> note \"Lina\" key=home\n<act> look @home expect: dist(@home)<3 in 10s\n<eot>",
+"ms": 2468,
+"tok": 270
+}
+]

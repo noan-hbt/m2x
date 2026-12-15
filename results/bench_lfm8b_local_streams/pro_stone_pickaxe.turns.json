@@ -1,0 +1,62 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 428,
+"tok": 37
+},
+{
+"t": 1000,
+"text": "<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 277,
+"tok": 23
+},
+{
+"t": 1000,
+"text": "<meta> note \"Lina\" key=home\n<act> goto @home expect: dist(@home)<3 in 40s\n<eot>",
+"ms": 249,
+"tok": 34
+},
+{
+"t": 1020,
+"text": "<think> The user gave a long observation and chat. The request: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c\"\n<q> find item_frame\n<eot>",
+"ms": 709,
+"tok": 73
+},
+{
+"t": 1040,
+"text": "<think> we need to parse the request. The user is \"Maax\", a Minecraft survival AI playing on a server. The user gave an observation and chat. The request: \"Ton de Maax quand il parle : pote de serveur, franc̀\n<q> find item_frame\n<eot>",
+"ms": 643,
+"tok": 66
+},
+{
+"t": 1060,
+"text": "<think> The user is speaking in a specific style: a French-speaking server friend, using lowercase, no accents, no apostrophes, and English only when necessary. The request is: \"Ton de Maax quand il parle : [\n<q> find item_frame\n<eot>",
+"ms": 701,
+"tok": 63
+},
+{
+"t": 1060,
+"text": "<think> The user is speaking in a specific style: a French-speaking server friend, using lowercase, no accents, no apostrophes, and English only when necessary. The request is: \"Ton de Maax quand il parle : [\n<q> find item_frame\n<eot>",
+"ms": 383,
+"tok": 63
+},
+{
+"t": 1060,
+"text": "<think> The user is speaking in a specific style: lowercase, no accents, no apostrophes, and English only when necessary. The request is: \"Ton de Maax quand il parle : [some observation and chat] ... finditem\n<eot>",
+"ms": 497,
+"tok": 57
+},
+{
+"t": 1080,
+"text": "<think> Let's break down the user's request. The user is \"Maax\", a Minecraft survival AI playing on a server. They want a short line response in a specific style: lowercase, no accents or apostrophes, English\n<q> find item_frame\n<eot>",
+"ms": 552,
+"tok": 63
+},
+{
+"t": 1080,
+"text": "<think> The user is speaking in a specific style: lowercase, no accents, no apostrophes, and English only when necessary. The request is: \"Ton de Maax quand il parle : [some observation and chat] ... finditem\n<eot>",
+"ms": 366,
+"tok": 57
+}
+]

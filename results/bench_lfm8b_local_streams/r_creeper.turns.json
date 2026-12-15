@@ -1,0 +1,8 @@
+[
+{
+"t": 14529,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche ob\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 570,
+"tok": 88
+}
+]

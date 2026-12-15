@@ -1,0 +1,49 @@
+<obs>
+t 1d 07:00 day ; pos (-24,65,88) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 9 ; free 35/36
+blocks
+$b0 sweet_berry_bush 0m (-24,65,88)
+$b1 red_mushroom 4m SW (-26,65,92)
+$b2 pumpkin 6m S (-26,65,94)
+$b3 spruce_log 3m NE (-22,65,86) tree
+$b4 spruce_log 3m SW (-26,65,90) tree
+$b5 spruce_log 7m E (-17,65,87) tree
+$b6 short_grass 1m SW (-25,65,89)
+entities
+$e0 player Lina 6m E
+chests
+</obs>
+<chat Lina> file moi 5 lingots de fer
+<act> craft iron_ingot n=5 expect: have(iron_ingot)>=+5 in 10s
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(iron_ingot)>=+5
+<act> craft iron_ingot n=5 expect: have(iron_ingot)>=+5 in 10s
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(iron_ingot)>=+5
+<act> mine iron_ore n=10 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10
+<act> mine iron_ore n=10 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10
+<act> mine iron_ore n=10 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10
+<act> mine iron_ore n=10 near=$b3 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10
+<act> mine iron_ore n=10 near=$b3 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10
+<act> mine iron_ore n=10 near=$b3 expect: have(raw_iron)>=+10 in 5m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+10

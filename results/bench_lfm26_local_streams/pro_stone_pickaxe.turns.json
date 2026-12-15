@@ -1,0 +1,152 @@
+[
+{
+"t": 1000,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 695,
+"tok": 38
+},
+{
+"t": 1000,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 218,
+"tok": 37
+},
+{
+"t": 1020,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 240,
+"tok": 37
+},
+{
+"t": 1020,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 255,
+"tok": 37
+},
+{
+"t": 1020,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 279,
+"tok": 37
+},
+{
+"t": 1020,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 270,
+"tok": 37
+},
+{
+"t": 1040,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 265,
+"tok": 37
+},
+{
+"t": 1040,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 253,
+"tok": 37
+},
+{
+"t": 1040,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 272,
+"tok": 37
+},
+{
+"t": 1060,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 284,
+"tok": 37
+},
+{
+"t": 1060,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 266,
+"tok": 37
+},
+{
+"t": 1060,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 340,
+"tok": 37
+},
+{
+"t": 1060,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 325,
+"tok": 37
+},
+{
+"t": 1080,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 322,
+"tok": 37
+},
+{
+"t": 1080,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 263,
+"tok": 37
+},
+{
+"t": 1080,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 256,
+"tok": 37
+},
+{
+"t": 1100,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 321,
+"tok": 37
+},
+{
+"t": 1100,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 263,
+"tok": 37
+},
+{
+"t": 1100,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 339,
+"tok": 37
+},
+{
+"t": 1120,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 279,
+"tok": 37
+},
+{
+"t": 1120,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 257,
+"tok": 37
+},
+{
+"t": 1120,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 296,
+"tok": 37
+},
+{
+"t": 1120,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 293,
+"tok": 37
+},
+{
+"t": 1140,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 243,
+"tok": 37
+},
+{
+"t": 1140,
+"text": "<act> mine stone_pressure_plate n=1 near=$b0 expect: have(stone_pressure_plate)>=+1 in 10s\n<eot>",
+"ms": 284,
+"tok": 37
+}
+]

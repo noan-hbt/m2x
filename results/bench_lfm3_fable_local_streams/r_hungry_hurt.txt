@@ -1,0 +1,34 @@
+<obs>
+t 1d 20:30 night ; pos (-32,66,-32) taiga sky ; light 4
+body hp 6/20 food 4/20 sat 5 armor 0 air ok ; held stone_pickaxe ; worn -/-/-/-
+inv stone_pickaxe 1, cooked_beef 4 ; free 34/36
+blocks
+$b0 iron_ore 9m below-W (-40,61,-31) x3
+$b1 pumpkin 4m N (-33,65,-36)
+$b2 spruce_log 1m NE (-31,66,-33) tree
+$b3 spruce_log 6m N (-31,65,-38) tree
+$b4 spruce_log 8m NW (-39,65,-35) tree
+$b5 short_grass 4m SW (-35,66,-30)
+entities
+chests
+</obs>
+<act> wait 2s expect: ok in 2s
+<res> ok 2s
+<ev> hungry food 4
+<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully. The format appears as a typical M2X server snapshot: block list, entity list,
+<act> wait 2s expect: ok in 2s
+<eot>
+<res> ok 2s
+<think> State parsing. Night is OFF (light 4, not dark), sky clear. Pos (-32,66,-32): x=-32 y=66 z=-32 → lat ~65.5° W (~66W so fine). No obstacles listed near it. Player: hp 6/20, food 4/20, sat 5, armor 0, d
+<act> craft iron_ore n=1 expect: have(raw_iron)>=+1, hp>=~-5 in 1m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+1
+<think> We need to produce the next turn for Maax. The current state is given in the observation block. Let's parse it carefully. The format appears as a typical M2X server snapshot: block list, entity list,
+<act> wait 2s expect: ok in 2s
+<eot>
+<res> ok 2s
+<act> craft iron_ore n=1 expect: have(raw_iron)>=+1, hp>=~-5 in 1m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+1

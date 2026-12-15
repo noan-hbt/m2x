@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 745,
+"tok": 53
+},
+{
+"t": 1020,
+"text": "<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 255,
+"tok": 50
+},
+{
+"t": 1020,
+"text": "<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 276,
+"tok": 50
+},
+{
+"t": 1020,
+"text": "<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 270,
+"tok": 50
+},
+{
+"t": 1040,
+"text": "<think> we need to parse the request. The user gave a scenario: \"Tu es Maax, un joueur IA sur un serveur Minecraft survie. Tu joues en temps reel en ecrivant des segments du flux M2X. Tu lis le flux (fiche …)\n<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 599,
+"tok": 111
+},
+{
+"t": 1040,
+"text": "<think> We need to produce a response according to the instructions. The user says: \"Ton de Maax quand il parle : ...\" and then provides an observation (obs) and a chat message: \"Lina> coupe le tronc la bas\".\n<meta> note \"Coupe le tronc la bas\" key=cut_down_planter\n<act> mine cobblestone n=2 expect: have(cobblestone)>=+2 in 1m\n<eot>",
+"ms": 713,
+"tok": 103
+}
+]

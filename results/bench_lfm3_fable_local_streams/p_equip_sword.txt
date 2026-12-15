@@ -1,0 +1,43 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) ocean sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 player Lina 8m S
+$e1 pig 9m E adult
+$e2 cow 10m SW adult
+chests
+</obs>
+<chat Lina> prends ton epee en diams en main
+<think> We need to produce a game turn for Minecraft survival server. The user gave us the current flux: obs, changes, resultats, evenements, chat line. We must write ONE turn in the specified format: a block
+<act> stonecut orange_banner item_frame expect: chests>=+6, hp==-1 in 2m
+<eot>
+<res> failed 0s missing_items | required item is missing
+<ev> surprise chests>=+6
+<ev> surprise hp==-1
+<think> We need to produce a game turn for Minecraft survival server, in the specified format. The user gave an "flux" (fiche, changes, resultats, evenements, chat). We must write ONE turn: a block line(s) as
+<act> stonecut orange_banner item_frame expect: chests>=+6, hp==-1 in 2m
+<eot>
+<res> failed 0s missing_items | required item is missing
+<ev> surprise chests>=+6
+<ev> surprise hp==-1
+<act> craft iron_ore n=4 expect: have(raw_iron)>=+2, hp>=~-4 in 2m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+2
+<act> craft iron_ore n=4 expect: have(raw_iron)>=+2, hp>=~-4 in 2m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+2
+<act> craft iron_ore n=4 expect: have(raw_iron)>=+3, hp>=~-4 in 2m
+<eot>
+<res> failed 0s invalid | iron_ore cannot be crafted
+<ev> surprise have(raw_iron)>=+3
+<act> look $e1 expect: near(zombie)==0 in 30s
+<eot>
+<res> ok 0s

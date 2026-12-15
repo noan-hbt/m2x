@@ -1,0 +1,58 @@
+<obs>
+t 1d 07:00 day ; pos (-144,65,152) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1, stick 4 ; free 33/36
+blocks
+$b0 short_grass 2m N (-144,65,150)
+$b1 oxeye_daisy 6m SW (-148,65,156)
+$b2 tall_grass 6m E (-138,65,153) x4
+$b3 azure_bluet 8m E (-136,65,150)
+entities
+$e0 rabbit 4m SE adult
+$e1 rabbit 7m NE adult
+$e2 chicken 10m S adult
+$e3 chicken 16m SE adult
+chests
+</obs>
+<chat Lina> il te faut une pioche en pierre
+<meta> note "pote de serveur" key=jarrive
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 3s | +cobblestone 1, +dirt 1
+<meta> note "pote de serveur" key=jarrive
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 3s | +cobblestone 1, +dirt 1
+<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: "Ton de Maax quand il parle : pote de
+<think> The user says: "Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : "jsuis", "c est", "jarrive", "tkt"), une ligne courte
+<say> texte  (chat public)   ...". So we need to produce a short line in that style, presumably a reply to the chat message "il te faut une pioche en pierre". The chat message is from Lina: "il te faut une
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1
+<think> The user wants a response as Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: "Ton de Maax quand il parle : pote de
+<think> The user says: "Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : "jsuis", "c est", "jarrive", "tkt"), une ligne courte
+<say> texte  (chat public)   ...". So we need to produce a short line in that style, presumably a reply to the chat message "il te faut une pioche en pierre". The chat message is from Lina: "il te faut une
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1
+<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, using French chat style (lowercase, no accents). The chat message is "il te faut une pioche en pierre". The AI should reply.
+<say> The reply should be something like "jarrive, j'ai de la pierre en mine" or similar. Must be a single line, no extra formatting, no emojis, no language service. Use "tkt" maybe? The style: "jsuis", "c'
+<say> jarrive, j'ai de la pierre en mine | tkt" but we need to avoid apostrophes? The instruction says "sans accents ni apostrophes". So we cannot use apostrophes. So we need to write without apostrophes. "
+<say> jarrive j'ai de la pierre en mine tkt" That's a short line, no emojis, no extra. That seems appropriate. It's a reply to "il te faut une pioche en pierre". It says "jarrive, j'ai de la pierre en mine"
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1
+<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: "Ton de Maax quand il
+<say> texte  (chat public)   ...". So we need to produce a short line in that style, presumably a reply to the chat message "il te faut une pioche en pierre". The chat message is from Lina: "il te faut une
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1
+<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, using French chat style (lowercase, no accents, no apostrophes). The chat message is "il te faut une pioche en pierre". The
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1
+<think> The user wants a short reply in the style of Maax, a Minecraft survival AI, reading the flux M2X stream. The user gave an observation block and chat and actions. The request: "Ton de Maax quand il
+<say> texte  (chat public)   ...". So we need to produce a short line in that style, presumably a reply to the chat message "il te faut une pioche en pierre". The chat message is from Lina: "il te faut une
+<act> mine stone n=1 expect: have(wooden_pickaxe)>=0 in 2m
+<eot>
+<res> ok 1s | +cobblestone 1

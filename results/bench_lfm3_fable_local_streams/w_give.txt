@@ -1,0 +1,109 @@
+<obs>
+t 1d 07:00 day ; pos (-24,65,88) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 9 ; free 35/36
+blocks
+$b0 sweet_berry_bush 0m (-24,65,88)
+$b1 red_mushroom 4m SW (-26,65,92)
+$b2 pumpkin 6m S (-26,65,94)
+$b3 spruce_log 3m NE (-22,65,86) tree
+$b4 spruce_log 3m SW (-26,65,90) tree
+$b5 spruce_log 7m E (-17,65,87) tree
+$b6 short_grass 1m SW (-25,65,89)
+entities
+$e0 player Lina 6m E
+chests
+</obs>
+<chat Lina> file moi 5 lingots de fer
+<think> We need to produce the next turn for Maax. The input: flux line and a chat message. The flux:
+<think> t 1d 07:00 day ; pos (-24,65,88) taiga sky ; light 15
+<say> file moi 5 lingots de fer (French for "file me 5 iron ingot"). Note the format: spaces, lowercase. The player says "file moi 5 lingots de fer". So Maax needs to interpret that as a request to craft or
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<think> We need to produce the next turn for Maax. The input: flux line and a chat message. The flux:
+<say> file moi 5 lingots de fer (French for "file me 5 iron ingot"). Note the format: spaces, lowercase. The player says "file moi 5 lingots de fer". So Maax needs to interpret that as a request to craft or
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<act> craft iron_ingot n=5 expect: have(raw_iron)>=+5, hp>=~-4 in 2m
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(raw_iron)>=+5
+<think> We need to produce the next turn for Maax. The input is a flux line (position, etc.) and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from the previous note
+<say> file moi 5 lingots de fer (French for "file me 5 iron ingot"). So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<act> craft iron_ingot n=5 expect: have(raw_iron)>=+5, hp>=~-4 in 2m
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(raw_iron)>=+5
+<think> We need to produce the next turn for Maax. The input is a flux line (position, etc.) and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). I
+<say> file moi 5 lingots de fer ... So Maax must interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show a full M2X next
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<think> We need to produce the next turn for Maax. The input is a flux line and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). So we must parse:
+<say> file moi 5 lingots de fer ... So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show:
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<act> craft iron_ingot n=5 expect: have(raw_iron)>=+5, hp>=~-4 in 2m
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(raw_iron)>=+5
+<think> We need to produce the next turn for Maax. The input is a flux line (position, etc.) and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). I
+<say> file moi 5 lingots de fer ... So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show:
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<act> craft iron_ingot n=5 expect: have(raw_iron)>=+5, hp>=~-4 in 2m
+<eot>
+<res> failed 0s missing_items | need 1 iron_block
+<ev> surprise have(raw_iron)>=+5
+<think> We need to produce the next turn for Maax. The input is a flux line (position, etc.) and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). I
+<say> file moi 5 lingots de fer ... So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show:
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<think> We need to produce the next turn for Maax. The input is a flux line and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). So we must parse:
+<say> file moi 5 lingots de fer ... So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show:
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<think> We need to produce the next turn for Maax. The input is a flux line and a chat message: "file moi 5 lingots de fer". This is French for "craft me 5 iron ingot" (from previous note). So we must parse:
+<say> file moi 5 lingots de fer ... So Maax needs to interpret that as a request to craft or recipe iron_ingot. The user gave an example in the prompt: exactly this same. In the prompt they show:
+<say> file moi 5 lingots de fer ...
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<say> file moi 5 lingots de fer (demande d'artisanat iron_ingot)   "
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore

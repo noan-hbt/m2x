@@ -1,0 +1,26 @@
+[
+{
+"t": 14629,
+"text": "<think> we need to parse the request. The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \"jarr\n<think> The user gave a description of Maax's chat style and then gave an observation (obs) and an action (act). The instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en\n<act> enchant azure_bluet expect: have(tag:logs)>=+8 in 1m\n<eot>",
+"ms": 1083,
+"tok": 142
+},
+{
+"t": 14629,
+"text": "<think> We need to understand the request. The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \n<think> ...\" Then they provide an observation and an action. The instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en une ligne et termine par \\ eot.\" So we need to parse\n<act> enchant azure_bluet expect: have(tag:logs)>=+8 in 1m\n<eot>",
+"ms": 814,
+"tok": 134
+},
+{
+"t": 14649,
+"text": "<act> enchant azure_bluet expect: have(tag:logs)>=+8 in 1m\n<eot>",
+"ms": 243,
+"tok": 27
+},
+{
+"t": 14669,
+"text": "<think> We need to understand the request. The user is describing a scenario where they are playing as Maax, a server player in Minecraft survival, using a chat style typical of a French server player (lowerc\n<think> The user says: \"Ton de Maax quand il parle : pote de serveur, francais familier ecrit comme sur un chat (minuscules, sans accents ni apostrophes : \"jsuis\", \"c est\", \"jarrive\", \"tkt\"), une ligne courte\n<say> texte  (chat public)   ...\". Then they give an observation and an action. The instruction: \"Un ordre d'un joueur passe avant tes projets. Si l'ordre est fini, dis-le en une ligne et termine par \\ eot.\n<act> enchant azure_bluet expect: have(tag:logs)>=+8 in 1m\n<eot>",
+"ms": 1062,
+"tok": 188
+}
+]

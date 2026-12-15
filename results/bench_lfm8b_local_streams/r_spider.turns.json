@@ -1,0 +1,26 @@
+[
+{
+"t": 14529,
+"text": "<meta> note \"pote de serveur\" key=jarrive\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 485,
+"tok": 46
+},
+{
+"t": 14991,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a specific format: each line starts with its balise (like 0, a, etc). The \n<act> strip_mine down len=1 y=0 timeout=1h expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 1253,
+"tok": 102
+},
+{
+"t": 15058,
+"text": "<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a specific format: each line starts with its balise (like 0, a, etc). The\n<act> strip_mine down len=1 y=0 timeout=1h expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 306,
+"tok": 90
+},
+{
+"t": 15125,
+"text": "<think> We need to produce a response as Maax, following the format: each line starts with its balise. The user gave a specific format: \"0 a 2 lines  === short, then eventuually meta or say, then at most one \n<act> seq[store] expect: have(blackstone)>=+30 in 3m\n<eot>",
+"ms": 1126,
+"tok": 85
+}
+]

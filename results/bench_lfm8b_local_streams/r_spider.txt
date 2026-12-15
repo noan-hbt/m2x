@@ -1,0 +1,53 @@
+<obs>
+t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1, stone_pickaxe 1 ; free 34/36
+blocks
+$b0 short_grass 1m NW (-1,74,-1)
+$b1 dandelion 3m NW (-2,74,-2)
+$b2 tall_grass 4m SE (4,74,2) x2
+$b3 pink_tulip 5m E (5,74,2)
+$b4 red_tulip 7m W (-7,74,0)
+$b5 cornflower 9m S (3,74,8)
+entities
+$e0 spider 9m E hp 16
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<meta> note "pote de serveur" key=jarrive
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> failed 22s died | -dirt 1, -stone_pickaxe 1, -stone_sword 1 | hp -20 | killed by spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 2 by #spider
+<ev> hurt 1 by #spider
+<ev> died spider at (0,71,0)
+<ev> surprise have(cobblestone)>=+30
+<d> -$e0
+<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a specific format: each line starts with its balise (like 0, a, etc). The
+<act> strip_mine down len=1 y=0 timeout=1h expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> ok 2s | +cobblestone 22, +dirt 5, +stone_pickaxe 1, +stone_sword 1
+<ev> surprise have(cobblestone)>=+30
+<think> we need to produce a response as Maax, a Minecraft survival AI, reading the flux M2X stream and writing a turn. The user gave a specific format: each line starts with its balise (like 0, a, etc). The
+<act> strip_mine down len=1 y=0 timeout=1h expect: have(cobblestone)>=+30 in 3m
+<eot>
+<res> ok 2s | +dirt 2
+<ev> surprise have(cobblestone)>=+30
+<think> We need to produce a response as Maax, following the format: each line starts with its balise. The user gave a specific format: "0 a 2 lines  === short, then eventuually meta or say, then at most one
+<act> seq[store] expect: have(blackstone)>=+30 in 3m
+<eot>
+<res> failed 0s no_target_known | no chest known
+<ev> surprise have(blackstone)>=+30

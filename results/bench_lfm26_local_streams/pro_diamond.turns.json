@@ -1,0 +1,482 @@
+[
+{
+"t": 1000,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 465,
+"tok": 28
+},
+{
+"t": 1000,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 205,
+"tok": 28
+},
+{
+"t": 1000,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 230,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 230,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 217,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 230,
+"tok": 28
+},
+{
+"t": 1020,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 229,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 224,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 223,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 219,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 227,
+"tok": 28
+},
+{
+"t": 1040,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 233,
+"tok": 28
+},
+{
+"t": 1060,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 230,
+"tok": 28
+},
+{
+"t": 1060,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 219,
+"tok": 28
+},
+{
+"t": 1060,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 280,
+"tok": 28
+},
+{
+"t": 1060,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 280,
+"tok": 28
+},
+{
+"t": 1080,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 272,
+"tok": 28
+},
+{
+"t": 1080,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 243,
+"tok": 28
+},
+{
+"t": 1080,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 241,
+"tok": 28
+},
+{
+"t": 1080,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 285,
+"tok": 28
+},
+{
+"t": 1100,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 259,
+"tok": 28
+},
+{
+"t": 1100,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 285,
+"tok": 28
+},
+{
+"t": 1100,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 302,
+"tok": 28
+},
+{
+"t": 1120,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 274,
+"tok": 28
+},
+{
+"t": 1120,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 263,
+"tok": 28
+},
+{
+"t": 1120,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 260,
+"tok": 28
+},
+{
+"t": 1120,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 289,
+"tok": 28
+},
+{
+"t": 1140,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 276,
+"tok": 28
+},
+{
+"t": 1140,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 238,
+"tok": 28
+},
+{
+"t": 1140,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 235,
+"tok": 28
+},
+{
+"t": 1140,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 246,
+"tok": 28
+},
+{
+"t": 1160,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 240,
+"tok": 28
+},
+{
+"t": 1160,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 245,
+"tok": 28
+},
+{
+"t": 1160,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 253,
+"tok": 28
+},
+{
+"t": 1160,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 279,
+"tok": 28
+},
+{
+"t": 1180,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 248,
+"tok": 28
+},
+{
+"t": 1180,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 266,
+"tok": 28
+},
+{
+"t": 1180,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 258,
+"tok": 28
+},
+{
+"t": 1180,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 261,
+"tok": 28
+},
+{
+"t": 1200,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 241,
+"tok": 28
+},
+{
+"t": 1200,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 255,
+"tok": 28
+},
+{
+"t": 1200,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 255,
+"tok": 28
+},
+{
+"t": 1200,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 218,
+"tok": 28
+},
+{
+"t": 1220,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 268,
+"tok": 28
+},
+{
+"t": 1220,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 281,
+"tok": 28
+},
+{
+"t": 1220,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 276,
+"tok": 28
+},
+{
+"t": 1240,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 250,
+"tok": 28
+},
+{
+"t": 1240,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 233,
+"tok": 28
+},
+{
+"t": 1240,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 228,
+"tok": 28
+},
+{
+"t": 1240,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 216,
+"tok": 28
+},
+{
+"t": 1240,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 220,
+"tok": 28
+},
+{
+"t": 1260,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 244,
+"tok": 28
+},
+{
+"t": 1260,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 224,
+"tok": 28
+},
+{
+"t": 1260,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 247,
+"tok": 28
+},
+{
+"t": 1260,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 248,
+"tok": 28
+},
+{
+"t": 1280,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 236,
+"tok": 28
+},
+{
+"t": 1280,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 234,
+"tok": 28
+},
+{
+"t": 1280,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 246,
+"tok": 28
+},
+{
+"t": 1280,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 242,
+"tok": 28
+},
+{
+"t": 1300,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 249,
+"tok": 28
+},
+{
+"t": 1300,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 242,
+"tok": 28
+},
+{
+"t": 1300,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 225,
+"tok": 28
+},
+{
+"t": 1300,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 246,
+"tok": 28
+},
+{
+"t": 1320,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 245,
+"tok": 28
+},
+{
+"t": 1320,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 242,
+"tok": 28
+},
+{
+"t": 1320,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 244,
+"tok": 28
+},
+{
+"t": 1320,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 242,
+"tok": 28
+},
+{
+"t": 1320,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 241,
+"tok": 28
+},
+{
+"t": 1340,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 244,
+"tok": 28
+},
+{
+"t": 1340,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 241,
+"tok": 28
+},
+{
+"t": 1340,
+"text": "<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m\n<eot>",
+"ms": 387,
+"tok": 28
+},
+{
+"t": 1360,
+"text": "<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m\n<eot>",
+"ms": 227,
+"tok": 28
+},
+{
+"t": 1360,
+"text": "<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m\n<eot>",
+"ms": 224,
+"tok": 28
+},
+{
+"t": 1360,
+"text": "<act> mine diamond_ore n=20 expect: have(diamond)>=+20 in 10m\n<eot>",
+"ms": 265,
+"tok": 28
+},
+{
+"t": 1380,
+"text": "<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m\n<eot>",
+"ms": 417,
+"tok": 28
+},
+{
+"t": 1380,
+"text": "<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m\n<eot>",
+"ms": 271,
+"tok": 28
+},
+{
+"t": 1380,
+"text": "<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m\n<eot>",
+"ms": 261,
+"tok": 28
+},
+{
+"t": 1380,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 252,
+"tok": 28
+},
+{
+"t": 1400,
+"text": "<act> mine diamond_ore n=10 expect: have(diamond)>=+10 in 5m\n<eot>",
+"ms": 240,
+"tok": 28
+},
+{
+"t": 1400,
+"text": "<act> mine diamond_ore n=5 expect: have(diamond)>=+5 in 5m\n<eot>",
+"ms": 314,
+"tok": 28
+}
+]

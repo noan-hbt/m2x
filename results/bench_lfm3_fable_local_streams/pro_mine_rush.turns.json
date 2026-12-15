@@ -1,0 +1,368 @@
+[
+{
+"t": 1000,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 370,
+"tok": 35
+},
+{
+"t": 1289,
+"text": "<think> We need to produce the next turn for Maax. The current state is given in the observation: stream pos (-64,69,168) plains sky; entity list etc. The chat shows Lina says \"mine un max de minerais pendant\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 574,
+"tok": 86
+},
+{
+"t": 1406,
+"text": "<think> We need to produce the next turn for Maax. The current state: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So Lina is mining iron\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 453,
+"tok": 90
+},
+{
+"t": 1495,
+"text": "<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 212,
+"tok": 34
+},
+{
+"t": 1823,
+"text": "<act> mine iron_ore n=2 expect: have(raw_iron)>=+2, hp>=~-4 in 3m\n<eot>",
+"ms": 305,
+"tok": 34
+},
+{
+"t": 1918,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 558,
+"tok": 32
+},
+{
+"t": 1918,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 260,
+"tok": 32
+},
+{
+"t": 1938,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 521,
+"tok": 89
+},
+{
+"t": 2308,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 255,
+"tok": 31
+},
+{
+"t": 2308,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 292,
+"tok": 31
+},
+{
+"t": 2328,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 251,
+"tok": 31
+},
+{
+"t": 2328,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 284,
+"tok": 31
+},
+{
+"t": 2328,
+"text": "<q> scan radius=10 filter=mineral\n<eot>",
+"ms": 360,
+"tok": 18
+},
+{
+"t": 2328,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 286,
+"tok": 31
+},
+{
+"t": 2348,
+"text": "<act> follow $e7 until(hostile==0) expect: near(sheep)==0 in 40s\n<eot>",
+"ms": 246,
+"tok": 31
+},
+{
+"t": 2348,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 356,
+"tok": 89
+},
+{
+"t": 2516,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 478,
+"tok": 34
+},
+{
+"t": 2516,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 224,
+"tok": 34
+},
+{
+"t": 2516,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 240,
+"tok": 34
+},
+{
+"t": 2516,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 359,
+"tok": 89
+},
+{
+"t": 2823,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m\n<eot>",
+"ms": 321,
+"tok": 34
+},
+{
+"t": 2823,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m\n<eot>",
+"ms": 270,
+"tok": 34
+},
+{
+"t": 2823,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 302,
+"tok": 34
+},
+{
+"t": 2843,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 371,
+"tok": 89
+},
+{
+"t": 2939,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 306,
+"tok": 34
+},
+{
+"t": 2939,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 243,
+"tok": 34
+},
+{
+"t": 2939,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 265,
+"tok": 34
+},
+{
+"t": 2959,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 260,
+"tok": 34
+},
+{
+"t": 2959,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 256,
+"tok": 34
+},
+{
+"t": 2959,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 352,
+"tok": 89
+},
+{
+"t": 3295,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 301,
+"tok": 34
+},
+{
+"t": 3295,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 232,
+"tok": 34
+},
+{
+"t": 3295,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 216,
+"tok": 34
+},
+{
+"t": 3295,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 227,
+"tok": 34
+},
+{
+"t": 3315,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 236,
+"tok": 34
+},
+{
+"t": 3315,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 268,
+"tok": 34
+},
+{
+"t": 3315,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 202,
+"tok": 34
+},
+{
+"t": 3315,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 227,
+"tok": 34
+},
+{
+"t": 3315,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 238,
+"tok": 34
+},
+{
+"t": 3335,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 221,
+"tok": 34
+},
+{
+"t": 3335,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 231,
+"tok": 34
+},
+{
+"t": 3335,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 232,
+"tok": 34
+},
+{
+"t": 3355,
+"text": "<think> We need to produce the next turn for Maax. The current state from observation: stream pos (-64,69,168) plains sky; entity list etc. Chat shows Lina says \"mine un max de minerais pendant 10 min\". So L+\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3, hp>=~-4 in 2m\n<eot>",
+"ms": 353,
+"tok": 89
+},
+{
+"t": 3511,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 4m\n<eot>",
+"ms": 238,
+"tok": 34
+},
+{
+"t": 3511,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 253,
+"tok": 34
+},
+{
+"t": 3511,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 233,
+"tok": 34
+},
+{
+"t": 3511,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 224,
+"tok": 34
+},
+{
+"t": 3531,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 6m\n<eot>",
+"ms": 210,
+"tok": 34
+},
+{
+"t": 3531,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 253,
+"tok": 34
+},
+{
+"t": 3531,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 249,
+"tok": 34
+},
+{
+"t": 3531,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 229,
+"tok": 34
+},
+{
+"t": 3551,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 238,
+"tok": 34
+},
+{
+"t": 3551,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 232,
+"tok": 34
+},
+{
+"t": 3551,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 245,
+"tok": 34
+},
+{
+"t": 3551,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 240,
+"tok": 34
+},
+{
+"t": 3571,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 231,
+"tok": 34
+},
+{
+"t": 3571,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 233,
+"tok": 34
+},
+{
+"t": 3571,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 212,
+"tok": 34
+},
+{
+"t": 3571,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 230,
+"tok": 34
+},
+{
+"t": 3591,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 241,
+"tok": 34
+},
+{
+"t": 3591,
+"text": "<act> craft iron_ore n=8 expect: have(raw_iron)>=+8, hp>=~-3 in 12m\n<eot>",
+"ms": 215,
+"tok": 34
+}
+]

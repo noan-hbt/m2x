@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 589,
+"tok": 30
+},
+{
+"t": 2056,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 241,
+"tok": 29
+},
+{
+"t": 3180,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 251,
+"tok": 29
+},
+{
+"t": 4296,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 253,
+"tok": 29
+},
+{
+"t": 5431,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 278,
+"tok": 29
+},
+{
+"t": 6528,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 282,
+"tok": 29
+},
+{
+"t": 7702,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 282,
+"tok": 29
+},
+{
+"t": 8810,
+"text": "<act> mine spruce_log n=16 expect: have(stone_bricks)>=+16 in 5m\n<eot>",
+"ms": 310,
+"tok": 29
+}
+]

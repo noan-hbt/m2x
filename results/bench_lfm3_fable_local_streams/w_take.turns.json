@@ -1,0 +1,50 @@
+[
+{
+"t": 1000,
+"text": "<think> We need to produce a Minecraft survival server turn as Maax. The prompt gives us the current obs (block state), chat input, and we must output UN tour lines in M2X format. The user didn't give an ord,\n<q> scan radius=4 filter=visible\n<eot>",
+"ms": 984,
+"tok": 69
+},
+{
+"t": 1020,
+"text": "<q> scan radius=4 filter=visible\n<eot>",
+"ms": 303,
+"tok": 15
+},
+{
+"t": 1020,
+"text": "<q> scan radius=7 filter=visible\n<eot>",
+"ms": 295,
+"tok": 15
+},
+{
+"t": 1020,
+"text": "<q> scan radius=2 filter=visible\n<eot>",
+"ms": 368,
+"tok": 15
+},
+{
+"t": 1040,
+"text": "<q> scan radius=6 filter=visible\n<eot>",
+"ms": 436,
+"tok": 15
+},
+{
+"t": 1040,
+"text": "<q> scan radius=6 filter=visible\n<eot>",
+"ms": 368,
+"tok": 15
+},
+{
+"t": 1060,
+"text": "<q> scan radius=6 filter=visible\n<eot>",
+"ms": 334,
+"tok": 15
+},
+{
+"t": 1060,
+"text": "<q> scan radius=6 filter=visible\n<eot>",
+"ms": 358,
+"tok": 15
+}
+]
