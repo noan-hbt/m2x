@@ -1,0 +1,36 @@
+<obs>
+t 1d 07:00 day ; pos (-64,68,-64) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 3m N (-63,68,-67)
+$b1 pumpkin 3m E (-61,68,-65)
+$b2 sweet_berry_bush 3m W (-67,69,-65)
+$b3 brown_mushroom 8m SW (-71,69,-60)
+$b4 spruce_log 1m N (-64,68,-65) tree
+$b5 spruce_log 2m SW (-66,69,-63) tree
+$b6 spruce_log 4m SW (-67,69,-62) tree
+$b7 short_grass 1m E (-63,68,-64)
+$b8 coal_ore 10m below-SE (-60,60,-60) x4
+$b9 coal_ore 10m below-SE (-58,62,-58) x2
+entities
+$e0 wolf 12m NE adult wild
+$e1 wolf 14m N adult wild
+$e2 wolf 14m NE adult wild
+$e3 pig 21m above-SE adult
+$e4 pig 21m above-SE adult
+$e5 chicken 23m N adult
+$e6 chicken 23m N adult
+$e7 chicken 28m NE adult
+chests
+</obs>
+<chat Lina> aide moi
+<think> je fais le point
+<say> go
+<act> explore dir=north radius=48 expect: ok in 1m
+<eot>
+<res> ok 11s
+<d> -$e3 ; -$e4
+<eot>
+<say> jai explore
+<eot>

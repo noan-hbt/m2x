@@ -1,0 +1,24 @@
+<obs>
+t 1d 07:00 day ; pos (0,77,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-W (-5,71,2) x7
+$b1 iron_ore 11m below-W (-7,68,-1) x4
+$b2 sweet_berry_bush 5m SE (3,77,4)
+$b3 red_mushroom 5m NW (-4,76,-3)
+$b4 pumpkin 6m SW (-4,76,5)
+$b5 spruce_log 5m W (-5,76,0) tree
+$b6 spruce_log 5m E (5,76,-1) tree
+$b7 spruce_log 5m W (-5,76,1) tree
+$b8 short_grass 2m NE (2,77,-1)
+entities
+$e0 player Kev 8m above-E
+$e1 player Tomy 9m E
+chests
+</obs>
+<chat Kev> t as vu le match hier Tomy ?
+<think> je sais plus trop ce quil a fait
+<say> je me souviens plus
+<eot>
+<eot>

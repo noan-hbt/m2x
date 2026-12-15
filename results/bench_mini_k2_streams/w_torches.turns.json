@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> 4 batons, 2 charbon : de quoi faire 8 torche\n<act> seq[craft stick n=4; craft torch n=8] expect: have(torch)>=+8 in 26s\n<eot>",
+"ms": 442,
+"tok": 54
+},
+{
+"t": 1000,
+"text": "<think> jai 0 buches, il en faut 2, je vais en chercher\n<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s\n<eot>",
+"ms": 314,
+"tok": 49
+},
+{
+"t": 1238,
+"text": "<think> jai 4 batons, 2 charbon, 2 planches, ca suffit pour 8 torche\n<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=8] expect: have(torch)>=+8 in 27s\n<eot>",
+"ms": 276,
+"tok": 69
+},
+{
+"t": 1278,
+"text": "<say> fini, jai 8 torche\n<eot>",
+"ms": 125,
+"tok": 16
+}
+]

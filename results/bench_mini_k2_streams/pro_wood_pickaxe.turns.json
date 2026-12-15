@@ -1,0 +1,92 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher de la pierre\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 297,
+"tok": 36
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 197,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 99,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 93,
+"tok": 47
+}
+]

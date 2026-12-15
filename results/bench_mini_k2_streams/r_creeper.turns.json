@@ -1,0 +1,8 @@
+[
+{
+"t": 14535,
+"text": "<think> creeper too close, back away\n<act> flee #creeper dist=24 expect: hostile>16 in 30s\n<eot>",
+"ms": 286,
+"tok": 36
+}
+]

@@ -1,0 +1,35 @@
+<obs>
+t 1d 07:00 day ; pos (-64,69,168) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_pickaxe ; worn -/-/-/-
+inv iron_pickaxe 2, bread 16, torch 32, stone_sword 1 ; free 31/36
+blocks
+$b0 oak_log 4m SW (-66,69,171) tree
+$b1 short_grass 2m S (-64,69,170)
+$b2 tall_grass 5m SE (-60,69,171) x2
+$b3 cornflower 8m S (-65,70,176)
+$b4 copper_ore 10m below-E (-56,63,168) x2
+entities
+$e0 rabbit 12m SE adult
+$e1 rabbit 15m S adult
+$e2 sheep 15m S adult woolly
+$e3 sheep 16m SW adult woolly
+$e4 sheep 17m SW adult woolly
+$e5 rabbit 18m SE adult
+$e6 sheep 21m SE adult woolly
+$e7 sheep 25m SE adult woolly
+$e8 rabbit 26m SW adult
+$e9 sheep 27m SE adult woolly
+$e10 rabbit 31m SW adult
+chests
+</obs>
+<chat Lina> mine un max de minerais pendant 10 min
+<think> je mine du fer pour minerais
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m
+<eot>
+<res> ok 22s | +dirt 9, +raw_iron 3
+<d> -$e6 ; -$e7 ; -$e9 ; +$e11 rabbit 19m S adult
+<say> jai mine 3 fer brut, 22s
+<eot>
+<eot>
+<eot>
+<eot>

@@ -1,0 +1,38 @@
+[
+{
+"t": 1000,
+"text": "<think> je pose la table en bois\n<act> seq[place oak_planks at=(2994,150,2994); craft crafting_table; place crafting_table] expect: ok in 26s\n<eot>",
+"ms": 340,
+"tok": 49
+},
+{
+"t": 1000,
+"text": "<think> l arbre est juste la, je le coupe\n<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 24s\n<eot>",
+"ms": 412,
+"tok": 40
+},
+{
+"t": 1112,
+"text": "<think> j ai 8 planches, ca suffit pour 1 etabli\n<act> seq[place oak_log at=(2994,150,2994); craft oak_planks n=4; craft crafting_table; place crafting_table] expect: ok in 28s\n<eot>",
+"ms": 300,
+"tok": 64
+},
+{
+"t": 1118,
+"text": "<think> j ai 8 planches, ca suffit pour 1 etabli\n<act> seq[place oak_log at=(2994,150,2994); craft oak_planks n=4; craft crafting_table; place crafting_table] expect: ok in 28s\n<eot>",
+"ms": 102,
+"tok": 64
+},
+{
+"t": 1118,
+"text": "<think> j ai 8 planches, ca suffit pour 1 etabli\n<act> seq[place oak_log at=(2994,150,2994); craft oak_planks n=4; craft crafting_table; place crafting_table] expect: ok in 28s\n<eot>",
+"ms": 90,
+"tok": 64
+},
+{
+"t": 1118,
+"text": "<think> j ai 8 planches, ca suffit pour 1 etabli\n<act> seq[place oak_log at=(2994,150,2994); craft oak_planks n=4; craft crafting_table; place crafting_table] expect: ok in 28s\n<eot>",
+"ms": 90,
+"tok": 64
+}
+]

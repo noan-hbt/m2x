@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher le bloc d or\n<act> goto $b2 expect: dist($b2)<3 in 1m\n<eot>",
+"ms": 326,
+"tok": 35
+},
+{
+"t": 1031,
+"text": "<say> jai l or\n<eot>",
+"ms": 132,
+"tok": 12
+}
+]

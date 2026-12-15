@@ -1,0 +1,38 @@
+<obs>
+t 1d 20:30 night ; pos (0,74,0) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1, stone_pickaxe 1 ; free 34/36
+blocks
+$b0 short_grass 1m NW (-1,74,-1)
+$b1 dandelion 3m NW (-2,74,-2)
+$b2 tall_grass 4m SE (4,74,2) x2
+$b3 pink_tulip 5m E (5,74,2)
+$b4 red_tulip 7m W (-7,74,0)
+$b5 cornflower 9m S (3,74,8)
+entities
+$e0 spider 9m E hp 16
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 1s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

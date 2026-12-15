@@ -1,0 +1,26 @@
+[
+{
+"t": 1000,
+"text": "<think> je fais tout dun coup : planches puis batons\n<act> seq[craft oak_planks n=16; craft stick n=16] expect: have(stick)>=+16 in 30s\n<eot>",
+"ms": 395,
+"tok": 51
+},
+{
+"t": 1000,
+"text": "<think> pas assez de buches (0/1)\n<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s\n<eot>",
+"ms": 268,
+"tok": 41
+},
+{
+"t": 1092,
+"text": "<think> 8 planches : de quoi faire 16 batons\n<act> seq[craft oak_planks n=4; craft stick n=16] expect: have(stick)>=+16 in 28s\n<eot>",
+"ms": 194,
+"tok": 52
+},
+{
+"t": 1142,
+"text": "<say> tiens cest fait\n<eot>",
+"ms": 104,
+"tok": 12
+}
+]

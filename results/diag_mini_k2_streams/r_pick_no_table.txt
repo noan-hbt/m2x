@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (8,65,32) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 3 ; free 35/36
+blocks
+$b0 brown_mushroom 9m SE (13,65,40)
+$b1 oak_log 4m SW (6,65,35) tree
+$b2 oak_log 4m SE (12,65,34) tree
+$b3 oak_log 6m SW (4,65,36) tree
+$b4 short_grass 2m S (8,65,34)
+$b5 allium 4m SE (10,65,36)
+$b6 dandelion 7m SE (12,65,38)
+$b7 copper_ore 9m below-NE (13,59,27) x2
+$b8 copper_ore 13m below-NW (2,57,24) x6
+entities
+$e0 squid 22m N
+$e1 sheep 25m SE adult woolly
+$e2 squid 25m below-N
+$e3 sheep 26m SE adult woolly
+chests
+</obs>
+<chat Lina> fais toi une pioche en bois
+<think> 3 buches sur moi, je passe a 1 pioche en bois
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s
+<eot>
+<res> ok 3s | +oak_planks 3, +stick 2, +wooden_pickaxe 1, -oak_log 3
+<say> fini, jai une pioche en bois
+<eot>

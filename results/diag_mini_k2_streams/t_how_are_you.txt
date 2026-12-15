@@ -1,0 +1,33 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 1m SE (1,71,1)
+$b1 brown_mushroom 2m N (0,71,-2)
+$b2 oak_log 2m SE (1,71,2) tree
+$b3 oak_log 4m NE (2,71,-4) tree
+$b4 oak_log 5m SW (-4,72,3) tree
+$b5 birch_log 6m N (1,72,-6) tree
+$b6 birch_log 7m N (-2,72,-7) tree
+$b7 birch_log 8m NE (7,72,-4) tree
+$b8 lily_of_the_valley 3m E (3,71,0)
+$b9 poppy 4m NW (-3,71,-2)
+$b10 short_grass 4m S (1,72,4) x3
+$b11 tall_grass 7m S (-2,72,7) x2
+$b12 dandelion 8m E (8,72,-1)
+$b13 coal_ore 11m below-SE (7,66,7) x9
+$b14 copper_ore 10m below-E (8,66,3) x4
+entities
+$e0 wolf 7m NW adult wild
+$e1 wolf 9m NW adult wild
+$e2 wolf 10m N adult wild
+$e3 cow 12m W adult
+$e4 cow 14m SW adult
+chests
+</obs>
+<chat Lina> ca va maax ?
+<think> je sais plus rien de maax
+<say> je sais plus rien de maax
+<eot>
+<eot>

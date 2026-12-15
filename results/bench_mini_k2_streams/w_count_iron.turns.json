@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<think> je calcule le stock de fer\n<q> recipe iron_ingot\n<eot>",
+"ms": 231,
+"tok": 23
+},
+{
+"t": 1000,
+"text": "<think> 7 lingots de fer sur moi, je peux faire 9 lingots de fer\n<act> seq[craft crafting_table; place crafting_table; craft iron_ingot n=9] expect: have(iron_ingot)>=+9 in 30s\n<eot>",
+"ms": 403,
+"tok": 62
+},
+{
+"t": 1000,
+"text": "<think> pas assez de buches, je vais en chercher\n<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s\n<eot>",
+"ms": 273,
+"tok": 42
+},
+{
+"t": 1166,
+"text": "<think> 2 buches sur moi, je passe a 8 planches\n<act> craft oak_planks n=8 expect: have(tag:planks)>=+8 in 24s\n<eot>",
+"ms": 295,
+"tok": 46
+},
+{
+"t": 1186,
+"text": "<think> 8 planches : de quoi faire 1 pioche en pierre\n<act> seq[craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 26s\n<eot>",
+"ms": 339,
+"tok": 61
+},
+{
+"t": 1222,
+"text": "<think> jai 7 lingots de fer, 9 fer brut, 2 batons, 1 pioche en pierre, 20 cobble, 0 buches, 0 planches : de quoi faire 1 pioche en fer\n<act> seq[craft crafting_table; place crafting_table; craft iron_pickaxe] expect: have(iron_pickaxe)>=+1 in 24s\n<eot>",
+"ms": 382,
+"tok": 91
+},
+{
+"t": 1242,
+"text": "<think> 2 buches sur moi, je passe a 8 planches\n<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s\n<eot>",
+"ms": 106,
+"tok": 46
+},
+{
+"t": 1374,
+"text": "<think> 2 buches sur moi, je passe a 8 planches\n<act> craft oak_planks n=8 expect: have(tag:planks)>=+8 in 24s\n<eot>",
+"ms": 85,
+"tok": 46
+},
+{
+"t": 1394,
+"text": "<think> 8 planches : de quoi faire 1 pioche en fer\n<act> seq[craft crafting_table; place crafting_table; craft iron_pickaxe] expect: have(iron_pickaxe)>=+1 in 24s\n<eot>",
+"ms": 95,
+"tok": 55
+}
+]

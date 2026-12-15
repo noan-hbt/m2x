@@ -1,0 +1,26 @@
+<obs>
+t 1d 07:00 day ; pos (-16,65,56) forest sky ; light 15
+body hp 20/20 food 6/20 sat 5 armor 0 air ok ; held beef ; worn -/-/-/-
+inv beef 3 ; free 35/36
+blocks
+$b0 brown_mushroom 8m S (-18,66,64)
+$b1 birch_log 4m S (-17,65,60) tree
+$b2 birch_log 5m W (-21,65,58) tree
+$b3 birch_log 7m SW (-22,65,60) tree
+$b4 oak_log 9m E (-8,66,59) tree
+$b5 oak_log 9m SW (-23,66,62) tree
+$b6 short_grass 3m E (-13,65,56)
+$b7 tall_grass 7m S (-18,66,63) x2
+$b8 allium 10m SW (-23,66,63)
+$b9 coal_ore 7m below-SW (-19,60,60) x8
+$b10 coal_ore 13m below-NW (-24,58,49) x3
+entities
+chests
+</obs>
+<chat Lina> mange un truc t as faim
+<think> je mange pour regen
+<act> eat food=beef expect: food>=+1 in 10s
+<eot>
+<res> ok 2s | -beef 1
+<say> jai mange pour regen
+<eot>

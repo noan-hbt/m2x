@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> je passe a 1 fer brut\n<act> seq[place furnace; smelt raw_iron n=1] expect: have(iron_ingot)>=+1 in 30s\n<eot>",
+"ms": 345,
+"tok": 46
+},
+{
+"t": 1206,
+"text": "<say> ok cest cuit\n<eot>",
+"ms": 109,
+"tok": 13
+},
+{
+"t": 1206,
+"text": "<eot>",
+"ms": 63,
+"tok": 4
+}
+]

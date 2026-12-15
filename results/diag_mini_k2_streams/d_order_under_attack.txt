@@ -1,0 +1,57 @@
+<obs>
+t 1d 07:00 day ; pos (160,65,40) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1 ; free 35/36
+blocks
+$b0 melon 8m SE (166,65,46)
+$b1 oak_log 3m S (161,65,43) tree
+$b2 oak_log 4m E (164,65,39) tree
+$b3 oak_log 6m NE (163,65,35) tree
+$b4 short_grass 2m SE (162,65,41)
+$b5 allium 3m E (163,65,40)
+$b6 dandelion 5m E (165,65,40)
+$b7 red_tulip 6m S (159,65,46)
+$b8 tall_grass 7m SE (163,65,46) x2
+entities
+$e0 zombie 7m E hp 20
+$e1 cow 24m SE adult
+$e2 cow 28m SE adult
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais chercher de la houille
+<act> mine coal_ore n=3 expect: have(coal)>=+3 in 2m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+3
+<think> jai pas la houille, il faut une pioche en bois
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1 | hp -3
+<ev> hurt 3 by #zombie
+<d> hp 17
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1 | hp -5
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<d> hp 12
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1 | hp -8
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<d> hp 4
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> failed 2s died | -oak_log 3, -stone_sword 1 | hp -4 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (161,65,40)
+<ev> surprise have(tag:logs)>=+1
+<d> -$e0 ; hp 20

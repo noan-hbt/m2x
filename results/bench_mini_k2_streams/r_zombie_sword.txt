@@ -1,0 +1,44 @@
+<obs>
+t 1d 20:30 night ; pos (-96,66,-96) plains sky ; light 4
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, stone_pickaxe 1, bread 4 ; free 33/36
+blocks
+$b0 iron_ore 9m below-NW (-101,59,-100) x4
+$b1 oak_log 6m E (-90,66,-98) tree
+$b2 oak_log 10m SW (-104,65,-90) tree
+$b3 short_grass 1m SW (-97,66,-95)
+$b4 tall_grass 4m SW (-99,66,-94) x2
+$b5 red_tulip 6m SW (-101,66,-93)
+$b6 white_tulip 6m N (-98,65,-102)
+$b7 cornflower 7m NE (-91,66,-101)
+$b8 azure_bluet 11m NW (-104,65,-103)
+$b9 coal_ore 9m below-S (-98,61,-89)
+$b10 coal_ore 10m below-S (-99,61,-88)
+$b11 coal_ore 10m below-S (-98,60,-88) x2
+entities
+$e0 zombie 9m E hp 20
+chests
+</obs>
+<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m
+<res> interrupted 2s danger | +dirt 1 | danger
+<ev> surprise have(cobblestone)>=+30
+<think> je me soigne
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

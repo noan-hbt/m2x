@@ -1,0 +1,56 @@
+<obs>
+t 1d 07:00 day ; pos (-144,65,-96) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_ingot ; worn -/-/-/-
+inv iron_ingot 7, cobblestone 20 ; free 34/36
+blocks
+$b0 red_mushroom 9m NW (-152,65,-101)
+$b1 oak_log 6m S (-145,65,-90) tree
+$b2 birch_log 8m W (-152,65,-96) tree
+$b3 oak_log 8m NW (-151,65,-100) tree
+$b4 oak_log 8m S (-146,65,-88) tree
+$b5 birch_log 9m SW (-149,65,-89) tree
+$b6 short_grass 1m W (-145,65,-96)
+$b7 lily_of_the_valley 5m W (-149,65,-98)
+$b8 dandelion 7m W (-151,65,-95)
+entities
+chests
+</obs>
+<chat Lina> t as combien de fer sur toi ?
+<think> je calcule le stock de fer
+<q> recipe iron_ingot
+<eot>
+<res q> iron_ingot x1 <- 9 iron_nugget (crafting_table) ; iron_ingot x9 <- 1 iron_block ; iron_ingot <- smelt deepslate_iron_ore
+<think> 7 lingots de fer sur moi, je peux faire 9 lingots de fer
+<act> seq[craft crafting_table; place crafting_table; craft iron_ingot n=9] expect: have(iron_ingot)>=+9 in 30s
+<eot>
+<res> failed 0s missing_items | need 4 oak_planks
+<ev> surprise have(iron_ingot)>=+9
+<think> pas assez de buches, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +oak_log 2
+<think> 2 buches sur moi, je passe a 8 planches
+<act> craft oak_planks n=8 expect: have(tag:planks)>=+8 in 24s
+<eot>
+<res> ok 1s | +oak_planks 8, -oak_log 2
+<think> 8 planches : de quoi faire 1 pioche en pierre
+<act> seq[craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 26s
+<eot>
+<res> ok 2s | +stick 2, +stone_pickaxe 1, -oak_planks 6, -cobblestone 3
+<think> jai 7 lingots de fer, 9 fer brut, 2 batons, 1 pioche en pierre, 20 cobble, 0 buches, 0 planches : de quoi faire 1 pioche en fer
+<act> seq[craft crafting_table; place crafting_table; craft iron_pickaxe] expect: have(iron_pickaxe)>=+1 in 24s
+<eot>
+<res> failed 0s missing_items | need 2 oak_planks
+<ev> surprise have(iron_pickaxe)>=+1
+<think> 2 buches sur moi, je passe a 8 planches
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +oak_log 2
+<think> 2 buches sur moi, je passe a 8 planches
+<act> craft oak_planks n=8 expect: have(tag:planks)>=+8 in 24s
+<eot>
+<res> ok 1s | +oak_planks 8, -oak_log 2
+<think> 8 planches : de quoi faire 1 pioche en fer
+<act> seq[craft crafting_table; place crafting_table; craft iron_pickaxe] expect: have(iron_pickaxe)>=+1 in 24s
+<eot>
+<res> ok 1s | +iron_pickaxe 1, -oak_planks 4, -iron_ingot 3, -stick 2

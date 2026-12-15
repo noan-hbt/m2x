@@ -1,0 +1,39 @@
+<obs>
+t 1d 07:00 day ; pos (0,69,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 iron_ore 9m below-N (0,61,-5) x3
+$b1 sweet_berry_bush 4m E (4,69,-1)
+$b2 red_mushroom 6m N (1,68,-6)
+$b3 spruce_log 6m S (-1,69,6) tree
+$b4 spruce_log 7m N (1,68,-7) tree
+$b5 spruce_log 7m S (-1,68,7) tree
+$b6 short_grass 2m SE (1,69,2)
+$b7 tall_grass 6m E (6,69,0) x2
+entities
+$e0 sheep 10m SW adult woolly
+$e1 sheep 11m SW adult woolly
+$e2 sheep 13m SW adult woolly
+$e3 sheep 15m SW adult woolly
+$e4 rabbit 26m NW adult
+$e5 rabbit 30m N adult
+chests
+</obs>
+<chat Lina> mine 20 cobble
+<think> je mine pour le projet
+<act> mine stone n=20 expect: have(cobblestone)>=+20 in 2m
+<eot>
+<res> ok 32s | +cobblestone 20, +dirt 2
+<chat Lina> t as combien de cobble la ?
+<think> je regarde la recette de cobble
+<q> recipe cobblestone
+<eot>
+<res q> no recipe
+<think> 20 cobble et je pourrai continuer
+<act> mine stone n=20 expect: have(cobblestone)>=+20 in 2m
+<eot>
+<res> ok 30s | +cobblestone 20, +dirt 1
+<say @Lina> jai 20 cobble
+<eot>
+<eot>

@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je file 5 lingots de fer a Lina\n<say> tiens 5 lingots de fer\n<act> give #player.Lina iron_ingot n=5 expect: have(iron_ingot)<=~-5 in 30s\n<eot>",
+"ms": 501,
+"tok": 58
+},
+{
+"t": 1028,
+"text": "<eot>",
+"ms": 61,
+"tok": 4
+}
+]

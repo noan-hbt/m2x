@@ -1,0 +1,53 @@
+<obs>
+t 1d 07:00 day ; pos (-40,66,-40) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held stone_sword ; worn -/-/-/-
+inv stone_sword 1 ; free 35/36
+blocks
+$b0 sweet_berry_bush 2m NW (-41,66,-42)
+$b1 brown_mushroom 8m W (-48,66,-40)
+$b2 red_mushroom 9m NE (-35,65,-48)
+$b3 spruce_log 4m NW (-42,66,-43) tree
+$b4 spruce_log 4m S (-39,65,-36) tree
+$b5 spruce_log 5m NE (-36,65,-42) tree
+$b6 short_grass 0m (-40,66,-40)
+$b7 coal_ore 11m below-S (-40,59,-32)
+$b8 copper_ore 5m below (-40,61,-40) x3
+entities
+$e0 zombie 4m E hp 20
+$e1 pig 13m NW adult
+$e2 pig 18m W adult
+$e3 pig 22m W adult
+$e4 rabbit 31m W adult
+chests
+</obs>
+<think> je me soigne un peu
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> rien a manger, je continue
+<act> wait 30s expect: ok in 30s
+<eot>
+<res> failed 10s died | -stone_sword 1 | hp -20 | killed by zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 3 by #zombie
+<ev> hurt 1 by #zombie
+<ev> died zombie at (-40,66,-40)
+<ev> surprise ok
+<d> -$e0
+<eot>
+<think> je me soigne un peu
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> rien a manger, je continue
+<act> wait 30s expect: ok in 30s
+<eot>
+<res> ok 30s

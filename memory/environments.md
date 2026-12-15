@@ -28,3 +28,7 @@ OVH Public Cloud (2026-12-15) : identifiants API dans `~/.ovh.conf` (droits `/cl
 Python `ovh` installé dans `sim/.venv`. 1 projet, crédit « Free Trial Offer » 200 € valable jusqu'au 2027-01-15.
 Quota GRA11 : 8 instances, 34 vCPU, 90 Go RAM. Prix HT/h : l40s-90 1,40 € (seule GPU dispo le 15/12 au soir),
 a100-180 2,75, h100-380 2,80, l4-90 0,75. Demander avant chaque location.
+L'utilisateur a aussi accès aux zones Milan, Paris (EU-WEST-PAR), Beauharnois (BHS), Francfort, Roubaix, Strasbourg,
+Londres (UK1) et Varsovie (WAW1), avec des quotas RAM/vCPU plus petits que GRA11 (2026-12-15). Le 15/12 au soir :
+plus aucune L40S/A100/H100 libre nulle part ; dispo = V100/V100S (t1/t2, pas de bf16), RTX 5000, L4 (GRA11, quota plein).
+Plus de GPU = hausse de quota à demander par l'utilisateur (les clés API n'ont que `/cloud/*`).

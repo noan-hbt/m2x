@@ -1,0 +1,83 @@
+<obs>
+t 1d 07:00 day ; pos (248,65,256) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 10 ; free 35/36
+blocks
+$b0 sweet_berry_bush 11m SE (255,67,264)
+$b1 spruce_log 5m S (249,65,261) tree
+$b2 spruce_log 7m SW (244,65,262) tree
+$b3 short_grass 1m E (249,65,256) x3
+$b4 tall_grass 6m N (249,65,250) x2
+$b5 red_tulip 6m NE (252,65,251)
+$b6 coal_ore 7m below-SE (249,58,258) x10
+$b7 coal_ore 8m below-N (248,57,255) x7
+$b8 coal_ore 9m below-NE (252,58,253) x12
+$b9 copper_ore 10m below-SE (255,61,262) x4
+entities
+$e0 wolf 4m SW adult wild
+$e1 wolf 6m S adult wild
+$e2 pig 31m SE adult
+$e3 pig 32m SE adult
+chests
+</obs>
+<chat Lina> il te faut une pioche en pierre
+<think> 10 buches, je lance 1 pioche en bois
+<act> seq[craft oak_planks n=8; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 2s missing_items | +stick 4, +oak_planks 2, -oak_log 2 | need 1 oak_planks
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais miner
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3

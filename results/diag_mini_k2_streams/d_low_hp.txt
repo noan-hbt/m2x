@@ -1,0 +1,51 @@
+<obs>
+t 1d 07:00 day ; pos (0,70,0) taiga sky ; light 15
+body hp 4/20 food 20/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 4 ; free 35/36
+blocks
+$b0 sweet_berry_bush 3m S (0,70,3)
+$b1 pumpkin 8m SW (-4,69,7)
+$b2 brown_mushroom 8m S (-2,69,8)
+$b3 red_mushroom 10m SE (6,70,8)
+$b4 spruce_log 1m S (0,70,1) tree
+$b5 spruce_log 4m N (1,70,-4) tree
+$b6 spruce_log 4m NE (2,70,-4) tree
+$b7 tall_grass 2m NW (-1,70,-2) x2
+$b8 short_grass 6m N (0,70,-6)
+$b9 copper_ore 13m below-SW (-8,62,7) x5
+entities
+$e0 rabbit 5m SW adult
+$e1 rabbit 7m SW adult
+$e2 pig 10m SE adult
+$e3 zombie 10m E hp 20
+$e4 pig 13m S adult
+$e5 pig 14m SE adult
+$e6 wolf 20m N adult wild
+$e7 wolf 28m N adult wild
+chests
+</obs>
+<think> je mange pour regen
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je mange pour regen
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je mange pour regen
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je mange pour regen
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je mange pour regen
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

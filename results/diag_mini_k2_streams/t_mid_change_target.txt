@@ -1,0 +1,37 @@
+<obs>
+t 1d 07:00 day ; pos (48,65,152) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 10m below-NW (42,59,146)
+$b1 iron_ore 10m below-SE (54,58,157) x4
+$b2 iron_ore 12m below-SW (40,57,157) x4
+$b3 red_mushroom 2m SW (46,65,153)
+$b4 brown_mushroom 8m SW (42,65,158)
+$b5 oak_log 3m W (45,65,153) tree
+$b6 oak_log 6m SE (52,65,157) tree
+$b7 oak_log 8m SE (54,65,157) tree
+$b8 birch_log 8m S (50,65,160) tree
+$b9 birch_log 10m SW (42,65,160) tree
+$b10 short_grass 0m (48,65,152)
+$b11 dandelion 9m SW (43,65,160)
+entities
+$e0 sheep 10m S adult woolly
+$e1 sheep 25m SE adult woolly
+chests
+</obs>
+<chat Lina> ramene des buches
+<think> je vais chercher des buches
+<act> mine tag:logs n=3 expect: have(tag:logs)>=+3 in 32s
+<eot>
+<res> ok 10s | +oak_log 3
+<say> voila 3 buches
+<eot>
+<chat Lina> en fait ramene plutot du sable
+<think> ok je laisse les buches
+<act> mine sand n=8 expect: have(sand)>=+8 in 1m
+<eot>
+<res> ok 8s | +sand 8
+<say> voila 8 sable
+<eot>
+<eot>

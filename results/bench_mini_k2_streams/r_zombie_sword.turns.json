@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> je me soigne\n<act> eat food=bread expect: food>=+1 in 10s\n<eot>",
+"ms": 288,
+"tok": 30
+},
+{
+"t": 14547,
+"text": "<think> je me soigne\n<act> eat food=bread expect: food>=+1 in 10s\n<eot>",
+"ms": 76,
+"tok": 30
+},
+{
+"t": 14547,
+"text": "<think> je me soigne\n<act> eat food=bread expect: food>=+1 in 10s\n<eot>",
+"ms": 70,
+"tok": 30
+},
+{
+"t": 14547,
+"text": "<think> je me soigne\n<act> eat food=bread expect: food>=+1 in 10s\n<eot>",
+"ms": 68,
+"tok": 30
+}
+]

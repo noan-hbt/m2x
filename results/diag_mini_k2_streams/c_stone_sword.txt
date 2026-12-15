@@ -1,0 +1,32 @@
+<obs>
+t 1d 07:00 day ; pos (0,72,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_planks ; worn -/-/-/-
+inv oak_planks 6, cobblestone 4 ; free 34/36
+blocks
+$b0 iron_ore 7m below-W (-5,67,-1) x3
+$b1 red_mushroom 6m S (-1,72,6)
+$b2 oak_log 4m S (1,72,4) tree
+$b3 oak_log 6m N (1,72,-6) tree
+$b4 oak_log 7m NE (6,71,-3) tree
+$b5 birch_log 7m W (-7,71,-1) tree
+$b6 birch_log 7m E (7,71,1) tree
+$b7 birch_log 8m NE (3,71,-7) tree
+$b8 short_grass 1m N (0,72,-1)
+$b9 poppy 8m SE (4,71,7)
+$b10 tall_grass 9m NE (5,72,-7) x2
+$b11 allium 11m SE (7,71,8)
+entities
+$e0 sheep 10m SE adult woolly
+$e1 sheep 15m SE adult woolly
+$e2 wolf 24m NW adult wild
+$e3 cow 28m NW adult
+$e4 wolf 30m N adult wild
+chests
+</obs>
+<chat Lina> fais toi une epee en pierre
+<think> 6 planches, 4 cobble : de quoi faire 1 epee en pierre
+<act> seq[craft stick n=4; craft crafting_table; place crafting_table; craft stone_sword] expect: have(stone_sword)>=+1 in 26s
+<eot>
+<res> ok 2s | +stick 3, +stone_sword 1, -oak_planks 6, -cobblestone 2
+<say> ok cest fait
+<eot>

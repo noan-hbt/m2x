@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (80,87,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 8 ; free 35/36
+blocks
+$b0 oak_log 2m NE (82,87,-73) tree
+$b1 oak_log 3m E (83,87,-72) tree
+$b2 oak_log 5m W (75,86,-74) tree
+$b3 spruce_log 9m S (80,90,-64) tree
+$b4 short_grass 1m NE (81,87,-73)
+$b5 poppy 4m W (76,86,-73)
+$b6 dandelion 4m NW (77,86,-75)
+$b7 allium 6m E (86,87,-73)
+$b8 copper_ore 10m below-SW (73,81,-69) x6
+entities
+$e0 pig 18m E adult
+$e1 pig 19m E adult
+$e2 pig 27m E adult
+$e3 pig 30m above-SW adult
+chests
+</obs>
+<chat Lina> fais moi 16 planches
+<think> 8 buches, je lance 16 planches
+<act> craft oak_planks n=16 expect: have(oak_planks)>=+16 in 30s
+<eot>
+<res> ok 2s | +oak_planks 16, -oak_log 4
+<say> ok cest fait
+<eot>

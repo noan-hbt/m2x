@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 5m N (1,72,-5)
+$b1 brown_mushroom 9m NW (-7,72,-6)
+$b2 oak_log 5m NW (-2,72,-4) tree
+$b3 oak_log 5m NE (2,72,-4) tree
+$b4 oak_log 5m S (-2,72,5) tree
+$b5 short_grass 1m NE (1,71,-1)
+$b6 poppy 5m SW (-4,72,3)
+$b7 allium 7m SE (3,72,6)
+$b8 dandelion 8m S (1,72,8)
+$b9 tall_grass 10m SW (-8,73,5) x2
+entities
+$e0 wolf 9m S adult wild
+$e1 wolf 13m E adult wild
+$e2 wolf 13m SE adult wild
+$e3 wolf 25m S adult wild
+$e4 wolf 30m SE adult wild
+chests
+</obs>
+<chat Lina> salut
+<think> je salue
+<say> salut
+<eot>
+<eot>

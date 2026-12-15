@@ -1,0 +1,23 @@
+<obs>
+t 1d 07:00 day ; pos (-216,65,216) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 6m S (-215,65,222)
+$b1 sweet_berry_bush 9m SW (-223,66,221)
+$b2 spruce_log 2m NW (-218,65,215) tree
+$b3 spruce_log 5m E (-211,65,218) tree
+$b4 spruce_log 7m SE (-210,65,219) tree
+$b5 short_grass 3m E (-213,65,215)
+$b6 tall_grass 6m SE (-212,65,220) x2
+$b7 coal_ore 11m below-NE (-209,57,212)
+entities
+$e0 player Kev 15m E
+chests
+</obs>
+<chat Kev> viens ici
+<think> je me rapproche de Kev
+<act> come_to #player.Kev dist=3 expect: ok in 30s
+<eot>
+<res> ok 3s
+<eot>

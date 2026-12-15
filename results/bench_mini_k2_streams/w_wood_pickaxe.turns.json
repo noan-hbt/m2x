@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> 3 buche sur moi, je passe a 1 pioche en bois\n<act> seq[craft oak_planks n=8; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s\n<eot>",
+"ms": 472,
+"tok": 72
+},
+{
+"t": 1046,
+"text": "<think> jai 0 buches, il en faut 1, je vais en chercher\n<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s\n<eot>",
+"ms": 325,
+"tok": 49
+},
+{
+"t": 1121,
+"text": "<think> 3 buches sur moi, je passe a 1 pioche en bois\n<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 26s\n<eot>",
+"ms": 173,
+"tok": 72
+},
+{
+"t": 1177,
+"text": "<say> cest bon jai une pioche en bois\n<eot>",
+"ms": 136,
+"tok": 18
+},
+{
+"t": 1177,
+"text": "<eot>",
+"ms": 70,
+"tok": 4
+}
+]

@@ -1,0 +1,65 @@
+<obs>
+t 1d 07:00 day ; pos (0,67,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, crafting_table 1 ; free 34/36
+blocks
+$b0 red_mushroom 8m NW (-5,67,-6)
+$b1 oak_log 5m NE (3,67,-4) tree
+$b2 oak_log 5m SW (-3,67,4) tree
+$b3 oak_log 6m NW (-4,67,-4) tree
+$b4 birch_log 9m SW (-7,67,6) tree
+$b5 short_grass 2m NE (1,67,-2) x3
+$b6 dandelion 4m NW (-2,67,-3)
+$b7 lily_of_the_valley 4m NW (-4,67,-2)
+$b8 coal_ore 8m below-NE (6,62,-3)
+entities
+$e0 wolf 26m N adult wild
+$e1 sheep 28m NE adult woolly
+chests
+</obs>
+<chat Lina> il nous faut un four
+<think> je sais plus trop ce quil faut pour four, je regarde
+<q> recipe furnace
+<eot>
+<res q> furnace x1 <- 8 cobblestone (crafting_table) ; furnace x1 <- 8 cobbled_deepslate (crafting_table)
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 14s | +cobblestone 8, +dirt 2
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 12s | +cobblestone 8
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 13s | +cobblestone 8, +dirt 1
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 12s | +cobblestone 8
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 12s | +cobblestone 8
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 12s | +cobblestone 8
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> ok 12s | +cobblestone 8
+<think> 8 cobble, je tape la pierre
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 2m
+<eot>
+<res> partial 7s tool_too_weak | +cobblestone 3, +dirt 2, -wooden_pickaxe 1 | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 7s | +dirt 3, +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 5s | +dirt 1, +oak_log 1

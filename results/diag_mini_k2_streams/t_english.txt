@@ -1,0 +1,27 @@
+<obs>
+t 1d 07:00 day ; pos (0,66,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 2m NE (2,66,-1)
+$b1 sweet_berry_bush 5m SE (3,67,4)
+$b2 spruce_log 4m NE (2,66,-3) tree
+$b3 spruce_log 4m N (1,66,-4) tree
+$b4 spruce_log 5m NW (-4,67,-2) tree
+$b5 short_grass 4m SE (2,67,3)
+$b6 coal_ore 9m below-E (8,62,3) x9
+$b7 coal_ore 10m below-NW (-3,60,-7) x10
+$b8 coal_ore 10m below-NE (3,58,-6) x4
+$b9 copper_ore 10m below-E (7,59,0) x6
+entities
+$e0 chicken 14m N adult
+chests
+</obs>
+<chat Sam> hey can you get me some wood?
+<think> Sam wants 2 birch_log, I'll grab some
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +spruce_log 2
+<say> ok have it
+<eot>
+<eot>

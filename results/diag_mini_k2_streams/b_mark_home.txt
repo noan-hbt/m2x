@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (-8,75,64) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 13m below-SW (-15,67,71) x4
+$b1 dead_bush 7m below-NE (-5,70,61) x2
+$b2 oak_log 4m SE (-5,75,67) tree
+$b3 oak_log 7m S (-9,75,71) tree
+$b4 oak_log 11m SW (-16,75,72) tree
+$b5 tall_grass 0m (-8,75,64) x2
+$b6 short_grass 1m W (-9,75,64) x2
+$b7 cornflower 3m S (-7,75,67)
+$b8 poppy 4m SE (-4,75,66)
+$b9 white_tulip 6m SE (-3,75,68)
+$b10 azure_bluet 9m SE (0,75,69)
+entities
+$e0 cow 7m SW adult
+$e1 cow 8m S adult
+$e2 rabbit 30m E adult
+$e3 rabbit 30m E adult
+chests
+</obs>
+<chat Lina> on pose la base ici, retiens l endroit
+<think> je note l endroit
+<say> ok je note l endroit
+<eot>
+<eot>

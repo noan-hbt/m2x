@@ -1,0 +1,41 @@
+<obs>
+t 1d 07:00 day ; pos (-8,66,-96) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 7m below-W (-13,61,-98) x3
+$b1 oak_log 4m SE (-5,66,-94) tree
+$b2 oak_log 5m S (-10,65,-91) tree
+$b3 oak_log 6m S (-10,66,-90) tree
+$b4 short_grass 1m SE (-7,66,-95) x2
+$b5 poppy 3m S (-9,66,-93)
+$b6 cornflower 4m SW (-10,66,-93)
+$b7 tall_grass 6m NE (-5,66,-101) x2
+$b8 azure_bluet 7m NE (-4,67,-102)
+entities
+$e0 player Tomy 6m E
+$e1 cow 31m E adult
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais chercher de la houille
+<act> mine coal_ore n=3 expect: have(coal)>=+3 in 2m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+3
+<chat Tomy> salut maax
+<think> Tomy me demande ou jen suis : 0 buches, 0 planches, 0 batons, 0 pioche en bois
+<say> jai 0 buches, 0 planches, 0 batons, 0 pioche en bois
+<eot>
+<think> jai 0 buches, 0 planches, 0 batons, 0 pioche en bois, il me manque 1 buches
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, 0 planches, 0 batons, 0 pioche en bois, il me manque 1 buches
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, 0 planches, 0 batons, 0 pioche en bois, il me manque 1 buches
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1

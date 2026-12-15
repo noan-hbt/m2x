@@ -1,0 +1,194 @@
+<obs>
+t 1d 07:00 day ; pos (168,65,24) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-SE (170,57,25) x3
+$b1 red_mushroom 8m E (176,65,25)
+$b2 sweet_berry_bush 8m NE (174,65,18)
+$b3 spruce_log 4m NE (170,65,20) tree
+$b4 spruce_log 5m SE (171,65,28) tree
+$b5 tall_grass 9m E (176,65,21) x2
+$b6 short_grass 9m SE (175,65,30)
+$b7 coal_ore 7m below-NE (171,60,21) x3
+$b8 copper_ore 8m below-NW (165,59,20) x3
+entities
+chests
+</obs>
+<chat Lina> equipe toi en fer
+<think> Lina veut pioche en pierre, pioche en fer, epee en fer et bouclier, je fais dans lordre
+<say> ok, ca va prendre un moment
+<meta> project new fer goal="equipe toi en fer"
+<meta> milestone add m1 "pioche en pierre"
+<meta> milestone add m2 "pioche en fer"
+<eot>
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3

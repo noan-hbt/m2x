@@ -1,0 +1,69 @@
+<obs>
+t 1d 07:00 day ; pos (-16,65,-16) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 64, oak_planks 64, oak_door 1 ; free 33/36
+blocks
+$b0 iron_ore 8m below-SW (-21,61,-11) x6
+$b1 sweet_berry_bush 6m N (-17,65,-22)
+$b2 spruce_log 4m S (-17,65,-12) tree
+$b3 spruce_log 4m SW (-20,65,-14) tree
+$b4 spruce_log 6m SW (-21,65,-12) tree
+$b5 short_grass 1m W (-17,65,-16)
+$b6 coal_ore 12m below-NE (-10,57,-23) x4
+$b7 copper_ore 10m below-NE (-10,58,-20) x6
+entities
+$e0 wolf 24m N adult wild
+$e1 wolf 31m N adult wild
+chests
+</obs>
+<chat Lina> fais toi un abri vite
+<think> Lina veut pioche en pierre, 16 torche, 8 lingots de fer, 4 steak et seau, je fais dans lordre
+<say> ok, je fais ca dans lordre
+<meta> project new abri goal="fais toi un abri vite"
+<meta> milestone add m1 "pioche en pierre"
+<meta> milestone add m2 "16 torche"
+<eot>
+<think> 64 cobble, 64 planches : de quoi faire 1 pioche en pierre
+<act> seq[craft stick n=4; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 26s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2 | need crafting_table
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai pas la table de craft, je la craft
+<act> craft crafting_table expect: have(crafting_table)>=+1 in 19s
+<eot>
+<res> ok 1s | +crafting_table 1, -oak_planks 4
+<think> 4 batons, 1 pioche en pierre : de quoi faire 16 torche
+<act> seq[craft stick n=4; craft torch n=16] expect: have(torch)>=+16 in 28s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2 | need 1 charcoal
+<ev> surprise have(torch)>=+16
+<think> 4 batons, 1 pioche en pierre : de quoi faire 16 torche
+<act> seq[craft stick n=4; craft torch n=16] expect: have(torch)>=+16 in 28s
+<eot>
+<res> partial 1s missing_items | +stick 4, -oak_planks 2 | need 1 charcoal
+<ev> surprise have(torch)>=+16
+<think> jai pas assez, faut du charbon
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai 0 charbon, il en faut 1, je vais en chercher
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai 0 charbon, il en faut 1, je vais en chercher
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai 0 charbon, il en faut 1, je vais en chercher
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1
+<think> jai 0 charbon, il en faut 1, je vais en chercher
+<act> mine coal_ore n=1 expect: have(coal)>=+1 in 50s
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+1

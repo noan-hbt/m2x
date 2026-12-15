@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il en faut 3, je vais en chercher\n<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s\n<eot>",
+"ms": 367,
+"tok": 47
+},
+{
+"t": 1142,
+"text": "<think> jai 3 cobble, 4 batons, ca suffit pour 1 pioche en pierre\n<act> seq[place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 23s\n<eot>",
+"ms": 349,
+"tok": 58
+},
+{
+"t": 1158,
+"text": "<say> fini, jai une pioche en pierre\n<eot>",
+"ms": 127,
+"tok": 17
+}
+]

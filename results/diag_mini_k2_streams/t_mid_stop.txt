@@ -1,0 +1,34 @@
+<obs>
+t 1d 07:00 day ; pos (-8,86,-8) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 4m E (-4,86,-9)
+$b1 birch_log 5m NW (-12,86,-11) tree
+$b2 oak_log 6m E (-2,86,-9) tree
+$b3 oak_log 7m NE (-2,86,-12) tree
+$b4 birch_log 7m N (-10,85,-15) tree
+$b5 oak_log 8m N (-9,85,-16) tree
+$b6 birch_log 11m SW (-16,86,-1) tree
+$b7 short_grass 1m NE (-7,86,-9)
+$b8 dandelion 5m SW (-11,86,-4)
+$b9 lily_of_the_valley 6m SE (-3,86,-4)
+$b10 coal_ore 13m below-SE (0,78,-2) x3
+entities
+$e0 sheep 12m N adult woolly
+$e1 sheep 15m N adult woolly
+$e2 wolf 23m NE adult wild
+$e3 wolf 25m NE adult wild
+$e4 pig 32m below-W adult
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais chercher de la buche
+<act> mine tag:logs n=3 expect: have(tag:logs)>=+3 in 32s
+<eot>
+<res> ok 10s | +birch_log 3
+<chat Lina> arrete
+<think> je laisse la houe
+<say> ok
+<eot>
+<eot>

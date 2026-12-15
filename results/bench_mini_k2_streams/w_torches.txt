@@ -1,0 +1,37 @@
+<obs>
+t 1d 07:00 day ; pos (-80,65,48) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, stick 4 ; free 34/36
+blocks
+$b0 cactus 7m S (-79,65,55) x2
+$b1 dead_bush 8m S (-79,65,56)
+$b2 short_grass 0m (-80,65,48)
+$b3 oxeye_daisy 8m NW (-87,65,45)
+$b4 white_tulip 8m W (-88,65,46)
+$b5 coal_ore 9m below-E (-74,59,47)
+$b6 coal_ore 9m below-E (-74,58,48) x4
+$b7 water 12m NE (-72,62,40)
+entities
+$e0 rabbit 24m SW adult
+$e1 rabbit 24m SW adult
+$e2 squid 25m N
+$e3 rabbit 30m W adult
+chests
+</obs>
+<chat Lina> fais des torches
+<think> 4 batons, 2 charbon : de quoi faire 8 torche
+<act> seq[craft stick n=4; craft torch n=8] expect: have(torch)>=+8 in 26s
+<eot>
+<res> failed 0s missing_items | need 2 oak_planks
+<ev> surprise have(torch)>=+8
+<think> jai 0 buches, il en faut 2, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 11s | +oak_log 2
+<d> +$e4 rabbit 22m S adult ; +$e5 rabbit 24m S adult
+<think> jai 4 batons, 2 charbon, 2 planches, ca suffit pour 8 torche
+<act> seq[craft oak_planks n=4; craft stick n=4; craft torch n=8] expect: have(torch)>=+8 in 27s
+<eot>
+<res> ok 2s | +torch 8, +oak_planks 2, +stick 2, -coal 2, -oak_log 1
+<say> fini, jai 8 torche
+<eot>

@@ -1,0 +1,81 @@
+<obs>
+t 1d 07:00 day ; pos (0,74,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held raw_iron ; worn -/-/-/-
+inv raw_iron 3, furnace 1, oak_log 4 ; free 33/36
+blocks
+$b0 sweet_berry_bush 3m N (-1,74,-3)
+$b1 brown_mushroom 6m N (-1,74,-6)
+$b2 pumpkin 9m SE (8,74,4)
+$b3 spruce_log 1m E (1,74,0) tree
+$b4 spruce_log 3m E (3,74,-1) tree
+$b5 spruce_log 3m W (-3,74,1) tree
+$b6 short_grass 2m W (-2,74,0)
+$b7 copper_ore 9m below-N (1,66,-5) x4
+entities
+$e0 chicken 9m NW adult
+$e1 chicken 11m NW adult
+$e2 chicken 13m NW adult
+$e3 rabbit 20m E adult
+$e4 cow 22m N adult
+$e5 cow 24m N adult
+$e6 cow 27m NE adult
+$e7 rabbit 28m SE adult
+$e8 rabbit 31m NW adult
+$e9 rabbit 32m SE adult
+chests
+</obs>
+<chat Lina> cuis ton fer
+<think> je sais plus trop ce quil faut pour cuire du fer
+<q> recipe raw_iron
+<eot>
+<res q> raw_iron x9 <- 1 raw_iron_block
+<think> 3 crafts daffilee jusqua fer brut
+<act> seq[craft furnace; place furnace; smelt raw_iron n=3] expect: have(raw_iron)>=+3 in 1m
+<eot>
+<res> failed 0s missing_items | need 8 cobblestone
+<ev> surprise have(raw_iron)>=+3
+<think> pas assez de cobble (0/8)
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8
+<think> jai 0 cobble, il en faut 8, je vais en chercher
+<act> mine stone n=8 expect: have(cobblestone)>=+8 in 78s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+8

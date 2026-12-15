@@ -1,0 +1,52 @@
+<obs>
+t 1d 07:00 day ; pos (0,84,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 brown_mushroom 6m N (0,84,-6)
+$b1 red_mushroom 7m SE (6,83,3)
+$b2 pumpkin 10m SE (6,82,8)
+$b3 oak_log 2m S (0,84,2) tree
+$b4 oak_log 2m NW (-1,84,-2) tree
+$b5 birch_log 2m NE (1,84,-2) tree
+$b6 oak_log 5m SW (-3,83,4) tree
+$b7 birch_log 5m W (-5,84,2) tree
+$b8 birch_log 7m W (-7,84,2) tree
+$b9 short_grass 1m S (0,84,1)
+$b10 allium 4m W (-4,84,0)
+$b11 poppy 4m N (1,84,-4)
+$b12 lily_of_the_valley 5m N (0,84,-5)
+$b13 tall_grass 6m N (2,84,-6) x2
+$b14 copper_ore 8m below-NW (-5,79,-3) x3
+entities
+$e0 sheep 23m N adult woolly
+$e1 cow 25m SW adult
+$e2 cow 25m below-S adult
+$e3 sheep 26m NE adult woolly
+$e4 sheep 26m N adult woolly
+$e5 cow 28m NE adult
+chests
+</obs>
+<act> explore dir=west radius=32 expect: ok in 1m
+<res> ok 6s
+<d> -$e3 ; -$e4 ; -$e5
+<chat Lina> va a la mine
+<think> Lina veut pioche en pierre, 12 torche et 8 charbon, je fais dans lordre
+<say> ok, je fais ca
+<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+11
+<think> jai 0 buches, il en faut 2, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +oak_log 2
+<think> 3 crafts daffilee jusqua pioche en pierre
+<act> seq[craft oak_planks n=8; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 38s
+<eot>
+<res> partial 2s missing_items | +stick 4, +oak_planks 2, -oak_log 2 | need 1 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1

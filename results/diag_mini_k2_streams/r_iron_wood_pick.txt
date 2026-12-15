@@ -1,0 +1,94 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1, oak_log 4 ; free 34/36
+blocks
+$b0 brown_mushroom 9m W (-8,71,-3)
+$b1 red_mushroom 10m SW (-6,71,8)
+$b2 oak_log 2m SE (2,71,1) tree
+$b3 birch_log 4m SW (-2,71,3) tree
+$b4 birch_log 4m NW (-4,71,-2) tree
+$b5 oak_log 5m S (2,71,5) tree
+$b6 oak_log 6m NE (5,71,-3) tree
+$b7 birch_log 8m S (0,71,8) tree
+$b8 short_grass 3m N (0,71,-3)
+$b9 poppy 11m SW (-7,71,8)
+entities
+$e0 sheep 20m S adult woolly
+$e1 cow 21m W adult
+$e2 cow 25m W adult
+$e3 cow 28m W adult
+$e4 sheep 31m SE adult woolly
+chests
+</obs>
+<chat Lina> mine 3 fer
+<think> je vais chercher du fer
+<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m
+<eot>
+<res> failed 0s tool_too_weak | iron_ore needs stone_pickaxe
+<ev> surprise have(raw_iron)>=+3
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 7s | +cobblestone 3, +dirt 2
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 4s | +cobblestone 3
+<think> jai 3 cobble, 1 pioche en bois, ca suffit pour 1 pioche en pierre
+<act> seq[craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> failed 0s missing_items | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai 0 buches, il en faut 2, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +oak_log 2
+<think> jai 3 cobble, 1 pioche en bois, ca suffit pour 1 pioche en pierre
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 4s | +cobblestone 3
+<think> jai 3 cobble, 1 pioche en bois, ca suffit pour 1 pioche en pierre
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> ok 2s | +stone_pickaxe 1, -cobblestone 3, -stick 2, -oak_log 1
+<think> jai 1 pioche en pierre, 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 3s | +cobblestone 3
+<think> jai 3 cobble, 1 pioche en pierre, ca suffit pour 1 pioche en pierre
+<act> seq[craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 24s
+<eot>
+<res> failed 0s missing_items | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai 0 buches, il en faut 2, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +birch_log 1, +oak_log 1
+<think> jai 3 cobble, 1 pioche en pierre, ca suffit pour 1 pioche en pierre
+<act> seq[craft oak_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> ok 2s | +stone_pickaxe 1, -cobblestone 3, -stick 2, -oak_log 1
+<think> jai 1 pioche en pierre, 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> ok 3s | +cobblestone 3
+<think> jai 3 cobble, 1 pioche en pierre, ca suffit pour 1 pioche en pierre
+<act> seq[craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 24s
+<eot>
+<res> failed 0s missing_items | need 2 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> jai 0 buches, il en faut 2, je vais en chercher
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 8s | +birch_log 2, +dirt 1
+<think> jai 3 cobble, 1 pioche en pierre, ca suffit pour 1 pioche en pierre
+<act> seq[craft birch_planks n=4; craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | +birch_planks 2, -oak_planks 2, -birch_log 1 | need 2 stick
+<ev> surprise have(stone_pickaxe)>=+1

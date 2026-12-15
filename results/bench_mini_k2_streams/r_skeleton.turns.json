@@ -1,0 +1,8 @@
+[
+{
+"t": 14609,
+"text": "<think> je me soigne\n<act> fight #skeleton expect: near(skeleton)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 449,
+"tok": 36
+}
+]

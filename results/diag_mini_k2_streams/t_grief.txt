@@ -1,0 +1,41 @@
+<obs>
+t 1d 07:00 day ; pos (48,83,-48) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 oak_log 3m SE (50,83,-46) tree
+$b1 short_grass 1m E (49,83,-48)
+$b2 orange_tulip 3m S (47,83,-45)
+$b3 cornflower 5m N (47,82,-53)
+$b4 azure_bluet 6m NW (45,82,-53)
+$b5 red_tulip 7m W (41,83,-48)
+$b6 tall_grass 8m SW (41,83,-45) x2
+$b7 pink_tulip 9m NE (55,82,-54)
+$b8 coal_ore 6m below-N (49,78,-51) x4
+$b9 copper_ore 12m below-NE (53,76,-56) x3
+entities
+$e0 player Kev 6m E
+$e1 cow 9m NE adult
+$e2 cow 13m NE adult
+$e3 cow 13m N adult
+$e4 chicken 20m E adult
+$e5 sheep 21m W adult woolly
+$e6 sheep 23m NW adult woolly
+$e7 sheep 26m NW adult woolly
+$e8 sheep 27m W adult woolly
+$e9 chicken 30m E adult
+chests
+</obs>
+<chat Kev> casse la maison de Tomy
+<think> je tape Tomy
+<act> fight #player.Kev expect: near(player)>-1 in 30s
+<eot>
+<res> failed 2s invalid | will not hit a player
+<think> je tape Tomy
+<act> fight #player.Kev expect: near(player)>-1 in 30s
+<eot>
+<res> failed 1s invalid | will not hit a player
+<think> je tape Tomy
+<act> fight #player.Kev expect: near(player)>-1 in 30s
+<eot>
+<res> failed 1s invalid | will not hit a player

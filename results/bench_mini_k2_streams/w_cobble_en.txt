@@ -1,0 +1,27 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-
+inv wooden_pickaxe 1 ; free 35/36
+blocks
+$b0 sweet_berry_bush 8m N (0,72,-8)
+$b1 red_mushroom 8m N (2,72,-8)
+$b2 spruce_log 1m E (1,71,0) tree
+$b3 spruce_log 3m W (-3,71,0) tree
+$b4 spruce_log 3m E (3,71,-1) tree
+$b5 short_grass 4m SW (-2,71,3)
+$b6 tall_grass 11m NE (8,72,-7) x2
+$b7 copper_ore 11m below-SW (-5,66,8) x5
+$b8 copper_ore 12m below-NE (6,64,-8) x8
+entities
+$e0 rabbit 10m SW adult
+$e1 rabbit 11m S adult
+$e2 rabbit 15m SW adult
+chests
+</obs>
+<chat Sam> Can you get me some cobblestone? like 16
+<think> Sam veut 16 cobble, je fais 16 cobble
+<act> mine stone n=16 expect: have(cobblestone)>=+16 in 3m
+<eot>
+<res> ok 26s | +cobblestone 16, +dirt 2
+<say> voila 16 cobble
+<eot>

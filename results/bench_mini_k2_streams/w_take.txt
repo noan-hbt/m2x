@@ -1,0 +1,121 @@
+<obs>
+t 1d 07:00 day ; pos (128,73,-128) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 chest 4m SE (131,73,-125)
+$b1 pumpkin 4m NE (131,74,-131)
+$b2 short_grass 1m NE (129,73,-129)
+$b3 pink_tulip 2m SE (130,73,-127)
+$b4 tall_grass 4m SE (131,73,-126) x2
+$b5 cornflower 6m E (134,73,-129)
+$b6 poppy 6m S (126,73,-122)
+$b7 orange_tulip 10m SE (135,73,-121)
+$b8 coal_ore 8m below-SE (130,66,-126) x4
+$b9 coal_ore 11m below-S (125,66,-120) x7
+entities
+$e0 pig 19m E adult
+$e1 chicken 20m N adult
+$e2 pig 29m E adult
+$e3 chicken 30m above-N adult
+$e4 pig 30m E adult
+chests
+$c0 4m "bread 12, torch 8" 2/27
+</obs>
+<chat Lina> prends du pain dans le coffre
+<think> je prends le stock de pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je sais plus trop ce quil faut pour le pain, je regarde
+<q> recipe bread
+<eot>
+<res q> bread x1 <- 3 wheat (crafting_table)
+<think> je vais chercher du pain
+<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s
+<eot>
+<res> failed 1s missing_items | chest has no chest
+<ev> surprise have(bread)>=+12

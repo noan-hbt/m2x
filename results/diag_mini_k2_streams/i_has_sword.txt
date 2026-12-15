@@ -1,0 +1,22 @@
+<obs>
+t 1d 07:00 day ; pos (8,65,-8) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held iron_sword ; worn -/-/-/-
+inv iron_sword 1, dirt 10 ; free 34/36
+blocks
+$b0 iron_ore 11m below-SW (1,57,-5) x3
+$b1 oak_log 11m NE (16,65,-16) tree
+$b2 short_grass 0m (8,65,-8)
+$b3 poppy 5m N (8,65,-13)
+$b4 tall_grass 5m E (13,65,-10) x2
+$b5 dandelion 9m NE (16,65,-12)
+$b6 copper_ore 6m below-N (9,60,-11) x6
+$b7 copper_ore 8m below-W (3,59,-9) x3
+entities
+$e0 rabbit 30m W adult
+chests
+</obs>
+<chat Lina> t as une epee ?
+<think> je garde la epee
+<say> oui
+<eot>
+<eot>

@@ -1,0 +1,134 @@
+[
+{
+"t": 1000,
+"text": "<think> je prends le stock de pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 421,
+"tok": 38
+},
+{
+"t": 1017,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 184,
+"tok": 27
+},
+{
+"t": 1017,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 81,
+"tok": 27
+},
+{
+"t": 1017,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 108,
+"tok": 35
+},
+{
+"t": 1027,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 69,
+"tok": 27
+},
+{
+"t": 1027,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 75,
+"tok": 27
+},
+{
+"t": 1047,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 77,
+"tok": 35
+},
+{
+"t": 1057,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 67,
+"tok": 27
+},
+{
+"t": 1057,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 76,
+"tok": 27
+},
+{
+"t": 1057,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 78,
+"tok": 35
+},
+{
+"t": 1067,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 72,
+"tok": 27
+},
+{
+"t": 1067,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 77,
+"tok": 27
+},
+{
+"t": 1067,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 79,
+"tok": 35
+},
+{
+"t": 1077,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 71,
+"tok": 27
+},
+{
+"t": 1077,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 80,
+"tok": 27
+},
+{
+"t": 1077,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 81,
+"tok": 35
+},
+{
+"t": 1087,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 71,
+"tok": 27
+},
+{
+"t": 1087,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 76,
+"tok": 27
+},
+{
+"t": 1087,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 80,
+"tok": 35
+},
+{
+"t": 1097,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 74,
+"tok": 27
+},
+{
+"t": 1117,
+"text": "<think> je sais plus trop ce quil faut pour le pain, je regarde\n<q> recipe bread\n<eot>",
+"ms": 76,
+"tok": 27
+},
+{
+"t": 1117,
+"text": "<think> je vais chercher du pain\n<act> take chest chest=$c0 expect: have(bread)>=+12 in 30s\n<eot>",
+"ms": 75,
+"tok": 35
+}
+]

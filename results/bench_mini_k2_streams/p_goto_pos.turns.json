@@ -1,0 +1,56 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais rejoindre Lina\n<act> goto @e0 dist=2 expect: ok in 30s\n<eot>",
+"ms": 205,
+"tok": 30
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 209,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 88,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 74,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 71,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 73,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 73,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 68,
+"tok": 29
+},
+{
+"t": 1000,
+"text": "<think> je sais plus trop ce quil faut pour rejoindre Lina, je regarde\n<q> recipe stone_pickaxe\n<eot>",
+"ms": 85,
+"tok": 29
+}
+]

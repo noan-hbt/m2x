@@ -1,0 +1,37 @@
+<obs>
+t 1d 07:00 day ; pos (0,67,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 pumpkin 3m W (-3,67,0)
+$b1 brown_mushroom 4m W (-4,67,0)
+$b2 red_mushroom 8m S (2,66,8)
+$b3 oak_log 5m NE (4,67,-3) tree
+$b4 oak_log 5m W (-5,67,0) tree
+$b5 birch_log 6m N (-2,67,-6) tree
+$b6 birch_log 6m S (2,67,6) tree
+$b7 oak_log 6m NW (-5,67,-4) tree
+$b8 birch_log 8m SW (-7,67,4) tree
+$b9 short_grass 1m W (-1,67,0)
+$b10 tall_grass 4m E (4,67,0) x2
+$b11 coal_ore 10m below-NE (5,62,-7) x8
+entities
+$e0 wolf 25m E adult wild
+$e1 wolf 26m E adult wild
+$e2 wolf 30m E adult wild
+chests
+</obs>
+<chat Lina> merci frero
+<think> je sais plus trop ce quil faut pour pioche en pierre
+<q> recipe stone_pickaxe
+<eot>
+<res q> stone_pickaxe x1 <- 3 cobblestone + 2 stick (crafting_table) ; stone_pickaxe x1 <- 3 cobbled_deepslate + 2 stick (crafting_table)
+<think> 3 cobble, 2 batons : de quoi faire 1 pioche en pierre
+<act> seq[craft crafting_table; place crafting_table; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1 in 26s
+<eot>
+<res> failed 0s missing_items | need 4 oak_planks
+<ev> surprise have(stone_pickaxe)>=+1
+<think> pas assez de buches
+<act> mine tag:logs n=2 expect: have(tag:logs)>=+2 in 28s
+<eot>
+<res> ok 7s | +oak_log 2

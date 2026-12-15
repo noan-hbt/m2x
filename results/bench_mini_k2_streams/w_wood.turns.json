@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je vais chercher de la buches\n<act> mine tag:logs n=8 expect: have(tag:logs)>=+8 in 48s\n<eot>",
+"ms": 277,
+"tok": 39
+},
+{
+"t": 1599,
+"text": "<say> voila 8 buches\n<eot>",
+"ms": 109,
+"tok": 14
+}
+]

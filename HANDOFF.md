@@ -26,9 +26,22 @@ pas générés en masse ni commités.
    test fumée, train 32k×1 (repli 16k×2 si OOM), synchro `/content/sync/<tag>.tgz` toutes les 10 min, fusion → GGUF
    Q4_K_M → banc tasks/reflex/pro + `bench/diag.py`. Reprise : téléverser le tgz en `/content/<tag>_resume.tgz`.
    Paquet : `git ls-files` (sans `results/`) + nouveaux fichiers + `data/sft/mini` → `m2x.tgz` (6,5 Mo).
-5. **Colab GPU indisponible le 2026-12-15 au soir** : `colab new --gpu A100|L4|G4` → « Service Unavailable », H100
-   refusé (pas de droit). CPU OK. Une session T4 inconnue (`[?]`, pas lancée par Claude) est active : ne pas y toucher.
-   Boucle de nouvelles tentatives en cours.
+5. **Colab peu utilisable** : A100 « Service Unavailable » le soir, H100 refusé ; **un seul GPU à la fois** (une 2e
+   session tue la 1re : runs K2 et Granite perdus) et VM L4 tuées au bout de ~40 min même seules (Ministral perdu).
+   → `memory/colab-one-gpu.md`. **Ling-3 sur L4 : 30 tok/s** (attention linéaire en repli lent) → abandonné pour l'instant.
+6. **OVH** (accord de l'utilisateur, crédit d'essai 200 €) : instance `m2x-l40s` (l40s-90, GRA11, 1,40 €/h HT, id dans
+   `runs/ovh_instance.txt`), `ssh -i ~/.ssh/ovh_m2x ubuntu@141.94.47.5`, préparée par `colab/ovh_setup.sh` (`/content`
+   + venv = même script que Colab), runs dans tmux. **Détruire l'instance après usage** (API `ovh`, `~/.ovh.conf`).
+   L40S : K2 **2 150 tok/s** à 32k×1 (≈ 3× L4, ≈ 0,6× A100). File `/content/queue.sh` : Ministral 3 3B puis Granite.
+7. **Ministral 3** (demandé par l'utilisateur, **3B**, pas le 8B) : `sft/extract_text.py` extrait le LM texte
+   (`Ministral3ForCausalLM`, 3,43 B, embeddings liés) du checkpoint vision-langage ; logits identiques (écart 0,0) ;
+   llama.cpp le convertit (`conversion/mistral3.py`).
+8. **Résultat mini-SFT K2** (6 M tokens, 196 pas, 50 min L40S ; `results/bench_mini_k2.txt`, `results/diag_mini_k2.md`) :
+   val_lm 1,84 → 0,347, **val_bpc 0,892 → 0,168**, réveil 86 %. Banc : **tasks 15/26** (1 invalide, s'arrête après
+   réussite 14/15, 193 ms), **reflex 4/8** (2 morts), **pro 0/5**, **diag 25/60** (craft 4/12, recover 2/7, inv 4/6,
+   chat 11/20, auto 3/5, danger 1/4, build 0/4, long 0/2). Moins bien que SFT v1 (20/26, 6/8, 2/5, diag 40/60 ; 17,5 M
+   tokens) : sous-entraîné (6 M tokens) et **répète la même action ratée** en glouton (`pro_wood_pickaxe` : « pioche
+   en bois » → `mine stone` → `tool_too_weak` ×N). À comparer aux autres bases au même budget, puis SFT complet.
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 

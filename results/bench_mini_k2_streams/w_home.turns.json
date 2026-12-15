@@ -1,0 +1,20 @@
+[
+{
+"t": 1210,
+"text": "<think> je rentre\n<act> goto @home dist=3 expect: ok in 30s\n<eot>",
+"ms": 238,
+"tok": 28
+},
+{
+"t": 1311,
+"text": "<say> ok je suis a la base\n<eot>",
+"ms": 115,
+"tok": 14
+},
+{
+"t": 1311,
+"text": "<eot>",
+"ms": 66,
+"tok": 4
+}
+]

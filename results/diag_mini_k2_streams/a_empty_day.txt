@@ -1,0 +1,72 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (0,80,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 brown_mushroom 6m S (0,80,6)
+$b1 red_mushroom 9m NW (-4,79,-8)
+$b2 pumpkin 9m SE (6,79,7)
+$b3 oak_log 5m SE (4,79,2) tree
+$b4 oak_log 5m E (5,79,2) tree
+$b5 oak_log 6m NE (5,79,-3) tree
+$b6 birch_log 7m E (7,79,0) tree
+$b7 birch_log 8m NW (-5,79,-6) tree
+$b8 birch_log 11m NW (-8,78,-7) tree
+$b9 short_grass 2m E (2,79,0)
+$b10 poppy 6m E (6,79,0)
+$b11 dandelion 8m E (8,79,2)
+$b12 tall_grass 9m SW (-8,80,5) x2
+$b13 copper_ore 8m below-SE (2,73,4) x4
+entities
+$e0 wolf 9m E adult wild
+$e1 wolf 15m NE adult wild
+$e2 sheep 20m W adult woolly
+$e3 cow 21m W adult
+$e4 sheep 26m W adult woolly
+$e5 sheep 27m NW adult woolly
+$e6 cow 28m N adult
+$e7 cow 29m N adult
+$e8 cow 29m N adult
+chests
+</obs>
+<think> personne en ligne. jai 0 trucs, 20 faim, 5 fatigue. jai faim, je mange
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> rien a manger, je vais voir plus loin
+<act> explore dir=west radius=48 expect: ok in 2m
+<eot>
+<res> ok 10s
+<d> -$e0 ; -$e1 ; -$e6 ; -$e7 ; -$e8 ; +$e9 pig 12m S adult ; +$e10 pig 13m S adult
+<eot>
+<think> jai faim, je mange
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> rien a manger, je vais voir plus loin
+<act> explore dir=west radius=48 expect: ok in 2m
+<eot>
+<res> ok 18s
+<d> -$e2 ; -$e3 ; -$e4 ; -$e5 ; -$e9
+<eot>
+<think> jai faim, je mange
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> rien a manger, je vais voir plus loin
+<act> explore dir=west radius=48 expect: ok in 2m
+<eot>
+<res> ok 11s
+<d> -$e10 ; +$e11 sheep 8m NE adult woolly ; +$e12 sheep 12m N adult woolly
+<eot>
+<think> jai faim, je mange
+<act> eat food=brown_mushroom expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

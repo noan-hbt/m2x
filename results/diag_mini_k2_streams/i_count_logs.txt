@@ -1,0 +1,43 @@
+<obs>
+t 1d 07:00 day ; pos (0,77,0) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 13, cobblestone 5 ; free 34/36
+blocks
+$b0 brown_mushroom 6m NW (-4,77,-4)
+$b1 oak_log 2m NW (-1,77,-2) tree
+$b2 oak_log 2m SE (1,77,2) tree
+$b3 birch_log 4m SW (-3,77,2) tree
+$b4 oak_log 4m NE (2,77,-4) tree
+$b5 birch_log 5m S (2,77,5) tree
+$b6 birch_log 9m SW (-7,77,6) tree
+$b7 short_grass 2m SW (-2,77,1) x3
+$b8 tall_grass 3m E (3,77,-1) x2
+$b9 poppy 5m NE (4,77,-3)
+$b10 dandelion 8m NW (-5,77,-6)
+$b11 allium 9m NW (-8,77,-4)
+$b12 lily_of_the_valley 9m NW (-5,78,-8)
+$b13 coal_ore 7m below-W (-1,70,0) x3
+$b14 copper_ore 10m below-NE (7,71,-5) x4
+entities
+$e0 sheep 30m SW adult woolly
+chests
+</obs>
+<chat Lina> t as combien de buches ?
+<think> je sais plus trop ce quil faut pour une pioche en bois
+<q> recipe wooden_pickaxe
+<eot>
+<res q> wooden_pickaxe x1 <- 3 oak_planks + 2 stick (crafting_table) ; wooden_pickaxe x1 <- 3 birch_planks + 2 stick (crafting_table)
+<think> 13 buches sur moi, je passe a 1 pioche en bois
+<act> seq[craft oak_planks n=12; craft stick n=4; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 2s missing_items | +oak_planks 10, +stick 4, -oak_log 3 | need crafting_table
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> jai 0 buches, il en faut 3, je vais en chercher
+<act> mine tag:logs n=3 expect: have(tag:logs)>=+3 in 32s
+<eot>
+<res> ok 10s | +oak_log 3
+<think> 3 buches sur moi, je passe a 1 pioche en bois
+<act> seq[craft oak_planks n=12; craft stick n=4; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 2s missing_items | +oak_planks 10, +stick 4, -oak_log 3 | need crafting_table
+<ev> surprise have(wooden_pickaxe)>=+1

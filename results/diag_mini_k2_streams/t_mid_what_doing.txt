@@ -1,0 +1,40 @@
+<obs>
+t 1d 07:00 day ; pos (120,65,-120) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 1m E (121,65,-120)
+$b1 brown_mushroom 3m E (123,65,-120)
+$b2 oak_log 3m E (123,65,-119) tree
+$b3 birch_log 5m E (125,65,-120) tree
+$b4 oak_log 6m NE (123,66,-125) tree
+$b5 oak_log 6m N (118,65,-126) tree
+$b6 short_grass 1m W (119,65,-120)
+$b7 coal_ore 12m below-W (112,57,-117) x2
+$b8 copper_ore 8m below-S (120,59,-114) x5
+entities
+chests
+</obs>
+<chat Lina> coupe du bois
+<think> je vais chercher de la houille
+<act> mine coal_ore n=3 expect: have(coal)>=+3 in 2m
+<eot>
+<res> failed 0s tool_too_weak | coal_ore needs wooden_pickaxe
+<ev> surprise have(coal)>=+3
+<chat Lina> tu fais quoi ?
+<think> je sais plus trop ce quil faut pour pioche en bois, je regarde
+<q> recipe wooden_pickaxe
+<eot>
+<res q> wooden_pickaxe x1 <- 3 oak_planks + 2 stick (crafting_table) ; wooden_pickaxe x1 <- 3 birch_planks + 2 stick (crafting_table)
+<think> jai 0 buches, il en faut 3, je vais en chercher
+<act> mine tag:logs n=3 expect: have(tag:logs)>=+3 in 32s
+<eot>
+<res> ok 10s | +oak_log 3
+<think> jai 0 batons, il en faut 4, je vais en chercher
+<act> mine tag:logs n=4 expect: have(tag:logs)>=+4 in 40s
+<eot>
+<res> ok 14s | +birch_log 3, +oak_log 1
+<think> planches puis batons puis pioche en bois, dans lordre
+<act> seq[craft oak_planks n=12; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 38s
+<eot>
+<res> ok 3s | +oak_planks 3, +stick 2, +wooden_pickaxe 1, -oak_log 3

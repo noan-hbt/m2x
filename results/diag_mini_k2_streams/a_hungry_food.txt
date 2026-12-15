@@ -1,0 +1,33 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (152,76,-152) taiga sky ; light 15
+body hp 20/20 food 4/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 4 ; free 35/36
+blocks
+$b0 iron_ore 10m below-SW (147,72,-144) x3
+$b1 sweet_berry_bush 4m NE (155,76,-154)
+$b2 brown_mushroom 4m S (152,76,-148)
+$b3 spruce_log 2m N (152,76,-154) tree
+$b4 spruce_log 2m S (152,76,-150) tree
+$b5 spruce_log 6m N (154,76,-158) tree
+$b6 short_grass 3m E (155,76,-153)
+$b7 coal_ore 7m below-E (157,71,-153) x5
+$b8 copper_ore 7m below-SE (156,71,-149) x6
+entities
+$e0 chicken 16m NE adult
+$e1 chicken 29m NE adult
+$e2 chicken 29m above-SW adult
+$e3 pig 30m SE adult
+$e4 chicken 32m above-SW adult
+chests
+</obs>
+<think> personne en ligne. jai 4 pains, 0 charbon, 0 fer brut. jai faim, je mange
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> ok 2s | -bread 1
+<think> personne en ligne. jai 4 pains, 0 charbon, 0 fer brut. jai faim, je mange
+<act> eat food=bread expect: food>=+1 in 10s
+<eot>
+<res> ok 2s | -bread 1

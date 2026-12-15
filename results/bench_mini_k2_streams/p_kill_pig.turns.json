@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je tape le cochon\n<act> fight #pig expect: near(pig)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 270,
+"tok": 36
+},
+{
+"t": 1064,
+"text": "<say> le cochon est mort\n<eot>",
+"ms": 114,
+"tok": 13
+}
+]

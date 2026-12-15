@@ -1,0 +1,36 @@
+<obs>
+t 1d 07:00 day ; pos (-80,72,80) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 dead_bush 7m below-E (-74,68,78)
+$b1 brown_mushroom 11m NW (-87,73,72)
+$b2 oak_log 6m W (-86,72,81) tree
+$b3 oak_log 6m W (-86,73,78) tree
+$b4 oak_log 8m SW (-87,72,84) tree
+$b5 birch_log 8m W (-88,72,82) tree
+$b6 birch_log 11m NW (-88,73,72) tree
+$b7 red_tulip 1m E (-79,72,80)
+$b8 short_grass 2m S (-80,72,82) x2
+$b9 tall_grass 4m SW (-82,72,83) x2
+$b10 dandelion 4m NW (-83,73,77)
+$b11 poppy 5m W (-85,72,81)
+$b12 oxeye_daisy 5m S (-81,72,85)
+$b13 pink_tulip 6m N (-79,73,74)
+$b14 lily_of_the_valley 9m NW (-87,73,75)
+$b15 coal_ore 7m below-SW (-83,67,84) x11
+entities
+$e0 player Kev 8m below-E
+$e1 rabbit 11m below-E adult
+$e2 rabbit 12m below-NE adult
+$e3 rabbit 18m below-NE adult
+$e4 chicken 22m NW adult
+$e5 chicken 24m W adult
+chests
+</obs>
+<chat Kev> suis moi
+<think> je reste a 8 blocs
+<act> follow #player.Kev dist=2 expect: ok in 30s
+<eot>
+<res> ok 61s
+<eot>

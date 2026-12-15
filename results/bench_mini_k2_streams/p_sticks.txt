@@ -1,0 +1,31 @@
+<obs>
+t 1d 07:00 day ; pos (3000,150,3000) ocean sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 16, oak_planks 8, diamond_sword 1, apple 3, dirt 12 ; free 31/36
+blocks
+$b0 oak_log 8m NW (2994,150,2994) tree
+$b1 diamond_block 7m NE (3004,150,2994)
+$b2 gold_block 7m SE (3006,150,3004)
+$b3 glass 6m SW (2995,150,3003)
+entities
+$e0 player Lina 8m S
+$e1 pig 9m E adult
+$e2 cow 10m SW adult
+chests
+</obs>
+<chat Lina> Make some sticks
+<think> je fais tout dun coup : planches puis batons
+<act> seq[craft oak_planks n=16; craft stick n=16] expect: have(stick)>=+16 in 30s
+<eot>
+<res> failed 0s missing_items | need 1 oak_log
+<ev> surprise have(stick)>=+16
+<think> pas assez de buches (0/1)
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 5s | +oak_log 1
+<think> 8 planches : de quoi faire 16 batons
+<act> seq[craft oak_planks n=4; craft stick n=16] expect: have(stick)>=+16 in 28s
+<eot>
+<res> ok 3s | +stick 16, -oak_planks 4, -oak_log 1
+<say> tiens cest fait
+<eot>

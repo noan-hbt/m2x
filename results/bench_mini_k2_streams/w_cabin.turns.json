@@ -1,0 +1,62 @@
+[
+{
+"t": 1000,
+"text": "<think> Lina veut etabli, fourneau, 2 coffre, 2 porte en chene, 8 torche, 8 lingots de fer, 8 torche et 8 lingots de fer, je fais dans lordre\n<say> ok, ca va prendre un moment\n<meta> project new abri goal=\"construis toi une petite cabane\"\n<meta> milestone add m1 \"etabli\"\n<meta> milestone add m2 \"fourneau\"\n<eot>",
+"ms": 686,
+"tok": 105
+},
+{
+"t": 1020,
+"text": "<think> 128 planches : de quoi faire 1 etabli\n<act> seq[craft oak_planks n=16; craft crafting_table] expect: have(crafting_table)>=+1 in 24s\n<eot>",
+"ms": 333,
+"tok": 52
+},
+{
+"t": 1020,
+"text": "<think> jai 0 buches, il en faut 1, je vais en chercher\n<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s\n<eot>",
+"ms": 286,
+"tok": 49
+},
+{
+"t": 1086,
+"text": "<think> 1 buches sur moi, je passe a 1 planches\n<act> craft spruce_planks n=4 expect: have(tag:planks)>=+4 in 20s\n<eot>",
+"ms": 280,
+"tok": 46
+},
+{
+"t": 1096,
+"text": "<think> 4 crafts daffilee jusqua etabli\n<act> seq[craft oak_planks n=16; craft crafting_table] expect: have(crafting_table)>=+1 in 24s\n<eot>",
+"ms": 140,
+"tok": 50
+},
+{
+"t": 1096,
+"text": "<think> 0 buches, je vais en chercher\n<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s\n<eot>",
+"ms": 111,
+"tok": 41
+},
+{
+"t": 1162,
+"text": "<think> 1 buches sur moi, je passe a 1 planches\n<act> craft spruce_planks n=4 expect: have(tag:planks)>=+4 in 20s\n<eot>",
+"ms": 91,
+"tok": 46
+},
+{
+"t": 1192,
+"text": "<think> 4 crafts daffilee jusqua etabli\n<act> seq[craft oak_planks n=16; craft crafting_table] expect: have(crafting_table)>=+1 in 24s\n<eot>",
+"ms": 101,
+"tok": 50
+},
+{
+"t": 1192,
+"text": "<think> 0 buches, je vais en chercher\n<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s\n<eot>",
+"ms": 93,
+"tok": 41
+},
+{
+"t": 1258,
+"text": "<think> 1 buches sur moi, je passe a 1 planches\n<act> craft spruce_planks n=4 expect: have(tag:planks)>=+4 in 20s\n<eot>",
+"ms": 88,
+"tok": 46
+}
+]

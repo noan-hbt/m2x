@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je casse la vitre\n<act> mine glass near=$e0 expect: have(glass)>=+1 in 24s\n<eot>",
+"ms": 349,
+"tok": 36
+},
+{
+"t": 1028,
+"text": "<say> ok\n<eot>",
+"ms": 91,
+"tok": 9
+}
+]

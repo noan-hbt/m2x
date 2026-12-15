@@ -1,0 +1,58 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 07:00 day ; pos (-72,65,56) forest sky ; light 15
+body hp 20/20 food 5/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 10m below-NE (-67,57,52) x5
+$b1 brown_mushroom 4m SW (-75,65,58)
+$b2 red_mushroom 8m SW (-78,65,62)
+$b3 sugar_cane 11m SE (-65,65,64) x3
+$b4 oak_log 1m SW (-73,65,57) tree
+$b5 oak_log 4m W (-76,65,55) tree
+$b6 oak_log 6m NW (-77,65,53) tree
+$b7 birch_log 7m SW (-78,65,60) tree
+$b8 short_grass 2m NW (-74,65,55)
+$b9 dandelion 2m SW (-74,65,57)
+$b10 poppy 9m NW (-76,65,48)
+$b11 allium 9m NW (-79,65,50)
+$b12 coal_ore 11m below-NE (-67,59,48)
+$b13 water 12m SE (-64,62,64)
+entities
+$e0 chicken 2m SE adult
+$e1 chicken 5m NE adult
+$e2 cow 8m E adult
+chests
+</obs>
+<think> personne en ligne. jai 0 fer brut, 0 charbon, 0 cobble. je vais miner
+<think> plan : pioche en pierre -> 12 torche -> 8 lingots de fer
+<meta> project new expe goal="expose moi au soleil"
+<meta> milestone add m1 "pioche en pierre"
+<meta> milestone add m2 "12 torche"
+<meta> milestone add m3 "8 lingots de fer"
+<eot>
+<think> jai 0 cobble, il en faut 3, je vais en chercher
+<act> mine stone n=3 expect: have(cobblestone)>=+3 in 48s
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+3
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> go craft
+<act> seq[craft oak_planks n=4; craft stick n=4; craft crafting_table; place crafting_table; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=+1 in 31s
+<eot>
+<res> partial 1s missing_items | +stick 4, +oak_planks 2, -oak_log 1 | need 2 oak_planks
+<ev> surprise have(wooden_pickaxe)>=+1
+<think> jai 4 batons, 2 planches, ca suffit pour 1 pioche en bois
+<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 19s
+<eot>
+<res> failed 0s missing_items | need 3 cobblestone
+<ev> surprise have(stone_pickaxe)>=+1

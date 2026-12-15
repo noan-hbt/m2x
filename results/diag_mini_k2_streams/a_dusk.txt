@@ -1,0 +1,70 @@
+<world>
+personne de connecte, tu joues seul.
+</world>
+<obs>
+t 1d 18:30 day ; pos (-160,65,160) plains sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held cobblestone ; worn -/-/-/-
+inv cobblestone 40, stone_sword 1, bread 4 ; free 33/36
+blocks
+$b0 iron_ore 6m below-S (-161,61,164) x2
+$b1 oak_log 10m SE (-152,65,166) tree
+$b2 short_grass 0m (-160,65,160) x2
+$b3 tall_grass 7m S (-160,66,167) x2
+$b4 red_tulip 7m SW (-166,67,164)
+$b5 white_tulip 8m SE (-157,65,167)
+$b6 orange_tulip 8m N (-162,65,152)
+$b7 coal_ore 8m below-S (-161,58,164) x6
+$b8 coal_ore 8m below-S (-160,57,162) x8
+entities
+$e0 pig 5m NW adult
+$e1 pig 14m N adult
+$e2 pig 15m W adult
+chests
+</obs>
+<think> personne en ligne. jai 40 cobble, 1 epee en pierre, 4 pain. jai pas de torche, je vais miner
+<think> plan : pioche en pierre -> 12 torche -> 8 lingots de fer
+<meta> project new expe goal="expe"
+<meta> milestone add m1 "pioche en pierre"
+<meta> milestone add m2 "12 torche"
+<meta> milestone add m3 "8 lingots de fer"
+<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m
+<eot>
+<res> failed 0s tool_too_weak | stone needs wooden_pickaxe
+<ev> surprise have(cobblestone)>=+11
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 5s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 4s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 5s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<d> night
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1
+<think> jai 0 buches, il en faut 1, je vais en chercher
+<act> mine tag:logs n=1 expect: have(tag:logs)>=+1 in 24s
+<eot>
+<res> ok 3s | +oak_log 1

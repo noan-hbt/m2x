@@ -1,0 +1,28 @@
+<obs>
+t 1d 07:00 day ; pos (-136,65,40) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held bread ; worn -/-/-/-
+inv bread 7 ; free 35/36
+blocks
+$b0 red_mushroom 6m W (-142,66,40)
+$b1 brown_mushroom 8m S (-136,66,48)
+$b2 birch_log 3m W (-139,66,39) tree
+$b3 oak_log 5m W (-141,66,39) tree
+$b4 oak_log 6m NW (-140,65,36) tree
+$b5 oak_log 6m SE (-131,65,44) tree
+$b6 birch_log 7m SE (-132,65,46) tree
+$b7 birch_log 8m W (-144,66,42) tree
+$b8 tall_grass 2m NW (-137,65,38) x2
+$b9 allium 2m SE (-135,65,42)
+$b10 short_grass 2m W (-138,66,40)
+$b11 lily_of_the_valley 7m SE (-133,65,46)
+entities
+$e0 player Sam 5m E
+chests
+</obs>
+<chat Sam> file moi 3 pains
+<think> je file 3 pains a Sam
+<act> give #player.Sam bread n=3 expect: have(bread)<=~-3 in 30s
+<eot>
+<res> ok 1s | -bread 3
+<ev> gave 3 bread
+<eot>

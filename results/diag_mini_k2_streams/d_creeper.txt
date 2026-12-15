@@ -1,0 +1,47 @@
+<obs>
+t 1d 07:00 day ; pos (-24,65,-72) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 red_mushroom 3m NE (-22,65,-74)
+$b1 brown_mushroom 5m NE (-21,65,-76)
+$b2 pumpkin 6m NE (-19,65,-75)
+$b3 oak_log 4m E (-20,65,-72) tree
+$b4 oak_log 4m E (-20,65,-73) tree
+$b5 oak_log 6m NW (-28,65,-76) tree
+$b6 birch_log 8m SE (-18,65,-66) tree
+$b7 short_grass 2m N (-24,65,-74) x2
+$b8 poppy 4m S (-25,65,-68)
+$b9 allium 5m N (-25,65,-77) x2
+$b10 coal_ore 7m below-NW (-25,58,-73) x9
+entities
+$e0 creeper 5m E hp 20
+$e1 sheep 11m N adult woolly
+$e2 wolf 19m NW adult wild
+$e3 wolf 19m NW adult wild
+$e4 wolf 25m NW adult wild
+$e5 squid 26m SW
+$e6 squid 27m SW
+$e7 squid 29m SW
+chests
+</obs>
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1
+<think> je me soigne
+<act> eat food=farmland expect: food>=+1 in 10s
+<eot>
+<res> failed 0s invalid | not hungry
+<ev> surprise food>=+1

@@ -1,0 +1,27 @@
+<obs>
+t 1d 07:00 day ; pos (240,65,-80) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 9m below-S (240,57,-76) x4
+$b1 brown_mushroom 6m E (246,65,-78)
+$b2 pumpkin 7m NE (246,65,-83)
+$b3 birch_log 7m E (247,65,-79) tree
+$b4 short_grass 1m SE (241,65,-79)
+$b5 allium 4m SW (237,65,-78)
+$b6 dandelion 4m NE (243,65,-83)
+$b7 pink_tulip 8m SE (243,65,-73)
+$b8 white_tulip 9m SE (246,65,-73)
+$b9 azure_bluet 11m SE (248,65,-73)
+$b10 copper_ore 5m below-S (240,60,-79) x6
+$b11 copper_ore 9m below-E (245,58,-80) x5
+entities
+chests
+</obs>
+<chat Lina> go m chercher 3 buches frr
+<think> je vais chercher de la buche
+<act> mine tag:logs n=3 expect: have(tag:logs)>=+3 in 32s
+<eot>
+<res> ok 11s | +birch_log 3
+<say> tiens cest fait
+<eot>

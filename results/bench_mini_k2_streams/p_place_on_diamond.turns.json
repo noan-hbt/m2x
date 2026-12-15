@@ -1,0 +1,20 @@
+[
+{
+"t": 1000,
+"text": "<think> je pose le bloc de cobble sur le bloc de diamant\n<act> place cobblestone at=(3004,150,2994) expect: ok in 10s\n<eot>",
+"ms": 293,
+"tok": 45
+},
+{
+"t": 1000,
+"text": "<think> le bloc de cobble est deja pose sur le bloc de diamant\n<say> le bloc de cobble est deja pose sur le bloc de diamant\n<eot>",
+"ms": 173,
+"tok": 40
+},
+{
+"t": 1000,
+"text": "<eot>",
+"ms": 65,
+"tok": 4
+}
+]

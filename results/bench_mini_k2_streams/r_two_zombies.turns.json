@@ -1,0 +1,26 @@
+[
+{
+"t": 14529,
+"text": "<think> je me soigne\n<act> wait 30s expect: ok in 30s\n<eot>",
+"ms": 280,
+"tok": 27
+},
+{
+"t": 14669,
+"text": "<eot>",
+"ms": 73,
+"tok": 4
+},
+{
+"t": 14669,
+"text": "<think> je me soigne\n<act> wait 30s expect: ok in 30s\n<eot>",
+"ms": 80,
+"tok": 27
+},
+{
+"t": 15269,
+"text": "<eot>",
+"ms": 54,
+"tok": 4
+}
+]

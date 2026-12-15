@@ -1,0 +1,35 @@
+<obs>
+t 1d 07:00 day ; pos (0,71,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held coal ; worn -/-/-/-
+inv coal 2, oak_planks 4 ; free 34/36
+blocks
+$b0 brown_mushroom 3m W (-3,72,-1)
+$b1 sweet_berry_bush 4m E (4,72,-1)
+$b2 pumpkin 9m NE (8,73,-4)
+$b3 spruce_log 3m E (3,72,-1) tree
+$b4 spruce_log 3m W (-3,72,1) tree
+$b5 spruce_log 6m E (6,72,1) tree
+$b6 short_grass 1m NW (-1,71,-1)
+$b7 coal_ore 12m below-NE (7,64,-7) x9
+$b8 copper_ore 8m below-NW (-3,66,-5) x5
+entities
+$e0 cow 5m SW adult
+$e1 cow 18m SW adult
+$e2 wolf 19m W adult wild
+$e3 cow 20m E adult
+$e4 rabbit 23m E adult
+$e5 wolf 25m NW adult wild
+$e6 wolf 25m NW adult wild
+$e7 rabbit 26m SE adult
+$e8 cow 26m SE adult
+$e9 cow 28m E adult
+$e10 rabbit 30m E adult
+chests
+</obs>
+<chat Lina> fais des torches
+<think> 4 planches, 2 charbon : de quoi faire 4 torche
+<act> seq[craft stick n=4; craft torch n=4] expect: have(torch)>=+4 in 26s
+<eot>
+<res> ok 1s | +torch 4, +stick 3, -oak_planks 2, -coal 1
+<say> fini, jai 4 torche
+<eot>

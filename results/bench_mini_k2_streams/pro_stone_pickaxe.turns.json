@@ -1,0 +1,152 @@
+[
+{
+"t": 1000,
+"text": "<think> pas assez de cobble (0/11)\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 428,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 201,
+"tok": 48
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 90,
+"tok": 48
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 92,
+"tok": 48
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 91,
+"tok": 48
+},
+{
+"t": 1000,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 94,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 89,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 93,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 93,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 90,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 92,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 92,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 95,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 96,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 91,
+"tok": 48
+},
+{
+"t": 1020,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 94,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 93,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 94,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 92,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 94,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 93,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 95,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 91,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 91,
+"tok": 48
+},
+{
+"t": 1040,
+"text": "<think> jai 0 cobble, il faut 11 cobble pour pioche en pierre\n<act> mine stone n=11 expect: have(cobblestone)>=+11 in 2m\n<eot>",
+"ms": 93,
+"tok": 48
+}
+]

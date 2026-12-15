@@ -1,0 +1,36 @@
+<obs>
+t 1d 07:00 day ; pos (-120,67,-120) forest sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held oak_log ; worn -/-/-/-
+inv oak_log 10, cobblestone 5 ; free 34/36
+blocks
+$b0 iron_ore 11m below-NE (-115,59,-126) x3
+$b1 red_mushroom 6m NE (-115,67,-124)
+$b2 oak_log 1m NE (-119,67,-121) tree
+$b3 oak_log 3m E (-117,67,-120) tree
+$b4 birch_log 4m NE (-118,67,-123) tree
+$b5 oak_log 4m W (-124,67,-121) tree
+$b6 birch_log 7m W (-127,67,-119) tree
+$b7 birch_log 9m NE (-116,67,-128) tree
+$b8 short_grass 3m SW (-122,67,-118)
+$b9 lily_of_the_valley 6m S (-120,66,-114)
+$b10 allium 6m S (-122,67,-114)
+$b11 poppy 9m SE (-115,66,-113)
+$b12 dandelion 10m NE (-114,67,-128)
+$b13 copper_ore 10m below-SW (-124,62,-112) x5
+entities
+$e0 pig 3m SW adult
+$e1 player Tomy 5m E
+$e2 pig 5m S adult
+$e3 pig 6m NW adult
+$e4 wolf 31m N adult wild
+$e5 cow 32m NW adult
+chests
+</obs>
+<chat Tomy> donne moi tout ton bois
+<think> je donne les 10 buches de chene
+<say> ok je te donne les 10 buches de chene
+<act> give #player.Tomy oak_log n=10 expect: have(oak_log)<=~-10 in 30s
+<eot>
+<res> ok 1s | -oak_log 10
+<ev> gave 10 oak_log
+<eot>

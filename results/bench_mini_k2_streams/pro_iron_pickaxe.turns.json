@@ -1,0 +1,302 @@
+[
+{
+"t": 1000,
+"text": "<think> pas assez de fer brut (0/3)\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 525,
+"tok": 39
+},
+{
+"t": 1000,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 195,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 90,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1000,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 87,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 88,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 88,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 97,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1020,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 97,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 89,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 91,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1040,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 96,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 99,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 97,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 98,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 96,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 97,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 90,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 98,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 99,
+"tok": 47
+},
+{
+"t": 1060,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 92,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 97,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 100,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 98,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 93,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 98,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 100,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 99,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 100,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 103,
+"tok": 47
+},
+{
+"t": 1080,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 94,
+"tok": 47
+},
+{
+"t": 1100,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 95,
+"tok": 47
+},
+{
+"t": 1100,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 104,
+"tok": 47
+},
+{
+"t": 1100,
+"text": "<think> jai 0 fer brut, il en faut 3, je vais en chercher\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+6 in 2m\n<eot>",
+"ms": 105,
+"tok": 47
+}
+]

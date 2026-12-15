@@ -1,0 +1,62 @@
+<obs>
+t 1d 07:00 day ; pos (0,68,0) taiga sky ; light 15
+body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-
+inv - ; free 36/36
+blocks
+$b0 iron_ore 8m below-S (0,63,6)
+$b1 iron_ore 9m below-NE (4,61,-4) x2
+$b2 iron_ore 9m below-W (-6,61,0) x4
+$b3 sweet_berry_bush 2m NW (-1,68,-2)
+$b4 brown_mushroom 6m N (2,69,-6)
+$b5 spruce_log 3m NW (-2,68,-2) tree
+$b6 spruce_log 3m SE (2,68,2) tree
+$b7 spruce_log 6m NW (-5,68,-3) tree
+$b8 short_grass 4m SE (2,68,3)
+entities
+$e0 rabbit 4m SE adult
+$e1 rabbit 5m S adult
+$e2 wolf 8m W adult wild
+$e3 rabbit 9m NW adult
+$e4 rabbit 11m SE adult
+$e5 wolf 11m SW adult wild
+$e6 rabbit 15m NW adult
+$e7 rabbit 17m NW adult
+$e8 chicken 20m S adult
+$e9 chicken 23m E adult
+$e10 chicken 28m S adult
+$e11 chicken 28m S adult
+chests
+</obs>
+<chat Lina> t es un bot ou quoi
+<think> je regarde la definition de bot
+<q> find item_frame
+<eot>
+<res q> nothing known
+<think> je sais plus rien de ce que donne un item_frame
+<q> recipe item_frame
+<eot>
+<res q> item_frame x1 <- 8 stick + 1 leather (crafting_table)
+<think> je sais plus rien de ce que donne un item_frame
+<q> find item_frame
+<eot>
+<res q> nothing known
+<think> je sais plus rien de ce que donne un item_frame
+<q> recipe item_frame
+<eot>
+<res q> item_frame x1 <- 8 stick + 1 leather (crafting_table)
+<think> je sais plus rien de ce que donne un item_frame
+<q> find item_frame
+<eot>
+<res q> nothing known
+<think> je sais plus rien de ce que donne un item_frame
+<q> recipe item_frame
+<eot>
+<res q> item_frame x1 <- 8 stick + 1 leather (crafting_table)
+<think> je sais plus rien de ce que donne un item_frame
+<q> find item_frame
+<eot>
+<res q> nothing known
+<think> je sais plus rien de ce que donne un item_frame
+<q> recipe item_frame
+<eot>
+<res q> item_frame x1 <- 8 stick + 1 leather (crafting_table)

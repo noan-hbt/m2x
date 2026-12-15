@@ -1,0 +1,32 @@
+[
+{
+"t": 1000,
+"text": "<think> je mine du fer pour minerais\n<act> mine iron_ore n=3 expect: have(raw_iron)>=+3 in 2m\n<eot>",
+"ms": 977,
+"tok": 37
+},
+{
+"t": 1466,
+"text": "<say> jai mine 3 fer brut, 22s\n<eot>",
+"ms": 150,
+"tok": 19
+},
+{
+"t": 1466,
+"text": "<eot>",
+"ms": 67,
+"tok": 4
+},
+{
+"t": 1466,
+"text": "<eot>",
+"ms": 50,
+"tok": 4
+},
+{
+"t": 1466,
+"text": "<eot>",
+"ms": 50,
+"tok": 4
+}
+]

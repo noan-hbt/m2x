@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> je range la cobble dans le coffre\n<act> store chest=$c0 filter=cobblestone expect: ok in 10s\n<eot>",
+"ms": 284,
+"tok": 37
+},
+{
+"t": 1025,
+"text": "<say> jai range la cobble dans le coffre\n<eot>",
+"ms": 103,
+"tok": 18
+}
+]

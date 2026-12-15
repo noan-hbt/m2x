@@ -1,0 +1,14 @@
+[
+{
+"t": 1000,
+"text": "<think> la vache est a 10 blocs, je vais la voir\n<act> goto cow dist=3 expect: ok in 30s\n<eot>",
+"ms": 251,
+"tok": 37
+},
+{
+"t": 1033,
+"text": "<say> jai vu la vache\n<eot>",
+"ms": 127,
+"tok": 14
+}
+]

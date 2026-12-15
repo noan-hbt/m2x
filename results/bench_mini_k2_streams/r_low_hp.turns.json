@@ -1,0 +1,26 @@
+[
+{
+"t": 14547,
+"text": "<think> je me suis fait toucher par un zombie, je me defends\n<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 337,
+"tok": 44
+},
+{
+"t": 14617,
+"text": "<think> je me suis fait toucher par un zombie, je me defends\n<act> fight #zombie expect: near(zombie)==0, hp>=~-6 in 40s\n<eot>",
+"ms": 94,
+"tok": 44
+},
+{
+"t": 14617,
+"text": "<eot>",
+"ms": 58,
+"tok": 4
+},
+{
+"t": 14617,
+"text": "<think> pas de zombie en vue, je continue\n<act> mine stone n=30 expect: have(cobblestone)>=+30 in 3m\n<eot>",
+"ms": 161,
+"tok": 38
+}
+]
