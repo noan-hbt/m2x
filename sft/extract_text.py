@@ -1,6 +1,6 @@
 """Extract the text-only causal LM from a Mistral 3 vision-language checkpoint (Ministral 3 3B/8B/14B).
 
-    python sft/extract_text.py --model mistralai/Ministral-3-8B-Base-2512 --out /content/models/ministral3-8b-text
+    python sft/extract_text.py --model mistralai/Ministral-3-3B-Base-2512 --out /content/models/ministral-text
 
 The HF checkpoints are `Mistral3ForConditionalGeneration` (Pixtral vision tower + projector + `ministral3` text
 model). M2X only reads text: the result is a plain `Ministral3ForCausalLM` (same weights, same yarn RoPE config) that
@@ -20,10 +20,12 @@ def main():
     vl = Mistral3ForConditionalGeneration.from_pretrained(args.model, dtype=torch.bfloat16, device_map={"": "cpu"})
     cfg = vl.config.text_config
     cfg.architectures = ["Ministral3ForCausalLM"]
-    cfg.tie_word_embeddings = getattr(vl.config, "tie_word_embeddings", False)
+    # 3B ties lm_head to the embeddings (text_config.tie_word_embeddings), 8B/14B do not: keep the text config value
+    if getattr(vl.config, "tie_word_embeddings", None) is not None and getattr(cfg, "tie_word_embeddings", None) is None:
+        cfg.tie_word_embeddings = vl.config.tie_word_embeddings
     lm = Ministral3ForCausalLM._from_config(cfg, dtype=torch.bfloat16)
     lang = vl.model.language_model
-    missing, unexpected = lm.model.load_state_dict(lang.state_dict(), strict=True), None
+    lm.model.load_state_dict(lang.state_dict(), strict=True)
     lm.lm_head.load_state_dict(vl.lm_head.state_dict())
     # sanity: same next-token logits as the full VL model on a short text
     tok = AutoTokenizer.from_pretrained(args.model)

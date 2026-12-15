@@ -17,7 +17,7 @@ O=runs/${RUN}_$TAG
 DATA=${DATA:-data/sft/mini}
 SUITES=${SUITES:-tasks,reflex,pro}
 declare -A MODEL=( [k2]=IFM/K2-Horizon-3.7B [granite]=ibm-granite/granite-4.0-h-tiny [ling]=inclusionAI/Ling-3.0-tiny
-  [ministral]=mistralai/Ministral-3-8B-Base-2512 )
+  [ministral]=mistralai/Ministral-3-3B-Base-2512 )
 MID=${MODEL_ID:-${MODEL[$TAG]}}
 
 [ -f /content/${TAG}_resume.tgz ] && [ ! -f $O/log.jsonl ] && { log "restore checkpoint"; tar xzf /content/${TAG}_resume.tgz; }
