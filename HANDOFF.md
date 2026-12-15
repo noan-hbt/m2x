@@ -42,6 +42,15 @@ pas générés en masse ni commités.
    chat 11/20, auto 3/5, danger 1/4, build 0/4, long 0/2). Moins bien que SFT v1 (20/26, 6/8, 2/5, diag 40/60 ; 17,5 M
    tokens) : sous-entraîné (6 M tokens) et **répète la même action ratée** en glouton (`pro_wood_pickaxe` : « pioche
    en bois » → `mine stone` → `tool_too_weak` ×N). À comparer aux autres bases au même budget, puis SFT complet.
+9. **Résultat mini-SFT Ministral 3 3B** (même données, 219 pas, 44 min L40S ; `results/bench_mini_ministral.txt`,
+   `results/diag_mini_ministral.md`) : val_lm 1,54 → 0,328, **val_bpc 0,852 → 0,170**, réveil **93 %**. Banc :
+   **tasks 16/26** (156 ms), **reflex 4/8** (3 morts, réaction 248 ms), **pro 2/5** (pierre + fer OK), **diag 24/60**
+   (craft 5/12, recover 2/7, inv 2/6, chat 12/20, auto 3/5, danger 0/4, build 0/4, long 0/2). ≈ égalité avec K2,
+   un peu plus rapide et meilleur en pro/réveil. Le « exit 2 » après « merge + gguf » dans le log est sans gravité
+   (GGUF produit, `runs/mini_ministral.merge.log`).
+10. **Granite** en cours sur la L40S (lancé 22:06 UTC) : OOM à 32k et 16k → 8k×4, ~1 500 tok/s (noyaux mamba en
+   repli PyTorch, `causal_conv1d`/`mamba_ssm` non installés), ~70 min. `data/sft/v3c` (55 M tokens) envoyé sur OVH
+   pour le SFT complet du gagnant : `RUN=full DATA=data/sft/v3c bash colab/mini_one.sh <tag>` (dans tmux).
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 
