@@ -90,10 +90,10 @@ pas générés en masse ni commités.
     - **`bench/live.py`** : suppression de l'injection hors-distribution `<mem>` / `[M4 COMMITMENT ?]` / `<ev> m2_switch` / `<ev> f10_drive` dans le prompt LLM (causait des boucles `Echec 42x`) + coupe-circuit dur `same_2_fail` non contournable.
     - **Mega-Dataset prêt pour Vast.ai `RTX 5090` DDP (`data/genesis_mega_35m/`)** : **`105 344` exemples (`127.0 Mo`, `~31.97M` tokens)** + `551` val — inclut le pack ciblé `v4` (`datagen/genesis_v4_targeted_pack.py` : survie, mémoire/contraintes, anti-boucle, multi-tâches & long terme 5s–15 min, invariance), `v3c` (`14M`), `Genesis Pro` (`3.5M`), `Genesis v2`/Frontier (`1.0M`), vrais logs live, **18.5 % connaissance profonde Minecraft 1.21.11** (`minecraft-data 1.21.11` + guide tactique 1.21 + 32k Q&A Wiki + 8k articles Wiki), 10 % Agent/Tool-Use (`xLAM-60k` + `Hermes`), 6.5 % Français naturel (`OASST2 FR`) & raisonnement (`SmolTalk`).
     - **RUN VAST.AI EN COURS (pour reprise VPS / OpenBot)** :
-      - Instance Vast.ai **`66248188`** (`2× RTX 5090`, `65 Go` VRAM, `64 vCPU`, `\$1.004/h`, Californie, `ssh://root@ssh9.vast.ai:32136`, clé `~/.ssh/vast_m2x`).
+      - Instance Vast.ai **`66250675`** (`2× RTX 4090`, `49 Go` VRAM, `103 Go` RAM, `25.6 vCPU`, `\$0.844/h`, France, **`ssh -i ~/.ssh/vast_m2x -p 45569 root@80.15.7.37`**).
       - Pipeline `tmux` session `m2x` : `bash sft/launch_vast_5090_pipeline.sh` → log `/workspace/m2x/pipeline.log`, suivi live `/workspace/runs/genesis_mega_v4/sft_lora/status.json` et `progress.log`.
       - Sorties finales : `/workspace/models/full_ministral_genesis_mega_v4-Q4_K_M.gguf` + `/workspace/runs/genesis_mega_v4/r01_heads/m2x_heads_r01.json` + `sft_lora/`.
-      - **IMPORTANT** : une fois téléchargé + SHA256 vérifié, **détruire immédiatement l'instance** : `vastai destroy instance 66248188` !
+      - **IMPORTANT** : une fois téléchargé + SHA256 vérifié, **détruire immédiatement l'instance** : `vastai destroy instance 66250675` !
 11. SFT complet Ministral 3 3B sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
    tmux `full`, log `/content/full.log`, `runs/full_ministral/`, synchro `/content/sync/ministral.tgz` (le tgz du
    mini est renommé `mini_ministral.tgz`). Commande (activer le venv dans tmux, sinon `python: command not found`) :
