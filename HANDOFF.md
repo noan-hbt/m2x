@@ -59,6 +59,16 @@ pas générés en masse ni commités.
    ce jour** : bat SFT v1 (20/26, 6/8, 2/5, 40/60) avec 6× moins de latence (152 ms contre 991 ms).
    **Prochaine étape** : essai en vrai jeu (Maax, `models/full_ministral-Q4_K_M.gguf` sur la 4070), puis RFT/DPO
    dans le sim sur les échecs restants (diamant, mine_rush, build, chat).
+13. **Essai en vrai jeu (16/12 ~10 h)** : `llama-server.exe` de `Desktop/Dev/localai/llama.cpp` (build 12445, lit
+   l'arch Ministral 3) sur :8090 avec le GGUF complet, serveur MC `server/` (:25570, Java 21 du launcher), puis
+   `sim/.venv/Scripts/python -u bench/live.py --brain m2x --view --near ZeiK_0 --clear --surface`.
+   Nouvelles options : `--clear` (vide l'inventaire : celui de Maax était plein des restes de tests) et `--surface`
+   (`spreadplayers` : il démarrait dans une grotte pleine de fours/tables, où `build tour` a bloqué l'exécuteur
+   > 3 min : **`vBuild` n'a pas de limite de temps**, à corriger). **Avis de l'utilisateur : « améliorations nettes
+   depuis la version précédente… très loin d'un joueur efficace mais au moins il commence à savoir jouer ».**
+   Observé : se sort de `tool_too_weak` (va chercher du bois), répond au chat (réponse parfois à côté : « tu fais
+   quoi? » → position + « 0 diams ») ; **compte mal les ressources** (2 bûches pour table + pioche + bâtons) puis
+   **répète 3× le même `seq` raté** (`missing_items | need 1 spruce_log`) : cible n°1 du RFT/DPO.
 11. SFT complet Ministral 3 3B sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
    tmux `full`, log `/content/full.log`, `runs/full_ministral/`, synchro `/content/sync/ministral.tgz` (le tgz du
    mini est renommé `mini_ministral.tgz`). Commande (activer le venv dans tmux, sinon `python: command not found`) :

@@ -72,6 +72,8 @@ def main():
     ap.add_argument("--view", action="store_true", help="thoughts / actions / results in the action bar")
     ap.add_argument("--verbose-chat", action="store_true", help="with --view: everything in the chat")
     ap.add_argument("--near", default=None, help="teleport the bot next to this player at start")
+    ap.add_argument("--clear", action="store_true", help="empty the bot's inventory at start")
+    ap.add_argument("--surface", action="store_true", help="put the bot on the ground (spreadplayers) at start")
     ap.add_argument("--log", default=None)
     ap.add_argument("--max-fails", type=int, default=6,
                     help="after N failed results in a row, stop waking it at once: wait for a message / --idle-wake")
@@ -97,6 +99,11 @@ def main():
     if args.near:
         w.setup(cmd="command", c=f"tp {w.user} {args.near}", wait=1500)
         time.sleep(5)                            # chunks around the new spot (else an empty first <obs>)
+    if args.clear:                               # empty inventory (leftovers of old test runs fill it)
+        w.setup(cmd="command", c=f"clear {w.user}", wait=800)
+    if args.surface:                             # start in the open, not in a cave / an old base
+        x, _, z = (int(v) for v in w.state()["pos"])
+        print("surface:", w.surface([(x, z), (x + 24, z), (x, z + 24), (x - 24, z), (x, z - 24)]), flush=True)
     w.setup(cmd="chat_halt", on=not args.no_chat_halt)
     w.setup(cmd="interrupts", hurt=True, hostile=args.hostile)
     w.setup(cmd="clear_events")
