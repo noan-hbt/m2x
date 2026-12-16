@@ -31,6 +31,10 @@ sys.path.insert(0, os.path.join(ROOT, "sim"))
 from brains import make_brain  # noqa: E402
 from episode import Episode, TURN_MAX_TOKENS  # noqa: E402
 from client import Real  # noqa: E402
+sys.path.insert(0, ROOT)
+from runtime_guards import M2XRuntimeGuards  # noqa: E402
+from heads.wake_vpc_v2 import AdaptiveWakeControllerV2  # noqa: E402
+from memory_rag_v3 import build_mem_block  # noqa: E402
 
 
 class Tee:
@@ -82,6 +86,7 @@ def main():
                     help="do not put a fresh <obs> before a player's message (training data: 0/545 messages after an "
                          "interruption got an answer, ~22%% after an <obs> or a result)")
     ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
+    ap.add_argument("--no-guards", action="store_true", help="disable M2/M4/B2/F10 runtime guards")
     args = ap.parse_args()
 
     log_path = args.log or os.path.join(ROOT, "results", f"live_{time.strftime('%Y%m%d-%H%M%S')}.txt")
@@ -128,7 +133,11 @@ def main():
     brain.reset()
 
     players = w.players()
+    guards = None if args.no_guards else M2XRuntimeGuards(os.path.join(ROOT, "results", "live_guards"))
+    wake_ctrl = None if args.no_guards else AdaptiveWakeControllerV2()
     hdr = header(players, not args.no_home)
+    # Note: do NOT inject raw `[M4 COMMITMENT]` / `<mem>` / `<ev> m2_switch` / `<ev> f10_drive`
+    # tags into the LLM prompt (out-of-distribution tags cause copy-loops & override player chat).
     if dash:
         dash.push("meta", brain=args.brain, players=players, log=os.path.relpath(log_path, ROOT))
         show_state()
@@ -145,24 +154,40 @@ def main():
                 pending = [l for l in pending if not l.startswith("<d>")]
                 pending.insert(next(i for i, l in enumerate(pending) if l.startswith("<chat ")), w.obs())
             ep.add(*pending)
+            if guards is not None:
+                for line in pending:
+                    if line.startswith("<chat "):
+                        guards.on_player_chat(line)
             pending = []
             r = ep.turn(mode="any")
-            pending += w.heard()                 # messages that arrived during the turn / halted the action
+            heard_now = w.heard()
+            pending += heard_now                 # messages that arrived during the turn / halted the action
             show_state()
             last_res = next((l for l in reversed(ep.stream) if l.startswith("<res>")), "")
-            fails = fails + 1 if r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid")) else 0
+            last_act = next((l for l in reversed(ep.stream) if l.startswith("<act>")), "")
+            last_obs = next((l for l in reversed(ep.stream) if l.startswith("<obs>")), "")
+            if guards is not None and r == "act" and last_res:
+                # Track M4/B2/M2 state silently without injecting out-of-distribution prompt tags
+                guards.on_turn_result(last_act, last_res, last_obs=last_obs)
+            is_fail = r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid"))
+            fails = fails + 1 if is_fail else 0
             acts = [l for l in ep.stream[-40:] if l.startswith("<act>")]
-            same = r == "act" and len(acts) >= 3 and acts[-1] == acts[-2] == acts[-3]
-            if r == "act" and not pending and same:
-                # same action 3x in a row (e.g. `say "cest bon jme casse"` x31 after "arrete": ok in 0 s, woken
-                # at once, repeats): stop the immediate wake-ups, as if it yielded
+            same_3 = r == "act" and len(acts) >= 3 and acts[-1] == acts[-2] == acts[-3]
+            same_2_fail = is_fail and len(acts) >= 2 and acts[-1] == acts[-2]
+            if same_2_fail and not heard_now:
+                # Hard loop-breaker: exact same action failed twice in a row -> stop immediately & wait!
+                fails = 0
+                if dash:
+                    dash.push("warn", kind="pause", text="même action échouée 2× : boucle bloquée, attend un message")
+            elif r == "act" and not heard_now and same_3:
+                # same action 3x in a row -> stop immediate wake-ups
                 fails = 0
                 if dash:
                     dash.push("warn", kind="pause", text="même action 3× d'affilée : plus de réveil immédiat")
-            elif r == "act" and (pending or fails < args.max_fails):
+            elif r == "act" and (heard_now or fails < args.max_fails):
                 continue
             elif r == "act":
-                # failing in a loop (0-1 s per action, the GPU flat out): stop the immediate wake-ups, as if it yielded
+                # failing in a loop -> stop immediate wake-ups
                 fails = 0
                 if dash:
                     dash.push("warn", kind="pause", text=f"{args.max_fails} échecs d'affilée : plus de réveil immédiat, "
@@ -188,6 +213,11 @@ def main():
         m.pop("trace", None)
         print(f"tours {m['turns']}, actions {m['acts']} (ok {m['act_ok']}), invalides {m['invalid']}, "
               f"messages {len(m['says'])}, ms med {m['ms_med']}", flush=True)
+        try:
+            if guards is not None:
+                guards.close()
+        except Exception:
+            pass
         try:
             w.close()
         except Exception:

@@ -69,6 +69,31 @@ pas générés en masse ni commités.
    Observé : se sort de `tool_too_weak` (va chercher du bois), répond au chat (réponse parfois à côté : « tu fais
    quoi? » → position + « 0 diams ») ; **compte mal les ressources** (2 bûches pour table + pioche + bâtons) puis
    **répète 3× le même `seq` raté** (`missing_items | need 1 spruce_log`) : cible n°1 du RFT/DPO.
+14. **Mix `minecraft-autonome` × `m2x` (16/12 ~10 h 20, Antigravity)** :
+   - **`executor/executor.js` (`vBuild`)** : ajout `this.checkHalt()` + timeout explicite (`a.timeout ?? 60` s) sur chaque
+     cellule de construction (corrige le blocage > 3 min), `node --check` vert.
+   - **`runtime_guards.py` + `bench/live.py`** : greffe des garde-fous de `minecraft-autonome` en mode live uniquement
+     (`--no-guards` pour désactiver, banc figé `bench/run.py` inchangé) : métacognition **M2 anti-boucle** (`<ev> m2_switch`
+     dès échec `missing_items`/`tool_too_weak` ou 2× échecs), mémoire typée **M4** persistante (`✓/?/✗`, engagements
+     protégés, `F13 ✓->?` à la reconnexion), journal durable **B2** SQLite WAL (`synchronous=FULL`) sur `give`, et envies
+     **F10**. Validé par `test_runtime_guards.py` + `sim/test_sim.py` (`all passed`) + `bench/run.py --brain ref`.
+   - **`sft/build_rft_dpo.py` → `data/rft_dpo_v1.jsonl`** : générateur de paires RFT/DPO **100 % vérifiées dans `sim/`**
+     et filtrées `DCC` (`chosen` = `ok`, `rejected` = `failed`, zéro graine/pseudo du banc figé) : **120 paires**
+     (`40` `missing_items_anti_loop`, `40` `store_no_chest`, `40` `tool_upgrade_recovery`, `0` rejetée). Prêt pour un
+     run LoRA DPO sur une copie propre de `runs/full_ministral/` (sans jamais écraser `models/full_ministral-Q4_K_M.gguf`).
+15. **M2X Genesis v3 + Mega-Dataset 31.6M + Benchmark 10 Axes `/100` (16/12 ~17 h 15, Antigravity)** :
+    - **`full_ministral_genesis_v3-Q4_K_M.gguf`** (`3.47M` tokens, 33.6 min V100S FP16 natif `1 727 tok/s`, VM OVH détruite, SHA256 vérifié) :
+      - **Banc gelé RTX 4070** : **tasks 20/26** (`0` invalide vs `25` v1, `14/14` sur `w_*`), **reflex 6/8** (`0` inv.), **pro 3/5** (`0` inv., `stop 3/3`, `pro_mine_rush 13.76/min`), **diag 40/60** (`craft 10/12`, `build 3/4` > v1 `2/4`, `chat 15/20`, `long 1/2`).
+      - **Nouveau benchmark 10 axes `/100` (`bench/eval_m2x_comprehensive.py`, graines inédites `810000+`)** :
+        - `full_ministral` v1 : **60.9/100** (Causal `0/6`, Invariance `6/6`, Initiative `4/6`, Anti-boucle `3/6`, Survie `0/5`, Mémoire `0/4`, DSL `9.23/10`, p50 `1483 ms`).
+        - `full_ministral_genesis_v3` : **59.7/100** (**Causal `3/6` vs `0/6`**, Invariance `2/6`, **Initiative `5/6`**, Anti-boucle `3/6`, Survie `0/5`, Mémoire `0/4`, **DSL `10.0/10` (`0%` inv.)**, **p50 `1149 ms`**).
+    - **`bench/live.py`** : suppression de l'injection hors-distribution `<mem>` / `[M4 COMMITMENT ?]` / `<ev> m2_switch` / `<ev> f10_drive` dans le prompt LLM (causait des boucles `Echec 42x`) + coupe-circuit dur `same_2_fail` non contournable.
+    - **Mega-Dataset prêt pour Vast.ai `RTX 5090` DDP (`data/genesis_mega_35m/`)** : **`105 344` exemples (`127.0 Mo`, `~31.97M` tokens)** + `551` val — inclut le pack ciblé `v4` (`datagen/genesis_v4_targeted_pack.py` : survie, mémoire/contraintes, anti-boucle, multi-tâches & long terme 5s–15 min, invariance), `v3c` (`14M`), `Genesis Pro` (`3.5M`), `Genesis v2`/Frontier (`1.0M`), vrais logs live, **18.5 % connaissance profonde Minecraft 1.21.11** (`minecraft-data 1.21.11` + guide tactique 1.21 + 32k Q&A Wiki + 8k articles Wiki), 10 % Agent/Tool-Use (`xLAM-60k` + `Hermes`), 6.5 % Français naturel (`OASST2 FR`) & raisonnement (`SmolTalk`).
+    - **RUN VAST.AI EN COURS (pour reprise VPS / OpenBot)** :
+      - Instance Vast.ai **`66248188`** (`2× RTX 5090`, `65 Go` VRAM, `64 vCPU`, `\$1.004/h`, Californie, `ssh://root@ssh9.vast.ai:32136`, clé `~/.ssh/vast_m2x`).
+      - Pipeline `tmux` session `m2x` : `bash sft/launch_vast_5090_pipeline.sh` → log `/workspace/m2x/pipeline.log`, suivi live `/workspace/runs/genesis_mega_v4/sft_lora/status.json` et `progress.log`.
+      - Sorties finales : `/workspace/models/full_ministral_genesis_mega_v4-Q4_K_M.gguf` + `/workspace/runs/genesis_mega_v4/r01_heads/m2x_heads_r01.json` + `sft_lora/`.
+      - **IMPORTANT** : une fois téléchargé + SHA256 vérifié, **détruire immédiatement l'instance** : `vastai destroy instance 66248188` !
 11. SFT complet Ministral 3 3B sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
    tmux `full`, log `/content/full.log`, `runs/full_ministral/`, synchro `/content/sync/ministral.tgz` (le tgz du
    mini est renommé `mini_ministral.tgz`). Commande (activer le venv dans tmux, sinon `python: command not found`) :
@@ -1059,3 +1084,50 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 ## Pistes notées
 - Accélérer K2 en attendant M2X : QLoRA réponses courtes, réflexes en code + appel sur événement, `--cache-reuse`, décodage spéculatif.
 - MC-LLM (TargetedEntropy) : idées seulement — scénarios par niveau de danger, sortie structurée, fréquence de décision adaptative, garde-fou destructif.
+
+
+---
+
+## #15 · 2026-12-16 — M2X v3 / R1 Architecture + Genesis Data + Benchmarks v1 vs Colab DPO v2 vs OVH Genesis SFT v1
+
+### Nouveaux modules livrés & vérifiés (`test_m2x_v2_suite.py` & `test_m2x_r1_modules.py` PASS)
+- **Architecture v3/R1** : `heads/multi_head_v3.py` (5 têtes orthogonales + `surprise_head` + Kendall weighting + export CPU), `heads/action_pointer_r1.py` (Action Decoder + Pointer Network + Action Chunking), `heads/early_exit_r1.py` (`[8, 18, 26]`), `sft/mole_r1.py` (Mixture of LoRA Experts 8×r32), `imagination_v3.py`, `memory_rag_v3.py`, `profiles_low_hw.py`, `surgery/vocab_dsl_v3.py`.
+- **Pipeline Genesis** : `datagen/genesis_v2_factory.py` (`2 239` exemples vérifiés Rust, `0` fuite famille racine, `mine:oak_log = 5.9%`), `datagen/orchestrate_frontier_teachers.py` (Codex GPT 6.2 Sol + Claude Sonnet 5.5 + CommandCode DeepSeek V4.1 Flash → `168` exemples vérifiés Rust via `frontier_teacher_bridge.py`), `sft/train_genesis_sft_l40s.py`, `sft/train_dpo_v2.py` (`cache_ref=True` + `logits_to_keep`), `sft/train_grpo_online_v3.py` (3 politiques), `bench/eval_causal_invariance.py`.
+
+### Benchmarks gelés RTX 4070 (`full_ministral` v1 reste la baseline de référence)
+| Banc | `full_ministral` (v1) | Colab `v2_dpo` | OVH `genesis_sft_v1` |
+|---|---:|---:|---:|
+| `tasks` | **21/26** | 12/26 | 13/26 (`s'arrête après réussite 12/12`) |
+| `reflex` | 6/8 | 6/8 | **7/8** *(record !)* |
+| `pro` | **3/5** | 3/5 | 1/5 |
+| `diag` | **45/60** | 35/60 | 28/60 (`danger 4/4` = **100 %**, record !) |
+| `invalid (run.py)` | 25 | **0** | **1** |
+
+### Diagnostic précis pour le prochain run (A100/H100 Google AI Ultra)
+1. **Ne jamais fine-tuner sur `full_ministral_sft` sans 60–70 % de replay du corpus SFT v1** (sinon oubli des trajectoires multi-tours & primitives `goto/break/store/take/give`).
+2. **Baisser le LR correctif à `2e-5` (pas `1e-4`)** sur un checkpoint déjà SFT 62M tokens.
+3. **Limiter les tours sans `<act>` (social/wait) à ≤ 5 %** (ils représentaient ~30 % dans `genesis_v2` → trop de `yielded` prématurés).
+4. **0 VM cloud active** (Colab T4 stoppée `0.00 CU/hr`, OVH V100S détruite `0 €/h`).
+
+
+---
+
+## #16 · 2026-12-16 16:17 — Passation vers Antigravity Ultra (`C:\Users\Public\m2x`)
+
+### Run EN COURS sur OVH V100S 32 Go (`tmux genesis_v3`, continue en autonomie)
+- **VM OVH active** : `m2x-gen3-v100s` · IP **`91.134.52.18`** · ID **`d47ba356-386f-4595-bcee-83badb6b5fdb`** · `t2-le-45` (`GRA11`, V100S 32 Go HBM2).
+- **Clé SSH** : `C:\Users\noanh\.ssh\ovh_m2x` (user `ubuntu`).
+- **Dataset** : `data/genesis_v3/train.jsonl` (**5 668 ex.** = **70 % Replay v3c multi-tours** + **30 % Genesis v2 & Frontier**, format natif `<obs>`, `4,75 %` sans `<act>`), `val.jsonl` (`305` ex.).
+- **Trainer** : `sft/train_genesis_v3_fast.py` en **`float16` Tensor Cores natifs** (`1 747 tok/s`, `593 sup_tok/s`, `lr=2.5e-5`, `bs=4×8`, `lora_r=16`, `max_seq_len=1536`).
+- **Avancement à 16:15** : **`36,5 %`** (`step 65/178`, `loss=0.1121`, **ETA ~21 min**, fin estimée **~16:37**).
+- **Actions à faire dès la fin (~16:37–16:40)** :
+  1. Vérifier fin : `ssh -i ~/.ssh/ovh_m2x ubuntu@91.134.52.18 "cat /content/runs/genesis_v3/lora/status.json; ls -lh /content/models/full_ministral_genesis_v3-Q4_K_M.gguf"`
+  2. Rapatrier : `scp -i ~/.ssh/ovh_m2x ubuntu@91.134.52.18:/content/models/full_ministral_genesis_v3-Q4_K_M.gguf models/` (+ `/content/runs/genesis_v3/lora/genesis_v3_report.json`)
+  3. **DÉTRUIRE LA VM OVH IMMÉDIATEMENT** : `sim\.venv\Scripts\python.exe colab/ovh_genesis_runner.py destroy` (vérifier 0 VM active !)
+  4. **Benchmarker sur RTX 4070** : `sim\.venv\Scripts\python.exe -u sft/eval_dpo_v2_local.py --gguf models/full_ministral_genesis_v3-Q4_K_M.gguf --tag full_ministral_genesis_v3` (cible à battre : v1 `tasks 21/26`, `reflex 6/8`, `pro 3/5`, `diag 45/60`).
+
+### État Clouds & Comptes
+- **Colab Ultra (`google-colab-cli`)** : connecté, **`1 000.00 CU`**, **`0.00/hr`**, `0` VM active (sniper `colab/sniper_colab_ultra.py` prêt pour `H100 > A100 > G4`).
+- **OVH Quotas** : augmentés à **34 vCPU / 430 Go RAM** par région (débloque `l40s-180`, `a100-180`, `h100-380` dès retour en stock).
+- **Vast.ai** : CLI installé (`noanherbeth2@gmail.com`), solde `\$0.18`.
+- **Modèles locaux préservés** : `models/full_ministral-Q4_K_M.gguf` (baseline v1 intacte `21/26`, `45/60`), `models/full_ministral_v2_dpo-Q4_K_M.gguf`, `models/full_ministral_genesis_sft_v1-Q4_K_M.gguf`.

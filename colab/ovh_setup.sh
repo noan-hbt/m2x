@@ -20,7 +20,11 @@ export PATH="$HOME/.local/bin:$PATH"
 if [ ! -x /content/venv/bin/python ]; then
   log "venv + torch"
   uv venv -q -p 3.12 /content/venv --seed
-  uv pip install -q -p /content/venv/bin/python torch --index-url https://download.pytorch.org/whl/cu128
+  if nvidia-smi --query-gpu=name --format=csv,noheader | grep -qi "V100"; then
+    uv pip install -q -p /content/venv/bin/python "torch==2.6.0" --index-url https://download.pytorch.org/whl/cu124
+  else
+    uv pip install -q -p /content/venv/bin/python torch --index-url https://download.pytorch.org/whl/cu128
+  fi
   uv pip install -q -p /content/venv/bin/python numpy
 fi
 grep -q "/content/venv/bin" ~/.bashrc || cat >> ~/.bashrc <<'EOF'

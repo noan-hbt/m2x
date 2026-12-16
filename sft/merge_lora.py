@@ -19,8 +19,9 @@ def main():
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    model = AutoModelForCausalLM.from_pretrained(args.model, trust_remote_code=True, dtype=torch.bfloat16,
-                                                 device_map={"": 0})
+    dt = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
+    model = AutoModelForCausalLM.from_pretrained(args.model, trust_remote_code=True, dtype=dt,
+                                                 device_map={"": 0}, use_kernels=False)
     model = PeftModel.from_pretrained(model, args.lora).merge_and_unload()
     model.save_pretrained(args.out, safe_serialization=True)
     tok.save_pretrained(args.out)

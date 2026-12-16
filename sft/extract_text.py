@@ -17,7 +17,7 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     from transformers import AutoTokenizer, Mistral3ForConditionalGeneration, Ministral3ForCausalLM
-    vl = Mistral3ForConditionalGeneration.from_pretrained(args.model, dtype=torch.bfloat16, device_map={"": "cpu"})
+    vl = Mistral3ForConditionalGeneration.from_pretrained(args.model, dtype=torch.bfloat16, device_map={"": "cpu"}, use_kernels=False)
     cfg = vl.config.text_config
     cfg.architectures = ["Ministral3ForCausalLM"]
     # 3B ties lm_head to the embeddings (text_config.tie_word_embeddings), 8B/14B do not: keep the text config value

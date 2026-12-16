@@ -1285,8 +1285,11 @@ class Executor {
     const facing = B.facingId(asName(a.facing) || 'north')
     this.builds.set(name, [at, facing])
     const missing = new Map()
+    const buildDeadlineMs = Date.now() + (num(a.timeout) ?? 60) * 1000
     let prev = null
     for (const [l, b] of bp.cells) {
+      this.checkHalt()
+      if (Date.now() > buildDeadlineMs) fail('timeout', `build ${name} exceeded ${num(a.timeout) ?? 60}s`)
       const q = B.toWorld(l, bp.size, at, facing)
       const cur = this.blockName(q)
       if (D.isAir(cur) && D.isAir(b)) continue

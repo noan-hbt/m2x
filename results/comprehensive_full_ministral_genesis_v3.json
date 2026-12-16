@@ -1,0 +1,30 @@
+{
+  "tag": "full_ministral_genesis_v3",
+  "overall_score_100": 59.7,
+  "axes_raw": {
+    "1_causal_sensitivity": "3/6",
+    "2_decision_invariance": "2/6",
+    "3_autonomous_initiative": "5/6",
+    "4_anti_loop_recovery": "3/6",
+    "5_multiturn_progression": "4/4",
+    "6_survival_reflexes": "0/5",
+    "7_stop_wait_discipline": "4/5",
+    "8_grounded_social_fr": "5/5",
+    "9_memory_constraints": "0/4"
+  },
+  "axes_score_10": {
+    "1_causal_sensitivity": 5.0,
+    "2_decision_invariance": 3.33,
+    "3_autonomous_initiative": 8.33,
+    "4_anti_loop_recovery": 5.0,
+    "5_multiturn_progression": 10.0,
+    "6_survival_reflexes": 0.0,
+    "7_stop_wait_discipline": 8.0,
+    "8_grounded_social_fr": 10.0,
+    "9_memory_constraints": 0.0,
+    "10_dsl_hygiene": 10.0
+  },
+  "dsl_invalid_acts": "0/17 (0.0%)",
+  "latency_p50_ms": 1149.6,
+  "latency_p95_ms": 1871.9
+}
