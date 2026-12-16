@@ -1,0 +1,12 @@
+banc M2X v1 (gel d5e2760e8d89cd61) | cerveau m2x | monde sim | GPU NVIDIA L40S | 2026-12-16 05:03
+
+tasks    success 21/26 | segments 95, invalid 4, lignes hors format 0 | tok/appel 31 | ms med 152 | s'arrete apres reussite 17/20
+reflex   success 6/8 | segments 32, invalid 0, lignes hors format 0 | tok/appel 39 | ms med 229
+         reaction (1er appel) med 232 ms, morts 2
+pro      success 3/5 | segments 199, invalid 0, lignes hors format 0 | tok/appel 40 | ms med 223 | s'arrete apres reussite 3/3
+         pro_wood_pickaxe     OK 13.2 s jeu
+         pro_stone_pickaxe    OK 22.3 s jeu
+         pro_iron_pickaxe     OK 99.0 s jeu
+         pro_diamond          -- 433.7 s jeu
+         pro_mine_rush        -- 107.2 s jeu, 0.0 minerais/min
+

@@ -1,4 +1,4 @@
-# Handoff — M2X (mis à jour 2026-12-15 — reprise de l'entraînement : données v3c + mini-SFT K2/Granite/Ling sur Colab)
+# Handoff — M2X (mis à jour 2026-12-16 — SFT complet Ministral 3 3B : tasks 21/26, diag 45/60, meilleur modèle)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
 > (pas ailleurs) à chaque étape terminée. Dépôt GitHub privé `noan-hbt/m2x` ; sur le PC : `Desktop/realtimeai/m2x/`.
@@ -50,12 +50,22 @@ pas générés en masse ni commités.
    (GGUF produit, `runs/mini_ministral.merge.log`).
 10. **Granite écarté** : OOM même à 8k×4 sur la L40S (pas 35/208 ; noyaux mamba en repli PyTorch, `causal_conv1d`/
    `mamba_ssm` non installés, ~1 500 tok/s) et départ moins bon (val_bpc 1,04 contre 0,85 Ministral / 0,89 K2).
-11. **EN COURS : SFT complet Ministral 3 3B** sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
+12. **RÉSULTAT SFT complet Ministral 3 3B** (1 989 pas, 62 M tokens, 6 h 28 L40S, fini 05:05 UTC le 16/12 ;
+   `results/bench_full_ministral.txt`, `results/diag_full_ministral.md`, LoRA + tête de réveil dans
+   `runs/full_ministral/`, GGUF `models/full_ministral-Q4_K_M.gguf` sur le PC) : **val_bpc 0,082**, réveil 93 %.
+   Banc : **tasks 21/26** (4 invalides, 152 ms, s'arrête après réussite 17/20), **reflex 6/8** (2 morts, réaction
+   232 ms), **pro 3/5** (pioches bois/pierre/fer OK ; diamant et mine_rush ratés, 0 minerai/min), **diag 45/60**
+   (craft 10/12, recover 5/7, inv 5/6, chat 15/20, auto 4/5, danger 3/4, build 2/4, long 1/2). **Meilleur modèle à
+   ce jour** : bat SFT v1 (20/26, 6/8, 2/5, 40/60) avec 6× moins de latence (152 ms contre 991 ms).
+   **Prochaine étape** : essai en vrai jeu (Maax, `models/full_ministral-Q4_K_M.gguf` sur la 4070), puis RFT/DPO
+   dans le sim sur les échecs restants (diamant, mine_rush, build, chat).
+11. SFT complet Ministral 3 3B sur `data/sft/v3c` (55 M tokens), lancé 22:34 UTC sur la L40S :
    tmux `full`, log `/content/full.log`, `runs/full_ministral/`, synchro `/content/sync/ministral.tgz` (le tgz du
    mini est renommé `mini_ministral.tgz`). Commande (activer le venv dans tmux, sinon `python: command not found`) :
    `tmux new -d -s full "source /content/venv/bin/activate; RUN=full DATA=data/sft/v3c bash colab/mini_one.sh ministral > /content/full.log 2>&1"`.
-   À la fin : GGUF `/content/models/full_ministral-Q4_K_M.gguf`, banc + diag `results/*full_ministral*` ; puis
-   **détruire l'instance OVH**.
+   À la fin : GGUF `/content/models/full_ministral-Q4_K_M.gguf`, banc + diag `results/*full_ministral*`.
+   **Instance OVH détruite le 16/12 vers 10 h 05 (Paris)** après vérification du GGUF copié (sha256 identique) ;
+   coût ~19 € HT (crédit d'essai : OVH le déduit à la facture mensuelle, le solde affiche encore 200 €).
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 
