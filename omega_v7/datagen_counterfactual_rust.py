@@ -1823,11 +1823,11 @@ def _gen_g3_episode(
             assert w.state()["inv"].get("cobblestone", 0) >= 2
         else:
             # Genuinely low HP + unarmed + real aggro mob -> rational retreat + eat!
-            low_hp = rng.randint(5, 8)
+            low_hp = rng.randint(7, 9)
             w.setup(cmd="hp", v=low_hp)
             w.setup(cmd="food", v=12)
             w.setup(cmd="give", item="cooked_beef", n=3)
-            w.setup(cmd="spawn", mob=mob_kind, pos=[p[0] + 4, p[1], p[2] + 1], aggro=True)
+            w.setup(cmd="spawn", mob=mob_kind, pos=[p[0] + 6, p[1], p[2] + 1], aggro=True)
             obs = rec.add_obs()
             mob_hit = find_obs_entity_ref(obs, mob_kind)
             mdist = mob_hit[1] if mob_hit else 4
@@ -3442,57 +3442,41 @@ def _execute_task_chunk(chunk: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any
 
     for task in chunk:
         fam = task["family"]
-        seed = int(task["seed"])
-        rng = random.Random(seed * 2654435761 ^ hash(fam) & 0xFFFFFFFF)
-
-        if fam == FAMILY_G1:
-            pairs = generate_g1_pair(seed, rng, int(task["sub_idx"]))
-            for rec, turns in pairs:
-                records.append(rec)
-                for t in turns:
-                    t["ep_id"] = rec["id"]
-                    js_turns.append(t)
-        elif fam == FAMILY_G2:
-            pairs = generate_g2_pair(seed, rng)
-            for rec, turns in pairs:
-                records.append(rec)
-                for t in turns:
-                    t["ep_id"] = rec["id"]
-                    js_turns.append(t)
-        elif fam == FAMILY_G3:
-            if str(task["bucket"]) == "twin_safe_vs_threat":
-                pairs = generate_g3_night_twin_pair(seed, rng)
-                for rec, turns in pairs:
-                    records.append(rec)
-                    for t in turns:
-                        t["ep_id"] = rec["id"]
-                        js_turns.append(t)
-            else:
-                rec, turns = _gen_g3_episode(seed, rng, str(task["bucket"]))
-                records.append(rec)
-                for t in turns:
-                    t["ep_id"] = rec["id"]
-                    js_turns.append(t)
-        elif fam == FAMILY_G4:
-            rec, turns = generate_g4_episode(seed, rng, int(task["sub_idx"]))
+        base_seed = int(task["seed"])
+        last_err: Optional[Exception] = None
+        produced: Optional[List[Tuple[Dict[str, Any], List[Dict[str, Any]]]]] = None
+        for attempt in range(8):
+            seed = base_seed if attempt == 0 else (100000 + ((base_seed + attempt * 7919 - 100000) % 499000))
+            rng = random.Random(seed * 2654435761 ^ hash((fam, attempt)) & 0xFFFFFFFF)
+            try:
+                if fam == FAMILY_G1:
+                    produced = generate_g1_pair(seed, rng, int(task["sub_idx"]))
+                elif fam == FAMILY_G2:
+                    produced = generate_g2_pair(seed, rng)
+                elif fam == FAMILY_G3:
+                    if str(task["bucket"]) == "twin_safe_vs_threat":
+                        produced = generate_g3_night_twin_pair(seed, rng)
+                    else:
+                        produced = [_gen_g3_episode(seed, rng, str(task["bucket"]))]
+                elif fam == FAMILY_G4:
+                    produced = [generate_g4_episode(seed, rng, int(task["sub_idx"]))]
+                elif fam == FAMILY_G5:
+                    produced = [generate_g5_episode(seed, rng, int(task["sub_idx"]))]
+                elif fam == FAMILY_G6:
+                    produced = [generate_g6_episode(seed, rng, int(task["sub_idx"]))]
+                else:
+                    raise ValueError(f"Unknown family: {fam}")
+                break
+            except AssertionError as exc:
+                last_err = exc
+                produced = None
+        if produced is None:
+            raise AssertionError(f"Failed task {fam} seed={base_seed} after 8 attempts: {last_err}")
+        for rec, turns in produced:
             records.append(rec)
             for t in turns:
                 t["ep_id"] = rec["id"]
                 js_turns.append(t)
-        elif fam == FAMILY_G5:
-            rec, turns = generate_g5_episode(seed, rng, int(task["sub_idx"]))
-            records.append(rec)
-            for t in turns:
-                t["ep_id"] = rec["id"]
-                js_turns.append(t)
-        elif fam == FAMILY_G6:
-            rec, turns = generate_g6_episode(seed, rng, int(task["sub_idx"]))
-            records.append(rec)
-            for t in turns:
-                t["ep_id"] = rec["id"]
-                js_turns.append(t)
-        else:
-            raise ValueError(f"Unknown family: {fam}")
 
     return records, js_turns
 
