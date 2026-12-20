@@ -92,6 +92,9 @@ ALLOWED_HELIUM_MODELS: frozenset[str] = frozenset({
     "gemini-helium-low",
     "gemini-helium-medium",
     "gemini-helium-high",
+    "claude-sonnet-5-5-low",
+    "claude-sonnet-5-5-medium",
+    "claude-sonnet-5-5-high",
 })
 DEFAULT_AGY_WINDOWS_PATH = Path(r"C:\Users\noanh\AppData\Local\agy\bin\agy.exe")
 MAX_SAFE_WORKERS = 10  # Keeps global swarm concurrency strictly <= 20
@@ -242,11 +245,11 @@ def resolve_agy_executable(explicit_path: Optional[str] = None) -> str:
 
 
 def validate_helium_model(model: str) -> str:
-    """Enforce strictly allowed Gemini Helium models (NO Claude, NO OpenRouter)."""
+    """Enforce strictly approved agy models (NO OpenRouter)."""
     clean = str(model).strip()
     low = clean.lower()
-    if any(bad in low for bad in ("claude", "anthropic", "openrouter", "sonnet", "opus", "haiku", "gpt-")):
-        raise ValueError(f"Forbidden model '{clean}': ONLY Gemini Helium via agy CLI is allowed.")
+    if any(bad in low for bad in ("openrouter", "gpt-")):
+        raise ValueError(f"Forbidden model '{clean}': OpenRouter/non-agy models are blocked.")
     if clean not in ALLOWED_HELIUM_MODELS:
         raise ValueError(
             f"Unsupported model '{clean}'. Allowed: {sorted(ALLOWED_HELIUM_MODELS)}"

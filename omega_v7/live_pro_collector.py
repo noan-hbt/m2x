@@ -75,7 +75,7 @@ DEFAULT_OUTPUT_JSONL = ROOT / "data" / "omega_v7" / "live_pro" / "live_trajector
 DEFAULT_PRO_BOTS: Tuple[str, ...] = ("Maax_Pro1", "Maax_Pro2", "Maax_Pro3")
 PRO_BASE_X, PRO_BASE_Y, PRO_BASE_Z = -1800, 150, -1800  # Disjoint from executor/mirror & bench_omega
 
-FORBIDDEN_PROVIDER_SUBSTRINGS: Tuple[str, ...] = ("claude", "anthropic", "openrouter")
+FORBIDDEN_PROVIDER_SUBSTRINGS: Tuple[str, ...] = ("openrouter",)
 
 TEACHER_SPECS: Dict[str, Dict[str, str]] = {
     "helium": {
@@ -87,6 +87,16 @@ TEACHER_SPECS: Dict[str, Dict[str, str]] = {
         "cli": "agy",
         "model": "gemini-4-neon",
         "role": "deep_full_progression_teacher",
+    },
+    "sonnet": {
+        "cli": "agy",
+        "model": "claude-sonnet-5-5-medium",
+        "role": "sonnet_5_5_agy_pro_teacher",
+    },
+    "claude2": {
+        "cli": "claude2",
+        "model": "sonnet",
+        "role": "claude2_sonnet_5_5_pro_teacher",
     },
     "astra": {
         "cli": "codex",
@@ -163,6 +173,22 @@ def build_teacher_command(
             clipped,
         ]
         return argv, None
+
+    if spec["cli"] == "claude2":
+        claude_bin = shutil.which("claude.exe") or shutil.which("claude") or "claude.exe"
+        argv = [
+            claude_bin,
+            "--allow-dangerously-skip-permissions",
+            "--model",
+            model,
+            "--tools",
+            "",
+            "--no-session-persistence",
+            "--output-format",
+            "text",
+            "-p",
+        ]
+        return argv, prompt_text
 
     if spec["cli"] == "codex":
         argv = [
@@ -467,10 +493,11 @@ class ProTeacherBrain:
     def reset(self) -> None:
         pass
 
-    @staticmethod
-    def _default_subprocess_run(argv: List[str], stdin_text: Optional[str], timeout_s: float) -> str:
+    def _default_subprocess_run(self, argv: List[str], stdin_text: Optional[str], timeout_s: float) -> str:
         env = dict(os.environ)
         env["PYTHONIOENCODING"] = "utf-8"
+        if self.teacher == "claude2":
+            env["CLAUDE_CONFIG_DIR"] = str(Path.home() / ".claude-2")
         res = subprocess.run(
             argv,
             input=stdin_text,
@@ -1358,6 +1385,7 @@ def run_live_episode(
             primary.setup(**cmd)
         # Position secondary bots nearby and configure interrupts
         for idx, client in enumerate(real_clients):
+            client.setup(cmd="mark", name="home")
             if idx > 0:
                 client.setup(cmd="clear_inv")
                 client.setup(cmd="hp", v=20)
