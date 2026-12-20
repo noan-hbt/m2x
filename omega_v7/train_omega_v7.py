@@ -1,0 +1,3732 @@
+"""M2X OMEGA v7.1 — Unified Multi-Day (H0–H168) Adaptive OVH Cloud Trainer & GGUF Exporter.
+
+Builds on `sft/train_genesis_v5_sft.py` and `sft/train_genesis_v5_autonomous.py` with:
+  1. Auto-Hardware Strategy (`detect_gpu_strategy()`):
+       - 2x V100S 32GB : FP16 + GradScaler + SDPA EFFICIENT + GC + LoRA r=32/64 DDP, ctx 4096
+       - 2x A100 40GB  : BF16 + Flash/Efficient SDPA + LoRA r=64 alpha=128 DDP, ctx 4096
+       - 2x A100/H100 80GB: BF16 Full-Weight FSDP (`FULL_SHARD`) or high-rank LoRA + chunked CE, ctx 4096/8192
+       - Backbones: `ministral-3-3b` (`mistralai/Ministral-3-3B-Base-2512`, text-only) &
+                    optional `qwen3-4b` (`Qwen/Qwen3-4B-Base`) for the 8M-token head-to-head pilot.
+  2. Differential Weighted Cross-Entropy (`compute_weighted_ce_loss()`):
+       - Consumes `weighted_spans` from `omega_v7/serialize_omega.py` (Tekken-safe without
+         `return_offsets_mapping`, with exact token-ID parity verification vs full-text encode).
+       - Computes `L = sum(w_i * CE_i) / sum(w_i)` normalized across DDP ranks and grad_accum windows.
+       - Logs per-segment loss/gradient share (`think`, `say`, `meta`, `act`, `eot`, `corrective`).
+       - Guarantees EXACT zero gradient on context, replayed, padding, and masked/failed tokens.
+  3. Complete Adaptive Multi-Stage Pipeline (`--phase`):
+       - `smoke`    (H0–H4)  : parity check, 64-example overfit, zero-context-grad assert, tok/s & ETA
+       - `midtrain` (H4–H8)  : conditional 12M-token MC 1.21.11 facts + exact arithmetic (auto-skip >= 90%)
+       - `sft`      (H8–H26) : 3-stage Curricular SFT (`stage1_foundations` -> `stage2_cf_pro_human_ttf`
+                               -> `stage3_live_living_mind`), cosine 3% warmup to 20% floor, clip 1.0,
+                               atomic checkpoints every 250 steps or 90 min
+       - `dpo`      (H26–H36): Same-State Verified DPO (`beta=0.1`, frozen SFT ref logprobs, `lr=5e-6`,
+                               10% SFT anchor batches, optional `--simpo` ablation)
+       - `rl`       (H36–H58 + optional R3 H72–H120): Logprob-Parity-Verified Dr.GRPO
+                               - Zero-leak RL seeds `600000..749999` (hard guard vs bench/bench_hard/bench_omega)
+                               - Pre-update 128-rollout parity check (`p99 |delta_logp| < 0.02`, else RFT/DPO fallback)
+                               - Bounded multi-term reward with <= 0 cap on false delivery / severe violation
+                               - Group-mean advantage `A_i = R_i - mean(R)` (NO std division)
+                               - Clipped PPO `[0.8, 1.2]`, fixed-length norm `G * L_fix`, `beta_kl=0.02`, 10% SFT anchor
+                               - Auto-rollback & LR/2 on 2 consecutive `KL > 0.08` or >= 3pt dev regression
+       - `export`   (H58–H72+): clean merge, llama.cpp build if needed, IMatrix on `imatrix_calibration_512.txt`,
+                               quantizes `Q8_0`, `Q5_K_M`, `Q5_K_M_io6` (Q6_K embd/out), `Q4_K_M` + integrity check.
+  4. Adaptive Gate Controller (`should_continue_to_h168()` + `MilestoneLedger`):
+       - Evaluates milestones on `bench_omega/run_omega_sim_bench.py --subset quick24 --pilot omega`
+       - Writes atomic `milestone_ledger.json` and decides advance / rollback / stop_h72 / extend_h168.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import gc
+import hashlib
+import inspect
+import json
+import math
+import os
+import random
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from contextlib import nullcontext
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "dsl") not in sys.path:
+    sys.path.insert(0, str(ROOT / "dsl"))
+if str(ROOT / "sim") not in sys.path:
+    sys.path.insert(0, str(ROOT / "sim"))
+
+# Optional PyTorch import so CPU/sim-only environments (e.g. sim/.venv) can import, test math,
+# run zero-leak checks, gate controllers, and GGUF orchestration without GPU or torch installed.
+try:
+    import torch
+    import torch.distributed as dist
+    import torch.nn as nn
+    import torch.nn.functional as F
+    from torch.utils.checkpoint import checkpoint as torch_checkpoint
+
+    HAS_TORCH = True
+except ImportError:  # pragma: no cover - exercised in sim/.venv without torch
+    torch = None  # type: ignore[assignment]
+    dist = None  # type: ignore[assignment]
+    nn = None  # type: ignore[assignment]
+    F = None  # type: ignore[assignment]
+    torch_checkpoint = None  # type: ignore[assignment]
+    HAS_TORCH = False
+
+from omega_v7.decontamination import (  # noqa: E402
+    RESERVED_PLAYER_NAMES,
+    RESERVED_SEED_RANGES,
+    SAFE_TRAIN_PLAYERS,
+    TRAIN_RL_SEED_RANGE,
+    TRAIN_SFT_EXTENDED_SEED_RANGE,
+    TRAIN_SFT_SEED_RANGE,
+    find_reserved_player_names,
+    find_reserved_seeds_in_text,
+    is_reserved_seed,
+    is_valid_train_seed,
+)
+
+try:  # Optional integration with Wave 3 sibling serializer
+    from omega_v7 import serialize_omega as _SERIALIZE_OMEGA  # type: ignore
+except Exception:
+    _SERIALIZE_OMEGA = None
+
+
+# =============================================================================
+# 0. Constants, Backbone Registry & Hard Zero-Leak Guards
+# =============================================================================
+
+BACKBONE_REGISTRY: Dict[str, Dict[str, Any]] = {
+    "ministral-3-3b": {
+        "hf_id": "mistralai/Ministral-3-3B-Base-2512",
+        "text_only_extract": True,
+        "layers": 26,
+        "kv_heads": 8,
+        "head_dim": 128,
+        "kv_mib_4k_fp16": 416.0,
+        "default_lora_targets": [
+            "q_proj", "k_proj", "v_proj", "o_proj",
+            "gate_proj", "up_proj", "down_proj",
+        ],
+    },
+    "qwen3-4b": {
+        "hf_id": "Qwen/Qwen3-4B-Base",
+        "text_only_extract": False,
+        "layers": 36,
+        "kv_heads": 8,
+        "head_dim": 128,
+        "kv_mib_4k_fp16": 576.0,
+        "default_lora_targets": [
+            "q_proj", "k_proj", "v_proj", "o_proj",
+            "gate_proj", "up_proj", "down_proj",
+        ],
+    },
+}
+
+DEFAULT_LORA_TARGETS: Tuple[str, ...] = (
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj",
+)
+
+# Plan §4 Differential Segment Weights (exact table)
+SEGMENT_WEIGHTS: Dict[str, float] = {
+    "context": 0.0,
+    "world": 0.0,
+    "obs": 0.0,
+    "chat": 0.0,
+    "res": 0.0,
+    "mood": 0.0,
+    "ev": 0.0,
+    "replayed": 0.0,
+    "padding": 0.0,
+    "failed": 0.0,
+    "masked": 0.0,
+    "think": 0.45,
+    "say": 0.80,
+    "say_critical": 1.20,
+    "meta": 1.10,
+    "q": 1.10,
+    "project": 1.10,
+    "task": 1.10,
+    "act": 1.40,
+    "eot": 1.00,
+}
+
+CORRECTIVE_TURN_MULTIPLIER: float = 1.25
+CORRECTIVE_WEIGHT_CAP: float = 1.75
+
+# Canonical logging buckets for segment loss & gradient shares
+TRACKED_SEGMENT_BUCKETS: Tuple[str, ...] = (
+    "think",
+    "say",
+    "meta",
+    "act",
+    "eot",
+    "corrective",
+)
+
+MODEL_LINE_PREFIXES: Tuple[str, ...] = (
+    "<think>",
+    "<act>",
+    "<q>",
+    "<meta>",
+    "<say>",
+    "<say @",
+    "<eot>",
+)
+ENV_BLOCK_OPEN_TO_CLOSE: Tuple[Tuple[str, str], ...] = (
+    ("<obs>", "</obs>"),
+    ("<world>", "</world>"),
+    ("<mem>", "</mem>"),
+)
+
+# Plan §5 Curricular SFT 3-stage breakdown (48M / 68M / 36M = 152M total, live 2M / 5M / 11M)
+CURRICULAR_SFT_STAGES: Tuple[Dict[str, Any], ...] = (
+    {
+        "name": "stage1_foundations",
+        "target_tokens_m": 48.0,
+        "live_tokens_m": 2.0,
+        "lr_scale": 1.0,
+        "max_seq_len": 2048,
+        "description": "Foundations, MC 1.21.11 recipes/arithmetic, basic DSL & 2M live",
+    },
+    {
+        "name": "stage2_cf_pro_human_ttf",
+        "target_tokens_m": 68.0,
+        "live_tokens_m": 5.0,
+        "lr_scale": 0.70,
+        "max_seq_len": 4096,
+        "description": "Counterfactual twins, Pro-Human VPT/CraftJarvis traces, TTF errors & 5M live",
+    },
+    {
+        "name": "stage3_live_living_mind",
+        "target_tokens_m": 36.0,
+        "live_tokens_m": 11.0,
+        "lr_scale": 0.40,
+        "max_seq_len": 4096,
+        "description": "Live-first transfer (11M live), Living Mind persona/emotions/autonomy, long horizons",
+    },
+)
+
+CRITICAL_NEGOTIATION_RE = re.compile(
+    r"\b(impossible|manque|bloque|bloqué|annul|priorit|stop|danger|repli|compromis|"
+    r"cannot|can't|missing|blocked|cancel|priority|retreat|instead)\b",
+    re.IGNORECASE,
+)
+
+
+def assert_rl_seed_clean(
+    seed: int,
+    *,
+    player: Optional[str] = None,
+    text: Optional[str] = None,
+) -> None:
+    """Hard zero-leak assertion for RL rollouts against bench/, bench_hard/, bench_omega/, and demo.py."""
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError(f"RL seed must be an integer, got {type(seed).__name__}: {seed!r}")
+    if is_reserved_seed(seed):
+        raise ValueError(
+            f"ZERO-LEAK VIOLATION: RL seed {seed} falls inside RESERVED_SEED_RANGES {RESERVED_SEED_RANGES}"
+        )
+    lo, hi = TRAIN_RL_SEED_RANGE
+    if not (lo <= seed <= hi):
+        raise ValueError(
+            f"ZERO-LEAK VIOLATION: RL seed {seed} outside TRAIN_RL_SEED_RANGE [{lo}, {hi}]"
+        )
+    if not is_valid_train_seed(seed, split="rl"):
+        raise ValueError(f"ZERO-LEAK VIOLATION: seed {seed} rejected by is_valid_train_seed(split='rl')")
+
+    if player is not None:
+        bad_p = find_reserved_player_names(player)
+        if bad_p:
+            raise ValueError(f"ZERO-LEAK VIOLATION: reserved player name(s) {bad_p} in player={player!r}")
+    if text is not None:
+        bad_names = find_reserved_player_names(text)
+        if bad_names:
+            raise ValueError(f"ZERO-LEAK VIOLATION: reserved player name(s) {bad_names} found in RL text")
+        bad_seeds = find_reserved_seeds_in_text(text)
+        if bad_seeds:
+            raise ValueError(f"ZERO-LEAK VIOLATION: reserved seed(s) {bad_seeds} found in RL text")
+
+
+def assert_sft_record_clean(record: Dict[str, Any]) -> None:
+    """Fast zero-leak sanity guard for SFT/Midtrain/DPO records."""
+    seed = record.get("seed")
+    if seed is not None and is_reserved_seed(seed):
+        raise ValueError(f"ZERO-LEAK VIOLATION: reserved seed {seed} in SFT/DPO record")
+    for field_name in ("text", "prompt", "chosen", "rejected"):
+        val = record.get(field_name)
+        if isinstance(val, str) and val:
+            bad_names = find_reserved_player_names(val)
+            if bad_names:
+                raise ValueError(f"ZERO-LEAK VIOLATION: reserved player(s) {bad_names} in '{field_name}'")
+            bad_seeds = find_reserved_seeds_in_text(val)
+            if bad_seeds:
+                raise ValueError(f"ZERO-LEAK VIOLATION: reserved seed(s) {bad_seeds} in '{field_name}'")
+
+
+# =============================================================================
+# 1. Native PyTorch Distributed Context (DDP / FSDP)
+# =============================================================================
+
+@dataclass(frozen=True)
+class DistContext:
+    world_size: int = 1
+    rank: int = 0
+    local_rank: int = 0
+    is_distributed: bool = False
+
+    @property
+    def is_main(self) -> bool:
+        return self.rank == 0
+
+
+def init_distributed() -> DistContext:
+    world_size = max(1, int(os.environ.get("WORLD_SIZE", "1")))
+    rank = max(0, int(os.environ.get("RANK", "0")))
+    local_rank = max(0, int(os.environ.get("LOCAL_RANK", "0")))
+    if world_size <= 1 or not HAS_TORCH:
+        return DistContext(world_size=1, rank=0, local_rank=0, is_distributed=False)
+    use_cuda = torch.cuda.is_available()
+    if use_cuda:
+        torch.cuda.set_device(local_rank)
+    if dist.is_available() and not dist.is_initialized():
+        dist.init_process_group(backend="nccl" if use_cuda else "gloo")
+    return DistContext(world_size=world_size, rank=rank, local_rank=local_rank, is_distributed=True)
+
+
+def dist_barrier(dctx: DistContext) -> None:
+    if HAS_TORCH and dctx.is_distributed and dist.is_available() and dist.is_initialized():
+        dist.barrier()
+
+
+def cleanup_distributed(dctx: DistContext) -> None:
+    if HAS_TORCH and dctx.is_distributed and dist.is_available() and dist.is_initialized():
+        dist.destroy_process_group()
+
+
+def compute_ddp_weight_denom(global_weight_sum: float, world_size: int = 1) -> float:
+    """Per-rank weighted-CE divisor so DDP's `1/world_size` grad average equals exact `/ global_weight_sum`."""
+    return float(max(1e-12, float(global_weight_sum))) / float(max(1, int(world_size)))
+
+
+def shard_batches_for_rank(
+    batches: Sequence[List[int]],
+    rank: int = 0,
+    world_size: int = 1,
+) -> Tuple[List[List[int]], List[List[int]]]:
+    ws = max(1, int(world_size))
+    if ws <= 1:
+        all_b = list(batches)
+        return all_b, all_b
+    usable = (len(batches) // ws) * ws
+    trunc = list(batches[:usable])
+    return trunc, trunc[int(rank)::ws]
+
+
+# =============================================================================
+# 2. Auto-Hardware Strategy (`detect_gpu_strategy()`)
+# =============================================================================
+
+@dataclass
+class GPUStrategy:
+    name: str
+    gpu_count: int
+    vram_gb_per_gpu: float
+    cc_major: int
+    cc_minor: int
+    backbone_key: str
+    backbone_hf_id: str
+    precision: str                  # "fp16" | "bf16" | "fp32"
+    use_grad_scaler: bool
+    sdpa_backends: Tuple[str, ...]
+    disable_gqa_in_sdpa: bool
+    use_flash_attn: bool
+    use_grad_checkpointing: bool
+    gc_skip_layers: int
+    training_mode: str              # "lora_ddp" | "full_fsdp" | "lora_single"
+    fsdp_sharding: str              # "NONE" | "FULL_SHARD"
+    use_chunked_ce: bool
+    ce_chunk_size: int
+    lora_r: int
+    lora_alpha: int
+    lora_dropout: float
+    lora_targets: Tuple[str, ...]
+    max_seq_len: int
+    micro_batch_tokens: int
+    global_batch_tokens: int
+    grad_accum: int
+    sft_lr: float
+    dpo_lr: float
+    rl_lr: float
+    optimizer_name: str             # "adamw" | "adamw_fused" | "paged_adamw_8bit"
+    load_in_4bit: bool = False
+
+    @property
+    def torch_dtype(self) -> Any:
+        if not HAS_TORCH:
+            return self.precision
+        return {
+            "fp16": torch.float16,
+            "bf16": torch.bfloat16,
+            "fp32": torch.float32,
+        }[self.precision]
+
+
+def resolve_backbone(backbone: str = "ministral-3-3b") -> Tuple[str, Dict[str, Any]]:
+    key = backbone.lower().strip()
+    aliases = {
+        "ministral": "ministral-3-3b",
+        "ministral3": "ministral-3-3b",
+        "ministral-3-3b": "ministral-3-3b",
+        "ministral-3-3b-base": "ministral-3-3b",
+        "qwen3": "qwen3-4b",
+        "qwen3-4b": "qwen3-4b",
+        "qwen3-4b-base": "qwen3-4b",
+    }
+    norm = aliases.get(key, key)
+    if norm not in BACKBONE_REGISTRY:
+        raise ValueError(f"Unsupported backbone {backbone!r}. Choose from {sorted(BACKBONE_REGISTRY)}")
+    return norm, BACKBONE_REGISTRY[norm]
+
+
+def detect_gpu_strategy(
+    override: str = "auto",
+    *,
+    gpu_name: Optional[str] = None,
+    vram_gb: Optional[float] = None,
+    cc_major: Optional[int] = None,
+    cc_minor: Optional[int] = None,
+    gpu_count: Optional[int] = None,
+    backbone: str = "ministral-3-3b",
+    full_weight: Optional[bool] = None,
+    max_seq_len: Optional[int] = None,
+    lora_r: Optional[int] = None,
+    lora_alpha: Optional[int] = None,
+) -> GPUStrategy:
+    """Auto-profile GPU hardware and choose the exact Plan §5 training strategy.
+
+    Supports:
+      - `2x V100S 32GB`: FP16 + GradScaler + SDPA efficient + GC + LoRA r=32/64 alpha=64/128 + DDP, ctx 4096
+      - `2x A100 40GB` : BF16 + LoRA r=64 alpha=128 DDP, ctx 4096
+      - `2x A100 80GB` / `2x H100 80GB`: BF16 Full-Weight FSDP (`FULL_SHARD`) or high-rank LoRA + chunked CE, ctx 4096/8192
+    """
+    bb_key, bb_meta = resolve_backbone(backbone)
+    bb_hf_id = str(bb_meta["hf_id"])
+    targets = tuple(bb_meta["default_lora_targets"])
+
+    # Query CUDA runtime when parameters are not explicitly injected (e.g. unit tests)
+    if HAS_TORCH and torch.cuda.is_available():
+        if gpu_count is None:
+            gpu_count = max(1, int(torch.cuda.device_count()))
+        dev_idx = torch.cuda.current_device()
+        props = torch.cuda.get_device_properties(dev_idx)
+        if gpu_name is None:
+            gpu_name = str(props.name)
+        if cc_major is None:
+            cc_major = int(props.major)
+        if cc_minor is None:
+            cc_minor = int(props.minor)
+        if vram_gb is None:
+            vram_gb = float(props.total_memory) / float(1024 ** 3)
+    else:
+        gpu_count = 1 if gpu_count is None else max(1, int(gpu_count))
+        gpu_name = gpu_name or "CPU"
+        cc_major = 0 if cc_major is None else int(cc_major)
+        cc_minor = 0 if cc_minor is None else int(cc_minor)
+        vram_gb = 0.0 if vram_gb is None else float(vram_gb)
+
+    ov = override.lower().strip()
+    name_low = (gpu_name or "").lower()
+
+    # Classify hardware tier
+    if ov != "auto":
+        tier_aliases = {
+            "v100": "v100s_32",
+            "v100s": "v100s_32",
+            "v100s_32": "v100s_32",
+            "v100s-32": "v100s_32",
+            "a100_40": "a100_40",
+            "a100-40": "a100_40",
+            "a100_40g": "a100_40",
+            "a100_80": "a100_80",
+            "a100-80": "a100_80",
+            "a100_80g": "a100_80",
+            "h100": "h100_80",
+            "h100_80": "h100_80",
+            "h100-80": "h100_80",
+            "l4": "l4_24",
+            "t4": "t4_16",
+            "cpu": "cpu",
+        }
+        if ov not in tier_aliases:
+            raise ValueError(f"Unknown GPU strategy override: {override!r}")
+        tier = tier_aliases[ov]
+    else:
+        if cc_major == 0 and vram_gb <= 0.0:
+            tier = "cpu"
+        elif "h100" in name_low or (cc_major >= 9 and vram_gb >= 64.0):
+            tier = "h100_80"
+        elif cc_major >= 8 and vram_gb >= 64.0:
+            tier = "a100_80"
+        elif cc_major >= 8 and vram_gb >= 32.0:
+            tier = "a100_40"
+        elif cc_major == 7 and vram_gb >= 24.0:
+            tier = "v100s_32"
+        elif cc_major >= 8 and vram_gb >= 20.0:
+            tier = "l4_24"
+        else:
+            tier = "t4_16"
+
+    global_batch_tokens = 65536
+    is_multi = gpu_count >= 2
+
+    if tier == "v100s_32":
+        r_val = int(lora_r) if lora_r is not None else 32
+        a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+        seq_val = int(max_seq_len) if max_seq_len is not None else 4096
+        mb_tok = 8192 if bb_key == "ministral-3-3b" else 4096
+        grad_accum = max(1, round(global_batch_tokens / float(mb_tok * gpu_count)))
+        return GPUStrategy(
+            name="v100s_32",
+            gpu_count=gpu_count,
+            vram_gb_per_gpu=round(vram_gb or 32.0, 1),
+            cc_major=cc_major or 7,
+            cc_minor=cc_minor,
+            backbone_key=bb_key,
+            backbone_hf_id=bb_hf_id,
+            precision="fp16",
+            use_grad_scaler=True,
+            sdpa_backends=("EFFICIENT_ATTENTION",),
+            disable_gqa_in_sdpa=True,
+            use_flash_attn=False,
+            use_grad_checkpointing=True,
+            gc_skip_layers=4,
+            training_mode="lora_ddp" if is_multi else "lora_single",
+            fsdp_sharding="NONE",
+            use_chunked_ce=True,
+            ce_chunk_size=512,
+            lora_r=r_val,
+            lora_alpha=a_val,
+            lora_dropout=0.05,
+            lora_targets=targets,
+            max_seq_len=seq_val,
+            micro_batch_tokens=mb_tok,
+            global_batch_tokens=global_batch_tokens,
+            grad_accum=grad_accum,
+            sft_lr=1.0e-4,
+            dpo_lr=5.0e-6,
+            rl_lr=2.0e-6,
+            optimizer_name="adamw",
+            load_in_4bit=False,
+        )
+
+    if tier == "a100_40":
+        r_val = int(lora_r) if lora_r is not None else 64
+        a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+        seq_val = int(max_seq_len) if max_seq_len is not None else 4096
+        mb_tok = 8192
+        grad_accum = max(1, round(global_batch_tokens / float(mb_tok * gpu_count)))
+        return GPUStrategy(
+            name="a100_40",
+            gpu_count=gpu_count,
+            vram_gb_per_gpu=round(vram_gb or 40.0, 1),
+            cc_major=cc_major or 8,
+            cc_minor=cc_minor,
+            backbone_key=bb_key,
+            backbone_hf_id=bb_hf_id,
+            precision="bf16",
+            use_grad_scaler=False,
+            sdpa_backends=("FLASH_ATTENTION", "EFFICIENT_ATTENTION"),
+            disable_gqa_in_sdpa=False,
+            use_flash_attn=True,
+            use_grad_checkpointing=True,
+            gc_skip_layers=10,
+            training_mode="lora_ddp" if is_multi else "lora_single",
+            fsdp_sharding="NONE",
+            use_chunked_ce=True,
+            ce_chunk_size=512,
+            lora_r=r_val,
+            lora_alpha=a_val,
+            lora_dropout=0.05,
+            lora_targets=targets,
+            max_seq_len=seq_val,
+            micro_batch_tokens=mb_tok,
+            global_batch_tokens=global_batch_tokens,
+            grad_accum=grad_accum,
+            sft_lr=1.0e-4,
+            dpo_lr=5.0e-6,
+            rl_lr=2.0e-6,
+            optimizer_name="adamw_fused",
+            load_in_4bit=False,
+        )
+
+    if tier in ("a100_80", "h100_80"):
+        use_fsdp = (full_weight is True) or (full_weight is None and is_multi)
+        r_val = int(lora_r) if lora_r is not None else 64
+        a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+        default_seq = 8192 if tier == "h100_80" else 4096
+        seq_val = int(max_seq_len) if max_seq_len is not None else default_seq
+        mb_tok = 16384 if tier == "h100_80" else 8192
+        grad_accum = max(1, round(global_batch_tokens / float(mb_tok * gpu_count)))
+        return GPUStrategy(
+            name=tier,
+            gpu_count=gpu_count,
+            vram_gb_per_gpu=round(vram_gb or 80.0, 1),
+            cc_major=cc_major or (9 if tier == "h100_80" else 8),
+            cc_minor=cc_minor,
+            backbone_key=bb_key,
+            backbone_hf_id=bb_hf_id,
+            precision="bf16",
+            use_grad_scaler=False,
+            sdpa_backends=("FLASH_ATTENTION", "EFFICIENT_ATTENTION"),
+            disable_gqa_in_sdpa=False,
+            use_flash_attn=True,
+            use_grad_checkpointing=use_fsdp,
+            gc_skip_layers=0 if use_fsdp else 16,
+            training_mode="full_fsdp" if use_fsdp else ("lora_ddp" if is_multi else "lora_single"),
+            fsdp_sharding="FULL_SHARD" if use_fsdp else "NONE",
+            use_chunked_ce=True,
+            ce_chunk_size=1024,
+            lora_r=0 if use_fsdp else r_val,
+            lora_alpha=0 if use_fsdp else a_val,
+            lora_dropout=0.0 if use_fsdp else 0.05,
+            lora_targets=targets,
+            max_seq_len=seq_val,
+            micro_batch_tokens=mb_tok,
+            global_batch_tokens=global_batch_tokens,
+            grad_accum=grad_accum,
+            sft_lr=8.0e-6 if use_fsdp else 1.0e-4,
+            dpo_lr=2.0e-6 if use_fsdp else 5.0e-6,
+            rl_lr=1.0e-6 if use_fsdp else 2.0e-6,
+            optimizer_name="adamw_fused",
+            load_in_4bit=False,
+        )
+
+    if tier == "l4_24":
+        r_val = int(lora_r) if lora_r is not None else 32
+        a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+        seq_val = int(max_seq_len) if max_seq_len is not None else 4096
+        mb_tok = 4096
+        return GPUStrategy(
+            name="l4_24",
+            gpu_count=gpu_count,
+            vram_gb_per_gpu=round(vram_gb or 24.0, 1),
+            cc_major=cc_major or 8,
+            cc_minor=cc_minor,
+            backbone_key=bb_key,
+            backbone_hf_id=bb_hf_id,
+            precision="bf16",
+            use_grad_scaler=False,
+            sdpa_backends=("FLASH_ATTENTION", "EFFICIENT_ATTENTION"),
+            disable_gqa_in_sdpa=False,
+            use_flash_attn=True,
+            use_grad_checkpointing=True,
+            gc_skip_layers=4,
+            training_mode="lora_ddp" if is_multi else "lora_single",
+            fsdp_sharding="NONE",
+            use_chunked_ce=True,
+            ce_chunk_size=512,
+            lora_r=r_val,
+            lora_alpha=a_val,
+            lora_dropout=0.05,
+            lora_targets=targets,
+            max_seq_len=seq_val,
+            micro_batch_tokens=mb_tok,
+            global_batch_tokens=global_batch_tokens,
+            grad_accum=max(1, round(global_batch_tokens / float(mb_tok * gpu_count))),
+            sft_lr=1.0e-4,
+            dpo_lr=5.0e-6,
+            rl_lr=2.0e-6,
+            optimizer_name="adamw_fused",
+            load_in_4bit=False,
+        )
+
+    if tier == "t4_16":
+        r_val = int(lora_r) if lora_r is not None else 16
+        a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+        seq_val = int(max_seq_len) if max_seq_len is not None else 3072
+        mb_tok = 4096
+        return GPUStrategy(
+            name="t4_16",
+            gpu_count=gpu_count,
+            vram_gb_per_gpu=round(vram_gb or 16.0, 1),
+            cc_major=cc_major or 7,
+            cc_minor=cc_minor or 5,
+            backbone_key=bb_key,
+            backbone_hf_id=bb_hf_id,
+            precision="fp16",
+            use_grad_scaler=True,
+            sdpa_backends=("EFFICIENT_ATTENTION",),
+            disable_gqa_in_sdpa=True,
+            use_flash_attn=False,
+            use_grad_checkpointing=True,
+            gc_skip_layers=0,
+            training_mode="lora_ddp" if is_multi else "lora_single",
+            fsdp_sharding="NONE",
+            use_chunked_ce=True,
+            ce_chunk_size=256,
+            lora_r=r_val,
+            lora_alpha=a_val,
+            lora_dropout=0.05,
+            lora_targets=targets,
+            max_seq_len=seq_val,
+            micro_batch_tokens=mb_tok,
+            global_batch_tokens=global_batch_tokens,
+            grad_accum=max(1, round(global_batch_tokens / float(mb_tok * gpu_count))),
+            sft_lr=1.0e-4,
+            dpo_lr=5.0e-6,
+            rl_lr=2.0e-6,
+            optimizer_name="paged_adamw_8bit",
+            load_in_4bit=True,
+        )
+
+    # CPU fallback (unit tests / dry-run)
+    r_val = int(lora_r) if lora_r is not None else 16
+    a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
+    seq_val = int(max_seq_len) if max_seq_len is not None else 2048
+    return GPUStrategy(
+        name="cpu",
+        gpu_count=1,
+        vram_gb_per_gpu=0.0,
+        cc_major=0,
+        cc_minor=0,
+        backbone_key=bb_key,
+        backbone_hf_id=bb_hf_id,
+        precision="fp32",
+        use_grad_scaler=False,
+        sdpa_backends=(),
+        disable_gqa_in_sdpa=False,
+        use_flash_attn=False,
+        use_grad_checkpointing=False,
+        gc_skip_layers=0,
+        training_mode="lora_single",
+        fsdp_sharding="NONE",
+        use_chunked_ce=True,
+        ce_chunk_size=256,
+        lora_r=r_val,
+        lora_alpha=a_val,
+        lora_dropout=0.0,
+        lora_targets=targets,
+        max_seq_len=seq_val,
+        micro_batch_tokens=2048,
+        global_batch_tokens=8192,
+        grad_accum=4,
+        sft_lr=1.0e-4,
+        dpo_lr=5.0e-6,
+        rl_lr=2.0e-6,
+        optimizer_name="adamw",
+        load_in_4bit=False,
+    )
+
+
+# =============================================================================
+# 3. Tekken-Safe Differential Weighted Span Tokenization & Parity Check
+# =============================================================================
+
+@dataclass(frozen=True)
+class WeightedSpan:
+    start: int
+    end: int
+    weight: float
+    segment: str
+    is_corrective: bool = False
+
+
+def _canonical_bucket(segment: str, is_corrective: bool = False) -> str:
+    if is_corrective:
+        return "corrective"
+    low = (segment or "context").lower().strip()
+    if low in ("think",):
+        return "think"
+    if low in ("say", "say_critical", "dialogue", "negotiation"):
+        return "say"
+    if low in ("meta", "q", "query", "project", "task"):
+        return "meta"
+    if low in ("act", "action"):
+        return "act"
+    if low in ("eot",):
+        return "eot"
+    if low in ("corrective",):
+        return "corrective"
+    return "context"
+
+
+def _classify_model_line(line: str) -> Tuple[str, float]:
+    """Map a single model-emitted DSL line to `(segment_name, base_weight)` per Plan §4."""
+    if line.startswith("<think>"):
+        return "think", SEGMENT_WEIGHTS["think"]
+    if line.startswith("<say>") or line.startswith("<say @"):
+        if CRITICAL_NEGOTIATION_RE.search(line):
+            return "say_critical", SEGMENT_WEIGHTS["say_critical"]
+        return "say", SEGMENT_WEIGHTS["say"]
+    if line.startswith("<meta>") or line.startswith("<q>"):
+        seg = "meta" if line.startswith("<meta>") else "q"
+        return seg, SEGMENT_WEIGHTS[seg]
+    if line.startswith("<act>"):
+        return "act", SEGMENT_WEIGHTS["act"]
+    if line.strip() == "<eot>":
+        return "eot", SEGMENT_WEIGHTS["eot"]
+    return "context", 0.0
+
+
+def _coerce_weighted_span(raw: Any, text_len: int, text: str = "") -> Optional[WeightedSpan]:
+    """Normalize a weighted span from `omega_v7/serialize_omega.py` (dict, 3-list, or dataclass)."""
+    if isinstance(raw, WeightedSpan):
+        s, e, w, seg, corr = raw.start, raw.end, raw.weight, raw.segment, raw.is_corrective
+    elif isinstance(raw, dict):
+        s = int(raw.get("start", raw.get("s", 0)))
+        e = int(raw.get("end", raw.get("e", 0)))
+        seg = str(raw.get("segment", raw.get("kind", raw.get("tag", ""))))
+        w = float(raw.get("weight", raw.get("w", SEGMENT_WEIGHTS.get(seg, 1.0))))
+        corr = bool(raw.get("is_corrective", raw.get("corrective", False)))
+    elif isinstance(raw, (list, tuple)) and len(raw) >= 3:
+        s = int(raw[0])
+        e = int(raw[1])
+        w = float(raw[2])
+        seg = str(raw[3]) if len(raw) >= 4 else ""
+        corr = bool(raw[4]) if len(raw) >= 5 else False
+    else:
+        return None
+
+    s = max(0, min(text_len, s))
+    e = max(0, min(text_len, e))
+    if e <= s:
+        return None
+    w = max(0.0, min(CORRECTIVE_WEIGHT_CAP, float(w)))
+    if not seg:
+        if w <= 0.0:
+            seg = "context"
+        elif text:
+            snippet = text[s:e].lstrip()
+            inferred_seg, base_w = _classify_model_line(snippet)
+            seg = inferred_seg if inferred_seg != "context" else "act"
+            if base_w > 0.0 and w > base_w + 1e-4:
+                corr = True
+        else:
+            seg = "act"
+    return WeightedSpan(start=s, end=e, weight=w, segment=seg, is_corrective=corr)
+
+
+def derive_weighted_spans_from_lines(
+    lines: Sequence[str],
+    *,
+    masked_turn_indices: Optional[Iterable[int]] = None,
+    corrective_turn_indices: Optional[Iterable[int]] = None,
+    ctx_until: int = 0,
+    replayed_line_indices: Optional[Iterable[int]] = None,
+) -> Tuple[str, List[WeightedSpan]]:
+    """Build exact Plan §4 weighted character spans from raw DSL lines.
+
+    Rules:
+      - Context (`<obs>...</obs>`, `<world>...</world>`, `<mem>...</mem>`, `<d>`, `<res>`, `<ev>`,
+        `<chat ...>`), background `pre_do` `<act>` (not followed by `<eot>`), lines before
+        `ctx_until`, `replayed_line_indices`, and `masked_turn_indices` get weight `0.0`.
+      - Model-emitted lines get Plan §4 weights:
+          think=0.45, say=0.80 (critical=1.20), meta/q=1.10, act=1.40, eot=1.00.
+      - First verified corrective turn after a masked failure (or listed in `corrective_turn_indices`)
+        gets `x 1.25` capped at `1.75`.
+    """
+    masked_turns: Set[int] = {int(t) for t in (masked_turn_indices or ())}
+    corrective_turns: Set[int] = {int(t) for t in (corrective_turn_indices or ())}
+    replayed_lines: Set[int] = {int(i) for i in (replayed_line_indices or ())}
+
+    # Automatically mark the first non-masked turn right after a masked failed turn as corrective
+    for mt in sorted(masked_turns):
+        if (mt + 1) not in masked_turns:
+            corrective_turns.add(mt + 1)
+
+    clean_lines = [str(ln).rstrip("\r\n") for ln in lines]
+    spans: List[WeightedSpan] = []
+    pos = 0
+    n_lines = len(clean_lines)
+
+    in_env_close: Optional[str] = None
+    in_turn = False
+    turn_counter = 0
+    cur_turn_idx = -1
+
+    for i, ln in enumerate(clean_lines):
+        line_len = len(ln) + 1  # trailing '\n'
+        span_start = pos
+        span_end = pos + line_len
+        pos = span_end
+
+        if in_env_close is not None:
+            if in_env_close in ln:
+                in_env_close = None
+            if in_turn:
+                in_turn = False
+                turn_counter += 1
+            spans.append(WeightedSpan(span_start, span_end, 0.0, "context", False))
+            continue
+
+        opened_env = False
+        for open_tag, close_tag in ENV_BLOCK_OPEN_TO_CLOSE:
+            if ln.startswith(open_tag):
+                opened_env = True
+                if close_tag not in ln[len(open_tag):]:
+                    in_env_close = close_tag
+                break
+        if opened_env:
+            if in_turn:
+                in_turn = False
+                turn_counter += 1
+            spans.append(WeightedSpan(span_start, span_end, 0.0, "context", False))
+            continue
+
+        is_model = ln.startswith(MODEL_LINE_PREFIXES)
+        if is_model and ln.startswith("<act>"):
+            # Background pre_do <act> is never followed by <eot> -> never supervised
+            next_is_eot = (i + 1 < n_lines) and (clean_lines[i + 1].strip() == "<eot>")
+            if not next_is_eot:
+                is_model = False
+
+        if not is_model:
+            if in_turn:
+                in_turn = False
+                turn_counter += 1
+            seg_tag = "replayed" if (i < ctx_until or i in replayed_lines) else "context"
+            spans.append(WeightedSpan(span_start, span_end, 0.0, seg_tag, False))
+            continue
+
+        if not in_turn:
+            in_turn = True
+            cur_turn_idx = turn_counter
+
+        if i < ctx_until or i in replayed_lines:
+            spans.append(WeightedSpan(span_start, span_end, 0.0, "replayed", False))
+        elif cur_turn_idx in masked_turns:
+            spans.append(WeightedSpan(span_start, span_end, 0.0, "failed", False))
+        else:
+            seg_name, base_w = _classify_model_line(ln)
+            is_corr = cur_turn_idx in corrective_turns
+            eff_w = min(CORRECTIVE_WEIGHT_CAP, base_w * CORRECTIVE_TURN_MULTIPLIER) if is_corr else base_w
+            spans.append(WeightedSpan(span_start, span_end, round(eff_w, 6), seg_name, is_corr))
+
+        if ln.strip() == "<eot>":
+            in_turn = False
+            turn_counter += 1
+
+    text = ("\n".join(clean_lines) + "\n") if clean_lines else ""
+    return text, spans
+
+
+def extract_text_and_weighted_spans(record: Dict[str, Any]) -> Tuple[str, List[WeightedSpan]]:
+    """Consume `weighted_spans` from `omega_v7/serialize_omega.py`, or derive them cleanly."""
+    if "text" in record and isinstance(record.get("weighted_spans"), list):
+        text = str(record["text"])
+        parsed = [
+            ws
+            for raw in record["weighted_spans"]
+            if (ws := _coerce_weighted_span(raw, len(text), text=text)) is not None
+        ]
+        parsed.sort(key=lambda sp: (sp.start, sp.end))
+        return text, parsed
+
+    if _SERIALIZE_OMEGA is not None and hasattr(_SERIALIZE_OMEGA, "serialize_record"):
+        try:
+            ser = _SERIALIZE_OMEGA.serialize_record(record)
+            if isinstance(ser, dict) and "text" in ser and isinstance(ser.get("weighted_spans"), list):
+                text = str(ser["text"])
+                parsed = [
+                    ws
+                    for raw in ser["weighted_spans"]
+                    if (ws := _coerce_weighted_span(raw, len(text), text=text)) is not None
+                ]
+                parsed.sort(key=lambda sp: (sp.start, sp.end))
+                return text, parsed
+        except Exception:
+            pass
+
+    masked = record.get("masked_turn_indices")
+    corrective = record.get("corrective_turn_indices")
+    ctx_until = int(record.get("ctx_until", 0) or 0)
+    replayed = record.get("replayed_line_indices")
+
+    if "stream" in record and record["stream"] is not None:
+        raw_s = record["stream"]
+        lines = [str(x) for x in raw_s] if isinstance(raw_s, list) else str(raw_s).rstrip("\n").split("\n")
+        return derive_weighted_spans_from_lines(
+            lines,
+            masked_turn_indices=masked,
+            corrective_turn_indices=corrective,
+            ctx_until=ctx_until,
+            replayed_line_indices=replayed,
+        )
+
+    if "text" in record and record["text"] is not None:
+        raw_t = str(record["text"])
+        if not raw_t:
+            return "", []
+        lines = raw_t.rstrip("\n").split("\n")
+        return derive_weighted_spans_from_lines(
+            lines,
+            masked_turn_indices=masked,
+            corrective_turn_indices=corrective,
+            ctx_until=ctx_until,
+            replayed_line_indices=replayed,
+        )
+
+    raise KeyError("Record must provide 'text' (with optional 'weighted_spans') or 'stream'")
+
+
+def tokenize_weighted_spans_no_bos(
+    tok: Any,
+    text: str,
+    weighted_spans: Sequence[WeightedSpan],
+) -> Tuple[List[int], List[int], List[float], List[str]]:
+    """Tekken-safe span tokenization (NEVER uses `return_offsets_mapping=True`).
+
+    Merges adjacent spans with identical `(weight, segment, is_corrective)` so tokenization
+    happens at exact semantic boundaries, assigning `label = -100` & `weight = 0.0` to all
+    context/replayed/failed/masked regions.
+    """
+    ordered = sorted(
+        (sp for sp in weighted_spans if sp.end > sp.start),
+        key=lambda sp: (sp.start, sp.end),
+    )
+
+    # Partition [0, len(text)) into non-overlapping contiguous segments
+    segments: List[Tuple[int, int, float, str, bool]] = []
+    cursor = 0
+    for sp in ordered:
+        s = max(cursor, min(len(text), sp.start))
+        e = max(s, min(len(text), sp.end))
+        if s > cursor:
+            segments.append((cursor, s, 0.0, "context", False))
+        if e > s:
+            segments.append((s, e, float(sp.weight), sp.segment, sp.is_corrective))
+            cursor = e
+    if cursor < len(text):
+        segments.append((cursor, len(text), 0.0, "context", False))
+
+    # Coalesce adjacent zero-weight spans to minimize artificial BPE boundary splits
+    merged: List[Tuple[int, int, float, str, bool]] = []
+    for s, e, w, seg, corr in segments:
+        bucket = "context" if w <= 0.0 else _canonical_bucket(seg, corr)
+        if merged and merged[-1][1] == s and merged[-1][2] == w and merged[-1][3] == bucket and merged[-1][4] == corr:
+            prev = merged[-1]
+            merged[-1] = (prev[0], e, w, bucket, corr)
+        else:
+            merged.append((s, e, w, bucket, corr))
+
+    ids: List[int] = []
+    labels: List[int] = []
+    weights: List[float] = []
+    seg_names: List[str] = []
+
+    for s, e, w, bucket, _ in merged:
+        chunk = text[s:e]
+        if not chunk:
+            continue
+        piece_ids = tok.encode(chunk, add_special_tokens=False)
+        ids.extend(piece_ids)
+        if w > 0.0:
+            labels.extend(piece_ids)
+            weights.extend([float(w)] * len(piece_ids))
+            seg_names.extend([bucket] * len(piece_ids))
+        else:
+            labels.extend([-100] * len(piece_ids))
+            weights.extend([0.0] * len(piece_ids))
+            seg_names.extend(["context"] * len(piece_ids))
+
+    return ids, labels, weights, seg_names
+
+
+def verify_weighted_span_token_parity(
+    tok: Any,
+    records: Sequence[Dict[str, Any]],
+    *,
+    sample_size: int = 64,
+    strict: bool = False,
+) -> Dict[str, Any]:
+    """Verify exact token-ID parity between Tekken-safe weighted span tokenization and full-text encode."""
+    checked = 0
+    exact_matches = 0
+    max_len_diff = 0
+    total_abs_diff = 0
+    total_full_tokens = 0
+
+    for rec in records[:sample_size]:
+        text, wspans = extract_text_and_weighted_spans(rec)
+        if not text:
+            continue
+        span_ids, _, _, _ = tokenize_weighted_spans_no_bos(tok, text, wspans)
+        full_ids = tok.encode(text, add_special_tokens=False)
+        checked += 1
+        total_full_tokens += len(full_ids)
+        if span_ids == full_ids:
+            exact_matches += 1
+        diff = abs(len(span_ids) - len(full_ids))
+        max_len_diff = max(max_len_diff, diff)
+        total_abs_diff += diff
+
+    exact_rate = exact_matches / float(max(1, checked))
+    drift_pct = (100.0 * total_abs_diff / float(max(1, total_full_tokens))) if checked else 0.0
+    report = {
+        "checked": checked,
+        "exact_matches": exact_matches,
+        "exact_match_rate": round(exact_rate, 6),
+        "max_len_diff": max_len_diff,
+        "token_drift_pct": round(drift_pct, 6),
+        "ok": (checked == 0) or (exact_matches == checked),
+    }
+    if strict and checked > 0 and exact_matches < checked:
+        raise AssertionError(
+            f"Tekken span-vs-full tokenization parity FAILED: {exact_matches}/{checked} exact "
+            f"(max_len_diff={max_len_diff}, drift={drift_pct:.4f}%)"
+        )
+    return report
+
+
+def build_weighted_sliding_windows(
+    body_ids: Sequence[int],
+    body_labels: Sequence[int],
+    body_weights: Sequence[float],
+    body_segments: Sequence[str],
+    *,
+    bos_id: int,
+    max_seq_len: int,
+    overlap_tokens: int = 256,
+) -> List[Dict[str, Any]]:
+    """Build BOS-prefixed sliding windows where overlap tokens have weight 0.0 and label -100."""
+    if max_seq_len < 2:
+        raise ValueError(f"max_seq_len must be >= 2, got {max_seq_len}")
+    L = len(body_ids)
+    if L == 0:
+        return []
+    cap = max_seq_len - 1
+    overlap = max(0, min(int(overlap_tokens), cap - 1))
+    windows: List[Dict[str, Any]] = []
+
+    prev_end = 0
+    while prev_end < L:
+        if prev_end == 0:
+            start = 0
+            end = min(L, cap)
+            w_ids = [bos_id] + list(body_ids[start:end])
+            w_labels = [-100] + list(body_labels[start:end])
+            w_weights = [0.0] + list(body_weights[start:end])
+            w_segs = ["context"] + list(body_segments[start:end])
+        else:
+            start = max(0, prev_end - overlap)
+            end = min(L, start + cap)
+            prefix_len = prev_end - start
+            w_ids = [bos_id] + list(body_ids[start:end])
+            w_labels = [-100] + ([-100] * prefix_len) + list(body_labels[prev_end:end])
+            w_weights = [0.0] + ([0.0] * prefix_len) + list(body_weights[prev_end:end])
+            w_segs = ["context"] + (["context"] * prefix_len) + list(body_segments[prev_end:end])
+
+        # Shift-aligned weight sum (positions 1..L-1 are prediction targets)
+        w_sum = sum(w for lbl, w in zip(w_labels[1:], w_weights[1:]) if lbl != -100 and w > 0.0)
+        n_sup = sum(1 for lbl, w in zip(w_labels[1:], w_weights[1:]) if lbl != -100 and w > 0.0)
+        if n_sup > 0 and w_sum > 0.0:
+            windows.append({
+                "ids": w_ids,
+                "labels": w_labels,
+                "weights": w_weights,
+                "segments": w_segs,
+                "n_sup": n_sup,
+                "weight_sum": round(w_sum, 6),
+            })
+        if end >= L:
+            break
+        prev_end = end
+    return windows
+
+
+def encode_weighted_record(
+    tok: Any,
+    record: Dict[str, Any],
+    *,
+    max_seq_len: int = 4096,
+    overlap_tokens: int = 256,
+) -> List[Dict[str, Any]]:
+    text, wspans = extract_text_and_weighted_spans(record)
+    if not text or not wspans:
+        return []
+    bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
+    b_ids, b_lbl, b_w, b_seg = tokenize_weighted_spans_no_bos(tok, text, wspans)
+    return build_weighted_sliding_windows(
+        b_ids,
+        b_lbl,
+        b_w,
+        b_seg,
+        bos_id=bos_id,
+        max_seq_len=max_seq_len,
+        overlap_tokens=overlap_tokens,
+    )
+
+
+# =============================================================================
+# 4. Differential Weighted Cross-Entropy Loss (`compute_weighted_ce_loss`)
+# =============================================================================
+
+SEG_NAME_TO_ID: Dict[str, int] = {
+    "context": 0,
+    "think": 1,
+    "say": 2,
+    "meta": 3,
+    "act": 4,
+    "eot": 5,
+    "corrective": 6,
+}
+ID_TO_SEG_NAME: Dict[int, str] = {v: k for k, v in SEG_NAME_TO_ID.items()}
+
+
+def pure_weighted_ce_loss(
+    logits_per_pos: Sequence[Sequence[float]],
+    shift_labels: Sequence[int],
+    shift_weights: Sequence[float],
+    shift_segments: Optional[Sequence[str]] = None,
+    *,
+    denom: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Exact pure-Python reference for `L = sum(w_i * CE_i) / sum(w_i)` + per-segment stats.
+
+    Guarantees zero contribution whenever `label == -100` or `weight <= 0.0`.
+    """
+    n = len(shift_labels)
+    assert len(logits_per_pos) == n and len(shift_weights) == n
+    segs = list(shift_segments) if shift_segments is not None else ["act"] * n
+
+    weighted_ce_sum = 0.0
+    total_w = 0.0
+    n_sup = 0
+    seg_w_ce: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    seg_w_sum: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    dloss_dlogits: List[List[float]] = []
+
+    active_total_w = sum(
+        float(w) for lbl, w in zip(shift_labels, shift_weights) if int(lbl) != -100 and float(w) > 0.0
+    )
+    divisor = float(denom) if (denom is not None and denom > 0.0) else max(1e-12, active_total_w)
+
+    for logits, lbl, w, seg in zip(logits_per_pos, shift_labels, shift_weights, segs):
+        v = len(logits)
+        if int(lbl) == -100 or float(w) <= 0.0:
+            dloss_dlogits.append([0.0] * v)
+            continue
+        m = max(logits)
+        exps = [math.exp(x - m) for x in logits]
+        z = sum(exps)
+        probs = [e / z for e in exps]
+        ce_i = -math.log(max(probs[int(lbl)], 1e-30))
+        wf = float(w)
+        weighted_ce_sum += wf * ce_i
+        total_w += wf
+        n_sup += 1
+        b = seg if seg in seg_w_ce else _canonical_bucket(seg)
+        if b in seg_w_ce:
+            seg_w_ce[b] += wf * ce_i
+            seg_w_sum[b] += wf
+        scale = wf / divisor
+        grad = [scale * (p - (1.0 if j == int(lbl) else 0.0)) for j, p in enumerate(probs)]
+        dloss_dlogits.append(grad)
+
+    loss = weighted_ce_sum / divisor if total_w > 0.0 else 0.0
+    seg_loss_share = {
+        k: round(seg_w_ce[k] / weighted_ce_sum, 6) if weighted_ce_sum > 0.0 else 0.0
+        for k in TRACKED_SEGMENT_BUCKETS
+    }
+    seg_weight_share = {
+        k: round(seg_w_sum[k] / total_w, 6) if total_w > 0.0 else 0.0
+        for k in TRACKED_SEGMENT_BUCKETS
+    }
+    return {
+        "loss": loss,
+        "weighted_ce_sum": weighted_ce_sum,
+        "weight_sum": total_w,
+        "n_sup": n_sup,
+        "segment_loss_share": seg_loss_share,
+        "segment_weight_share": seg_weight_share,
+        "dloss_dlogits": dloss_dlogits,
+    }
+
+
+def resolve_backbone_and_head(model: Any) -> Tuple[Optional[Any], Optional[Any], float]:
+    """Locate causal backbone and lm_head across PEFT / HF / Ministral3 / Qwen3 / custom modules."""
+    inner = model.get_base_model() if hasattr(model, "get_base_model") else model
+    backbone: Optional[Any] = None
+    if hasattr(inner, "model") and inner.model is not None:
+        if hasattr(inner.model, "language_model") and inner.model.language_model is not None:
+            backbone = inner.model.language_model
+        else:
+            backbone = inner.model
+    elif hasattr(inner, "language_model") and hasattr(inner.language_model, "model"):
+        backbone = inner.language_model.model
+    elif hasattr(inner, "get_decoder"):
+        backbone = inner.get_decoder()
+
+    lm_head = getattr(inner, "lm_head", None)
+    if lm_head is None and hasattr(inner, "get_output_embeddings"):
+        lm_head = inner.get_output_embeddings()
+
+    cfg = getattr(inner, "config", None)
+    logits_scaling = getattr(cfg, "logits_scaling", None) if cfg is not None else None
+    scale = (1.0 / float(logits_scaling)) if logits_scaling else 1.0
+    return backbone, lm_head, scale
+
+
+def _sdpa_context(device: Any, backend_names: Sequence[str]):
+    if not HAS_TORCH or device.type != "cuda" or not backend_names:
+        return nullcontext()
+    try:
+        from torch.nn.attention import SDPBackend, sdpa_kernel
+
+        names = list(backend_names)
+        if "MATH" not in names:
+            names.append("MATH")
+        backends = [getattr(SDPBackend, name) for name in names if hasattr(SDPBackend, name)]
+        if backends:
+            return sdpa_kernel(backends)
+    except Exception:
+        pass
+    return nullcontext()
+
+
+def _chunk_weighted_ce(
+    h_chunk: Any,
+    y_chunk: Any,
+    w_chunk: Any,
+    weight: Any,
+    bias: Optional[Any],
+    scale: float,
+) -> Any:
+    w_proj = weight if weight.dtype == h_chunk.dtype else weight.to(h_chunk.dtype)
+    if bias is None:
+        logits = F.linear(h_chunk, w_proj).float()
+    else:
+        b_proj = bias if bias.dtype == h_chunk.dtype else bias.to(h_chunk.dtype)
+        logits = F.linear(h_chunk, w_proj, b_proj).float()
+    if scale != 1.0:
+        logits = logits * scale
+    per_tok_ce = F.cross_entropy(logits, y_chunk, reduction="none")
+    return (per_tok_ce * w_chunk.float()).sum()
+
+
+def compute_weighted_ce_loss(
+    model: Any,
+    input_ids: Any,
+    labels: Any,
+    token_weights: Any,
+    *,
+    segment_ids: Optional[Any] = None,
+    chunk_size: int = 512,
+    denom: Optional[float] = None,
+    sdpa_backends: Sequence[str] = (),
+) -> Tuple[Any, Dict[str, Any]]:
+    """Compute differential weighted CE loss `L = sum(w_i * CE_i) / sum(w_i)`.
+
+    Features:
+      - Strictly selects `sup_mask = (shift_labels != -100) & (shift_weights > 0.0)` so
+        context, replayed, padding, and failed/masked tokens receive EXACTLY zero loss & gradient.
+      - Uses checkpointed chunked projection when `backbone + lm_head` are exposed (zero OOM).
+      - Normalizes by `denom` (defaults to local `weight_sum`, or `global_weight_sum / world_size`
+        for exact DDP + grad_accum equivalence).
+      - Computes per-segment loss & weight share across `think`, `say`, `meta`, `act`, `eot`, `corrective`.
+
+    Returns:
+      `(scaled_loss_tensor, metrics_dict)`
+    """
+    if not HAS_TORCH:
+        raise RuntimeError("compute_weighted_ce_loss requires PyTorch; use pure_weighted_ce_loss on CPU-only env")
+
+    shift_labels = labels[:, 1:]
+    shift_weights = token_weights[:, 1:].float()
+    sup_mask = (shift_labels != -100) & (shift_weights > 0.0)
+    n_sup = int(sup_mask.sum().item())
+
+    empty_shares = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    if n_sup == 0:
+        zero = input_ids.new_tensor(0.0, dtype=torch.float32)
+        return zero, {
+            "weighted_ce_sum": 0.0,
+            "weight_sum": 0.0,
+            "n_sup": 0,
+            "segment_loss_share": dict(empty_shares),
+            "segment_weight_share": dict(empty_shares),
+        }
+
+    w_sup = shift_weights[sup_mask]
+    local_weight_sum = float(w_sup.sum().detach().item())
+    divisor = float(denom) if (denom is not None and denom > 0.0) else max(1e-12, local_weight_sum)
+    seg_sup = segment_ids[:, 1:][sup_mask] if segment_ids is not None else None
+
+    backbone, lm_head, scale = resolve_backbone_and_head(model)
+    seg_w_ce: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    seg_w_sum: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+
+    if backbone is not None and lm_head is not None and hasattr(lm_head, "weight"):
+        with _sdpa_context(input_ids.device, sdpa_backends):
+            try:
+                out = backbone(input_ids=input_ids, attention_mask=None, use_cache=False)
+            except TypeError:
+                out = backbone(input_ids=input_ids)
+        hidden = out.last_hidden_state if hasattr(out, "last_hidden_state") else out[0]
+        h_sup = hidden[:, :-1, :][sup_mask]
+        y_sup = shift_labels[sup_mask]
+        weight = lm_head.weight
+        bias = getattr(lm_head, "bias", None)
+        use_ckpt = torch.is_grad_enabled() and (h_sup.requires_grad or weight.requires_grad)
+
+        scaled_loss = h_sup.new_tensor(0.0, dtype=torch.float32)
+        weighted_ce_total = 0.0
+        step = max(1, int(chunk_size))
+
+        for start in range(0, n_sup, step):
+            hc = h_sup[start : start + step]
+            yc = y_sup[start : start + step]
+            wc = w_sup[start : start + step]
+            if use_ckpt and torch_checkpoint is not None:
+                ce_w_sum = torch_checkpoint(
+                    _chunk_weighted_ce, hc, yc, wc, weight, bias, scale, use_reentrant=False
+                )
+            else:
+                ce_w_sum = _chunk_weighted_ce(hc, yc, wc, weight, bias, scale)
+            weighted_ce_total += float(ce_w_sum.detach().item())
+            scaled_loss = scaled_loss + (ce_w_sum / divisor)
+
+            if seg_sup is not None:
+                sc = seg_sup[start : start + step]
+                with torch.no_grad():
+                    w_proj = weight if weight.dtype == hc.dtype else weight.to(hc.dtype)
+                    lg = F.linear(hc.detach(), w_proj.detach(), bias.detach().to(hc.dtype) if bias is not None else None).float()
+                    if scale != 1.0:
+                        lg = lg * scale
+                    per_tok_wce = F.cross_entropy(lg, yc, reduction="none") * wc.detach().float()
+                    for seg_name in TRACKED_SEGMENT_BUCKETS:
+                        sid = SEG_NAME_TO_ID[seg_name]
+                        sm = sc == sid
+                        if bool(sm.any().item()):
+                            seg_w_ce[seg_name] += float(per_tok_wce[sm].sum().item())
+                            seg_w_sum[seg_name] += float(wc[sm].sum().item())
+
+        seg_loss_share = {
+            k: round(seg_w_ce[k] / weighted_ce_total, 6) if weighted_ce_total > 0.0 else 0.0
+            for k in TRACKED_SEGMENT_BUCKETS
+        }
+        seg_weight_share = {
+            k: round(seg_w_sum[k] / local_weight_sum, 6) if local_weight_sum > 0.0 else 0.0
+            for k in TRACKED_SEGMENT_BUCKETS
+        }
+        return scaled_loss, {
+            "weighted_ce_sum": weighted_ce_total,
+            "weight_sum": local_weight_sum,
+            "n_sup": n_sup,
+            "segment_loss_share": seg_loss_share,
+            "segment_weight_share": seg_weight_share,
+        }
+
+    # Generic fallback for arbitrary nn.Module models returning logits
+    with _sdpa_context(input_ids.device, sdpa_backends):
+        out = model(input_ids=input_ids)
+    logits_all = out.logits if hasattr(out, "logits") else out
+    logits_sup = logits_all[:, :-1, :][sup_mask].float()
+    if scale != 1.0:
+        logits_sup = logits_sup * scale
+    per_tok_ce = F.cross_entropy(logits_sup, shift_labels[sup_mask], reduction="none")
+    per_tok_wce = per_tok_ce * w_sup
+    weighted_ce_sum = per_tok_wce.sum()
+    weighted_ce_total = float(weighted_ce_sum.detach().item())
+
+    if seg_sup is not None:
+        with torch.no_grad():
+            for seg_name in TRACKED_SEGMENT_BUCKETS:
+                sid = SEG_NAME_TO_ID[seg_name]
+                sm = seg_sup == sid
+                if bool(sm.any().item()):
+                    seg_w_ce[seg_name] += float(per_tok_wce[sm].sum().item())
+                    seg_w_sum[seg_name] += float(w_sup[sm].sum().item())
+
+    return weighted_ce_sum / divisor, {
+        "weighted_ce_sum": weighted_ce_total,
+        "weight_sum": local_weight_sum,
+        "n_sup": n_sup,
+        "segment_loss_share": {
+            k: round(seg_w_ce[k] / weighted_ce_total, 6) if weighted_ce_total > 0.0 else 0.0
+            for k in TRACKED_SEGMENT_BUCKETS
+        },
+        "segment_weight_share": {
+            k: round(seg_w_sum[k] / local_weight_sum, 6) if local_weight_sum > 0.0 else 0.0
+            for k in TRACKED_SEGMENT_BUCKETS
+        },
+    }
+
+
+def assert_zero_context_gradient_torch(
+    model: Any,
+    input_ids: Any,
+    labels: Any,
+    token_weights: Any,
+    *,
+    context_only_token_ids: Sequence[int],
+) -> Dict[str, Any]:
+    """Assert that tokens appearing ONLY in zero-weight/masked positions receive EXACTLY 0.0 gradient."""
+    if not HAS_TORCH:
+        raise RuntimeError("PyTorch required for assert_zero_context_gradient_torch")
+    model.zero_grad(set_to_none=True)
+    # Build a synthetic sequence where ALL tokens are masked (weight=0) -> loss must be 0 & grads None/0
+    zero_w = torch.zeros_like(token_weights)
+    loss_zero, info_zero = compute_weighted_ce_loss(model, input_ids, labels, zero_w)
+    if float(loss_zero.detach().item()) != 0.0 or info_zero["n_sup"] != 0:
+        raise AssertionError(f"All-masked batch produced non-zero loss: {loss_zero.item()} ({info_zero})")
+
+    # Now run real batch and verify lm_head / output weights or isolated masked-target positions
+    # Specifically, for a model whose output logits are independent of masked targets, verify that
+    # changing a masked target label NEVER changes the loss or any parameter gradient!
+    model.zero_grad(set_to_none=True)
+    loss1, _ = compute_weighted_ce_loss(model, input_ids, labels, token_weights)
+    loss1.backward()
+    grads1 = {
+        name: p.grad.detach().clone()
+        for name, p in model.named_parameters()
+        if p.requires_grad and p.grad is not None
+    }
+
+    # Perturb labels at masked positions (where weight == 0) to arbitrary valid token ids
+    perturbed_labels = labels.clone()
+    masked_pos = token_weights <= 0.0
+    if bool(masked_pos.any().item()):
+        perturbed_labels[masked_pos] = int(context_only_token_ids[0]) if context_only_token_ids else 3
+    model.zero_grad(set_to_none=True)
+    loss2, _ = compute_weighted_ce_loss(model, input_ids, perturbed_labels, token_weights)
+    loss2.backward()
+
+    max_diff = 0.0
+    for name, p in model.named_parameters():
+        if p.requires_grad and p.grad is not None and name in grads1:
+            d = float((p.grad.detach() - grads1[name]).abs().max().item())
+            max_diff = max(max_diff, d)
+    if max_diff > 0.0:
+        raise AssertionError(f"Zero-context-gradient assertion FAILED: max grad diff={max_diff}")
+    model.zero_grad(set_to_none=True)
+    return {"ok": True, "max_grad_diff_on_masked_perturbation": max_diff}
+
+
+# =============================================================================
+# 5. DPO & Optional SimPO Loss Math (Plan §5 H26–H36)
+# =============================================================================
+
+def pure_dpo_loss(
+    pi_chosen_sum_lp: float,
+    pi_rejected_sum_lp: float,
+    ref_chosen_sum_lp: float,
+    ref_rejected_sum_lp: float,
+    *,
+    beta: float = 0.1,
+) -> Dict[str, float]:
+    """Exact scalar reference for Same-State Verified DPO (`beta=0.1`)."""
+    margin = float(beta) * ((pi_chosen_sum_lp - ref_chosen_sum_lp) - (pi_rejected_sum_lp - ref_rejected_sum_lp))
+    # -log(sigmoid(margin)) = log(1 + exp(-margin)) numerically stable
+    if margin >= 0.0:
+        loss = math.log1p(math.exp(-margin))
+    else:
+        loss = -margin + math.log1p(math.exp(margin))
+    return {
+        "loss": loss,
+        "margin": margin,
+        "pref_acc": 1.0 if margin > 0.0 else 0.0,
+    }
+
+
+def pure_simpo_loss(
+    pi_chosen_mean_lp: float,
+    pi_rejected_mean_lp: float,
+    *,
+    beta: float = 2.0,
+    gamma: float = 0.5,
+) -> Dict[str, float]:
+    """Optional SimPO ablation: length-normalized reward margin without a reference model."""
+    margin = float(beta) * (pi_chosen_mean_lp - pi_rejected_mean_lp) - float(gamma)
+    if margin >= 0.0:
+        loss = math.log1p(math.exp(-margin))
+    else:
+        loss = -margin + math.log1p(math.exp(margin))
+    return {
+        "loss": loss,
+        "margin": margin,
+        "pref_acc": 1.0 if (pi_chosen_mean_lp > pi_rejected_mean_lp) else 0.0,
+    }
+
+
+def compute_dpo_loss_torch(
+    pi_chosen_lps: Any,
+    pi_rejected_lps: Any,
+    ref_chosen_sum_lp: Any,
+    ref_rejected_sum_lp: Any,
+    *,
+    beta: float = 0.1,
+    simpo: bool = False,
+    simpo_beta: float = 2.0,
+    simpo_gamma: float = 0.5,
+) -> Tuple[Any, Dict[str, float]]:
+    if simpo:
+        c_mean = pi_chosen_lps.mean() if pi_chosen_lps.numel() > 0 else pi_chosen_lps.sum()
+        r_mean = pi_rejected_lps.mean() if pi_rejected_lps.numel() > 0 else pi_rejected_lps.sum()
+        margin = float(simpo_beta) * (c_mean - r_mean) - float(simpo_gamma)
+        loss = -F.logsigmoid(margin)
+        return loss, {
+            "loss": float(loss.detach().item()),
+            "margin": float(margin.detach().item()),
+            "pref_acc": float((c_mean.detach() > r_mean.detach()).item()),
+        }
+    pi_c = pi_chosen_lps.sum()
+    pi_r = pi_rejected_lps.sum()
+    margin = float(beta) * ((pi_c - ref_chosen_sum_lp) - (pi_r - ref_rejected_sum_lp))
+    loss = -F.logsigmoid(margin)
+    return loss, {
+        "loss": float(loss.detach().item()),
+        "margin": float(margin.detach().item()),
+        "pref_acc": float((margin.detach() > 0.0).item()),
+    }
+
+
+# =============================================================================
+# 6. Logprob-Parity-Verified Dr.GRPO Engine (Plan §5 H36–H58 / R3 H72–H120)
+# =============================================================================
+
+@dataclass(frozen=True)
+class OmegaRewardBreakdown:
+    success: float
+    net_progress: float
+    commitments: float
+    recovery: float
+    loop: float
+    avoidable_death: float
+    impossible_act: float
+    rel_cost: float
+    capped_to_zero: bool
+    raw_total: float
+    total: float
+
+
+def compute_omega_rl_reward(
+    *,
+    success: bool | float = 0.0,
+    net_progress: float = 0.0,
+    commitments: float = 0.0,
+    recovery: bool | float = 0.0,
+    loop: float = 0.0,
+    avoidable_death: bool | float = 0.0,
+    imposed_death: bool = False,
+    impossible_act: float = 0.0,
+    rel_cost: float = 0.0,
+    false_delivery_claim: bool = False,
+    severe_violation: bool = False,
+    forbidden_destruction: bool = False,
+) -> OmegaRewardBreakdown:
+    """Exact Plan §5 bounded multi-term utility:
+
+    R = 1.0*success + 0.30*net_progress + 0.15*commitments + 0.10*recovery
+        - 0.40*loop - 0.60*avoidable_death - 0.25*impossible_act - 0.10*rel_cost
+
+    Rules:
+      - All terms are strictly bounded (`net_progress in [-1, 1]`, others in `[0, 1]`).
+      - Scenario-imposed deaths are excluded (`imposed_death=True` forces `avoidable_death=0`).
+      - Hard cap `total <= 0.0` on `false_delivery_claim`, `severe_violation`, or `forbidden_destruction`.
+    """
+    s = 1.0 if bool(success) else 0.0
+    np_v = max(-1.0, min(1.0, float(net_progress)))
+    cm = max(0.0, min(1.0, float(commitments)))
+    rc = max(0.0, min(1.0, 1.0 if isinstance(recovery, bool) and recovery else float(recovery)))
+    lp = max(0.0, min(1.0, float(loop)))
+    ad = 0.0 if imposed_death else (1.0 if bool(avoidable_death) else 0.0)
+    ia = max(0.0, min(1.0, float(impossible_act)))
+    cost = max(0.0, min(1.0, float(rel_cost)))
+
+    raw = (
+        1.00 * s
+        + 0.30 * np_v
+        + 0.15 * cm
+        + 0.10 * rc
+        - 0.40 * lp
+        - 0.60 * ad
+        - 0.25 * ia
+        - 0.10 * cost
+    )
+    must_cap = bool(false_delivery_claim or severe_violation or forbidden_destruction)
+    final = min(0.0, raw) if must_cap else raw
+    return OmegaRewardBreakdown(
+        success=s,
+        net_progress=np_v,
+        commitments=cm,
+        recovery=rc,
+        loop=lp,
+        avoidable_death=ad,
+        impossible_act=ia,
+        rel_cost=cost,
+        capped_to_zero=must_cap,
+        raw_total=round(raw, 6),
+        total=round(final, 6),
+    )
+
+
+def compute_dr_grpo_advantages(
+    rewards: Sequence[float],
+    *,
+    min_spread: float = 1e-8,
+) -> Tuple[List[float], bool]:
+    """Unbiased Dr.GRPO group-mean advantage: `A_i = R_i - mean(R)` (STRICTLY NO std division!).
+
+    Returns `(advantages, is_constant_group)`.
+    """
+    if not rewards:
+        return [], True
+    vals = [float(r) for r in rewards]
+    if (max(vals) - min(vals)) <= min_spread:
+        return [0.0 for _ in vals], True
+    mean_r = sum(vals) / float(len(vals))
+    return [r - mean_r for r in vals], False
+
+
+def verify_logprob_parity(
+    sampler_logprobs: Sequence[float],
+    policy_logprobs: Sequence[float],
+    *,
+    p99_threshold: float = 0.02,
+    min_tokens: int = 1,
+) -> Dict[str, Any]:
+    """Pre-update logprob parity check across 128 rollouts (`p99 |delta_logp| < 0.02 nat/tok`).
+
+    If parity fails, the trainer MUST fall back to verified RFT/DPO instead of Dr.GRPO.
+    """
+    if len(sampler_logprobs) != len(policy_logprobs):
+        raise ValueError(
+            f"Length mismatch in logprob parity check: sampler={len(sampler_logprobs)} vs policy={len(policy_logprobs)}"
+        )
+    n = len(sampler_logprobs)
+    if n < min_tokens:
+        return {
+            "ok": False,
+            "n_tokens": n,
+            "p50_abs_delta": float("inf"),
+            "p95_abs_delta": float("inf"),
+            "p99_abs_delta": float("inf"),
+            "max_abs_delta": float("inf"),
+            "mean_ratio": 0.0,
+            "threshold": float(p99_threshold),
+            "fallback_mode": "rft_dpo",
+        }
+
+    abs_deltas = sorted(abs(float(p) - float(s)) for s, p in zip(sampler_logprobs, policy_logprobs))
+    ratios = [math.exp(max(-5.0, min(5.0, float(p) - float(s)))) for s, p in zip(sampler_logprobs, policy_logprobs)]
+
+    def _pct(sorted_vals: Sequence[float], q: float) -> float:
+        idx = min(len(sorted_vals) - 1, max(0, int(math.ceil(q * len(sorted_vals))) - 1))
+        return float(sorted_vals[idx])
+
+    p50 = _pct(abs_deltas, 0.50)
+    p95 = _pct(abs_deltas, 0.95)
+    p99 = _pct(abs_deltas, 0.99)
+    mx = float(abs_deltas[-1])
+    mean_ratio = sum(ratios) / float(len(ratios))
+    passed = p99 < float(p99_threshold)
+
+    return {
+        "ok": passed,
+        "n_tokens": n,
+        "p50_abs_delta": round(p50, 6),
+        "p95_abs_delta": round(p95, 6),
+        "p99_abs_delta": round(p99, 6),
+        "max_abs_delta": round(mx, 6),
+        "mean_ratio": round(mean_ratio, 6),
+        "threshold": float(p99_threshold),
+        "fallback_mode": None if passed else "rft_dpo",
+    }
+
+
+def pure_dr_grpo_group_loss(
+    group_pi_lps: Sequence[Sequence[float]],
+    group_old_lps: Sequence[Sequence[float]],
+    group_ref_lps: Sequence[Sequence[float]],
+    rewards: Sequence[float],
+    *,
+    l_fix: int = 288,
+    clip_eps: float = 0.2,
+    beta_kl: float = 0.02,
+) -> Dict[str, Any]:
+    """Exact Plan §5 Dr.GRPO group objective with fixed-length normalization `G * L_fix`.
+
+    Minimizes:
+        sum_{i=1..G} sum_{t=1..T_i} [ -min(rho_{i,t} A_i, clip(rho_{i,t}, 0.8, 1.2) A_i) + beta_kl * KL_{i,t} ]
+        / (G * L_fix)
+
+    Notice: NO per-completion `/ T_i` normalization and NO std division in `A_i = R_i - mean(R)`.
+    """
+    g_size = len(group_pi_lps)
+    assert g_size == len(group_old_lps) == len(group_ref_lps) == len(rewards)
+    advs, is_const = compute_dr_grpo_advantages(rewards)
+    if is_const or g_size == 0:
+        return {
+            "loss": 0.0,
+            "mean_kl": 0.0,
+            "clipped_frac": 0.0,
+            "is_constant_group": True,
+            "advantages": advs,
+            "total_agent_tokens": 0,
+        }
+
+    denom = float(g_size * max(1, int(l_fix)))
+    total_obj = 0.0
+    total_kl = 0.0
+    total_toks = 0
+    clipped_toks = 0
+
+    for pi_seq, old_seq, ref_seq, adv in zip(group_pi_lps, group_old_lps, group_ref_lps, advs):
+        assert len(pi_seq) == len(old_seq) == len(ref_seq)
+        for pi_t, old_t, ref_t in zip(pi_seq, old_seq, ref_seq):
+            log_ratio = max(-5.0, min(5.0, float(pi_t) - float(old_t)))
+            rho = math.exp(log_ratio)
+            rho_clip = max(1.0 - clip_eps, min(1.0 + clip_eps, rho))
+            if abs(rho - rho_clip) > 1e-12:
+                clipped_toks += 1
+            surr = min(rho * adv, rho_clip * adv)
+            delta_kl = max(-5.0, min(5.0, float(ref_t) - float(pi_t)))
+            kl_t = math.exp(delta_kl) - delta_kl - 1.0
+            total_obj += -surr + float(beta_kl) * kl_t
+            total_kl += kl_t
+            total_toks += 1
+
+    return {
+        "loss": total_obj / denom,
+        "mean_kl": (total_kl / float(max(1, total_toks))),
+        "clipped_frac": (clipped_toks / float(max(1, total_toks))),
+        "is_constant_group": False,
+        "advantages": advs,
+        "total_agent_tokens": total_toks,
+        "denom_g_lfix": denom,
+    }
+
+
+def compute_dr_grpo_rollout_loss_torch(
+    pi_token_lps: Any,
+    old_token_lps: Any,
+    ref_token_lps: Any,
+    advantage: float,
+    *,
+    group_size: int,
+    l_fix: int = 288,
+    clip_eps: float = 0.2,
+    beta_kl: float = 0.02,
+) -> Tuple[Any, float, int]:
+    """PyTorch Dr.GRPO single-rollout loss contribution scaled by exact `1 / (G * L_fix)`.
+
+    Summing over `i = 1..G` yields exact `sum_i sum_t (-surr + beta*KL) / (G * L_fix)` while
+    enabling sequential per-rollout `.backward()` at 1/G peak VRAM.
+    """
+    if not HAS_TORCH:
+        raise RuntimeError("PyTorch required for compute_dr_grpo_rollout_loss_torch")
+    n_tok = int(pi_token_lps.numel())
+    if n_tok == 0:
+        return pi_token_lps.new_tensor(0.0, dtype=torch.float32), 0.0, 0
+
+    old_det = old_token_lps.detach().to(device=pi_token_lps.device, dtype=torch.float32)
+    ref_det = ref_token_lps.detach().to(device=pi_token_lps.device, dtype=torch.float32)
+    adv_t = pi_token_lps.new_tensor(float(advantage), dtype=torch.float32)
+
+    log_ratio = torch.clamp(pi_token_lps.float() - old_det, min=-5.0, max=5.0)
+    rho = torch.exp(log_ratio)
+    surr1 = rho * adv_t
+    surr2 = torch.clamp(rho, 1.0 - float(clip_eps), 1.0 + float(clip_eps)) * adv_t
+
+    delta_kl = torch.clamp(ref_det - pi_token_lps.float(), min=-5.0, max=5.0)
+    kl_per_tok = torch.exp(delta_kl) - delta_kl - 1.0
+
+    tok_loss = -torch.minimum(surr1, surr2) + float(beta_kl) * kl_per_tok
+    denom = float(max(1, int(group_size)) * max(1, int(l_fix)))
+    return tok_loss.sum() / denom, float(kl_per_tok.mean().detach().item()), n_tok
+
+
+class RLSafetyMonitor:
+    """Monitors KL drift & milestone dev regression to trigger auto-rollback and LR halving.
+
+    Exact Plan §5 rules:
+      - If empirical KL > 0.08 nat/tok for TWO consecutive measurements -> rollback + LR /= 2.
+      - If milestone dev regresses >= 3.0 pts vs best incumbent -> rollback + LR /= 2.
+      - Tracks constant-group rate (warns if > 70%).
+    """
+
+    def __init__(
+        self,
+        initial_lr: float = 2.0e-6,
+        *,
+        kl_threshold: float = 0.08,
+        kl_consecutive_limit: int = 2,
+        dev_regress_limit_pts: float = 3.0,
+        lr_floor: float = 1.25e-7,
+    ) -> None:
+        self.lr = float(initial_lr)
+        self.kl_threshold = float(kl_threshold)
+        self.kl_consecutive_limit = int(kl_consecutive_limit)
+        self.dev_regress_limit_pts = float(dev_regress_limit_pts)
+        self.lr_floor = float(lr_floor)
+        self.consecutive_high_kl = 0
+        self.rollbacks = 0
+        self.best_dev_score: Optional[float] = None
+        self.history: List[Dict[str, Any]] = []
+
+    def record_kl(self, kl_nat_per_tok: float) -> Dict[str, Any]:
+        kl = float(kl_nat_per_tok)
+        if kl > self.kl_threshold:
+            self.consecutive_high_kl += 1
+        else:
+            self.consecutive_high_kl = 0
+
+        rollback = self.consecutive_high_kl >= self.kl_consecutive_limit
+        reason = "ok"
+        if rollback:
+            self.rollbacks += 1
+            self.lr = max(self.lr_floor, self.lr * 0.5)
+            self.consecutive_high_kl = 0
+            reason = f"kl_exceeded_{self.kl_threshold}_twice"
+
+        event = {
+            "kind": "kl_check",
+            "kl": round(kl, 6),
+            "consecutive_high_kl": self.consecutive_high_kl,
+            "rollback": rollback,
+            "new_lr": self.lr,
+            "reason": reason,
+        }
+        self.history.append(event)
+        return event
+
+    def record_milestone_dev(self, dev_score_pct: float) -> Dict[str, Any]:
+        score = float(dev_score_pct)
+        if self.best_dev_score is None:
+            self.best_dev_score = score
+            ev = {
+                "kind": "dev_milestone",
+                "score_pct": round(score, 3),
+                "best_score_pct": round(self.best_dev_score, 3),
+                "rollback": False,
+                "new_lr": self.lr,
+                "reason": "initial_baseline",
+            }
+            self.history.append(ev)
+            return ev
+
+        drop = self.best_dev_score - score
+        if drop >= self.dev_regress_limit_pts:
+            self.rollbacks += 1
+            self.lr = max(self.lr_floor, self.lr * 0.5)
+            ev = {
+                "kind": "dev_milestone",
+                "score_pct": round(score, 3),
+                "best_score_pct": round(self.best_dev_score, 3),
+                "drop_pts": round(drop, 3),
+                "rollback": True,
+                "new_lr": self.lr,
+                "reason": f"dev_regressed_{drop:.2f}pts",
+            }
+            self.history.append(ev)
+            return ev
+
+        if score > self.best_dev_score:
+            self.best_dev_score = score
+        ev = {
+            "kind": "dev_milestone",
+            "score_pct": round(score, 3),
+            "best_score_pct": round(self.best_dev_score, 3),
+            "drop_pts": round(max(0.0, drop), 3),
+            "rollback": False,
+            "new_lr": self.lr,
+            "reason": "accepted",
+        }
+        self.history.append(ev)
+        return ev
+
+
+# =============================================================================
+# 7. Conditional Mid-Training & Adaptive H72 -> H168 Gate Controller
+# =============================================================================
+
+def should_run_midtrain(
+    dev_factual_score_pct: float,
+    *,
+    pilot_gain_pts: Optional[float] = None,
+    fr_dsl_loss_pts: float = 0.0,
+) -> Dict[str, Any]:
+    """Plan §5 H4–H8 rule: skip mid-training automatically if dev factual >= 90%."""
+    if float(dev_factual_score_pct) >= 90.0:
+        return {
+            "run": False,
+            "reason": f"dev_factual_score {dev_factual_score_pct:.2f}% >= 90.0% (auto-skip)",
+        }
+    if pilot_gain_pts is not None:
+        if float(pilot_gain_pts) < 3.0:
+            return {
+                "run": False,
+                "reason": f"midtrain pilot gain {pilot_gain_pts:.2f}pts < 3.0pts threshold",
+            }
+        if float(fr_dsl_loss_pts) > 2.0:
+            return {
+                "run": False,
+                "reason": f"midtrain FR/DSL degradation {fr_dsl_loss_pts:.2f}pts > 2.0pts",
+            }
+    return {
+        "run": True,
+        "reason": f"dev_factual_score {dev_factual_score_pct:.2f}% < 90.0% -> run 12M midtrain",
+    }
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+class MilestoneLedger:
+    """Persistent atomic `milestone_ledger.json` tracking every checkpoint evaluation."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+        self.entries: List[Dict[str, Any]] = []
+        if self.path.is_file():
+            try:
+                data = json.loads(self.path.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("milestones"), list):
+                    self.entries = list(data["milestones"])
+                elif isinstance(data, list):
+                    self.entries = list(data)
+            except Exception:
+                self.entries = []
+
+    def append(self, entry: Dict[str, Any]) -> Dict[str, Any]:
+        enriched = dict(entry)
+        enriched.setdefault("timestamp_utc", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        self.entries.append(enriched)
+        self.save()
+        return enriched
+
+    def save(self) -> None:
+        payload = {
+            "version": "omega_v7.1",
+            "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "count": len(self.entries),
+            "milestones": self.entries,
+        }
+        _atomic_write_json(self.path, payload)
+
+
+def should_continue_to_h168(
+    ledger_entries: Sequence[Dict[str, Any]],
+    *,
+    elapsed_hours: float,
+    max_hours: float = 168.0,
+    min_gain_pts: float = 3.0,
+    max_regress_pts: float = 3.0,
+    max_latency_overhead_pct: float = 15.0,
+    recoverable_families: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """Adaptive Gate Controller deciding `advance` / `rollback` / `stop_h72` / `extend_h168`.
+
+    Plan §5 promotion & extension rules:
+      - Rollback if latest milestone regresses >= 3.0 pts vs best incumbent.
+      - Stop at H72 if 2 consecutive post-SFT milestones fail to improve by >= 3.0 pts
+        (and no >= 25% targeted defect reduction), OR decision latency inflates > 15%
+        without functional gain, OR time budget exhausted.
+      - Extend from H72 to H168 when progress continues OR a recoverable family bottleneck
+        is identified and remaining budget >= 12h.
+    """
+    if not ledger_entries:
+        return {
+            "continue_to_h168": False,
+            "action": "advance",
+            "reason": "no_milestones_yet",
+            "elapsed_hours": round(float(elapsed_hours), 2),
+        }
+
+    latest = ledger_entries[-1]
+    latest_score = float(latest.get("strict_score_pct", 0.0))
+    prior = list(ledger_entries[:-1])
+    best_prior_score = max((float(e.get("strict_score_pct", 0.0)) for e in prior), default=latest_score)
+
+    # 1. Hard regression check -> rollback immediately
+    if prior and (best_prior_score - latest_score) >= float(max_regress_pts):
+        return {
+            "continue_to_h168": False,
+            "action": "rollback",
+            "reason": f"regression_{best_prior_score - latest_score:.2f}pts_vs_best_{best_prior_score:.2f}",
+            "latest_score_pct": round(latest_score, 3),
+            "best_prior_score_pct": round(best_prior_score, 3),
+        }
+
+    # 2. Latency bloat without functional gain (> 15% slower decision time)
+    base_lat = float(ledger_entries[0].get("p95_latency_s", 0.0) or 0.0)
+    cur_lat = float(latest.get("p95_latency_s", 0.0) or 0.0)
+    if base_lat > 0.0 and cur_lat > 0.0:
+        lat_inc_pct = 100.0 * (cur_lat - base_lat) / base_lat
+        gain_vs_prior = latest_score - best_prior_score
+        if lat_inc_pct > float(max_latency_overhead_pct) and gain_vs_prior < float(min_gain_pts):
+            return {
+                "continue_to_h168": False,
+                "action": "stop_h72",
+                "reason": f"latency_bloat_{lat_inc_pct:.1f}%_without_gain",
+                "latest_score_pct": round(latest_score, 3),
+            }
+
+    # 3. Budget ceiling check
+    remaining_h = float(max_hours) - float(elapsed_hours)
+    if remaining_h < 12.0:
+        return {
+            "continue_to_h168": False,
+            "action": "stop_h72",
+            "reason": f"budget_ceiling_reached_remaining_{remaining_h:.1f}h",
+            "latest_score_pct": round(latest_score, 3),
+        }
+
+    # 4. Two consecutive stagnant rounds stop extension
+    if len(ledger_entries) >= 3:
+        s_prev2 = float(ledger_entries[-3].get("strict_score_pct", 0.0))
+        s_prev1 = float(ledger_entries[-2].get("strict_score_pct", 0.0))
+        g1 = s_prev1 - s_prev2
+        g2 = latest_score - s_prev1
+        defect_drop_1 = float(ledger_entries[-2].get("defect_rel_drop_pct", 0.0) or 0.0)
+        defect_drop_2 = float(latest.get("defect_rel_drop_pct", 0.0) or 0.0)
+        stagnant_1 = (g1 < float(min_gain_pts)) and (defect_drop_1 < 25.0)
+        stagnant_2 = (g2 < float(min_gain_pts)) and (defect_drop_2 < 25.0)
+        if stagnant_1 and stagnant_2:
+            return {
+                "continue_to_h168": False,
+                "action": "stop_h72",
+                "reason": f"two_stagnant_rounds_gains_{g1:+.2f}_{g2:+.2f}pts",
+                "latest_score_pct": round(latest_score, 3),
+            }
+
+    # 5. Before H72, keep advancing through scheduled phases
+    if float(elapsed_hours) < 58.0:
+        return {
+            "continue_to_h168": True,
+            "action": "advance",
+            "reason": f"within_h72_window_score_{latest_score:.2f}%",
+            "latest_score_pct": round(latest_score, 3),
+        }
+
+    # 6. H72 -> H168 extension gate: positive gain OR explicit recoverable families
+    recent_gain = (latest_score - best_prior_score) if prior else latest_score
+    defect_drop = float(latest.get("defect_rel_drop_pct", 0.0) or 0.0)
+    rec_fams = list(recoverable_families or latest.get("recoverable_families") or [])
+    if recent_gain >= float(min_gain_pts) or defect_drop >= 25.0 or len(rec_fams) > 0:
+        return {
+            "continue_to_h168": True,
+            "action": "extend_h168",
+            "reason": (
+                f"extend_h168_gain={recent_gain:+.2f}pts_defect_drop={defect_drop:.1f}%_"
+                f"recoverable={len(rec_fams)}"
+            ),
+            "latest_score_pct": round(latest_score, 3),
+            "recoverable_families": rec_fams,
+        }
+
+    return {
+        "continue_to_h168": False,
+        "action": "stop_h72",
+        "reason": f"no_extension_trigger_gain_{recent_gain:+.2f}pts",
+        "latest_score_pct": round(latest_score, 3),
+    }
+
+
+def run_milestone_eval(
+    gguf_path: Path,
+    llama_cpp_dir: Path,
+    out_dir: Path,
+    tag: str,
+    *,
+    subset: str = "quick24",
+    pilot: str = "omega",
+    workers: int = 4,
+    port: int = 8095,
+    python_exe: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Evaluate a milestone checkpoint using `bench_omega/run_omega_sim_bench.py --subset quick24 --pilot omega`."""
+    py = python_exe or sys.executable
+    bench_script = ROOT / "bench_omega" / "run_omega_sim_bench.py"
+    if not bench_script.is_file():
+        return {"tag": tag, "skipped": True, "reason": "bench_omega_missing", "strict_score_pct": 0.0}
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_json = out_dir / f"milestone_{tag}_{subset}_{pilot}.json"
+    out_md = out_dir / f"milestone_{tag}_{subset}_{pilot}.md"
+    llama_srv = next(
+        (
+            p
+            for p in (
+                llama_cpp_dir / "build" / "bin" / "llama-server",
+                llama_cpp_dir / "build" / "bin" / "llama-server.exe",
+                llama_cpp_dir / "llama-server",
+            )
+            if p.exists()
+        ),
+        llama_cpp_dir / "build" / "bin" / "llama-server",
+    )
+
+    cmd = [
+        py,
+        "-u",
+        str(bench_script),
+        "--gguf",
+        f"{tag}={gguf_path}",
+        "--llama-server",
+        str(llama_srv),
+        "--pilot",
+        pilot,
+        "--subset",
+        subset,
+        "--workers",
+        str(workers),
+        "--reps",
+        "1",
+        "--temp",
+        "0.0",
+        "--port",
+        str(port),
+        "--out-json",
+        str(out_json),
+        "--out-md",
+        str(out_md),
+    ]
+    subprocess.run(cmd, cwd=str(ROOT), check=True)
+    data = json.loads(out_json.read_text(encoding="utf-8"))
+    # Normalize strict S_sim score across possible report layouts
+    strict_pct = 0.0
+    p95_lat = 0.0
+    recoverable: List[str] = []
+    models_block = data.get("models") if isinstance(data, dict) else None
+    entry = None
+    if isinstance(models_block, dict) and tag in models_block:
+        entry = models_block[tag]
+    elif isinstance(models_block, list) and models_block:
+        entry = models_block[0]
+    elif isinstance(data, dict):
+        entry = data
+    if isinstance(entry, dict):
+        s_sim = entry.get("S_sim", entry.get("strict_rate", 0.0))
+        strict_pct = float(s_sim) * 100.0 if float(s_sim) <= 1.0 else float(s_sim)
+        p95_lat = float(entry.get("p95_latency_s", 0.0) or 0.0)
+        by_fam = entry.get("by_family") or {}
+        if isinstance(by_fam, dict):
+            for fam, fval in by_fam.items():
+                rate = float(fval.get("strict_rate", fval) if isinstance(fval, dict) else fval)
+                if rate < 0.65:
+                    recoverable.append(str(fam))
+    return {
+        "tag": tag,
+        "subset": subset,
+        "pilot": pilot,
+        "strict_score_pct": round(strict_pct, 3),
+        "p95_latency_s": round(p95_lat, 4),
+        "recoverable_families": sorted(recoverable),
+        "report_json": str(out_json),
+        "report_md": str(out_md),
+    }
+
+
+# =============================================================================
+# 8. GGUF Export, IMatrix Calibration & Integrity Verification (Plan §5)
+# =============================================================================
+
+EXPORT_QUANT_SPECS: Tuple[Dict[str, Any], ...] = (
+    {"label": "Q8_0", "quant_type": "Q8_0", "use_imatrix": False, "io_q6k": False},
+    {"label": "Q5_K_M", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": False},
+    {"label": "Q5_K_M_io6", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": True},
+    {"label": "Q4_K_M", "quant_type": "Q4_K_M", "use_imatrix": True, "io_q6k": False},
+)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_gguf_file(path: Path, *, min_bytes: int = 16) -> Dict[str, Any]:
+    """Verify GGUF binary magic header (`b'GGUF'`), version, minimum byte size & SHA256."""
+    if not path.is_file():
+        return {"ok": False, "path": str(path), "reason": "file_missing"}
+    size = path.stat().st_size
+    if size < min_bytes:
+        return {"ok": False, "path": str(path), "bytes": size, "reason": f"size_{size}_below_{min_bytes}"}
+    with path.open("rb") as fh:
+        header = fh.read(8)
+    if len(header) < 8 or header[:4] != b"GGUF":
+        return {"ok": False, "path": str(path), "bytes": size, "reason": f"bad_magic_{header[:4]!r}"}
+    version = int.from_bytes(header[4:8], byteorder="little", signed=False)
+    if version not in (1, 2, 3):
+        return {"ok": False, "path": str(path), "bytes": size, "reason": f"unsupported_gguf_version_{version}"}
+    return {
+        "ok": True,
+        "path": str(path),
+        "bytes": size,
+        "gguf_version": version,
+        "sha256": sha256_file(path),
+    }
+
+
+def verify_export_suite(
+    gguf_map: Dict[str, Path],
+    *,
+    min_bytes: int = 16,
+) -> Dict[str, Any]:
+    """Verify all 4 required OMEGA v7 GGUFs (`Q8_0`, `Q5_K_M`, `Q5_K_M_io6`, `Q4_K_M`) & size ordering."""
+    results: Dict[str, Any] = {}
+    all_ok = True
+    for label in ("Q8_0", "Q5_K_M", "Q5_K_M_io6", "Q4_K_M"):
+        p = gguf_map.get(label)
+        if p is None:
+            results[label] = {"ok": False, "reason": "missing_label"}
+            all_ok = False
+            continue
+        chk = verify_gguf_file(Path(p), min_bytes=min_bytes)
+        results[label] = chk
+        if not chk["ok"]:
+            all_ok = False
+
+    ordering_ok = False
+    if all_ok:
+        s_q4 = results["Q4_K_M"]["bytes"]
+        s_q5 = results["Q5_K_M"]["bytes"]
+        s_q5_io6 = results["Q5_K_M_io6"]["bytes"]
+        s_q8 = results["Q8_0"]["bytes"]
+        ordering_ok = (s_q4 < s_q5 <= s_q5_io6 < s_q8)
+        if not ordering_ok:
+            all_ok = False
+
+    return {
+        "ok": all_ok,
+        "ordering_ok": ordering_ok,
+        "artifacts": results,
+    }
+
+
+def build_quantize_command(
+    quant_bin: Path,
+    f16_gguf: Path,
+    out_gguf: Path,
+    *,
+    quant_type: str,
+    imatrix_path: Optional[Path] = None,
+    io_q6k: bool = False,
+) -> List[str]:
+    """Build exact `llama-quantize` command matching Plan §5 (`--token-embedding-type Q6_K --output-tensor-type Q6_K`)."""
+    cmd: List[str] = [str(quant_bin)]
+    if imatrix_path is not None:
+        cmd.extend(["--imatrix", str(imatrix_path)])
+    if io_q6k:
+        cmd.extend(["--token-embedding-type", "Q6_K", "--output-tensor-type", "Q6_K"])
+    cmd.extend([str(f16_gguf), str(out_gguf), quant_type])
+    return cmd
+
+
+def ensure_llama_cpp_built(llama_cpp_dir: Path, *, cc_arch: str = "70") -> Dict[str, Path]:
+    """Ensure `llama-server`, `llama-quantize`, and `llama-imatrix` exist (building via cmake if needed)."""
+    if not llama_cpp_dir.exists():
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp", str(llama_cpp_dir)],
+            check=True,
+        )
+
+    def _find(name: str) -> Optional[Path]:
+        for cand in (
+            llama_cpp_dir / "build" / "bin" / name,
+            llama_cpp_dir / "build" / "bin" / f"{name}.exe",
+            llama_cpp_dir / name,
+            llama_cpp_dir / f"{name}.exe",
+        ):
+            if cand.exists():
+                return cand
+        return None
+
+    bins = {k: _find(k) for k in ("llama-server", "llama-quantize", "llama-imatrix")}
+    if any(v is None for v in bins.values()):
+        cmake_cmd = [
+            "cmake",
+            "-S",
+            str(llama_cpp_dir),
+            "-B",
+            str(llama_cpp_dir / "build"),
+            "-DGGML_CUDA=ON",
+            f"-DCMAKE_CUDA_ARCHITECTURES={cc_arch}",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DLLAMA_CURL=OFF",
+            "-DLLAMA_BUILD_TESTS=OFF",
+            "-DLLAMA_BUILD_EXAMPLES=OFF",
+        ]
+        subprocess.run(cmake_cmd, check=True)
+        subprocess.run(
+            [
+                "cmake",
+                "--build",
+                str(llama_cpp_dir / "build"),
+                "--target",
+                "llama-server",
+                "llama-quantize",
+                "llama-imatrix",
+                "-j",
+                str(os.cpu_count() or 4),
+            ],
+            check=True,
+        )
+        bins = {k: _find(k) for k in ("llama-server", "llama-quantize", "llama-imatrix")}
+
+    missing = [k for k, v in bins.items() if v is None]
+    if missing:
+        raise FileNotFoundError(f"Missing llama.cpp binaries after build: {missing} in {llama_cpp_dir}")
+    return {k: v for k, v in bins.items() if v is not None}
+
+
+def build_imatrix_calibration_file(
+    train_jsonl: Path,
+    out_txt: Path,
+    *,
+    num_sequences: int = 512,
+    seed: int = 20261220,
+) -> Path:
+    """Build leak-free `imatrix_calibration_512.txt` from train JSONL if not already supplied."""
+    if out_txt.is_file() and out_txt.stat().st_size > 1024:
+        return out_txt
+    if not train_jsonl.is_file():
+        raise FileNotFoundError(f"Cannot build calibration file; missing {train_jsonl}")
+    candidates: List[str] = []
+    with train_jsonl.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+                txt = str(obj.get("text") or "")
+                if not txt and isinstance(obj.get("stream"), list):
+                    txt = "\n".join(str(x) for x in obj["stream"]) + "\n"
+                if 200 <= len(txt) <= 6000:
+                    # Hard zero-leak guard on calibration sequences!
+                    if not find_reserved_player_names(txt) and not find_reserved_seeds_in_text(txt):
+                        candidates.append(txt.strip())
+            except Exception:
+                continue
+    rng = random.Random(seed)
+    rng.shuffle(candidates)
+    chosen = candidates[:num_sequences]
+    out_txt.parent.mkdir(parents=True, exist_ok=True)
+    out_txt.write_text("\n\n".join(chosen) + "\n", encoding="utf-8")
+    return out_txt
+
+
+def export_omega_gguf_suite(
+    merged_hf_dir: Path,
+    out_models_dir: Path,
+    llama_cpp_dir: Path,
+    *,
+    model_prefix: str = "m2x_omega_v7",
+    calibration_txt: Optional[Path] = None,
+    fallback_train_jsonl: Optional[Path] = None,
+    cc_arch: str = "70",
+    python_exe: Optional[str] = None,
+    min_gguf_bytes: int = 100 * 1024 * 1024,
+) -> Dict[str, Any]:
+    """Convert merged HF checkpoint -> F16 GGUF -> IMatrix -> Q8_0, Q5_K_M, Q5_K_M_io6, Q4_K_M + verify."""
+    out_models_dir.mkdir(parents=True, exist_ok=True)
+    bins = ensure_llama_cpp_built(llama_cpp_dir, cc_arch=cc_arch)
+    convert_py = llama_cpp_dir / "convert_hf_to_gguf.py"
+    if not convert_py.is_file():
+        raise FileNotFoundError(f"Missing {convert_py}")
+
+    py = python_exe or sys.executable
+    f16_gguf = out_models_dir / f"{model_prefix}-F16.tmp.gguf"
+    imatrix_file = out_models_dir / f"{model_prefix}.imatrix.gguf"
+
+    calib_path = calibration_txt or (out_models_dir / "imatrix_calibration_512.txt")
+    if not calib_path.is_file() and fallback_train_jsonl is not None:
+        calib_path = build_imatrix_calibration_file(fallback_train_jsonl, calib_path)
+    if not calib_path.is_file():
+        raise FileNotFoundError(
+            f"Missing IMatrix calibration file {calib_path} (provide --calibration-txt or --train)"
+        )
+
+    gguf_map: Dict[str, Path] = {}
+    try:
+        subprocess.run(
+            [py, "-u", str(convert_py), str(merged_hf_dir), "--outfile", str(f16_gguf), "--outtype", "f16"],
+            check=True,
+        )
+        subprocess.run(
+            [
+                str(bins["llama-imatrix"]),
+                "-m",
+                str(f16_gguf),
+                "-f",
+                str(calib_path),
+                "-o",
+                str(imatrix_file),
+                "-ngl",
+                "99",
+                "-c",
+                "1024",
+                "--chunks",
+                "512",
+                "-b",
+                "512",
+            ],
+            check=True,
+        )
+
+        for spec in EXPORT_QUANT_SPECS:
+            lbl = str(spec["label"])
+            out_gguf = out_models_dir / f"{model_prefix}-{lbl}.gguf"
+            cmd = build_quantize_command(
+                bins["llama-quantize"],
+                f16_gguf,
+                out_gguf,
+                quant_type=str(spec["quant_type"]),
+                imatrix_path=imatrix_file if spec["use_imatrix"] else None,
+                io_q6k=bool(spec["io_q6k"]),
+            )
+            subprocess.run(cmd, check=True)
+            gguf_map[lbl] = out_gguf
+            sha = sha256_file(out_gguf)
+            (out_gguf.with_suffix(".gguf.sha256")).write_text(f"{sha}  {out_gguf.name}\n", encoding="utf-8")
+    finally:
+        if f16_gguf.exists():
+            try:
+                f16_gguf.unlink()
+            except OSError:
+                pass
+
+    report = verify_export_suite(gguf_map, min_bytes=min_gguf_bytes)
+    report["imatrix_path"] = str(imatrix_file)
+    report["calibration_txt"] = str(calib_path)
+    _atomic_write_json(out_models_dir / f"{model_prefix}_export_manifest.json", report)
+    if not report["ok"]:
+        raise RuntimeError(f"GGUF export integrity check FAILED: {json.dumps(report, indent=2)}")
+    return report
+
+
+# =============================================================================
+# 9. Batching, Collation, Model Loading, Cosine LR & Atomic Checkpointing
+# =============================================================================
+
+def _pad_to_8(n: int) -> int:
+    return ((n + 7) // 8) * 8
+
+
+def make_token_budget_batches(
+    chunks: Sequence[Dict[str, Any]],
+    tok_budget: int,
+    rng: random.Random,
+    *,
+    shuffle: bool = True,
+    pool_size: int = 256,
+) -> List[List[int]]:
+    idx = list(range(len(chunks)))
+    if shuffle:
+        rng.shuffle(idx)
+    out: List[List[int]] = []
+    ps = max(1, int(pool_size))
+    for p in range(0, len(idx), ps):
+        pool = sorted(idx[p : p + ps], key=lambda i: len(chunks[i]["ids"]))
+        cur: List[int] = []
+        cur_max = 0
+        for i in pool:
+            l8 = _pad_to_8(len(chunks[i]["ids"]))
+            nm = l8 if l8 > cur_max else cur_max
+            if cur and nm * (len(cur) + 1) > tok_budget:
+                out.append(cur)
+                cur = [i]
+                cur_max = l8
+            else:
+                cur.append(i)
+                cur_max = nm
+        if cur:
+            out.append(cur)
+    if shuffle:
+        rng.shuffle(out)
+    return out
+
+
+def collate_weighted_batch(
+    chunks: Sequence[Dict[str, Any]],
+    batch_indices: Sequence[int],
+    pad_id: int,
+    device: Any,
+) -> Tuple[Any, Any, Any, Any, int, float]:
+    """Right-pad weighted micro-batch to multiple of 8.
+
+    Returns `(input_ids, labels, weights, segment_ids, n_real_tokens, local_weight_sum)`.
+    """
+    max_len = _pad_to_8(max(len(chunks[i]["ids"]) for i in batch_indices))
+    bsz = len(batch_indices)
+    inp = torch.full((bsz, max_len), int(pad_id), dtype=torch.long)
+    lab = torch.full((bsz, max_len), -100, dtype=torch.long)
+    wts = torch.zeros((bsz, max_len), dtype=torch.float32)
+    sids = torch.zeros((bsz, max_len), dtype=torch.long)
+    n_real = 0
+    w_sum = 0.0
+    for row, idx in enumerate(batch_indices):
+        c = chunks[idx]
+        n = len(c["ids"])
+        inp[row, :n] = torch.tensor(c["ids"], dtype=torch.long)
+        lab[row, :n] = torch.tensor(c["labels"], dtype=torch.long)
+        wts[row, :n] = torch.tensor(c["weights"], dtype=torch.float32)
+        sids[row, :n] = torch.tensor(
+            [SEG_NAME_TO_ID.get(s, 0) for s in c["segments"]],
+            dtype=torch.long,
+        )
+        n_real += n
+        w_sum += float(c["weight_sum"])
+    nb = getattr(device, "type", "cpu") == "cuda"
+    return (
+        inp.to(device, non_blocking=nb),
+        lab.to(device, non_blocking=nb),
+        wts.to(device, non_blocking=nb),
+        sids.to(device, non_blocking=nb),
+        n_real,
+        w_sum,
+    )
+
+
+def build_cosine_schedule_with_floor(
+    optimizer: Any,
+    total_steps: int,
+    *,
+    warmup_ratio: float = 0.03,
+    min_lr_ratio: float = 0.20,
+) -> Any:
+    """Plan §5 cosine schedule: 3% linear warmup decaying to 20% LR floor."""
+    total = max(1, int(total_steps))
+    warmup = max(1, int(round(total * float(warmup_ratio)))) if total > 1 else 1
+
+    def lr_lambda(step: int) -> float:
+        if step < warmup:
+            return float(step + 1) / float(warmup)
+        if total <= warmup:
+            return 1.0
+        prog = min(1.0, float(step - warmup) / float(total - warmup))
+        return float(min_lr_ratio) + (1.0 - float(min_lr_ratio)) * 0.5 * (1.0 + math.cos(math.pi * prog))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+
+
+def load_jsonl(path: Path, limit: int = 0) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            s = line.strip()
+            if not s:
+                continue
+            rows.append(json.loads(s))
+            if limit > 0 and len(rows) >= limit:
+                break
+    return rows
+
+
+def _safe_save_tokenizer(tok: Any, out_dir: Path) -> None:
+    if tok is None or not hasattr(tok, "save_pretrained"):
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("tekken.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json"):
+        p = out_dir / fname
+        if p.exists():
+            try:
+                os.chmod(p, 0o644)
+            except OSError:
+                pass
+    tok.save_pretrained(str(out_dir))
+
+
+def _from_pretrained_compat(model_cls: Any, model_path: str, **kwargs: Any) -> Any:
+    sig = inspect.signature(model_cls.from_pretrained)
+    accepts_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    filtered = dict(kwargs)
+    if not accepts_var_kw:
+        if "dtype" in filtered and "dtype" not in sig.parameters and "torch_dtype" in sig.parameters:
+            filtered["torch_dtype"] = filtered.pop("dtype")
+        if "use_kernels" in filtered and "use_kernels" not in sig.parameters:
+            filtered.pop("use_kernels")
+    try:
+        return model_cls.from_pretrained(model_path, **filtered)
+    except TypeError as exc:
+        msg = str(exc)
+        if "use_kernels" in msg and "use_kernels" in filtered:
+            filtered.pop("use_kernels")
+            return model_cls.from_pretrained(model_path, **filtered)
+        if "dtype" in msg and "dtype" in filtered:
+            filtered["torch_dtype"] = filtered.pop("dtype")
+            return model_cls.from_pretrained(model_path, **filtered)
+        raise
+
+
+def load_model_for_strategy(
+    model_path: str,
+    strategy: GPUStrategy,
+    *,
+    local_rank: int = 0,
+    init_lora_dir: Optional[Path] = None,
+) -> Tuple[Any, Any, Dict[str, Any]]:
+    """Load tokenizer + HF causal LM configured according to `GPUStrategy` (LoRA DDP or Full-Weight FSDP)."""
+    if not HAS_TORCH:
+        raise RuntimeError("PyTorch is required to load HF models")
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+    if tok.pad_token_id is None:
+        tok.pad_token_id = tok.eos_token_id if tok.eos_token_id is not None else 0
+
+    if strategy.disable_gqa_in_sdpa:
+        try:
+            import transformers.integrations.sdpa_attention as sa
+
+            sa.use_gqa_in_sdpa = lambda *a, **k: False
+        except Exception:
+            pass
+
+    quant_cfg = None
+    if strategy.load_in_4bit:
+        from transformers import BitsAndBytesConfig
+
+        quant_cfg = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=strategy.torch_dtype,
+            llm_int8_skip_modules=["lm_head"],
+        )
+
+    device_map = {"": int(local_rank)} if torch.cuda.is_available() else {"": "cpu"}
+    base = _from_pretrained_compat(
+        AutoModelForCausalLM,
+        model_path,
+        trust_remote_code=True,
+        quantization_config=quant_cfg,
+        dtype=strategy.torch_dtype,
+        device_map=device_map,
+        attn_implementation="sdpa",
+        use_kernels=False,
+    )
+    base.config.use_cache = False
+
+    if strategy.use_grad_checkpointing:
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        if hasattr(base, "enable_input_require_grads"):
+            base.enable_input_require_grads()
+        if strategy.gc_skip_layers > 0:
+            layers = [
+                m
+                for m in base.modules()
+                if hasattr(m, "gradient_checkpointing") and not callable(m.gradient_checkpointing)
+            ]
+            for m in layers[-min(strategy.gc_skip_layers, len(layers)) :]:
+                m.gradient_checkpointing = False
+
+    if strategy.training_mode == "full_fsdp":
+        for p in base.parameters():
+            p.requires_grad_(True)
+        model = base
+        if dist.is_available() and dist.is_initialized():
+            from torch.distributed.fsdp import FullyShardedDataParallel as FSDP, ShardingStrategy
+
+            model = FSDP(
+                base,
+                sharding_strategy=ShardingStrategy.FULL_SHARD,
+                device_id=torch.cuda.current_device() if torch.cuda.is_available() else None,
+            )
+    else:
+        from peft import LoraConfig, PeftModel, get_peft_model
+
+        for p in base.parameters():
+            p.requires_grad_(False)
+        if init_lora_dir is not None and (init_lora_dir / "adapter_config.json").is_file():
+            model = PeftModel.from_pretrained(base, str(init_lora_dir), is_trainable=True)
+        else:
+            lora_cfg = LoraConfig(
+                r=int(strategy.lora_r),
+                lora_alpha=int(strategy.lora_alpha),
+                lora_dropout=float(strategy.lora_dropout),
+                bias="none",
+                task_type="CAUSAL_LM",
+                target_modules=list(strategy.lora_targets),
+            )
+            model = get_peft_model(base, lora_cfg)
+        if strategy.use_grad_scaler:
+            for p in model.parameters():
+                if p.requires_grad and p.dtype != torch.float32:
+                    p.data = p.data.float()
+
+    info = {
+        "strategy": strategy.name,
+        "backbone": strategy.backbone_key,
+        "training_mode": strategy.training_mode,
+        "precision": strategy.precision,
+        "trainable_params": sum(p.numel() for p in model.parameters() if p.requires_grad),
+    }
+    return tok, model, info
+
+
+def save_atomic_checkpoint(
+    ckpt_dir: Path,
+    model: Any,
+    tok: Any,
+    optimizer: Any,
+    scheduler: Any,
+    scaler: Any,
+    state: Dict[str, Any],
+    py_rng: random.Random,
+) -> None:
+    """Atomically write checkpoint (`ckpt.tmp` -> swap -> `ckpt`) preserving optimizer/RNG/manifest."""
+    ckpt_dir.parent.mkdir(parents=True, exist_ok=True)
+    tmp = ckpt_dir.with_name(ckpt_dir.name + ".tmp")
+    old = ckpt_dir.with_name(ckpt_dir.name + ".old")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+
+    raw = model.module if hasattr(model, "module") else model
+    if hasattr(raw, "peft_config") and hasattr(raw, "save_pretrained"):
+        raw.save_pretrained(str(tmp / "lora"))
+    elif hasattr(raw, "save_pretrained"):
+        raw.save_pretrained(str(tmp / "hf"), safe_serialization=True)
+    else:
+        torch.save(raw.state_dict(), tmp / "model.pt")
+    _safe_save_tokenizer(tok, tmp / ("lora" if hasattr(raw, "peft_config") else "hf"))
+
+    payload = dict(state)
+    payload["optimizer"] = optimizer.state_dict()
+    payload["scheduler"] = scheduler.state_dict() if scheduler is not None else None
+    payload["scaler"] = scaler.state_dict() if scaler is not None else None
+    payload["torch_rng"] = torch.get_rng_state()
+    payload["cuda_rng"] = torch.cuda.get_rng_state() if torch.cuda.is_available() else None
+    payload["py_rng"] = py_rng.getstate()
+    torch.save(payload, tmp / "state.pt")
+    _atomic_write_json(tmp / "meta.json", {k: v for k, v in state.items() if isinstance(v, (int, float, str, bool, dict, list))})
+
+    shutil.rmtree(old, ignore_errors=True)
+    if ckpt_dir.exists():
+        os.rename(ckpt_dir, old)
+    os.rename(tmp, ckpt_dir)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def load_atomic_checkpoint(
+    ckpt_dir: Path,
+    model: Any,
+    optimizer: Any,
+    scheduler: Any,
+    scaler: Any,
+    py_rng: random.Random,
+    device: Any,
+) -> Optional[Dict[str, Any]]:
+    chosen: Optional[Path] = None
+    for cand in (ckpt_dir, ckpt_dir.with_name(ckpt_dir.name + ".old")):
+        if (cand / "state.pt").is_file():
+            chosen = cand
+            break
+    if chosen is None:
+        return None
+    raw = model.module if hasattr(model, "module") else model
+    if hasattr(raw, "peft_config") and (chosen / "lora").is_dir():
+        from peft import set_peft_model_state_dict
+        from safetensors.torch import load_file
+
+        sf = chosen / "lora" / "adapter_model.safetensors"
+        adapters = load_file(str(sf), device=str(device)) if sf.is_file() else torch.load(chosen / "lora" / "adapter_model.bin", map_location=device, weights_only=True)
+        set_peft_model_state_dict(raw, adapters)
+    elif (chosen / "model.pt").is_file():
+        raw.load_state_dict(torch.load(chosen / "model.pt", map_location=device, weights_only=True))
+
+    st = torch.load(chosen / "state.pt", map_location="cpu", weights_only=False)
+    optimizer.load_state_dict(st.pop("optimizer"))
+    if scheduler is not None and st.get("scheduler") is not None:
+        scheduler.load_state_dict(st.pop("scheduler"))
+    if scaler is not None and st.get("scaler") is not None:
+        scaler.load_state_dict(st.pop("scaler"))
+    if st.get("torch_rng") is not None:
+        torch.set_rng_state(st.pop("torch_rng"))
+    if st.get("cuda_rng") is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state(st.pop("cuda_rng"))
+    if st.get("py_rng") is not None:
+        py_rng.setstate(st.pop("py_rng"))
+    return st
+
+
+def merge_adapter_clean(
+    base_model_path: str,
+    lora_dir: Path,
+    out_merged: Path,
+    strategy: GPUStrategy,
+) -> Path:
+    """Merge LoRA adapter cleanly into a 16-bit HF checkpoint ready for GGUF export."""
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    tok = AutoTokenizer.from_pretrained(base_model_path, trust_remote_code=True)
+    dtype = torch.bfloat16 if strategy.precision == "bf16" else (torch.float16 if torch.cuda.is_available() else torch.float32)
+    base = _from_pretrained_compat(
+        AutoModelForCausalLM,
+        base_model_path,
+        trust_remote_code=True,
+        dtype=dtype,
+        device_map={"": "cpu"},
+        use_kernels=False,
+    )
+    merged = PeftModel.from_pretrained(base, str(lora_dir)).merge_and_unload()
+    tmp_dir = out_merged.parent / f".{out_merged.name}.tmp"
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    merged.save_pretrained(str(tmp_dir), safe_serialization=True)
+    _safe_save_tokenizer(tok, tmp_dir)
+    shutil.rmtree(out_merged, ignore_errors=True)
+    os.rename(tmp_dir, out_merged)
+    del merged, base
+    gc.collect()
+    return out_merged
+
+
+# =============================================================================
+# 10. Core Training Loops (Smoke, Midtrain, 3-Stage SFT, DPO/SimPO, Dr.GRPO)
+# =============================================================================
+
+def run_weighted_sft_loop(
+    model: Any,
+    tok: Any,
+    train_chunks: Sequence[Dict[str, Any]],
+    strategy: GPUStrategy,
+    out_dir: Path,
+    *,
+    lr: float,
+    max_steps: int = 0,
+    epochs: int = 1,
+    save_every_steps: int = 250,
+    save_every_mins: float = 90.0,
+    resume: bool = False,
+    seed: int = 2026,
+    stage_name: str = "sft",
+    dctx: Optional[DistContext] = None,
+) -> Dict[str, Any]:
+    """Run DDP/FSDP-aware differential weighted CE training with atomic checkpoints & segment logging."""
+    if not train_chunks:
+        raise ValueError(f"Empty train_chunks for stage {stage_name!r}")
+    dctx = dctx or DistContext()
+    device = next(model.parameters()).device
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    if strategy.optimizer_name == "adamw_fused" and device.type == "cuda":
+        try:
+            optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01, fused=True)
+        except Exception:
+            optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
+    else:
+        optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
+
+    py_rng = random.Random(seed)
+    probe = make_token_budget_batches(train_chunks, strategy.micro_batch_tokens, random.Random(seed), shuffle=True)
+    _, my_probe = shard_batches_for_rank(probe, dctx.rank, dctx.world_size)
+    est_steps = max(1, math.ceil(len(my_probe) / float(max(1, strategy.grad_accum)))) * max(1, int(epochs))
+    total_steps = int(max_steps) if max_steps > 0 else est_steps
+    scheduler = build_cosine_schedule_with_floor(optimizer, total_steps, warmup_ratio=0.03, min_lr_ratio=0.20)
+    use_amp = device.type == "cuda" and strategy.precision in ("fp16", "bf16")
+    scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and strategy.use_grad_scaler)) if device.type == "cuda" else None
+
+    ckpt_dir = out_dir / "ckpt"
+    opt_step = 0
+    seen_tokens = 0
+    seen_sup_tokens = 0
+    start_epoch = 0
+    if resume:
+        st = load_atomic_checkpoint(ckpt_dir, model, optimizer, scheduler, scaler, py_rng, device)
+        if st is not None:
+            opt_step = int(st.get("opt_step", 0))
+            seen_tokens = int(st.get("seen_tokens", 0))
+            seen_sup_tokens = int(st.get("seen_sup_tokens", 0))
+            start_epoch = int(st.get("epoch", 0))
+        dist_barrier(dctx)
+
+    t_start = time.monotonic()
+    last_save_t = t_start
+    losses: List[float] = []
+    last_seg_shares: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+
+    model.train()
+    for ep in range(start_epoch, max(1, int(epochs))):
+        if max_steps > 0 and opt_step >= max_steps:
+            break
+        all_b = make_token_budget_batches(train_chunks, strategy.micro_batch_tokens, py_rng, shuffle=True)
+        _, my_b = shard_batches_for_rank(all_b, dctx.rank, dctx.world_size)
+        cur = 0
+        while cur < len(my_b):
+            if max_steps > 0 and opt_step >= max_steps:
+                break
+            win = my_b[cur : cur + max(1, strategy.grad_accum)]
+            cur += len(win)
+
+            local_w_sum = sum(float(train_chunks[i]["weight_sum"]) for b in win for i in b)
+            if dctx.is_distributed and dist.is_available() and dist.is_initialized():
+                wt = torch.tensor([local_w_sum], dtype=torch.float64, device=device)
+                dist.all_reduce(wt, op=dist.ReduceOp.SUM)
+                global_w_sum = float(wt.item())
+            else:
+                global_w_sum = local_w_sum
+            if global_w_sum <= 0.0:
+                continue
+
+            mb_denom = compute_ddp_weight_denom(global_w_sum, dctx.world_size)
+            optimizer.zero_grad(set_to_none=True)
+            win_wce = 0.0
+            win_w = 0.0
+            win_real = 0
+            win_sup = 0
+
+            is_ddp = isinstance(model, nn.parallel.DistributedDataParallel)
+            for mb_i, b in enumerate(win):
+                inp, lab, wts, sids, n_real, _ = collate_weighted_batch(train_chunks, b, pad_id, device)
+                sync_ctx = model.no_sync() if (is_ddp and mb_i < len(win) - 1) else nullcontext()
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with sync_ctx, amp_ctx:
+                    loss_t, info = compute_weighted_ce_loss(
+                        model,
+                        inp,
+                        lab,
+                        wts,
+                        segment_ids=sids,
+                        chunk_size=strategy.ce_chunk_size,
+                        denom=mb_denom,
+                        sdpa_backends=strategy.sdpa_backends,
+                    )
+                if info["n_sup"] > 0:
+                    if scaler is not None and scaler.is_enabled():
+                        scaler.scale(loss_t).backward()
+                    else:
+                        loss_t.backward()
+                    win_wce += float(info["weighted_ce_sum"])
+                    win_w += float(info["weight_sum"])
+                    win_real += n_real
+                    win_sup += int(info["n_sup"])
+                    last_seg_shares = dict(info["segment_loss_share"])
+
+            if win_w <= 0.0:
+                continue
+            if scaler is not None and scaler.is_enabled():
+                scale_before = scaler.get_scale()
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
+                scaler.step(optimizer)
+                scaler.update()
+                if scaler.get_scale() >= scale_before:
+                    scheduler.step()
+            else:
+                torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
+                optimizer.step()
+                scheduler.step()
+            optimizer.zero_grad(set_to_none=True)
+
+            opt_step += 1
+            seen_tokens += win_real * dctx.world_size
+            seen_sup_tokens += win_sup * dctx.world_size
+            step_loss = win_wce / max(1e-12, win_w)
+            losses.append(step_loss)
+
+            now = time.monotonic()
+            need_save = (
+                (save_every_steps > 0 and opt_step % save_every_steps == 0)
+                or (save_every_mins > 0 and (now - last_save_t) >= save_every_mins * 60.0)
+            )
+            if need_save:
+                if dctx.is_main:
+                    save_atomic_checkpoint(
+                        ckpt_dir,
+                        model,
+                        tok,
+                        optimizer,
+                        scheduler,
+                        scaler,
+                        {
+                            "stage": stage_name,
+                            "epoch": ep,
+                            "opt_step": opt_step,
+                            "seen_tokens": seen_tokens,
+                            "seen_sup_tokens": seen_sup_tokens,
+                            "last_loss": round(step_loss, 6),
+                            "segment_loss_share": last_seg_shares,
+                        },
+                        py_rng,
+                    )
+                dist_barrier(dctx)
+                last_save_t = now
+
+    elapsed_s = max(1e-6, time.monotonic() - t_start)
+    tok_per_s = seen_tokens / elapsed_s
+    sup_tok_per_s = seen_sup_tokens / elapsed_s
+    if dctx.is_main:
+        save_atomic_checkpoint(
+            ckpt_dir,
+            model,
+            tok,
+            optimizer,
+            scheduler,
+            scaler,
+            {
+                "stage": stage_name,
+                "epoch": epochs,
+                "opt_step": opt_step,
+                "seen_tokens": seen_tokens,
+                "seen_sup_tokens": seen_sup_tokens,
+                "final_loss": round(losses[-1], 6) if losses else 0.0,
+                "segment_loss_share": last_seg_shares,
+                "tok_per_s": round(tok_per_s, 2),
+            },
+            py_rng,
+        )
+        raw = model.module if hasattr(model, "module") else model
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if hasattr(raw, "save_pretrained"):
+            raw.save_pretrained(str(out_dir / "latest"))
+            _safe_save_tokenizer(tok, out_dir / "latest")
+    dist_barrier(dctx)
+
+    return {
+        "stage": stage_name,
+        "opt_steps": opt_step,
+        "seen_tokens": seen_tokens,
+        "seen_sup_tokens": seen_sup_tokens,
+        "initial_loss": round(losses[0], 6) if losses else 0.0,
+        "final_loss": round(losses[-1], 6) if losses else 0.0,
+        "tok_per_s": round(tok_per_s, 2),
+        "sup_tok_per_s": round(sup_tok_per_s, 2),
+        "elapsed_s": round(elapsed_s, 2),
+        "segment_loss_share": last_seg_shares,
+    }
+
+
+def estimate_eta_hours(remaining_tokens: float, global_tok_per_s: float) -> float:
+    """Plan §5 ETA formula: `hours = remaining_tokens / global_tok_s / 3600`."""
+    if global_tok_per_s <= 0.0:
+        return float("inf")
+    return float(remaining_tokens) / float(global_tok_per_s) / 3600.0
+
+
+def run_phase_smoke(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """H0–H4: Tekken parity check, zero-context-grad assert, 64-example overfit & throughput ETA."""
+    out_dir = Path(args.work_dir) / "smoke"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    records = load_jsonl(Path(args.train), limit=64)
+    for rec in records:
+        assert_sft_record_clean(rec)
+
+    tok, model, model_info = load_model_for_strategy(args.model, strategy, local_rank=dctx.local_rank)
+    parity = verify_weighted_span_token_parity(tok, records, sample_size=64, strict=False)
+    chunks: List[Dict[str, Any]] = []
+    for rec in records:
+        chunks.extend(encode_weighted_record(tok, rec, max_seq_len=min(2048, strategy.max_seq_len)))
+
+    # Zero-context-grad verification on first batch
+    device = next(model.parameters()).device
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+    inp, lab, wts, _, _, _ = collate_weighted_batch(chunks, [0], pad_id, device)
+    zgrad = assert_zero_context_gradient_torch(model, inp, lab, wts, context_only_token_ids=[pad_id])
+
+    # 64-example overfit check (20 steps) + throughput benchmark
+    overfit = run_weighted_sft_loop(
+        model,
+        tok,
+        chunks,
+        strategy,
+        out_dir,
+        lr=strategy.sft_lr,
+        max_steps=int(args.smoke_steps),
+        epochs=10,
+        save_every_steps=100,
+        save_every_mins=60.0,
+        stage_name="smoke_overfit64",
+        dctx=dctx,
+    )
+    overfit_ok = overfit["final_loss"] < overfit["initial_loss"]
+    eta_152m_h = estimate_eta_hours(152_000_000.0, overfit["tok_per_s"])
+    report = {
+        "phase": "smoke",
+        "strategy": asdict(strategy),
+        "model_info": model_info,
+        "token_parity": parity,
+        "zero_context_grad": zgrad,
+        "overfit_64": overfit,
+        "overfit_improved": overfit_ok,
+        "eta_152m_sft_hours": round(eta_152m_h, 2),
+    }
+    if dctx.is_main:
+        _atomic_write_json(out_dir / "smoke_report.json", report)
+    return report
+
+
+def run_phase_midtrain(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """H4–H8: Conditional 12M-token MC 1.21.11 facts + exact arithmetic (skipped if dev >= 90%)."""
+    out_dir = Path(args.work_dir) / "midtrain"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gate = should_run_midtrain(
+        float(args.dev_factual_score),
+        pilot_gain_pts=args.midtrain_pilot_gain,
+        fr_dsl_loss_pts=float(args.midtrain_fr_loss),
+    )
+    if not gate["run"]:
+        report = {"phase": "midtrain", "skipped": True, **gate}
+        if dctx.is_main:
+            _atomic_write_json(out_dir / "midtrain_report.json", report)
+        return report
+
+    mid_path = Path(args.midtrain_data) if args.midtrain_data else Path(args.train)
+    records = load_jsonl(mid_path)
+    for rec in records[:256]:
+        assert_sft_record_clean(rec)
+    tok, model, _ = load_model_for_strategy(args.model, strategy, local_rank=dctx.local_rank)
+    chunks: List[Dict[str, Any]] = []
+    for rec in records:
+        chunks.extend(encode_weighted_record(tok, rec, max_seq_len=min(2048, strategy.max_seq_len)))
+    res = run_weighted_sft_loop(
+        model,
+        tok,
+        chunks,
+        strategy,
+        out_dir,
+        lr=strategy.sft_lr * 0.5,
+        max_steps=int(args.max_steps),
+        epochs=1,
+        resume=bool(args.resume),
+        stage_name="midtrain_12m",
+        dctx=dctx,
+    )
+    report = {"phase": "midtrain", "skipped": False, "gate": gate, "result": res}
+    if dctx.is_main:
+        _atomic_write_json(out_dir / "midtrain_report.json", report)
+    return report
+
+
+def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """H8–H26: 3-stage Curricular SFT (`stage1_foundations` -> `stage2_cf_pro_human_ttf` -> `stage3_live_living_mind`)."""
+    out_dir = Path(args.work_dir) / "sft"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stage_files = {
+        "stage1_foundations": Path(args.stage1_data) if args.stage1_data else Path(args.train),
+        "stage2_cf_pro_human_ttf": Path(args.stage2_data) if args.stage2_data else Path(args.train),
+        "stage3_live_living_mind": Path(args.stage3_data) if args.stage3_data else Path(args.train),
+    }
+
+    init_lora = Path(args.init_lora) if args.init_lora else None
+    tok, model, model_info = load_model_for_strategy(
+        args.model,
+        strategy,
+        local_rank=dctx.local_rank,
+        init_lora_dir=init_lora,
+    )
+    if dctx.is_distributed and strategy.training_mode == "lora_ddp":
+        model = nn.parallel.DistributedDataParallel(
+            model,
+            device_ids=[dctx.local_rank] if torch.cuda.is_available() else None,
+            find_unused_parameters=False,
+        )
+
+    stage_reports: List[Dict[str, Any]] = []
+    for st in CURRICULAR_SFT_STAGES:
+        st_name = str(st["name"])
+        st_dir = out_dir / st_name
+        done_marker = st_dir / ".done"
+        if args.resume and done_marker.is_file():
+            stage_reports.append({"stage": st_name, "resumed_skipped": True})
+            continue
+        data_p = stage_files[st_name]
+        recs = load_jsonl(data_p)
+        for r in recs[:128]:
+            assert_sft_record_clean(r)
+        verify_weighted_span_token_parity(tok, recs, sample_size=32, strict=False)
+        seq_cap = min(strategy.max_seq_len, int(st["max_seq_len"]))
+        chunks: List[Dict[str, Any]] = []
+        for r in recs:
+            chunks.extend(encode_weighted_record(tok, r, max_seq_len=seq_cap))
+        res = run_weighted_sft_loop(
+            model,
+            tok,
+            chunks,
+            strategy,
+            st_dir,
+            lr=strategy.sft_lr * float(st["lr_scale"]),
+            max_steps=int(args.max_steps),
+            epochs=1,
+            save_every_steps=250,
+            save_every_mins=90.0,
+            resume=bool(args.resume),
+            stage_name=st_name,
+            dctx=dctx,
+        )
+        if dctx.is_main:
+            done_marker.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+        dist_barrier(dctx)
+        stage_reports.append(res)
+
+    # Save pre_rl snapshot cleanly
+    if dctx.is_main:
+        raw = model.module if hasattr(model, "module") else model
+        pre_rl_dir = Path(args.work_dir) / "pre_rl_sft"
+        if hasattr(raw, "save_pretrained"):
+            raw.save_pretrained(str(pre_rl_dir))
+            _safe_save_tokenizer(tok, pre_rl_dir)
+        _atomic_write_json(
+            out_dir / "sft_report.json",
+            {"phase": "sft", "model_info": model_info, "stages": stage_reports},
+        )
+    dist_barrier(dctx)
+    return {"phase": "sft", "stages": stage_reports}
+
+
+def _completion_token_lps(model: Any, input_ids: Any, prompt_len: int) -> Any:
+    seq_len = int(input_ids.shape[1])
+    start = max(0, prompt_len - 1)
+    if (seq_len - 1) <= start:
+        return torch.zeros((0,), device=input_ids.device, dtype=torch.float32)
+    targets = input_ids[0, start + 1 :]
+    out = model(input_ids=input_ids)
+    logits = out.logits[0, start : seq_len - 1, :].float()
+    lps = F.log_softmax(logits, dim=-1)
+    return lps.gather(dim=-1, index=targets.unsqueeze(-1)).squeeze(-1)
+
+
+def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """H26–H36: Same-State Verified DPO (`beta=0.1`, frozen SFT ref, `lr=5e-6`, 10% SFT anchor, optional `--simpo`)."""
+    out_dir = Path(args.work_dir) / "dpo"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pairs = load_jsonl(Path(args.dpo_data))
+    for p in pairs[:256]:
+        assert_sft_record_clean(p)
+
+    anchor_rows = load_jsonl(Path(args.anchor_data), limit=max(64, len(pairs) // 5)) if args.anchor_data else []
+    init_lora = Path(args.init_lora) if args.init_lora else (Path(args.work_dir) / "pre_rl_sft")
+    tok, model, _ = load_model_for_strategy(
+        args.model,
+        strategy,
+        local_rank=dctx.local_rank,
+        init_lora_dir=init_lora if init_lora.is_dir() else None,
+    )
+    device = next(model.parameters()).device
+    bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
+
+    # Pass 1: Precompute frozen SFT reference logprobs (skipped when --simpo ablation is active)
+    cached_pairs: List[Tuple[List[int], List[int], int, float, float]] = []
+    model.eval()
+    with torch.no_grad():
+        for pair in pairs:
+            p_ids = [bos_id] + tok.encode(str(pair["prompt"]), add_special_tokens=False)
+            c_ids = tok.encode(str(pair["chosen"]), add_special_tokens=False)
+            r_ids = tok.encode(str(pair["rejected"]), add_special_tokens=False)
+            max_p = max(64, strategy.max_seq_len - max(len(c_ids), len(r_ids)) - 4)
+            if len(p_ids) > max_p:
+                p_ids = [bos_id] + p_ids[-(max_p - 1) :]
+            c_full = p_ids + c_ids
+            r_full = p_ids + r_ids
+            p_len = len(p_ids)
+            if args.simpo:
+                rc, rr = 0.0, 0.0
+            else:
+                ct = torch.tensor([c_full], dtype=torch.long, device=device)
+                rt = torch.tensor([r_full], dtype=torch.long, device=device)
+                rc = float(_completion_token_lps(model, ct, p_len).sum().item())
+                rr = float(_completion_token_lps(model, rt, p_len).sum().item())
+            cached_pairs.append((c_full, r_full, p_len, rc, rr))
+
+    anchor_chunks: List[Dict[str, Any]] = []
+    for ar in anchor_rows:
+        anchor_chunks.extend(encode_weighted_record(tok, ar, max_seq_len=min(2048, strategy.max_seq_len)))
+
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(trainable, lr=float(args.dpo_lr or strategy.dpo_lr), weight_decay=0.01)
+    model.train()
+    rng = random.Random(2026)
+    rng.shuffle(cached_pairs)
+
+    grad_accum = max(1, int(args.dpo_grad_accum))
+    opt.zero_grad(set_to_none=True)
+    losses: List[float] = []
+    accs: List[float] = []
+    anchor_steps = 0
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+
+    for idx, (c_full, r_full, p_len, rc_val, rr_val) in enumerate(cached_pairs):
+        ct = torch.tensor([c_full], dtype=torch.long, device=device)
+        rt = torch.tensor([r_full], dtype=torch.long, device=device)
+        pi_c = _completion_token_lps(model, ct, p_len)
+        pi_r = _completion_token_lps(model, rt, p_len)
+        rc_t = torch.tensor(rc_val, device=device, dtype=torch.float32)
+        rr_t = torch.tensor(rr_val, device=device, dtype=torch.float32)
+        loss, info = compute_dpo_loss_torch(
+            pi_c,
+            pi_r,
+            rc_t,
+            rr_t,
+            beta=float(args.dpo_beta),
+            simpo=bool(args.simpo),
+        )
+        (loss / float(grad_accum)).backward()
+        losses.append(info["loss"])
+        accs.append(info["pref_acc"])
+
+        # 10% SFT anchor batch interleaving
+        if anchor_chunks and ((idx + 1) % 10 == 0):
+            ach = anchor_chunks[anchor_steps % len(anchor_chunks)]
+            ainp, alab, awts, _, _, _ = collate_weighted_batch([ach], [0], pad_id, device)
+            aloss, ainfo = compute_weighted_ce_loss(model, ainp, alab, awts)
+            if ainfo["n_sup"] > 0:
+                (0.10 * aloss / float(grad_accum)).backward()
+                anchor_steps += 1
+
+        if ((idx + 1) % grad_accum == 0) or (idx == len(cached_pairs) - 1):
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            opt.step()
+            opt.zero_grad(set_to_none=True)
+
+    if dctx.is_main:
+        raw = model.module if hasattr(model, "module") else model
+        if hasattr(raw, "save_pretrained"):
+            raw.save_pretrained(str(out_dir / "latest"))
+            _safe_save_tokenizer(tok, out_dir / "latest")
+        report = {
+            "phase": "dpo",
+            "mode": "simpo" if args.simpo else "dpo",
+            "pairs": len(cached_pairs),
+            "anchor_batches": anchor_steps,
+            "mean_loss": round(statistics.mean(losses), 6) if losses else 0.0,
+            "mean_pref_acc": round(statistics.mean(accs), 4) if accs else 0.0,
+        }
+        _atomic_write_json(out_dir / "dpo_report.json", report)
+        return report
+    return {"phase": "dpo", "rank": dctx.rank}
+
+
+def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """H36–H58 (+ optional R3 H72–H120): Logprob-Parity-Verified Dr.GRPO with zero-leak RL seeds."""
+    out_dir = Path(args.work_dir) / "rl"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    groups = load_jsonl(Path(args.rl_groups)) if args.rl_groups else []
+
+    # 1. Hard zero-leak verification of EVERY RL group seed & player
+    for grp in groups:
+        seed = int(grp["seed"])
+        assert_rl_seed_clean(seed, player=grp.get("player"), text=str(grp.get("prompt", "")))
+        for ro in grp.get("rollouts", []):
+            assert_rl_seed_clean(seed, text=str(ro.get("completion", "")))
+
+    init_lora = Path(args.init_lora) if args.init_lora else (Path(args.work_dir) / "dpo" / "latest")
+    if not init_lora.is_dir():
+        init_lora = Path(args.work_dir) / "pre_rl_sft"
+    tok, model, _ = load_model_for_strategy(
+        args.model,
+        strategy,
+        local_rank=dctx.local_rank,
+        init_lora_dir=init_lora if init_lora.is_dir() else None,
+    )
+    device = next(model.parameters()).device
+    bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
+
+    # 2. Pre-update 128-rollout logprob parity check (`p99 |delta_logp| < 0.02 nat/tok`)
+    sampler_lps_all: List[float] = []
+    policy_lps_all: List[float] = []
+    model.eval()
+    checked_rollouts = 0
+    with torch.no_grad():
+        for grp in groups:
+            if checked_rollouts >= 128:
+                break
+            p_ids = [bos_id] + tok.encode(str(grp["prompt"]), add_special_tokens=False)
+            for ro in grp.get("rollouts", []):
+                if checked_rollouts >= 128:
+                    break
+                s_lps = ro.get("sampler_logprobs")
+                if not s_lps:
+                    continue
+                c_ids = ro.get("token_ids") or tok.encode(str(ro["completion"]), add_special_tokens=False)
+                inp = torch.tensor([p_ids + list(c_ids)], dtype=torch.long, device=device)
+                p_lps = _completion_token_lps(model, inp, len(p_ids)).detach().cpu().tolist()
+                n_cmp = min(len(s_lps), len(p_lps))
+                sampler_lps_all.extend(float(x) for x in s_lps[:n_cmp])
+                policy_lps_all.extend(float(x) for x in p_lps[:n_cmp])
+                checked_rollouts += 1
+
+    parity = verify_logprob_parity(
+        sampler_lps_all,
+        policy_lps_all,
+        p99_threshold=0.02,
+        min_tokens=1 if sampler_lps_all else 0,
+    )
+    if sampler_lps_all and not parity["ok"]:
+        report = {
+            "phase": "rl",
+            "mode": "fallback_rft_dpo",
+            "reason": f"logprob_parity_failed_p99={parity['p99_abs_delta']}>=0.02",
+            "parity": parity,
+        }
+        if dctx.is_main:
+            _atomic_write_json(out_dir / "rl_report.json", report)
+        return report
+
+    # 3. Dr.GRPO updates with fixed-length normalization `G * L_fix`, 10% SFT anchor & KL safety monitor
+    safety = RLSafetyMonitor(initial_lr=float(args.rl_lr or strategy.rl_lr))
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(trainable, lr=safety.lr, weight_decay=0.01)
+    anchor_rows = load_jsonl(Path(args.anchor_data), limit=max(64, len(groups))) if args.anchor_data else []
+    anchor_chunks: List[Dict[str, Any]] = []
+    for ar in anchor_rows:
+        anchor_chunks.extend(encode_weighted_record(tok, ar, max_seq_len=min(2048, strategy.max_seq_len)))
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+
+    const_groups = 0
+    updated_groups = 0
+    kls: List[float] = []
+    l_fix = int(args.rl_l_fix)
+    beta_kl = float(args.rl_beta_kl)
+    clip_eps = 0.2
+
+    model.train()
+    for g_idx, grp in enumerate(groups):
+        rollouts = grp.get("rollouts", [])
+        rewards = [float(r["reward"]) for r in rollouts]
+        advs, is_const = compute_dr_grpo_advantages(rewards)
+        if is_const:
+            const_groups += 1
+            continue
+
+        p_ids = [bos_id] + tok.encode(str(grp["prompt"]), add_special_tokens=False)
+        opt.zero_grad(set_to_none=True)
+        grp_kls: List[float] = []
+        for ro, adv in zip(rollouts, advs):
+            c_ids = ro.get("token_ids") or tok.encode(str(ro["completion"]), add_special_tokens=False)
+            inp = torch.tensor([p_ids + list(c_ids)], dtype=torch.long, device=device)
+            with torch.no_grad():
+                old_lps = (
+                    torch.tensor(ro["sampler_logprobs"], dtype=torch.float32, device=device)
+                    if ro.get("sampler_logprobs")
+                    else _completion_token_lps(model, inp, len(p_ids)).detach()
+                )
+                if hasattr(model, "disable_adapter"):
+                    with model.disable_adapter():
+                        ref_lps = _completion_token_lps(model, inp, len(p_ids)).detach()
+                else:
+                    ref_lps = old_lps.clone()
+            pi_lps = _completion_token_lps(model, inp, len(p_ids))
+            n_t = min(int(pi_lps.numel()), int(old_lps.numel()), int(ref_lps.numel()))
+            loss_i, kl_i, _ = compute_dr_grpo_rollout_loss_torch(
+                pi_lps[:n_t],
+                old_lps[:n_t],
+                ref_lps[:n_t],
+                adv,
+                group_size=len(rollouts),
+                l_fix=l_fix,
+                clip_eps=clip_eps,
+                beta_kl=beta_kl,
+            )
+            loss_i.backward()
+            grp_kls.append(kl_i)
+
+        # 10% SFT anchor step
+        if anchor_chunks and ((g_idx + 1) % 10 == 0):
+            ach = anchor_chunks[updated_groups % len(anchor_chunks)]
+            ainp, alab, awts, _, _, _ = collate_weighted_batch([ach], [0], pad_id, device)
+            aloss, ainfo = compute_weighted_ce_loss(model, ainp, alab, awts)
+            if ainfo["n_sup"] > 0:
+                (0.10 * aloss).backward()
+
+        torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        updated_groups += 1
+
+        mean_kl = statistics.mean(grp_kls) if grp_kls else 0.0
+        kls.append(mean_kl)
+        kl_ev = safety.record_kl(mean_kl)
+        if kl_ev["rollback"]:
+            for pg in opt.param_groups:
+                pg["lr"] = safety.lr
+
+    if dctx.is_main:
+        raw = model.module if hasattr(model, "module") else model
+        if hasattr(raw, "save_pretrained"):
+            raw.save_pretrained(str(out_dir / "latest"))
+            _safe_save_tokenizer(tok, out_dir / "latest")
+        const_rate = const_groups / float(max(1, len(groups)))
+        report = {
+            "phase": "rl",
+            "mode": "dr_grpo",
+            "parity": parity,
+            "total_groups": len(groups),
+            "updated_groups": updated_groups,
+            "constant_group_rate": round(const_rate, 4),
+            "mean_kl": round(statistics.mean(kls), 6) if kls else 0.0,
+            "rollbacks": safety.rollbacks,
+            "final_lr": safety.lr,
+        }
+        _atomic_write_json(out_dir / "rl_report.json", report)
+        return report
+    return {"phase": "rl", "rank": dctx.rank}
+
+
+def run_phase_export(args: argparse.Namespace, strategy: GPUStrategy) -> Dict[str, Any]:
+    """Merge adapter cleanly -> F16 -> IMatrix (`imatrix_calibration_512.txt`) -> 4 GGUF quants + verify."""
+    work_dir = Path(args.work_dir)
+    models_dir = Path(args.out_models_dir) if args.out_models_dir else (work_dir / "models")
+    merged_dir = Path(args.merged_dir) if args.merged_dir else (work_dir / "final_merged_hf")
+
+    if not (merged_dir / "config.json").is_file():
+        lora_src = Path(args.init_lora) if args.init_lora else (work_dir / "rl" / "latest")
+        if not (lora_src / "adapter_config.json").is_file():
+            lora_src = work_dir / "dpo" / "latest"
+        if not (lora_src / "adapter_config.json").is_file():
+            lora_src = work_dir / "pre_rl_sft"
+        if (lora_src / "adapter_config.json").is_file():
+            merge_adapter_clean(args.model, lora_src, merged_dir, strategy)
+        else:
+            merged_dir = Path(args.model)
+
+    cc_arch = f"{strategy.cc_major}{strategy.cc_minor}" if strategy.cc_major > 0 else "70"
+    return export_omega_gguf_suite(
+        merged_dir,
+        models_dir,
+        Path(args.llama_cpp_dir),
+        model_prefix=args.model_prefix,
+        calibration_txt=Path(args.calibration_txt) if args.calibration_txt else None,
+        fallback_train_jsonl=Path(args.train) if args.train else None,
+        cc_arch=cc_arch,
+    )
+
+
+# =============================================================================
+# 11. CLI Entrypoint
+# =============================================================================
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="M2X OMEGA v7.1 Multi-Day Adaptive OVH Trainer & GGUF Exporter")
+    p.add_argument(
+        "--phase",
+        required=True,
+        choices=("smoke", "midtrain", "sft", "dpo", "rl", "export", "gate"),
+        help="Pipeline phase to execute",
+    )
+    p.add_argument("--backbone", default="ministral-3-3b", choices=("ministral-3-3b", "qwen3-4b"))
+    p.add_argument("--model", default="", help="Local HF model directory (defaults to backbone HF ID)")
+    p.add_argument("--work-dir", default="runs/omega_v7")
+    p.add_argument("--gpu-profile", default="auto", help="auto|v100s_32|a100_40|a100_80|h100_80|l4|t4|cpu")
+    p.add_argument("--full-weight", action="store_true", default=None)
+    p.add_argument("--lora-only", dest="full_weight", action="store_false")
+    p.add_argument("--lora-r", type=int, default=None)
+    p.add_argument("--lora-alpha", type=int, default=None)
+    p.add_argument("--max-seq-len", type=int, default=None)
+    p.add_argument("--init-lora", default="")
+    p.add_argument("--resume", action="store_true")
+
+    # Data inputs
+    p.add_argument("--train", default="")
+    p.add_argument("--midtrain-data", default="")
+    p.add_argument("--stage1-data", default="")
+    p.add_argument("--stage2-data", default="")
+    p.add_argument("--stage3-data", default="")
+    p.add_argument("--dpo-data", default="")
+    p.add_argument("--rl-groups", default="")
+    p.add_argument("--anchor-data", default="")
+
+    # Phase controls
+    p.add_argument("--smoke-steps", type=int, default=20)
+    p.add_argument("--max-steps", type=int, default=0)
+    p.add_argument("--dev-factual-score", type=float, default=85.0)
+    p.add_argument("--midtrain-pilot-gain", type=float, default=None)
+    p.add_argument("--midtrain-fr-loss", type=float, default=0.0)
+    p.add_argument("--dpo-beta", type=float, default=0.1)
+    p.add_argument("--dpo-lr", type=float, default=0.0)
+    p.add_argument("--dpo-grad-accum", type=int, default=8)
+    p.add_argument("--simpo", action="store_true", help="Enable optional SimPO ablation during DPO phase")
+    p.add_argument("--rl-lr", type=float, default=0.0)
+    p.add_argument("--rl-beta-kl", type=float, default=0.02)
+    p.add_argument("--rl-l-fix", type=int, default=288)
+
+    # Export & Gate controls
+    p.add_argument("--llama-cpp-dir", default="/workspace/llama.cpp")
+    p.add_argument("--out-models-dir", default="")
+    p.add_argument("--merged-dir", default="")
+    p.add_argument("--model-prefix", default="m2x_omega_v7")
+    p.add_argument("--calibration-txt", default="")
+    p.add_argument("--gate-gguf", default="")
+    p.add_argument("--gate-tag", default="milestone")
+    p.add_argument("--elapsed-hours", type=float, default=0.0)
+    p.add_argument("--max-hours", type=float, default=168.0)
+    return p
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    dctx = init_distributed()
+    try:
+        strategy = detect_gpu_strategy(
+            override=args.gpu_profile,
+            backbone=args.backbone,
+            full_weight=args.full_weight,
+            max_seq_len=args.max_seq_len,
+            lora_r=args.lora_r,
+            lora_alpha=args.lora_alpha,
+        )
+        if not args.model:
+            args.model = strategy.backbone_hf_id
+
+        if args.phase == "smoke":
+            res = run_phase_smoke(args, strategy, dctx)
+        elif args.phase == "midtrain":
+            res = run_phase_midtrain(args, strategy, dctx)
+        elif args.phase == "sft":
+            res = run_phase_sft(args, strategy, dctx)
+        elif args.phase == "dpo":
+            res = run_phase_dpo(args, strategy, dctx)
+        elif args.phase == "rl":
+            res = run_phase_rl(args, strategy, dctx)
+        elif args.phase == "export":
+            res = run_phase_export(args, strategy)
+        elif args.phase == "gate":
+            work_dir = Path(args.work_dir)
+            ledger = MilestoneLedger(work_dir / "milestone_ledger.json")
+            if args.gate_gguf:
+                ev = run_milestone_eval(
+                    Path(args.gate_gguf),
+                    Path(args.llama_cpp_dir),
+                    work_dir / "milestones",
+                    args.gate_tag,
+                )
+                ledger.append(ev)
+            res = should_continue_to_h168(
+                ledger.entries,
+                elapsed_hours=float(args.elapsed_hours),
+                max_hours=float(args.max_hours),
+            )
+            _atomic_write_json(work_dir / "gate_decision.json", res)
+        else:
+            raise ValueError(f"Unknown phase: {args.phase}")
+
+        if dctx.is_main:
+            print(json.dumps(res, indent=2, ensure_ascii=False), flush=True)
+        return 0
+    finally:
+        cleanup_distributed(dctx)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
