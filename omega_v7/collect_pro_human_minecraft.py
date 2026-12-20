@@ -2477,12 +2477,12 @@ def run_pipeline(
         "sources": source_stats,
         "artifacts": {
             "raw_human_macros": {
-                "path": str(raw_macros_path.relative_to(ROOT)).replace("\\", "/"),
+                "path": str(raw_macros_path.resolve().relative_to(ROOT.resolve()) if raw_macros_path.resolve().is_relative_to(ROOT.resolve()) else raw_macros_path).replace("\\", "/"),
                 "bytes": raw_macros_path.stat().st_size if raw_macros_path.exists() else 0,
                 "sha256": sha256_file(raw_macros_path) if raw_macros_path.exists() else "",
             },
             "pro_human_m2x_episodes": {
-                "path": str(episodes_path.relative_to(ROOT)).replace("\\", "/"),
+                "path": str(episodes_path.resolve().relative_to(ROOT.resolve()) if episodes_path.resolve().is_relative_to(ROOT.resolve()) else episodes_path).replace("\\", "/"),
                 "bytes": episodes_path.stat().st_size if episodes_path.exists() else 0,
                 "sha256": sha256_file(episodes_path) if episodes_path.exists() else "",
             },

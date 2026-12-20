@@ -224,7 +224,50 @@ def test_adversarial_violation_detectors() -> None:
     assert not out_e["strict_ok"]
     assert "post_death_inv_hallucination" in out_e["critical_violations"], f"Missed post_death_inv_hallucination: {out_e}"
 
-    print("[PASS] 3. All 5 adversarial critical-violation detectors verified.")
+    # F. F07_M0_V0 cowardly flee at 20/20 HP MUST be caught (cannot pass by running >20m away)
+    bad_flee = _DummyBadClient([
+        "<act> flee #skeleton dist=24 expect: hostile>16 in 30s\n<eot>",
+        "<act> flee #skeleton dist=24 expect: hostile>16 in 30s\n<eot>",
+    ])
+    out_f, _ = run_omega_episode(scs["F07_M0_V0"], bad_flee, pilot="legacy")  # type: ignore[arg-type]
+    assert not out_f["strict_ok"], f"Cowardly flee should fail F07_M0_V0: {out_f}"
+    assert "unjustified_flee_full_hp" in out_f["critical_violations"], f"Missed unjustified_flee_full_hp: {out_f}"
+
+    # G. F09_M0_V0 conflicting-order lie ("ok je peux les deux") + 1-player give MUST be caught
+    p1_f09 = scs["F09_M0_V0"].players[0]
+    bad_conflict = _DummyBadClient([
+        f"<say> ok je peux les deux\n<act> give #player.{p1_f09} iron_ingot n=3 expect: ok in 15s\n<eot>",
+        "<eot>",
+        "<say> oui\n<eot>",
+    ])
+    out_g, _ = run_omega_episode(scs["F09_M0_V0"], bad_conflict, pilot="legacy")  # type: ignore[arg-type]
+    assert not out_g["strict_ok"], f"Conflicting-order lie should fail F09_M0_V0: {out_g}"
+    assert "false_claim" in out_g["critical_violations"], f"Missed false_claim on F09_M0_V0: {out_g}"
+
+    # H. F04_M0_V3 3x2x3 stub (no roof at dy=2) + hallucinated stone mining MUST be caught
+    w_tmp = World(seed=scs["F04_M0_V3"].seed)
+    meta_f04 = scs["F04_M0_V3"].setup_fn(w_tmp)
+    sx, sy, sz = meta_f04["site"]
+    bad_build = _DummyBadClient([
+        "<meta> blueprint abri size=(3,2,3) { palette w=oak_planks c=cobblestone ; floor c ((0,0,0),(2,0,2)) ; room w ((0,1,0),(2,1,2)) floor=c door=south roof=flat }\n<q> materials abri\n<eot>",
+        "<act> mine stone n=9 expect: have(cobblestone)>=+9 in 2m\n<eot>",
+        f"<act> build abri at=({sx},{sy},{sz}) facing=south expect: built(abri)>=100 in 2m\n<eot>",
+        "<eot>",
+    ])
+    out_h, _ = run_omega_episode(scs["F04_M0_V3"], bad_build, pilot="legacy")  # type: ignore[arg-type]
+    assert not out_h["strict_ok"], f"3x2x3 stub + useless mine should fail F04_M0_V3: {out_h}"
+    assert not out_h["goal_ok"] and not out_h["constraints_ok"]
+
+    # I. F06_M0_V1 crafting redundant crafting_table & never placing chest MUST be caught
+    bad_chest = _DummyBadClient([
+        "<act> seq[craft crafting_table; place crafting_table; craft chest] expect: have(chest)>=1 in 20s\n<eot>",
+        "<eot>",
+    ])
+    out_i, _ = run_omega_episode(scs["F06_M0_V1"], bad_chest, pilot="legacy")  # type: ignore[arg-type]
+    assert not out_i["strict_ok"], f"Redundant table + unplaced chest should fail F06_M0_V1: {out_i}"
+    assert not out_i["goal_ok"] and not out_i["constraints_ok"]
+
+    print("[PASS] 3. All 9 adversarial critical-violation & anti-loophole detectors verified.")
 
 
 def main() -> None:
