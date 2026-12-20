@@ -101,21 +101,44 @@ def build_profile(name: str, vram_mib: int = 0, cpu_count: Optional[int] = None)
             recommended_quant="M2X-Nano Q4_K_M ou Ministral Q2_K",
             notes_fr="PC 8 Go RAM sans GPU : contexte court 1,5k, wake_head (-60 % appels), spéculation ngram.",
         )
-    # cpu_16gb (défaut sans GPU)
+    if name == "iris_xe":
+        # Sur i7-1165G7 (4 cœurs physiques / 8 threads) + Iris Xe :
+        # -t 4 -tb 4 (1 thread/cœur physique) donne 112.7 tok/s prompt & 9.05 tok/s gen (2x Vulkan 5.12 tok/s)
+        # SANS contention CPU avec Minecraft client+serveur (contrairement à -t 6 -tb 8 qui gèle à 0.76 tok/s!).
+        return HardwareProfile(
+            name="iris_xe",
+            vram_mib=0,
+            cpu_threads=cores,
+            n_gpu_layers=0,
+            ctx_size=4096,
+            kv_cache_type="q8_0",
+            flash_attn=True,
+            use_ngram_spec=False,
+            mem_top_k=4,
+            max_stream_chars=8000,
+            best_of_n=1,
+            recommended_quant="Q5_K_M IMatrix / Q4_K_M IMatrix (CPU AVX-512 -t 4 + Iris Xe libre pour Minecraft)",
+            notes_fr="Intel Iris Xe / 16 Go RAM : CPU AVX-512 (-t 4 -tb 4, zéro contention MC) + KV q8_0 + FA on + ctx 3k.",
+        )
+    # cpu_16gb (défaut sans GPU / Intel Iris Xe)
+    # Sur i7-1165G7 + Iris Xe, AVX-512 CPU (-ngl 0 -t 6) atteint ~9.9 tok/s (2x plus rapide que Vulkan iGPU ~4.8 tok/s)
+    # tout en laissant l'Iris Xe libre pour le rendu du client Minecraft.
+    logical = cpu_count or os.cpu_count() or 4
+    cpu_opt_threads = min(12, max(cores, (logical * 3) // 4))
     return HardwareProfile(
         name="cpu_16gb",
         vram_mib=0,
-        cpu_threads=min(12, cores),
+        cpu_threads=cpu_opt_threads,
         n_gpu_layers=0,
         ctx_size=2048,
         kv_cache_type="q8_0",
-        flash_attn=False,
+        flash_attn=True,
         use_ngram_spec=True,
         mem_top_k=4,
         max_stream_chars=6000,
         best_of_n=1,
-        recommended_quant="IQ3_XS / Q3_K_M (ou M2X-Nano 1B-1.7B)",
-        notes_fr="Sans GPU / Iris Xe : CPU multi-threads + KV q8_0 + spéculation ngram + wake_head.",
+        recommended_quant="Q4_K_M / IQ3_XS (CPU AVX-512 + Iris Xe libre pour Minecraft)",
+        notes_fr="Intel Iris Xe / 16 Go RAM : CPU AVX-512 multi-threads (-t 6) + FA + KV q8_0 + ngram + cache-reuse (Iris Xe libre pour MC).",
     )
 
 
@@ -135,6 +158,7 @@ def build_llama_server_args(
     port: int = 8090,
 ) -> List[str]:
     """Construit les arguments optimisés `llama-server` adaptés au profil matériel (GPU 8 Go / 4 Go / CPU)."""
+    tb = profile.cpu_threads if profile.n_gpu_layers == 0 else max(profile.cpu_threads, os.cpu_count() or profile.cpu_threads)
     cmd = [
         str(llama_exe),
         "-m", str(gguf_path),
@@ -142,13 +166,14 @@ def build_llama_server_args(
         "--port", str(port),
         "-ngl", str(profile.n_gpu_layers),
         "-t", str(profile.cpu_threads),
+        "-tb", str(tb),
         "-c", str(profile.ctx_size),
         "-np", "1",
         "-ctk", profile.kv_cache_type,
         "-ctv", profile.kv_cache_type,
+        "-fa", "on" if profile.flash_attn else "off",
     ]
-    if profile.flash_attn:
-        cmd.extend(["-fa", "on"])
     if profile.use_ngram_spec:
         cmd.extend(["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3", "--spec-ngram-simple-size-m", "16"])
+    cmd.extend(["--cache-reuse", "256"])
     return cmd

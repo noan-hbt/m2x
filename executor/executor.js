@@ -18,6 +18,9 @@ const JUNK = ['dirt', 'gravel', 'granite', 'diorite', 'andesite', 'tuff', 'cobbl
   'netherrack', 'sand', 'flint', 'wheat_seeds', 'spider_eye']
 const LIVING = new Set(['player', 'mob', 'hostile', 'animal', 'passive', 'water_creature', 'ambient'])
 const NO_BREAK = ['chest', 'trapped_chest', 'barrel', 'crafting_table', 'furnace', 'blast_furnace', 'smoker', 'barrier', 'bedrock']
+const DANGER_EXEMPT_VERBS = new Set(['flee', 'avoid', 'retreat', 'fight', 'attack', 'eat', 'equip', 'equip_best', 'ascend', 'pillar_up', 'swim_up'])
+const RANGED_HOSTILES = new Set(['skeleton', 'stray', 'bogged', 'pillager', 'witch', 'blaze', 'ghast'])
+const BRIDGE_BLOCKS = ['cobblestone', 'cobbled_deepslate', 'dirt', 'netherrack', 'andesite', 'diorite', 'granite', 'stone', 'deepslate']
 
 // ------------------------------------------------------------------ halts (same kinds as sim::Halt)
 class Halt extends Error {
@@ -275,6 +278,40 @@ class Executor {
     return best
   }
 
+  // Danger interrupt check: ignores sealed-cave mobs (>4 blocks above/below) and warns earlier for ranged archers.
+  hasImmediateThreat (meleeDist) {
+    const me = this.bot.entity.position
+    const rangedDist = Math.max(meleeDist, 12)
+    for (const e of Object.values(this.bot.entities)) {
+      if (e === this.bot.entity || !LIVING.has(e.type) || !D.hostile.has(e.name)) continue
+      if (Math.abs(e.position.y - me.y) > 4.2) continue
+      const d = e.position.distanceTo(me)
+      const lim = RANGED_HOSTILES.has(e.name) ? rangedDist : meleeDist
+      if (d < lim) return true
+    }
+    return false
+  }
+
+  nearestSameLevelHostile (maxDist = 20) {
+    const me = this.bot.entity.position
+    let best = null
+    let bestD = maxDist
+    for (const e of Object.values(this.bot.entities)) {
+      if (e === this.bot.entity || !LIVING.has(e.type) || !D.hostile.has(e.name)) continue
+      if (Math.abs(e.position.y - me.y) > 5.0) continue
+      const d = e.position.distanceTo(me)
+      if (d < bestD) { bestD = d; best = e }
+    }
+    return best ? [Math.floor(best.position.x), Math.floor(best.position.y), Math.floor(best.position.z)] : null
+  }
+
+  nearbyStationPos (name, radius = 6) {
+    const id = this.bot.registry.blocksByName[name]?.id
+    if (id == null) return null
+    const b = this.bot.findBlock({ matching: id, maxDistance: radius })
+    return b ? [b.position.x, b.position.y, b.position.z] : null
+  }
+
   light () {
     const p = this.me()
     let l = 0
@@ -322,8 +359,12 @@ class Executor {
     }
     if (this.chatFlag) { this.chatFlag = false; throw new Halt('interrupted', null, 'wake') }
     if (this.now() < this.probe.after) { this.hurtFlag = false; return }
-    if (this.interrupts.hurt && this.hurtFlag) { this.hurtFlag = false; throw new Halt('interrupted', null, 'hurt') }
-    if (this.interrupts.hostile > 0 && this.hostileDist() < this.interrupts.hostile) throw new Halt('interrupted', null, 'danger')
+    const exempt = DANGER_EXEMPT_VERBS.has(this.activeVerb)
+    if (this.interrupts.hurt && this.hurtFlag) {
+      this.hurtFlag = false
+      if (!exempt) throw new Halt('interrupted', null, 'hurt')
+    }
+    if (!exempt && this.interrupts.hostile > 0 && this.hasImmediateThreat(this.interrupts.hostile)) throw new Halt('interrupted', null, 'danger')
   }
 
   stopAll () {
@@ -544,7 +585,10 @@ class Executor {
     else { status = this.progress > 0 && r.cause !== 'invalid' ? 'partial' : 'failed'; cause = r.cause; note = r.note }
     if (cause === 'died') await this.waitRespawn()
     this.lastOk = status === 'ok'
-    const failed = conds.map((c, i) => this.eval(c, bases[i], { k: 0 }) ? -1 : i).filter(i => i >= 0)
+    // Do not emit failed_expect (<ev> surprise) when cleanly halted by player chat so chat replies are never hijacked.
+    const failed = (status === 'interrupted' && cause !== 'danger')
+      ? []
+      : conds.map((c, i) => this.eval(c, bases[i], { k: 0 }) ? -1 : i).filter(i => i >= 0)
     const after = this.invCounts()
     const items = []
     for (const [n, k] of after) { const d = k - (before.get(n) || 0); if (d) items.push([n, d]) }
@@ -617,6 +661,16 @@ class Executor {
 
   // ================================================================== verbs
   async call (verb, a) {
+    const prevVerb = this.activeVerb
+    this.activeVerb = verb
+    try {
+      return await this._callVerb(verb, a)
+    } finally {
+      this.activeVerb = prevVerb
+    }
+  }
+
+  async _callVerb (verb, a) {
     this.check()
     switch (verb) {
       case 'goto': return this.vGoto(a)
@@ -712,19 +766,48 @@ class Executor {
     if (!from) fail('invalid', 'flee needs a target')
     const t = this.resolve(from)
     const want = num(a.dist) ?? 16
-    const src = this.targetPos(t)
-    if (!src) return
+    let src = this.targetPos(t)
     const me = this.me()
+    // If specific target is gone or already far, still flee if another same-level hostile is dangerously close
+    if (!src || bdist(me, src) >= want) {
+      const alt = this.nearestSameLevelHostile(Math.min(want, 15))
+      if (!alt) return
+      src = alt
+    }
     const cur = bdist(me, src)
     if (cur >= want) return
     let vx = me[0] - src[0], vz = me[2] - src[2]
     const l = Math.max(Math.hypot(vx, vz), 0.01); vx /= l; vz /= l
-    const run = want - cur + 6
-    for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
-      const [c, s] = [Math.cos(ang), Math.sin(ang)]
-      const [dx, dz] = [vx * c - vz * s, vx * s + vz * c]
-      const gx = me[0] + Math.trunc(dx * (cur + run)), gz = me[2] + Math.trunc(dz * (cur + run))
-      try { await this.gotoXZ(gx, gz, 4); return } catch (e) { if (!(e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path')) throw e }
+    const prevDig = this.mv.canDig
+    const prevDrop = this.mv.maxDropDown
+    this.mv.canDig = false
+    this.mv.maxDropDown = 3
+    try {
+      // Try clean open-ground sprint first across progressively shorter radii so we never dig 50-block tunnels
+      for (const targetRun of [Math.min(want - cur + 4, 22), Math.min(want - cur + 2, 14), 8]) {
+        if (targetRun <= 2) continue
+        for (const ang of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3]) {
+          const [c, s] = [Math.cos(ang), Math.sin(ang)]
+          const [dx, dz] = [vx * c - vz * s, vx * s + vz * c]
+          const gx = me[0] + Math.trunc(dx * targetRun), gz = me[2] + Math.trunc(dz * targetRun)
+          try { await this.gotoXZ(gx, gz, 3); return } catch (e) {
+            if (!(e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path')) throw e
+          }
+        }
+      }
+      // Last resort (sealed cave): allow digging a short 8-block escape
+      this.mv.canDig = true
+      for (const ang of [0, 1.0, -1.0, 2.0, -2.0]) {
+        const [c, s] = [Math.cos(ang), Math.sin(ang)]
+        const [dx, dz] = [vx * c - vz * s, vx * s + vz * c]
+        const gx = me[0] + Math.trunc(dx * 10), gz = me[2] + Math.trunc(dz * 10)
+        try { await this.gotoXZ(gx, gz, 3); return } catch (e) {
+          if (!(e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path')) throw e
+        }
+      }
+    } finally {
+      this.mv.canDig = prevDig
+      this.mv.maxDropDown = prevDrop
     }
     fail('no_path', 'nowhere to run')
   }
@@ -951,7 +1034,14 @@ class Executor {
         if (!D.passable(this.blockName(q)) && this.ownBlock(q)) fail('unreachable', 'own base block ahead')
         if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
       }
-      if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
+      if (!D.solid(this.blockName([nx, y - 1, nz]))) {
+        // Auto-bridge a 1-block gap using filler blocks from inventory instead of aborting the whole tunnel
+        const filler = BRIDGE_BLOCKS.find(b => this.count1(b) > 0)
+        if (filler && !D.isLiquid(this.blockName([nx, y - 1, nz]))) {
+          try { await this.placeAt([nx, y - 1, nz], filler) } catch {}
+        }
+        if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
+      }
       await this.stepTo([nx, y, nz])
       let here = 0
       for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1]]) {
@@ -1122,6 +1212,12 @@ class Executor {
     if (!recipes.length) fail('invalid', `${valLabel(a.item)} cannot be crafted`)
     let made = 0
     let table = null
+    // If asking to craft a crafting_table when one is already placed within 6m (e.g. inside seq[craft crafting_table; place crafting_table; craft iron_pickaxe])
+    // and we don't have spare planks (or already hold one), reuse the existing nearby table instead of failing the sequence.
+    if (outs.length === 1 && outs[0] === 'crafting_table' && want === 1 && this.nearbyStationPos('crafting_table', 6)) {
+      const canCraft = recipes.some(r => r.in.every(([i, c]) => this.count1(i) >= c))
+      if (!canCraft || this.count1('crafting_table') > 0) return
+    }
     while (made < want) {
       const r = recipes.find(r => r.in.every(([i, c]) => this.count1(i) >= c))
       if (!r) {
@@ -1252,6 +1348,10 @@ class Executor {
     const ids = itemIds(a.block)
     const blk = ids.find(i => this.count1(i) > 0) ?? ids[0]
     if (!blk) fail('invalid', 'unknown block')
+    // If placing crafting_table without explicit coordinates and one is already within 6m, reuse it cleanly
+    if (!a.at && blk === 'crafting_table' && this.count1(blk) === 0 && this.nearbyStationPos('crafting_table', 6)) {
+      return
+    }
     let ps
     if (a.at) ps = this.posset(a.at); else {
       const f = this.freeSpot()
@@ -1288,7 +1388,7 @@ class Executor {
     const buildDeadlineMs = Date.now() + (num(a.timeout) ?? 60) * 1000
     let prev = null
     for (const [l, b] of bp.cells) {
-      this.checkHalt()
+      this.check()
       if (Date.now() > buildDeadlineMs) fail('timeout', `build ${name} exceeded ${num(a.timeout) ?? 60}s`)
       const q = B.toWorld(l, bp.size, at, facing)
       const cur = this.blockName(q)
@@ -1319,11 +1419,27 @@ class Executor {
     if (miss.length) fail('missing_items', `missing ${miss.join(', ')}`)
   }
 
+  async equipBestArmor () {
+    for (let slot = 0; slot < 4; slot++) {
+      const curName = this.worn()[slot]
+      const cur = curName ? (D.armor.get(curName)?.[1] ?? 0) : 0
+      let best = null
+      for (const i of this.invNames()) {
+        const ar = D.armor.get(i)
+        if (ar && ar[0] === slot && (!best || ar[1] > best[0])) best = [ar[1], i]
+      }
+      if (best && best[0] > cur) {
+        try { await this.bot.equip(this.invItems().find(x => x.name === best[1]), D.ARMOR_SLOTS[slot]) } catch {}
+      }
+    }
+  }
+
   // ------------------------------------------------------------------ combat / survival
   async vFight (a, once) {
     if (!a.target) fail('invalid', 'fight needs a target')
     const t = this.resolve(a.target)
     if (t.mob == null) fail('invalid', 'not a creature')
+    await this.equipBestArmor()
     const w = D.bestWeapon(this.invNames())
     if (w) await this.hold(w)
     const [, rate0] = D.weapon.get(this.heldName()) ?? [1, 4]
@@ -1333,8 +1449,11 @@ class Executor {
       const e = this.bot.entities[t.mob]
       if (!e || !e.isValid) { this.progress++; await this.pickupNear(3); return }
       if (e.type === 'player') fail('invalid', 'will not hit a player')
+      if (D.hostile.has(e.name) && this.bot.health <= 7) {
+        throw new Halt('interrupted', 'danger', 'low_hp_retreat')
+      }
       const mp = arr(e.position)
-      if (e.position.distanceTo(this.bot.entity.position) > 3) { await this.goto(mp, 2); continue }
+      if (e.position.distanceTo(this.bot.entity.position) > 3.1) { await this.goto(mp, 2.2); continue }
       await this.bot.lookAt(e.position.offset(0, e.height * 0.8, 0), true)
       this.bot.attack(e)
       swings++
@@ -1846,7 +1965,9 @@ class Executor {
     })
     const mp = this.bot.entity.position
     const ents = [
-      ...this.living().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 32),
+      ...this.living()
+        .filter(e => e.type === 'player' || !D.hostile.has(e.name) || Math.abs(e.position.y - mp.y) <= 5.5 || e.name === 'phantom' || e.name === 'ghast' || e.name === 'blaze')
+        .map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 32),
       ...this.drops().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 16)
     ].sort((x, y) => x[0] - y[0]).slice(0, 12)
     this.obsEnts = ents.map(x => x[1].id)
@@ -1914,7 +2035,9 @@ class Executor {
       if (!alive) { this.obsEnts[i] = null; parts.push(`-$e${i}`) }
     }
     const known = new Set(this.obsEnts.filter(x => x != null))
-    const fresh = this.living().filter(e => !known.has(e.id)).map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 24).sort((a, b) => a[0] - b[0])
+    const fresh = this.living()
+      .filter(e => !known.has(e.id) && (e.type === 'player' || !D.hostile.has(e.name) || Math.abs(e.position.y - mp.y) <= 5.5 || e.name === 'phantom' || e.name === 'ghast' || e.name === 'blaze'))
+      .map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 24).sort((a, b) => a[0] - b[0])
     for (const [, e] of fresh.slice(0, 4)) {
       if (this.obsEnts.length >= 32) break
       const i = this.obsEnts.length

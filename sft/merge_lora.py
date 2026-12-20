@@ -6,8 +6,28 @@ Merging (instead of a GGUF LoRA adapter) works for every architecture llama.cpp 
 or KDA projections and on fused expert tensors, which llama.cpp adapters may not support.
 """
 import argparse
+import os
+from pathlib import Path
 
 import torch
+
+
+def _safe_save_tokenizer(tok, out_dir: Path) -> None:
+    for fname in ("tekken.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json"):
+        p = out_dir / fname
+        if p.exists():
+            try:
+                os.chmod(p, 0o644)
+            except OSError:
+                pass
+    tok.save_pretrained(str(out_dir))
+    for fname in ("tekken.json", "tokenizer.json"):
+        p = out_dir / fname
+        if p.exists():
+            try:
+                os.chmod(p, 0o644)
+            except OSError:
+                pass
 
 
 def main():
@@ -15,16 +35,25 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--lora", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu"])
     args = ap.parse_args()
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    dt = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
+    use_cpu = args.device == "cpu" or not torch.cuda.is_available()
+    try:
+        bf16_ok = bool(not use_cpu and torch.cuda.is_bf16_supported(including_emulation=False))
+    except TypeError:
+        bf16_ok = bool(not use_cpu and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported())
+    dt = torch.bfloat16 if bf16_ok else torch.float16
+    dev_map = {"": "cpu"} if use_cpu else {"": 0}
     model = AutoModelForCausalLM.from_pretrained(args.model, trust_remote_code=True, dtype=dt,
-                                                 device_map={"": 0}, use_kernels=False)
+                                                 device_map=dev_map, use_kernels=False)
     model = PeftModel.from_pretrained(model, args.lora).merge_and_unload()
-    model.save_pretrained(args.out, safe_serialization=True)
-    tok.save_pretrained(args.out)
+    out_path = Path(args.out)
+    out_path.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(str(out_path), safe_serialization=True)
+    _safe_save_tokenizer(tok, out_path)
     print("merged ->", args.out)
 
 
