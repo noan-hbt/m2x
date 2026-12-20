@@ -19,12 +19,20 @@ from __future__ import annotations
 
 import json
 import random
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from omega_v7.decontamination import RESERVED_PLAYER_NAMES  # noqa: E402
+
 OUT_PATH = ROOT / "data" / "public_processed" / "mc_1_21_11_deep_knowledge.jsonl"
-SAFE_PLAYERS = ["Noan", "Mael", "Sacha", "Chloe", "Noah", "Leo", "Enzo", "Jade", "Nino", "Yanis"]
+SAFE_PLAYERS = ["Noan", "Mael", "Sacha", "Chloe", "Noah", "Leo", "Enzo", "Jade", "Nino", "Liam"]
+assert not ({p.lower() for p in SAFE_PLAYERS} & {p.lower() for p in RESERVED_PLAYER_NAMES}), (
+    "SAFE_PLAYERS collides with RESERVED_PLAYER_NAMES!"
+)
 
 # Curated 100% accurate Minecraft 1.21.11 gameplay knowledge base:
 # (topic, [list of natural French player questions], concise_fr_answer, detailed_fr_answer)

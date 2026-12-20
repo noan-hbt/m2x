@@ -1,0 +1,41 @@
+"""M2X OMEGA BENCH v2 — Frozen 144-Scenario Sim & Live Evaluation Suite."""
+
+from .omega_spec import (
+    BENCH_VERSION,
+    FAMILIES,
+    FAMILY_META,
+    FORBIDDEN_PLAYER_NAMES,
+    OMEGA_LIVE_NATURAL_SEED_BASE,
+    OMEGA_PLAYERS,
+    OMEGA_SEED_MAX,
+    OMEGA_SEED_MIN,
+    OMEGA_SIM_SEED_BASE,
+    TOTAL_MIRROR_SCENARIOS,
+    TOTAL_SIM_SCENARIOS,
+    aggregate_benchmark_results,
+    assert_no_forbidden_names,
+    assert_omega_seed,
+    compute_paired_gap_pp,
+    compute_strict_ok,
+    is_live_mirror_slot,
+)
+
+__all__ = [
+    "BENCH_VERSION",
+    "FAMILIES",
+    "FAMILY_META",
+    "FORBIDDEN_PLAYER_NAMES",
+    "OMEGA_LIVE_NATURAL_SEED_BASE",
+    "OMEGA_PLAYERS",
+    "OMEGA_SEED_MAX",
+    "OMEGA_SEED_MIN",
+    "OMEGA_SIM_SEED_BASE",
+    "TOTAL_MIRROR_SCENARIOS",
+    "TOTAL_SIM_SCENARIOS",
+    "aggregate_benchmark_results",
+    "assert_no_forbidden_names",
+    "assert_omega_seed",
+    "compute_paired_gap_pp",
+    "compute_strict_ok",
+    "is_live_mirror_slot",
+]

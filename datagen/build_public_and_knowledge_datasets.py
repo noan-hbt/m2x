@@ -18,7 +18,8 @@ Outputs clean native `{src, family, text, targets, id}` JSONL files into
   5. `hf_french_and_reasoning.jsonl`      — Real French multi-turn dialogues (`OpenAssistant/oasst2` FR)
                                             + short reasoning/math (`HuggingFaceTB/smol-smoltalk`)
 
-Strictly excludes bench reserved names (`Lina`, `Tomy`, `Sam`, `Kev`) and bench seeds.
+Strictly excludes all 30 reserved benchmark/demo names and reserved bench seeds
+via `omega_v7/decontamination.py`.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import hashlib
 import json
 import random
 import re
+import sys
 import time
 import urllib.parse
 from collections import Counter, defaultdict
@@ -38,6 +40,14 @@ import pyarrow.parquet as pq
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from omega_v7.decontamination import (  # noqa: E402
+    RESERVED_PLAYER_NAMES,
+    find_reserved_player_names,
+    find_reserved_seeds_in_text,
+)
+
 RAW_DIR = ROOT / "data" / "public_raw"
 OUT_DIR = ROOT / "data" / "public_processed"
 MC_DATA_DIR = (
@@ -46,8 +56,11 @@ MC_DATA_DIR = (
 # Fallback to 1.21.9 or 1.21.4 for files missing in 1.21.11 (minecraft-data uses dataPaths inheritance)
 MC_DATA_ROOT = ROOT / "node_modules" / "minecraft-data" / "minecraft-data" / "data"
 
-BANNED_PLAYERS = {"lina", "tomy", "sam", "kev"}
-SAFE_PLAYERS = ["Noan", "Mael", "Sacha", "Chloe", "Noah", "Leo", "Enzo", "Jade", "Nino", "Yanis"]
+BANNED_PLAYERS = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
+SAFE_PLAYERS = ["Noan", "Mael", "Sacha", "Chloe", "Noah", "Leo", "Enzo", "Jade", "Nino", "Liam"]
+assert not ({p.lower() for p in SAFE_PLAYERS} & BANNED_PLAYERS), (
+    "SAFE_PLAYERS collides with BANNED_PLAYERS!"
+)
 
 # Reject wiki/QA junk unrelated to Java survival gameplay
 MC_JUNK_RE = re.compile(
@@ -737,12 +750,17 @@ def build_hf_french_and_reasoning(rng: random.Random, max_smol: int = 8000) -> L
 
 def _write_jsonl(path: Path, rows: List[Dict[str, Any]]) -> Tuple[int, int]:
     path.parent.mkdir(parents=True, exist_ok=True)
+    kept = 0
     toks = 0
     with path.open("w", encoding="utf-8") as fh:
         for r in rows:
+            txt = r.get("text", "")
+            if find_reserved_player_names(txt) or find_reserved_seeds_in_text(txt):
+                continue
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-            toks += _approx_tokens(r["text"])
-    return len(rows), toks
+            kept += 1
+            toks += _approx_tokens(txt)
+    return kept, toks
 
 
 def main() -> None:

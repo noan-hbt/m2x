@@ -136,6 +136,8 @@ class Executor {
     this.untils = []
     this.untilId = 0
     this.deadline = null
+    this.activeExpectWithin = null
+    this.serverDifficulty = null
     this.progress = 0
     this.lastOk = false
     this.idle = true
@@ -568,12 +570,15 @@ class Executor {
     this.probeEv0 = this.events.length
     this.died = null
     const old = this.deadline
+    const oldExpectWithin = this.activeExpectWithin
+    this.activeExpectWithin = expect?.within ?? null
     this.deadline = t0 + 20 * 60 * 20   // 20 game minutes max per <act>
     let r = null
     try { await this.exec(stmt) } catch (e) { r = e }
     this.stopAll()
     await sleep(200)   // let the last inventory / health updates arrive
     this.deadline = old
+    this.activeExpectWithin = oldExpectWithin
     this.untils = []
     this.idle = true
     let status, cause = null, note = ''
@@ -1385,38 +1390,81 @@ class Executor {
     const facing = B.facingId(asName(a.facing) || 'north')
     this.builds.set(name, [at, facing])
     const missing = new Map()
-    const buildDeadlineMs = Date.now() + (num(a.timeout) ?? 60) * 1000
+    const explicitTimeout = num(a.timeout)
+    const timeoutSec = explicitTimeout != null
+      ? explicitTimeout
+      : Math.min(300, Math.max(60, this.activeExpectWithin ?? 60))
+    const buildDeadlineMs = Date.now() + timeoutSec * 1000
+    let total = 0
+    {
+      let p0 = null
+      for (const [l, b] of bp.cells) {
+        const q = B.toWorld(l, bp.size, at, facing)
+        const upper = p0 && p0[1] === b && pkey(p0[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
+        p0 = [q, b]
+        if (!upper && !D.isAir(b) && D.items.has(b)) total++
+      }
+    }
+    let placedOk = 0
+    let blocked = 0
+    const buildBreakdown = () => {
+      const miss = [...missing].filter(([, n]) => n > 0).map(([i, n]) => `${n} ${i}`)
+      const parts = [`placed ${placedOk}/${total}`]
+      if (blocked > 0) parts.push(`blocked ${blocked}`)
+      if (miss.length) parts.push(`missing ${miss.join(', ')}`)
+      return { parts, miss }
+    }
     let prev = null
     for (const [l, b] of bp.cells) {
       this.check()
-      if (Date.now() > buildDeadlineMs) fail('timeout', `build ${name} exceeded ${num(a.timeout) ?? 60}s`)
       const q = B.toWorld(l, bp.size, at, facing)
-      const cur = this.blockName(q)
-      if (D.isAir(cur) && D.isAir(b)) continue
       const upper = prev && prev[1] === b && pkey(prev[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
       prev = [q, b]
-      if (cur === b || upper) continue
-      if (!D.passable(cur) || D.isAir(b)) {
-        if (!D.isAir(cur) && !D.isLiquid(cur)) await this.mineAt(q, null)
-        if (D.isAir(b)) continue
+      if (upper) continue
+      const isAirTarget = D.isAir(b)
+      const it = !isAirTarget && D.items.has(b) ? b : null
+      if (Date.now() > buildDeadlineMs) {
+        const { parts } = buildBreakdown()
+        fail('timeout', `build ${name} exceeded ${timeoutSec}s (${parts.join(', ')})`)
       }
-      const it = D.items.has(b) ? b : null
+      const cur = this.blockName(q)
+      if (isAirTarget) {
+        if (!D.isAir(cur) && !D.isLiquid(cur)) {
+          try { await this.mineAt(q, null) } catch (e) {
+            if (e instanceof Halt && e.kind === 'fail') { blocked++; continue }
+            throw e
+          }
+        }
+        continue
+      }
       if (!it) continue
+      if (cur === b) { placedOk++; continue }
+      if (!D.passable(cur)) {
+        if (!D.isAir(cur) && !D.isLiquid(cur)) {
+          try { await this.mineAt(q, null) } catch (e) {
+            if (e instanceof Halt && e.kind === 'fail') { blocked++; continue }
+            throw e
+          }
+        }
+      }
       if (!this.count1(it)) { missing.set(it, (missing.get(it) || 0) + 1); continue }
       const me = this.me()
       if (pkey(q) === pkey(me) || pkey(q) === pkey([me[0], me[1] + 1, me[2]])) {
         try { await this.gotoXZ(q[0] + 2, q[2] + 2, 1) } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
       }
       try { await this.placeAt(q, it) } catch (e) {
-        if (e instanceof Halt && e.kind === 'fail') { missing.set(it, missing.get(it) || 0); continue }
+        if (e instanceof Halt && e.kind === 'fail') { blocked++; continue }
         throw e
       }
       this.placed.add(pkey(q))
       if (b === 'chest' && !this.chests.some(c => pkey(c) === pkey(q))) { this.chests.push(q); this.chestInv.set(pkey(q), []) }
       this.progress++
+      placedOk++
     }
-    const miss = [...missing].filter(([, n]) => n > 0).map(([i, n]) => `${n} ${i}`)
-    if (miss.length) fail('missing_items', `missing ${miss.join(', ')}`)
+    const { parts, miss } = buildBreakdown()
+    if (miss.length || blocked > 0 || placedOk < total) {
+      fail(miss.length ? 'missing_items' : 'unreachable', parts.join(', '))
+    }
   }
 
   async equipBestArmor () {
@@ -2120,17 +2168,29 @@ class Executor {
         const want = v.v ?? 20
         await this.cmd(`/effect give ${me} saturation 1 255 true`, 400)
         if (want < 20) {
-          await this.cmd('/difficulty easy', 200)   // peaceful refills the hunger bar: the drain would never stick
-          await this.cmd(`/effect give ${me} hunger 60 255 true`)
-          const t = Date.now()
-          while (bot.food > want && Date.now() - t < 30000) await sleep(100)
-          await this.cmd(`/effect clear ${me} hunger`)
+          const prevDiff = bot.game?.difficulty || this.serverDifficulty || null
+          const needSwitch = !prevDiff || prevDiff === 'peaceful'
+          if (needSwitch) await this.cmd('/difficulty easy', 200)   // peaceful refills the hunger bar: the drain would never stick
+          try {
+            await this.cmd(`/effect give ${me} hunger 60 255 true`)
+            const t = Date.now()
+            while (bot.food > want && Date.now() - t < 30000) await sleep(100)
+          } finally {
+            await this.cmd(`/effect clear ${me} hunger`)
+            if (needSwitch && prevDiff && prevDiff !== 'easy') {
+              await this.cmd(`/difficulty ${prevDiff}`, 200)
+            }
+          }
         }
         return
       }
       case 'sat': return   // no command sets saturation directly; ignored on the server
       case 'rain': return this.cmd(`/weather ${v.on === false ? 'clear' : 'rain'}`, 300)
-      case 'peaceful': return this.cmd(`/difficulty ${v.on === false ? 'easy' : 'peaceful'}`, 300)
+      case 'peaceful': {
+        const diff = v.on === false ? 'easy' : 'peaceful'
+        this.serverDifficulty = diff
+        return this.cmd(`/difficulty ${diff}`, 300)
+      }
       case 'spawning': return this.cmd(`/gamerule spawn_monsters ${v.on !== false}`, 200)
       case 'interrupts': this.interrupts = { hurt: !!v.hurt, hostile: Number(v.hostile ?? 0) }; return
       case 'probe': this.probe = { on: v.on ?? true, halt: Number(v.halt ?? 0), at: Number(v.at ?? 0), after: Number(v.after ?? 0) }; return
@@ -2140,6 +2200,15 @@ class Executor {
         if (!p) { const m = this.me(); p = [m[0] + Number(v.dist ?? 8), m[1], m[2]] }
         const fields = []
         if (v.baby) fields.push('Age:-24000')
+        const rawAggro = typeof v.aggro === 'string' && v.aggro.trim()
+          ? v.aggro.trim()
+          : (typeof v.target === 'string' && v.target.trim()
+              ? v.target.trim()
+              : (v.aggro ? me : null))
+        const aggroTarget = rawAggro && /^[A-Za-z0-9_]{1,32}$/.test(rawAggro) ? rawAggro : null
+        if (aggroTarget) {
+          fields.push('PersistenceRequired:1b', 'Tags:["m2x_aggro"]', 'attributes:[{id:"minecraft:follow_range",base:48.0d}]')
+        }
         if (v.mob === 'villager') {
           const profession = v.profession ?? 'farmer'
           const offers = D.mc.farm.trades[profession]
@@ -2149,7 +2218,12 @@ class Executor {
           fields.push(`VillagerData:{profession:"minecraft:${profession}",type:"minecraft:plains",level:1}`,
             `Offers:{Recipes:[${recipes.join(',')}]}`)
         }
-        return this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5} {${fields.join(',')}}`, 300)
+        await this.cmd(`/summon ${v.mob} ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5} {${fields.join(',')}}`, 300)
+        if (aggroTarget) {
+          await this.cmd(`/damage @e[tag=m2x_aggro,limit=1,sort=nearest] 0.1 minecraft:player_attack by ${aggroTarget}`, 150)
+          await this.cmd('/tag @e[tag=m2x_aggro] remove m2x_aggro', 100)
+        }
+        return
       }
       case 'clear_mobs':
         await this.cmd('/kill @e[type=!player,type=!item]', 300)

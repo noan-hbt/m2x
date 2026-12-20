@@ -5,8 +5,8 @@ Strict zero-tolerance verification CLI for any M2X Genesis JSONL dataset:
   - 0 `<say>` after `<act>` (or `<q>`) in any turn
   - 0 fabricated `<obs>` (checks `t `, `body `, `inv `, `blocks`, forbids `biome=` and `<item> xN` in `inv`)
   - 0 `<res> invalid` lines
-  - 0 forbidden bench seeds (`900000..999999`, `810000..819999`)
-  - 0 forbidden bench player names (`Lina, Tomy, Sam, Kev, Camille, Remy, Eva, Lucas, Clara, Paul, Emma, Alice, Bob`)
+  - 0 forbidden bench seeds (`900000..999999`, `810000..819999`, `750000..759999`, `850000..859999`, `3918172127`)
+  - 0 forbidden bench player names (all 30 reserved names from `omega_v7/decontamination.py`)
   - 0 `same_fail` loops (same `<act>` failing consecutively with the same failure code)
   - Reports `wood_first %`, `no_act %`, `same_fail` count, `max_template_repeat`, token estimate, family counts.
   - Exits non-zero (1) if ANY hard gate fails.
@@ -26,14 +26,20 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "dsl"))
 import parse  # noqa: E402
-
-FORBIDDEN_NAMES = (
-    "Lina", "Tomy", "Sam", "Kev", "Camille", "Remy", "Eva",
-    "Lucas", "Clara", "Paul", "Emma", "Alice", "Bob",
+from omega_v7.decontamination import (  # noqa: E402
+    RESERVED_PLAYER_NAMES,
+    RESERVED_SEED_RANGES,
+    find_reserved_player_names,
+    find_reserved_seeds_in_text,
+    is_reserved_seed,
 )
-FORBIDDEN_NAME_RE = re.compile(r"\b(?:" + "|".join(FORBIDDEN_NAMES) + r")\b")
+
+FORBIDDEN_NAMES = RESERVED_PLAYER_NAMES
+FORBIDDEN_NAME_RE = re.compile(r"\b(?:" + "|".join(FORBIDDEN_NAMES) + r")\b", re.IGNORECASE)
 
 WOOD_FIRST_RE = re.compile(r"^<act>\s+(?:repeat\(\d+\)\s+)?(?:seq\[)?(?:chop\b|mine\s+(?:\w+_log|tag:logs)\b)")
 INV_FABRICATED_RE = re.compile(r"\b[a-z][a-z0-9_]*\s+x\d+\b")
@@ -43,9 +49,7 @@ MODEL_PREFIXES = ("<think>", "<meta>", "<say>", "<say @", "<q>", "<act>", "<eot>
 
 
 def is_forbidden_seed(seed: Any) -> bool:
-    if not isinstance(seed, int):
-        return False
-    return (900000 <= seed <= 999999) or (810000 <= seed <= 819999)
+    return is_reserved_seed(seed)
 
 
 def extract_texts(rec: Dict[str, Any]) -> List[str]:
@@ -174,11 +178,16 @@ def check_file(paths: List[Path], max_errors: int = 15) -> Dict[str, Any]:
                 for text in texts:
                     total_chars += len(text)
 
-                    # Forbidden player names check
-                    m_name = FORBIDDEN_NAME_RE.search(text)
-                    if m_name:
+                    # Embedded reserved seeds check in text
+                    for embedded_seed in find_reserved_seeds_in_text(text):
+                        forbidden_seed_count += 1
+                        add_err(f"{path.name}:{line_no} forbidden_seed_in_text={embedded_seed}")
+
+                    # Forbidden player names check (all 30 reserved names, NFKC + accent-folded, vanilla MC safe)
+                    bad_names = find_reserved_player_names(text)
+                    if bad_names:
                         forbidden_name_count += 1
-                        add_err(f"{path.name}:{line_no} forbidden_name={m_name.group(0)!r}")
+                        add_err(f"{path.name}:{line_no} forbidden_name={bad_names[0]!r}")
 
                     lines = text.splitlines()
                     has_obs = any(l.strip() == "<obs>" for l in lines)
