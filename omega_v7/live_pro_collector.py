@@ -542,6 +542,10 @@ class ProTeacherBrain:
                 continue
 
             sanitized = sanitize_teacher_output(raw)
+            if sanitized.strip() == "<eot>":
+                retry_err = "empty_turn: do NOT emit bare <eot> when an active mission/chat order is pending; emit a real <act> or <q> ending with <eot>"
+                self.retry_count += 1
+                continue
             v = dual_validate_turn(sanitized, ctx=ctx, js_validator=self.js_validator)
             if v["ok"]:
                 ms = (time.perf_counter() - t_start) * 1000.0
@@ -1375,7 +1379,7 @@ def run_live_episode(
     try:
         # 1. Connect 1..3 concurrent Mineflayer bots to isolated MC 1.21.11 server
         for bn in active_bots:
-            client = Real(host=host, port=port, user=bn, rpc_timeout=90.0)
+            client = Real(host=host, port=port, user=bn, rpc_timeout=180.0)
             real_clients.append(client)
 
         primary = real_clients[0]
@@ -1594,30 +1598,40 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 srv.start()
 
             for ep_idx, mission in enumerate(selected, start=1):
-                if use_live:
-                    recs = run_live_episode(
-                        mission,
-                        host=args.mc_host,
-                        port=eff_port,
-                        teacher=args.teacher,
-                        model_override=args.model_override,
-                        bot_names=bot_names,
-                        max_turns=args.max_turns,
-                        tps_warnings_fn=(srv.pop_tps_warnings if srv else None),
-                        js_validator=jv,
-                        decontam_index=decontam_idx,
+                try:
+                    if use_live:
+                        recs = run_live_episode(
+                            mission,
+                            host=args.mc_host,
+                            port=eff_port,
+                            teacher=args.teacher,
+                            model_override=args.model_override,
+                            bot_names=bot_names,
+                            max_turns=args.max_turns,
+                            tps_warnings_fn=(srv.pop_tps_warnings if srv else None),
+                            js_validator=jv,
+                            decontam_index=decontam_idx,
+                        )
+                    else:
+                        rec = run_dry_run_sim_episode(
+                            mission,
+                            teacher=args.teacher,
+                            model_override=args.model_override,
+                            bot_name=bot_names[0],
+                            max_turns=args.max_turns,
+                            js_validator=jv,
+                            decontam_index=decontam_idx,
+                        )
+                        recs = [rec]
+                except (TimeoutError, RuntimeError, OSError) as exc:
+                    total_rejected += 1
+                    print(
+                        f"[live_pro_collector] ep={ep_idx}/{len(selected)} mission={mission.mission_id} "
+                        f"teacher={args.teacher} SKIPPED after transient error: {exc}",
+                        file=sys.stderr,
+                        flush=True,
                     )
-                else:
-                    rec = run_dry_run_sim_episode(
-                        mission,
-                        teacher=args.teacher,
-                        model_override=args.model_override,
-                        bot_name=bot_names[0],
-                        max_turns=args.max_turns,
-                        js_validator=jv,
-                        decontam_index=decontam_idx,
-                    )
-                    recs = [rec]
+                    continue
 
                 w_cnt, r_cnt = append_verified_records(recs, output_path=args.out)
                 total_written += w_cnt
