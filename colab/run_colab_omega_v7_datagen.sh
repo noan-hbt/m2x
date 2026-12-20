@@ -16,7 +16,9 @@ free -h
 nvidia-smi || true
 
 mkdir -p "$WORK_DIR"
-if [ -d "$WORK_DIR/.git" ]; then
+if [ -f "$WORK_DIR/omega_v7/demo.py" ]; then
+  echo "[OK] Using uploaded workspace at $WORK_DIR"
+elif [ -d "$WORK_DIR/.git" ]; then
   git -C "$WORK_DIR" fetch origin main
   git -C "$WORK_DIR" reset --hard origin/main
 else
@@ -41,7 +43,8 @@ pip install -q --upgrade pip maturin datasets huggingface_hub pyarrow requests
 
 echo "=== [2/6] Building Rust simulator m2x_sim ==="
 cd "$WORK_DIR/sim"
-maturin develop --release
+maturin build --release -i "$(which python3)"
+pip install -q --force-reinstall --no-deps target/wheels/*.whl
 cd "$WORK_DIR"
 python3 -B omega_v7/demo.py >/dev/null
 echo "[OK] Rust m2x_sim + Python + Node JS parity verified!"
