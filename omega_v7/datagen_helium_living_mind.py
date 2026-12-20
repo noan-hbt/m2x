@@ -400,6 +400,142 @@ class AgyHeliumClient:
         }
 
 
+ALLOWED_CODEX_MODELS: Tuple[str, ...] = (
+    "gpt-6.2-sol",
+    "gpt-6.3-astra",
+    "gpt-5.4-mini",
+    "gpt-5.4",
+    "gpt-5.2",
+)
+
+
+def validate_codex_model(model: str) -> str:
+    """Enforce approved OpenAI Codex models (NO Claude, NO OpenRouter)."""
+    clean = str(model).strip()
+    low = clean.lower()
+    if any(bad in low for bad in ("claude", "anthropic", "openrouter", "sonnet", "opus", "haiku")):
+        raise ValueError(f"Forbidden model '{clean}': NO Claude or OpenRouter allowed.")
+    if clean not in ALLOWED_CODEX_MODELS:
+        raise ValueError(f"Unsupported codex model '{clean}'. Allowed: {sorted(ALLOWED_CODEX_MODELS)}")
+    return clean
+
+
+class CodexCliClient:
+    """Thread-safe `codex exec` wrapper (e.g. gpt-6.2-sol medium) with clean `-o` output capture."""
+
+    def __init__(
+        self,
+        model: str = "gpt-6.2-sol",
+        effort: str = "medium",
+        codex_path: Optional[str] = None,
+        timeout_s: float = 120.0,
+        max_retries: int = 2,
+    ) -> None:
+        self.model = validate_codex_model(model)
+        self.effort = str(effort).strip().lower() or "medium"
+        self.codex_path = codex_path or shutil.which("codex") or r"C:\Users\noanh\AppData\Local\Programs\OpenAI\Codex\bin\codex.exe"
+        self.timeout_s = float(timeout_s)
+        self.max_retries = max(0, int(max_retries))
+
+        self._lock = threading.Lock()
+        self.calls_total = 0
+        self.calls_ok = 0
+        self.calls_failed = 0
+        self.latencies_s: List[float] = []
+        self.total_out_chars = 0
+
+    def generate_json(self, prompt: str, *, model_override: Optional[str] = None) -> Dict[str, Any]:
+        import tempfile
+
+        use_model = validate_codex_model(model_override or self.model)
+        last_err: Optional[Exception] = None
+        for attempt in range(self.max_retries + 1):
+            tmp_fd, tmp_name = tempfile.mkstemp(prefix="m2x_codex_", suffix=".txt")
+            os.close(tmp_fd)
+            tmp_path = Path(tmp_name)
+            cmd = [
+                self.codex_path,
+                "exec",
+                "-m",
+                use_model,
+                "-c",
+                f'model_reasoning_effort="{self.effort}"',
+                "-c",
+                "mcp_servers={}",
+                "--ephemeral",
+                "--skip-git-repo-check",
+                "-s",
+                "read-only",
+                "-o",
+                str(tmp_path),
+                "-",
+            ]
+            t0 = time.monotonic()
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    input=prompt,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=self.timeout_s,
+                    cwd=str(ROOT),
+                )
+                dt = time.monotonic() - t0
+                with self._lock:
+                    self.calls_total += 1
+                    self.latencies_s.append(dt)
+                raw_out = tmp_path.read_text(encoding="utf-8", errors="replace").strip() if tmp_path.exists() else ""
+                if not raw_out:
+                    raw_out = (proc.stdout or "").strip()
+                if proc.returncode != 0 and not raw_out:
+                    err_msg = (proc.stderr or proc.stdout or "").strip()[:240]
+                    raise RuntimeError(f"codex exit={proc.returncode}: {err_msg}")
+                parsed = extract_json_object(raw_out)
+                with self._lock:
+                    self.calls_ok += 1
+                    self.total_out_chars += len(raw_out)
+                return parsed
+            except Exception as exc:
+                last_err = exc
+                with self._lock:
+                    self.calls_failed += 1
+                if attempt < self.max_retries:
+                    time.sleep(min(2.0 * (attempt + 1), 5.0))
+            finally:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        raise RuntimeError(f"Codex CLI failed after {self.max_retries + 1} attempts: {last_err}")
+
+    def stats(self, elapsed_wall_s: float) -> Dict[str, Any]:
+        with self._lock:
+            lats = sorted(self.latencies_s)
+            total = self.calls_total
+            ok = self.calls_ok
+            failed = self.calls_failed
+            out_chars = self.total_out_chars
+        p50 = round(statistics.median(lats), 3) if lats else 0.0
+        p95_idx = min(len(lats) - 1, int(math.ceil(0.95 * len(lats))) - 1) if lats else 0
+        p95 = round(lats[p95_idx], 3) if lats else 0.0
+        wall = max(0.001, elapsed_wall_s)
+        return {
+            "backend": "codex",
+            "model": self.model,
+            "effort": self.effort,
+            "calls_total": total,
+            "calls_ok": ok,
+            "calls_failed": failed,
+            "calls_per_sec": round(ok / wall, 3),
+            "latency_p50_s": p50,
+            "latency_p95_s": p95,
+            "est_output_tokens": out_chars // 4,
+            "est_output_tok_per_sec": round((out_chars / 4.0) / wall, 2),
+        }
+
+
 # ---------------------------------------------------------------------------
 # 3. DUAL PYTHON + JS PARSER VALIDATOR (dsl/parse.py + dsl/parse.js)
 # ---------------------------------------------------------------------------
@@ -2157,7 +2293,12 @@ def run_swarm(
     """Run the parallel Helium Living-Mind + DPO generation swarm with checkpointed resume."""
     if workers < 1 or workers > MAX_SAFE_WORKERS:
         raise ValueError(f"--workers must be in 1..{MAX_SAFE_WORKERS} (got {workers})")
-    validate_helium_model(model)
+    if backend is None:
+        validate_helium_model(model)
+    elif isinstance(backend, CodexCliClient):
+        validate_codex_model(model)
+    else:
+        validate_helium_model(model)
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2468,16 +2609,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         description="M2X OMEGA v7.1 — Helium Living-Mind, Persona & Same-State DPO Swarm"
     )
     ap.add_argument(
+        "--cli-backend",
+        default="agy",
+        choices=["agy", "codex"],
+        help="CLI teacher backend: agy (Gemini Helium) or codex (OpenAI gpt-6.2-sol, etc.)",
+    )
+    ap.add_argument(
         "--model",
         default="gemini-helium-medium",
-        choices=sorted(ALLOWED_HELIUM_MODELS),
-        help="Gemini Helium model via local agy CLI (NO Claude, NO OpenRouter)",
+        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_CODEX_MODELS)),
+        help="Teacher model slug (NO Claude, NO OpenRouter)",
+    )
+    ap.add_argument(
+        "--effort",
+        default="medium",
+        choices=["low", "medium", "high"],
+        help="Reasoning effort for codex backend (default: medium)",
     )
     ap.add_argument(
         "--workers",
         type=int,
         default=6,
-        help=f"Parallel agy workers (1..{MAX_SAFE_WORKERS}, default 6)",
+        help=f"Parallel CLI workers (1..{MAX_SAFE_WORKERS}, default 6)",
     )
     ap.add_argument("--target-sft", type=int, default=60, help="Target Living-Mind SFT episodes (L1..L5)")
     ap.add_argument("--target-dpo", type=int, default=40, help="Target Same-State DPO pairs (L6)")
@@ -2492,6 +2645,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--no-js-parser", action="store_true", help="Disable Node parse.js cross-check")
     args = ap.parse_args(argv)
 
+    cli_backend = None
+    if args.cli_backend == "codex":
+        cli_backend = CodexCliClient(model=args.model, effort=args.effort)
+
     report = run_swarm(
         out_dir=args.out_dir,
         target_sft=args.target_sft,
@@ -2500,6 +2657,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         model=args.model,
         resume=args.resume,
         rng_seed=args.seed,
+        backend=cli_backend,
         use_js_parser=not args.no_js_parser,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
