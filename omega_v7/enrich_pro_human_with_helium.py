@@ -69,17 +69,23 @@ from omega_v7.cognitive_pilot import (  # noqa: E402
     sheet_ctx,
 )
 from omega_v7.datagen_helium_living_mind import (  # noqa: E402
+    ALLOWED_CODEX_MODELS,
+    ALLOWED_COMMANDCODE_MODELS,
     ALLOWED_HELIUM_MODELS,
     AgyHeliumClient,
     BANNED_SAY_SUBSTRINGS,
     BANNED_THINK_EXACT,
     ClicheTracker,
+    CodexCliClient,
+    CommandCodeCliClient,
     DualDslValidator,
     MAX_SAFE_WORKERS,
     build_agy_command,
     load_chat_corpus_samples,
     normalize_maax_casual_fr,
     normalize_think_phrase,
+    validate_codex_model,
+    validate_commandcode_model,
     validate_helium_model,
     validate_maax_say,
     validate_player_chat,
@@ -1372,7 +1378,14 @@ def run_enrichment(
     """Run parallel Helium cognitive enrichment with checkpointed resume and full audit."""
     if workers < 1 or workers > MAX_SAFE_WORKERS:
         raise ValueError(f"--workers must be in 1..{MAX_SAFE_WORKERS} (got {workers})")
-    validate_helium_model(model)
+    if backend is None:
+        validate_helium_model(model)
+    elif isinstance(backend, CommandCodeCliClient):
+        validate_commandcode_model(model)
+    elif isinstance(backend, CodexCliClient):
+        validate_codex_model(model)
+    else:
+        validate_helium_model(model)
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1657,10 +1670,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Output directory for enriched JSONL, checkpoint, and report",
     )
     ap.add_argument(
+        "--cli-backend",
+        default="agy",
+        choices=["agy", "commandcode", "codex"],
+        help="CLI backend: agy (Gemini Helium), commandcode (deepseek-v4.1-flash w/ --resume cache), or codex",
+    )
+    ap.add_argument(
         "--model",
         default="gemini-helium-medium",
-        choices=sorted(ALLOWED_HELIUM_MODELS),
-        help="Gemini Helium model via local agy CLI (NO Claude, NO OpenRouter)",
+        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_COMMANDCODE_MODELS) | set(ALLOWED_CODEX_MODELS)),
+        help="Teacher model slug (NO OpenRouter)",
+    )
+    ap.add_argument(
+        "--max-session-turns",
+        type=int,
+        default=18,
+        help="For commandcode backend: reuse session via --resume up to N calls (99.3% cache hit)",
     )
     ap.add_argument(
         "--workers",
@@ -1687,6 +1712,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"[ERROR] No input files matched ({args.input or DEFAULT_INPUT_GLOB})", file=sys.stderr)
         return 1
 
+    cli_backend = None
+    if args.cli_backend == "commandcode":
+        cli_backend = CommandCodeCliClient(
+            model=args.model,
+            max_session_turns=args.max_session_turns,
+            timeout_s=args.timeout,
+        )
+    elif args.cli_backend == "codex":
+        cli_backend = CodexCliClient(model=args.model, timeout_s=args.timeout)
+
     report = run_enrichment(
         input_paths=input_files,
         out_dir=args.out_dir,
@@ -1698,6 +1733,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         max_retries=args.max_retries,
         timeout_s=args.timeout,
         rng_seed=args.seed,
+        backend=cli_backend,
         use_js_parser=not args.no_js_parser,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))

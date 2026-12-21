@@ -411,6 +411,235 @@ ALLOWED_CODEX_MODELS: Tuple[str, ...] = (
     "gpt-5.2",
 )
 
+ALLOWED_COMMANDCODE_MODELS: Tuple[str, ...] = (
+    "deepseek/deepseek-v4.1-flash",
+    "deepseek/deepseek-v4.1-flash-fast",
+    "deepseek/deepseek-v4.1-flash-ultrafast",
+    "deepseek/deepseek-v4-flash",
+    "deepseek/deepseek-v4-flash-fast",
+    "deepseek/deepseek-v4-pro",
+    "qwen/qwen3.8-flash",
+    "qwen/qwen3.7-flash",
+    "z-ai/glm-5.3-flash",
+    "z-ai/glm-5.3-flashx",
+    "minimax/minimax-m3.1-flash",
+    "xiaomi/mimo-v2.6-flash",
+    "recursive/flint-v1.1:free",
+    "reflection/beam-contributor:free",
+    "stealth/glyph-cluster:free",
+    "stealth/crux-alpha:free",
+)
+
+
+def validate_commandcode_model(model: str) -> str:
+    """Validate approved Command Code models (NO OpenRouter)."""
+    clean = str(model).strip()
+    low = clean.lower()
+    if "openrouter" in low:
+        raise ValueError(f"Forbidden model '{clean}': OpenRouter is blocked.")
+    if clean not in ALLOWED_COMMANDCODE_MODELS:
+        raise ValueError(
+            f"Unsupported commandcode model '{clean}'. Allowed: {sorted(ALLOWED_COMMANDCODE_MODELS)}"
+        )
+    return clean
+
+
+class CommandCodeCliClient:
+    """Thread-safe `commandcode` CLI wrapper with per-worker `--resume <sessionId>` caching.
+
+    Empirically verified on `deepseek/deepseek-v4.1-flash`:
+      - `--no-session` hits only ~38% cache (~9,600 uncached input tokens every call).
+      - `--resume <sessionId>` hits ~99.3% cache (~111 uncached input tokens!).
+    Each worker thread keeps its own session ID and rotates cleanly every
+    `max_session_turns` calls (default 18) so context never bloats or repeats clichés.
+    """
+
+    def __init__(
+        self,
+        model: str = "deepseek/deepseek-v4.1-flash",
+        *,
+        max_session_turns: int = 18,
+        commandcode_path: Optional[str] = None,
+        timeout_s: float = 90.0,
+        max_retries: int = 2,
+    ) -> None:
+        self.model = validate_commandcode_model(model)
+        self.max_session_turns = max(1, int(max_session_turns))
+        self.exe = (
+            commandcode_path
+            or shutil.which("commandcode.cmd")
+            or shutil.which("commandcode")
+            or r"C:\Users\noanh\AppData\Roaming\npm\commandcode.cmd"
+        )
+        self.timeout_s = float(timeout_s)
+        self.max_retries = max(0, int(max_retries))
+
+        self._tls = threading.local()
+        self._lock = threading.Lock()
+        self.calls_total = 0
+        self.calls_ok = 0
+        self.calls_failed = 0
+        self.sessions_created = 0
+        self.latencies_s: List[float] = []
+        self.total_out_chars = 0
+        self.total_input_tokens = 0
+        self.total_cache_read_tokens = 0
+        self.total_output_tokens = 0
+
+    def _get_session(self) -> Tuple[Optional[str], int]:
+        sid = getattr(self._tls, "session_id", None)
+        turns = int(getattr(self._tls, "session_turns", 0))
+        if sid and turns >= self.max_session_turns:
+            self._tls.session_id = None
+            self._tls.session_turns = 0
+            return None, 0
+        return sid, turns
+
+    def _parse_ndjson_result(self, stdout: str) -> Tuple[str, Optional[str], Dict[str, Any]]:
+        final_text = ""
+        session_id: Optional[str] = None
+        usage: Dict[str, Any] = {}
+        for line in (stdout or "").splitlines():
+            s = line.strip()
+            if not s.startswith("{"):
+                continue
+            try:
+                ev = json.loads(s)
+            except Exception:
+                continue
+            if ev.get("sessionId") and not session_id:
+                session_id = str(ev["sessionId"])
+            if ev.get("type") == "result":
+                if ev.get("finalText") is not None:
+                    final_text = str(ev["finalText"]).strip()
+                if ev.get("sessionId"):
+                    session_id = str(ev["sessionId"])
+                if isinstance(ev.get("usage"), dict):
+                    usage = ev["usage"]
+            elif ev.get("type") == "event":
+                inner = ev.get("event") or {}
+                if inner.get("type") == "run_end":
+                    res = inner.get("result") or {}
+                    if not final_text and res.get("finalText") is not None:
+                        final_text = str(res["finalText"]).strip()
+                    if not usage and isinstance(res.get("usage"), dict):
+                        usage = res["usage"]
+        return final_text, session_id, usage
+
+    def generate_json(self, prompt: str, *, model_override: Optional[str] = None) -> Dict[str, Any]:
+        use_model = validate_commandcode_model(model_override or self.model)
+        safe_prompt = (
+            "IMPORTANT: Do NOT call any tools. Treat this as an independent task; "
+            "ignore any previous task's names/facts and reply ONLY with the requested JSON object.\n\n"
+            + prompt
+        )
+        last_err: Optional[Exception] = None
+        for attempt in range(self.max_retries + 1):
+            sid, turns = self._get_session()
+            cmd = [
+                self.exe,
+                "-m",
+                use_model,
+                "--skip-onboarding",
+                "--no-skills",
+                "--no-plugins",
+                "--safe-mode",
+                "--no-auto-update",
+                "--max-turns",
+                "1",
+                "--output-format",
+                "json",
+            ]
+            if sid:
+                cmd.extend(["--resume", sid])
+            cmd.append("-p")
+
+            t0 = time.monotonic()
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    input=safe_prompt,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=self.timeout_s,
+                    cwd=str(ROOT),
+                )
+                dt = time.monotonic() - t0
+                final_text, new_sid, usage = self._parse_ndjson_result(proc.stdout)
+                with self._lock:
+                    self.calls_total += 1
+                    self.latencies_s.append(dt)
+                    if not sid:
+                        self.sessions_created += 1
+                    self.total_input_tokens += int(usage.get("inputTokens") or 0)
+                    self.total_cache_read_tokens += int(usage.get("cacheReadTokens") or 0)
+                    self.total_output_tokens += int(usage.get("outputTokens") or 0)
+
+                if proc.returncode != 0 and not final_text:
+                    # Drop possibly stale session ID before retrying
+                    self._tls.session_id = None
+                    self._tls.session_turns = 0
+                    err_msg = (proc.stderr or proc.stdout or "").strip()[:240]
+                    raise RuntimeError(f"commandcode exit={proc.returncode}: {err_msg}")
+
+                if new_sid:
+                    self._tls.session_id = new_sid
+                    self._tls.session_turns = turns + 1
+                else:
+                    self._tls.session_id = None
+                    self._tls.session_turns = 0
+
+                parsed = extract_json_object(final_text)
+                with self._lock:
+                    self.calls_ok += 1
+                    self.total_out_chars += len(final_text)
+                return parsed
+            except Exception as exc:
+                last_err = exc
+                with self._lock:
+                    self.calls_failed += 1
+                if attempt < self.max_retries:
+                    time.sleep(min(1.5 * (attempt + 1), 4.0))
+        raise RuntimeError(f"CommandCode CLI failed after {self.max_retries + 1} attempts: {last_err}")
+
+    def stats(self, elapsed_wall_s: float) -> Dict[str, Any]:
+        with self._lock:
+            lats = sorted(self.latencies_s)
+            total = self.calls_total
+            ok = self.calls_ok
+            failed = self.calls_failed
+            out_chars = self.total_out_chars
+            inp = self.total_input_tokens
+            cread = self.total_cache_read_tokens
+            otok = self.total_output_tokens
+            sess = self.sessions_created
+        p50 = round(statistics.median(lats), 3) if lats else 0.0
+        p95_idx = min(len(lats) - 1, int(math.ceil(0.95 * len(lats))) - 1) if lats else 0
+        p95 = round(lats[p95_idx], 3) if lats else 0.0
+        wall = max(0.001, elapsed_wall_s)
+        cache_pct = round(100.0 * cread / max(1, inp), 2) if inp else 0.0
+        return {
+            "backend": "commandcode",
+            "model": self.model,
+            "max_session_turns": self.max_session_turns,
+            "sessions_created": sess,
+            "calls_total": total,
+            "calls_ok": ok,
+            "calls_failed": failed,
+            "calls_per_sec": round(ok / wall, 3),
+            "latency_p50_s": p50,
+            "latency_p95_s": p95,
+            "input_tokens": inp,
+            "cache_read_tokens": cread,
+            "uncached_input_tokens": max(0, inp - cread),
+            "cache_hit_pct": cache_pct,
+            "output_tokens": otok,
+            "est_output_tokens": out_chars // 4,
+            "est_output_tok_per_sec": round((out_chars / 4.0) / wall, 2),
+        }
+
 
 def validate_codex_model(model: str) -> str:
     """Enforce approved OpenAI Codex models (NO Claude, NO OpenRouter)."""
@@ -2300,6 +2529,8 @@ def run_swarm(
         validate_helium_model(model)
     elif isinstance(backend, CodexCliClient):
         validate_codex_model(model)
+    elif isinstance(backend, CommandCodeCliClient):
+        validate_commandcode_model(model)
     else:
         validate_helium_model(model)
 
@@ -2614,14 +2845,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument(
         "--cli-backend",
         default="agy",
-        choices=["agy", "codex"],
-        help="CLI teacher backend: agy (Gemini Helium) or codex (OpenAI gpt-6.2-sol, etc.)",
+        choices=["agy", "codex", "commandcode"],
+        help="CLI teacher backend: agy (Gemini Helium/Sonnet), codex (gpt-6.2-sol), or commandcode (deepseek-v4.1-flash w/ --resume cache)",
     )
     ap.add_argument(
         "--model",
         default="gemini-helium-medium",
-        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_CODEX_MODELS)),
-        help="Teacher model slug (NO Claude, NO OpenRouter)",
+        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_CODEX_MODELS) | set(ALLOWED_COMMANDCODE_MODELS)),
+        help="Teacher model slug (NO OpenRouter)",
+    )
+    ap.add_argument(
+        "--max-session-turns",
+        type=int,
+        default=18,
+        help="For commandcode backend: reuse session via --resume up to N calls before rotating (99.3% cache hit!)",
     )
     ap.add_argument(
         "--effort",
@@ -2651,6 +2888,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     cli_backend = None
     if args.cli_backend == "codex":
         cli_backend = CodexCliClient(model=args.model, effort=args.effort)
+    elif args.cli_backend == "commandcode":
+        cli_backend = CommandCodeCliClient(model=args.model, max_session_turns=args.max_session_turns)
 
     report = run_swarm(
         out_dir=args.out_dir,
