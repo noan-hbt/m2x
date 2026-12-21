@@ -216,6 +216,8 @@ DSL_CHEATSHEET = """M2X DSL v3 STRICT SYNTAX:
 - Valid expect conditions:
   ok | day | night | have(ITEM)>=+N | have(ITEM)>=N | have(ITEM)==0 | have(tag:logs)>=+N | food>=+1 | hp>=16 | dist(#player.NAME)<=4 | hostile>=12
 - Valid durations: 4s, 8s, 12s, 18s, 25s, 40s, 60s, 2m, 6m
+- Exact ore drops (for expect:): stone->cobblestone, iron_ore->raw_iron, coal_ore->coal, copper_ore->raw_copper, gold_ore->raw_gold, diamond_ore->diamond (NEVER expect have(iron_ore)>=+1 without silk touch!)
+- When replying in FR, prefer FR <think> too (concise 6-16 words).
 - NEVER invent <res>, <ev>, <obs>, or <d>. NEVER use $b/$e/$c refs not present in <obs>."""
 
 

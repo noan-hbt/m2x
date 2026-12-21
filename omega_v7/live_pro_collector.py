@@ -98,6 +98,11 @@ TEACHER_SPECS: Dict[str, Dict[str, str]] = {
         "model": "sonnet",
         "role": "claude2_sonnet_5_5_pro_teacher",
     },
+    "deepseek": {
+        "cli": "commandcode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "role": "fast_cached_deepseek_pro_teacher",
+    },
     "astra": {
         "cli": "codex",
         "model": "gpt-6.3-astra",
@@ -186,6 +191,29 @@ def build_teacher_command(
             "--no-session-persistence",
             "--output-format",
             "text",
+            "-p",
+        ]
+        return argv, prompt_text
+
+    if spec["cli"] == "commandcode":
+        cmdc_bin = (
+            shutil.which("commandcode.cmd")
+            or shutil.which("commandcode")
+            or r"C:\Users\noanh\AppData\Roaming\npm\commandcode.cmd"
+        )
+        argv = [
+            cmdc_bin,
+            "-m",
+            model,
+            "--skip-onboarding",
+            "--no-skills",
+            "--no-plugins",
+            "--safe-mode",
+            "--no-auto-update",
+            "--max-turns",
+            "1",
+            "--output-format",
+            "json",
             "-p",
         ]
         return argv, prompt_text
@@ -489,9 +517,12 @@ class ProTeacherBrain:
         self._runner_fn = runner_fn or self._default_subprocess_run
         self.retry_count = 0
         self.fallback_count = 0
+        self._cmdc_session_id: Optional[str] = None
+        self._cmdc_session_turns = 0
 
     def reset(self) -> None:
-        pass
+        self._cmdc_session_id = None
+        self._cmdc_session_turns = 0
 
     def _default_subprocess_run(self, argv: List[str], stdin_text: Optional[str], timeout_s: float) -> str:
         env = dict(os.environ)
@@ -534,9 +565,39 @@ class ProTeacherBrain:
             )
             prompt_chars = len(prompt)
             argv, stdin_text = build_teacher_command(self.teacher, prompt, model_override=self.model)
+            if self.teacher == "deepseek" and self._cmdc_session_id and self._cmdc_session_turns < 18:
+                # Reuse session via --resume for ~99% prefix cache hit!
+                p_idx = argv.index("-p")
+                argv[p_idx:p_idx] = ["--resume", self._cmdc_session_id]
             try:
                 raw = self._runner_fn(argv, stdin_text, self.timeout_s)
+                if self.teacher == "deepseek":
+                    parsed_txt = ""
+                    new_sid: Optional[str] = None
+                    for ln in raw.splitlines():
+                        st = ln.strip()
+                        if not st.startswith("{"):
+                            continue
+                        try:
+                            ev = json.loads(st)
+                        except Exception:
+                            continue
+                        if ev.get("sessionId"):
+                            new_sid = str(ev["sessionId"])
+                        if ev.get("type") == "result" and ev.get("finalText") is not None:
+                            parsed_txt = str(ev["finalText"]).strip()
+                    if parsed_txt:
+                        raw = parsed_txt
+                    if new_sid:
+                        self._cmdc_session_id = new_sid
+                        self._cmdc_session_turns += 1
+                    else:
+                        self._cmdc_session_id = None
+                        self._cmdc_session_turns = 0
             except Exception as exc:
+                if self.teacher == "deepseek":
+                    self._cmdc_session_id = None
+                    self._cmdc_session_turns = 0
                 retry_err = f"cli_error: {exc}"
                 self.retry_count += 1
                 continue
