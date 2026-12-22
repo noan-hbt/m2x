@@ -301,75 +301,118 @@ print("[v8-mix]", json.dumps(rep), flush=True)
 PYEOF
 
 # ------------------------------------------------------------------------------
-# 2. 20-step H100 Throughput Micro-Bench (LoRA vs Full-FT, GC=OFF, Packing)
+# 2. 20-step H100 Throughput Micro-Bench (OOM-safe auto-selector!)
 # ------------------------------------------------------------------------------
-log "=== [2/7] 20-step H100 throughput micro-bench ==="
-"${PY}" -u "${TRAINER}" --phase sft \
-  --backbone ministral-3-3b --model "${BASE_TEXT_MODEL}" \
-  --work-dir "${WORK_DIR}/bench_lora_pack" \
-  --init-lora "${WORKSPACE}/base_stage2_lora" \
-  --stages stage3_live_living_mind --stage3-data "${V8_DATA_DIR}/v8_continual_sft.jsonl" \
-  --max-steps 20 --no-gc --pack-sequences --fused-ce auto \
-  --micro-batch-tokens "${MICRO_BATCH_TOKENS}" \
-  --loss-balance bucket --corrective-max-share 0.20 --act-min-share 0.35 \
-  --lr-schedule wsd --wsd-decay-ratio 0.15 \
-  2>&1 | tee -a "${PIPELINE_LOG}"
-upload_s3_file "${WORK_DIR}/bench_lora_pack/sft/sft_report.json" "microbench/lora_pack_sft_report.json"
+# Note: Ministral-3-3B LoRA with GC=OFF @ 16384 tok/microbatch OOMs 80GB H100
+# because LoRA dropout saves 7 extra activation copies/layer + 4D packed mask.
+# Benchmark max_seq_len=4096 across safe configs & auto-select fastest winner!
+V8_MAX_SEQ="${V8_MAX_SEQ:-4096}"
+log "=== [2/7] 20-step H100 throughput micro-bench (max_seq_len=${V8_MAX_SEQ}) ==="
+mkdir -p "${WORK_DIR}/microbench"
 
+BEST_CFG="lora_nogc_4k"
+BEST_TPS="0"
+BENCH_ARGS_MAP_FILE="${WORK_DIR}/microbench/candidates.txt"
+cat > "${BENCH_ARGS_MAP_FILE}" <<EOF
+lora_nogc_4k|--init-lora ${WORKSPACE}/base_stage2_lora --no-gc --pack-sequences --micro-batch-tokens 4096 --max-seq-len ${V8_MAX_SEQ} --sft-lr ${SFT_V8_LR}
+lora_nogc_8k|--init-lora ${WORKSPACE}/base_stage2_lora --no-gc --pack-sequences --micro-batch-tokens 8192 --max-seq-len ${V8_MAX_SEQ} --sft-lr ${SFT_V8_LR}
+lora_gc_16k|--init-lora ${WORKSPACE}/base_stage2_lora --pack-sequences --micro-batch-tokens 16384 --max-seq-len ${V8_MAX_SEQ} --sft-lr ${SFT_V8_LR}
+EOF
 if [ "${RUN_FULL_FT_BENCH}" = "1" ]; then
-  log "[microbench] Testing single-GPU Full-FT bf16 (20 steps)..."
-  "${PY}" -u "${TRAINER}" --phase sft \
+  echo "fullft_nogc_4k|--full-ft-single --no-gc --pack-sequences --micro-batch-tokens 4096 --max-seq-len ${V8_MAX_SEQ} --sft-lr 1.5e-5" >> "${BENCH_ARGS_MAP_FILE}"
+fi
+
+WIN_TRAIN_FLAGS=""
+WIN_NAME="lora_nogc_4k"
+while IFS='|' read -r cname cflags; do
+  [ -z "${cname}" ] && continue
+  cdir="${WORK_DIR}/bench_${cname}"
+  rm -rf "${cdir}"
+  log "[microbench] Trying ${cname}: ${cflags}"
+  # shellcheck disable=SC2086
+  if "${PY}" -u "${TRAINER}" --phase sft \
     --backbone ministral-3-3b --model "${BASE_TEXT_MODEL}" \
-    --work-dir "${WORK_DIR}/bench_fullft_pack" \
+    --work-dir "${cdir}" \
     --stages stage3_live_living_mind --stage3-data "${V8_DATA_DIR}/v8_continual_sft.jsonl" \
-    --max-steps 20 --full-ft-single --no-gc --pack-sequences --fused-ce auto \
-    --micro-batch-tokens 8192 --sft-lr 1.5e-5 \
+    --max-steps 20 --fused-ce auto \
     --loss-balance bucket --corrective-max-share 0.20 --act-min-share 0.35 \
     --lr-schedule wsd --wsd-decay-ratio 0.15 \
-    2>&1 | tee -a "${PIPELINE_LOG}" || log "[microbench] Full-FT skipped/OOM (continuing with LoRA)"
-  [ -f "${WORK_DIR}/bench_fullft_pack/sft/sft_report.json" ] && \
-    upload_s3_file "${WORK_DIR}/bench_fullft_pack/sft/sft_report.json" "microbench/fullft_pack_sft_report.json" || true
+    ${cflags} 2>&1 | tee -a "${PIPELINE_LOG}"; then
+    rpt="${cdir}/sft/sft_report.json"
+    if [ -f "${rpt}" ]; then
+      upload_s3_file "${rpt}" "microbench/${cname}_sft_report.json"
+      ctps="$("${PY}" -c "import json,sys; d=json.load(open(sys.argv[1])); print(d['stages'][0]['tok_per_s'])" "${rpt}")"
+      log "[microbench] RESULT ${cname}: tok_per_s=${ctps}"
+      # Only continual LoRA candidates (initialized from base_stage2_lora) compete for Stage 3 winner!
+      if [ "${cname}" != "fullft_nogc_4k" ]; then
+        is_better="$("${PY}" -c "import sys; print(1 if float(sys.argv[1]) > float(sys.argv[2]) else 0)" "${ctps}" "${BEST_TPS}")"
+        if [ "${is_better}" = "1" ]; then
+          BEST_TPS="${ctps}"
+          WIN_NAME="${cname}"
+          WIN_TRAIN_FLAGS="${cflags}"
+        fi
+      fi
+    fi
+  else
+    log "[microbench] SKIP ${cname} (OOM or error — continuing)"
+  fi
+done < "${BENCH_ARGS_MAP_FILE}"
+
+# Fallback strictly if every microbench had an issue
+if [ -z "${WIN_TRAIN_FLAGS}" ]; then
+  WIN_NAME="lora_gc_8k_fallback"
+  WIN_TRAIN_FLAGS="--init-lora ${WORKSPACE}/base_stage2_lora --pack-sequences --micro-batch-tokens 8192 --max-seq-len ${V8_MAX_SEQ} --sft-lr ${SFT_V8_LR}"
 fi
+log "[microbench] WINNER=${WIN_NAME} tok_per_s=${BEST_TPS} flags=${WIN_TRAIN_FLAGS}"
+printf '{"winner":"%s","tok_per_s":%s,"flags":"%s"}\n' "${WIN_NAME}" "${BEST_TPS}" "${WIN_TRAIN_FLAGS}" > "${WORK_DIR}/microbench/winner.json"
+upload_s3_file "${WORK_DIR}/microbench/winner.json" "microbench/winner.json"
 
 # ------------------------------------------------------------------------------
 # 3. Continual SFT v8.0 from stage2_base (WSD + stable plateau + bucket balance)
 # ------------------------------------------------------------------------------
-log "=== [3/7] Continual SFT v8.0 (WSD, save-stable-ckpt, packing, bucket balance) ==="
+log "=== [3/7] Continual SFT v8.0 (${WIN_NAME}, WSD, save-stable-ckpt, packing, bucket balance) ==="
+# shellcheck disable=SC2086
 "${PY}" -u "${TRAINER}" --phase sft \
   --backbone ministral-3-3b --model "${BASE_TEXT_MODEL}" \
   --work-dir "${WORK_DIR}/sft_v8" \
-  --init-lora "${WORKSPACE}/base_stage2_lora" \
   --stages stage3_live_living_mind \
   --stage3-data "${V8_DATA_DIR}/v8_continual_sft.jsonl" \
   --train "${V8_DATA_DIR}/v8_anchor.jsonl" \
-  --sft-lr "${SFT_V8_LR}" \
-  --no-gc --pack-sequences --fused-ce auto \
-  --micro-batch-tokens "${MICRO_BATCH_TOKENS}" \
+  --fused-ce auto \
   --loss-balance bucket --corrective-max-share 0.20 --act-min-share 0.35 \
   --boost-act-critical \
   --lr-schedule wsd --wsd-decay-ratio 0.15 --save-stable-ckpt \
+  ${WIN_TRAIN_FLAGS} \
   2>&1 | tee -a "${PIPELINE_LOG}"
-upload_s3_dir "${WORK_DIR}/sft_v8/pre_rl_sft" "sft_v8/pre_rl_sft"
+if [ -d "${WORK_DIR}/sft_v8/pre_rl_sft" ]; then
+  upload_s3_dir "${WORK_DIR}/sft_v8/pre_rl_sft" "sft_v8/pre_rl_sft"
+fi
 upload_s3_file "${WORK_DIR}/sft_v8/sft/sft_report.json" "sft_v8/sft_report.json"
 [ -d "${WORK_DIR}/sft_v8/sft/stable_plateau" ] && \
   upload_s3_dir "${WORK_DIR}/sft_v8/sft/stable_plateau" "sft_v8/stable_plateau" || true
 
-# Merge sft_v8 Q8_0 for fast parallel llama-server rollouts on H100
+# Helper: handle both LoRA adapter dir and full HF checkpoint dir seamlessly
 merge_to_q8() {
   local name="$1"
-  local lora_dir="$2"
+  local src_dir="$2"
   local m_hf="${WORK_DIR}/merged/${name}_hf"
   local f16="${WORK_DIR}/merged/${name}-F16.gguf"
   local q8="${WORK_DIR}/merged/${name}-Q8_0.gguf"
   mkdir -p "${WORK_DIR}/merged"
-  log "[merge] ${name} (${lora_dir}) -> ${q8}"
-  "${PY}" -u - "${BASE_TEXT_MODEL}" "${lora_dir}" "${m_hf}" <<'PYEOF'
+  if [ -f "${src_dir}/adapter_config.json" ]; then
+    log "[merge] LoRA ${name} (${src_dir}) -> ${q8}"
+    "${PY}" -u - "${BASE_TEXT_MODEL}" "${src_dir}" "${m_hf}" <<'PYEOF'
 import os, pathlib, sys
 sys.path.insert(0, os.path.join(os.environ["WORKSPACE"], "m2x"))
 import omega_v7.train_omega_v7 as om
 st = om.detect_gpu_strategy(override="auto", backbone="ministral-3-3b")
 om.merge_adapter_clean(sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]), st)
 PYEOF
+  else
+    log "[merge] Full-HF ${name} (${src_dir}) -> ${q8}"
+    rm -rf "${m_hf}"
+    ln -s "${src_dir}" "${m_hf}"
+  fi
   "${PY}" -u "${LLAMA_CPP}/convert_hf_to_gguf.py" "${m_hf}" --outfile "${f16}" --outtype f16
   "${LLAMA_CPP}/build/bin/llama-quantize" "${f16}" "${q8}" Q8_0
   rm -f "${f16}"
