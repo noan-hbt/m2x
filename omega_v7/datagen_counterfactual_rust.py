@@ -3357,41 +3357,76 @@ process.stdout.write(JSON.stringify({ checked, errors }) + '\n');
 # ---------------------------------------------------------------------------
 
 
-def plan_generation_tasks(total_episodes: int, seed_base: int = 100000) -> List[Dict[str, Any]]:
+def plan_generation_tasks(
+    total_episodes: int,
+    seed_base: int = 100000,
+    family_weights: Optional[Dict[str, float]] = None,
+) -> List[Dict[str, Any]]:
     """Create a deterministic, disjoint-seed task list across all 6 families.
 
-    Proportions (v7.1):
-      G1: 24% (pairs) | G2: 16% (pairs) | G3: 18% (exact 45/25/15/10/5 night)
-      G4: 18% (100% TTF) | G5: 14% (build/logistics) | G6: 10% (20-62 turn compaction)
+    Default proportions (v7.1):
+      G1: 22% (pairs) | G2: 16% (pairs) | G3: 18% (exact 45/25/15/10/5 night)
+      G4: 21% (100% TTF) | G5: 13% (build/logistics) | G6: 10% (20-62 turn compaction)
+    Optional `family_weights` accepts keys G1..G6 or full family names (e.g. `G5_build_logistics`).
     """
     assert is_valid_train_seed(seed_base, split="sft"), f"Invalid seed_base: {seed_base}"
 
-    # Compute exact episode targets per family (even counts for twin families G1 & G2)
-    n_g1 = max(2, int(round(total_episodes * 0.22)) // 2 * 2)
-    n_g2 = max(2, int(round(total_episodes * 0.16)) // 2 * 2)
-    n_g3 = max(1, int(round(total_episodes * 0.18)))
-    n_g4 = max(1, int(round(total_episodes * 0.21)))
-    n_g5 = max(1, int(round(total_episodes * 0.13)))
-    n_g6 = max(1, total_episodes - (n_g1 + n_g2 + n_g3 + n_g4 + n_g5))
-    if n_g6 < 1:
-        n_g6 = 1
+    w = {"G1": 0.22, "G2": 0.16, "G3": 0.18, "G4": 0.21, "G5": 0.13, "G6": 0.10}
+    if family_weights:
+        alias = {
+            "G1": "G1", FAMILY_G1: "G1",
+            "G2": "G2", FAMILY_G2: "G2",
+            "G3": "G3", FAMILY_G3: "G3",
+            "G4": "G4", FAMILY_G4: "G4",
+            "G5": "G5", FAMILY_G5: "G5",
+            "G6": "G6", FAMILY_G6: "G6",
+        }
+        custom = {k: 0.0 for k in w}
+        for raw_k, val in family_weights.items():
+            ck = alias.get(str(raw_k).strip())
+            if ck is None:
+                raise ValueError(f"Unknown family weight key: {raw_k}")
+            custom[ck] = max(0.0, float(val))
+        tot_w = sum(custom.values())
+        if tot_w <= 0.0:
+            raise ValueError("family_weights sum must be > 0")
+        w = {k: v / tot_w for k, v in custom.items()}
 
-    # Adjust if tiny total_episodes caused overshoot
+    # Compute exact episode targets per family (even counts for twin families G1 & G2)
+    def _tgt(key: str, even: bool = False) -> int:
+        if w[key] <= 0.0:
+            return 0
+        raw_n = max(2 if even else 1, int(round(total_episodes * w[key])))
+        return (raw_n // 2 * 2) if even else raw_n
+
+    n_g1 = _tgt("G1", even=True)
+    n_g2 = _tgt("G2", even=True)
+    n_g3 = _tgt("G3")
+    n_g4 = _tgt("G4")
+    n_g5 = _tgt("G5")
+    n_g6 = max(0 if w["G6"] <= 0.0 else 1, total_episodes - (n_g1 + n_g2 + n_g3 + n_g4 + n_g5))
+
+    # Adjust if rounding caused overshoot/undershoot
     while (n_g1 + n_g2 + n_g3 + n_g4 + n_g5 + n_g6) > total_episodes:
-        if n_g1 > 2:
+        if n_g1 >= 2:
             n_g1 -= 2
-        elif n_g2 > 2:
+        elif n_g2 >= 2:
             n_g2 -= 2
-        elif n_g4 > 1:
+        elif n_g4 >= 1:
             n_g4 -= 1
-        elif n_g3 > 1:
+        elif n_g3 >= 1:
             n_g3 -= 1
-        elif n_g5 > 1:
+        elif n_g5 >= 1:
             n_g5 -= 1
+        elif n_g6 >= 1:
+            n_g6 -= 1
         else:
             break
     while (n_g1 + n_g2 + n_g3 + n_g4 + n_g5 + n_g6) < total_episodes:
-        n_g4 += 1
+        if w["G5"] >= w["G4"]:
+            n_g5 += 1
+        else:
+            n_g4 += 1
 
     tasks: List[Dict[str, Any]] = []
     cur_seed = int(seed_base)
@@ -3580,10 +3615,11 @@ def generate_batch(
     out_dir: Optional[Path] = None,
     run_js_check: bool = True,
     run_decontam: bool = True,
+    family_weights: Optional[Dict[str, float]] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Run full verified counterfactual generation pipeline and optionally write JSONL + stats."""
     t0 = time.perf_counter()
-    tasks = plan_generation_tasks(episodes, seed_base=seed_base)
+    tasks = plan_generation_tasks(episodes, seed_base=seed_base, family_weights=family_weights)
 
     # Split tasks into balanced interleaved chunks so heavy G6 episodes are evenly spread across workers
     n_workers = max(1, min(int(workers), len(tasks)))
@@ -3672,9 +3708,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--workers", type=int, default=4, help="Parallel worker processes")
     ap.add_argument("--seed-base", type=int, default=100000, help="Starting SFT seed (strictly in 100000..599999)")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data" / "omega_v7" / "rust_cf", help="Output directory")
+    ap.add_argument("--family-weights", default="", help="Optional weights e.g. G1=0.18,G2=0.12,G3=0.05,G4=0.25,G5=0.35,G6=0.05")
     ap.add_argument("--skip-js-check", action="store_true", help="Skip Node dsl/parse.js verification (debug only)")
     ap.add_argument("--skip-decontam", action="store_true", help="Skip decontamination gate (debug only)")
     args = ap.parse_args(argv)
+
+    fw: Optional[Dict[str, float]] = None
+    if str(args.family_weights).strip():
+        fw = {}
+        for part in str(args.family_weights).split(","):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                fw[k.strip()] = float(v.strip())
 
     _, stats = generate_batch(
         episodes=args.episodes,
@@ -3683,6 +3728,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         out_dir=args.out_dir,
         run_js_check=not args.skip_js_check,
         run_decontam=not args.skip_decontam,
+        family_weights=fw,
     )
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return 0

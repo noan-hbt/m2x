@@ -562,6 +562,71 @@ class TestDrGRPOAndDPO(unittest.TestCase):
         self.assertGreater(sim_good["margin"], 0.0)
         self.assertLess(sim_good["loss"], sim_bad["loss"])
 
+    def test_batched_dpo_logprob_and_grad_parity(self) -> None:
+        if not om.HAS_TORCH:
+            self.skipTest("PyTorch not installed")
+        import torch
+        import torch.nn as nn
+
+        class TinyCausalLM(nn.Module):
+            def __init__(self, vocab: int = 32, dim: int = 16) -> None:
+                super().__init__()
+                self.emb = nn.Embedding(vocab, dim)
+                self.proj = nn.Linear(dim, dim, bias=False)
+                self.head = nn.Linear(dim, vocab, bias=False)
+
+            def forward(self, input_ids, attention_mask=None, use_cache=False):
+                x = self.emb(input_ids)
+                # Strict causal conv/cumsum mix invariant to right-padding
+                h = torch.cumsum(x, dim=1) / torch.arange(1, x.shape[1] + 1, device=x.device).view(1, -1, 1)
+                logits = self.head(torch.tanh(self.proj(h)))
+                return type("Out", (), {"logits": logits})()
+
+        torch.manual_seed(7)
+        m = TinyCausalLM()
+        seqs = [
+            [1, 5, 6, 7, 10, 11],
+            [1, 2, 3, 4, 5, 8, 9, 12, 13, 14],
+            [1, 6, 9, 15],
+            [1, 4, 7, 8, 2, 19, 20, 21],
+        ]
+        plens = [4, 5, 2, 4]
+        dev = torch.device("cpu")
+
+        # 1. Exact logprob parity vs batch=1
+        single_sums = []
+        for s, pl in zip(seqs, plens):
+            t = torch.tensor([s], dtype=torch.long, device=dev)
+            single_sums.append(om._completion_token_lps(m, t, pl).sum())
+        single_vec = torch.stack(single_sums)
+        batched_sums, batched_cnts = om._batched_completion_lp_stats(m, seqs, plens, pad_id=0, device=dev)
+        self.assertTrue(torch.allclose(batched_sums, single_vec, atol=1e-5, rtol=1e-5),
+                        f"sum mismatch: {batched_sums} vs {single_vec}")
+        self.assertEqual(batched_cnts.tolist(), [2.0, 5.0, 2.0, 4.0])
+
+        # 2. Exact DPO loss & gradient parity vs pair-by-pair accumulation
+        m.zero_grad()
+        ref_c = torch.tensor([-3.0, -5.0], dtype=torch.float32)
+        ref_r = torch.tensor([-3.2, -4.8], dtype=torch.float32)
+        loss_single = 0.0
+        for p_i in range(2):
+            pi_c = om._completion_token_lps(m, torch.tensor([seqs[p_i]]), plens[p_i])
+            pi_r = om._completion_token_lps(m, torch.tensor([seqs[p_i + 2]]), plens[p_i + 2])
+            ls, _ = om.compute_dpo_loss_torch(pi_c, pi_r, ref_c[p_i], ref_r[p_i], beta=0.1)
+            (ls / 2.0).backward()
+            loss_single += float(ls.detach().item())
+        g_single = {k: p.grad.detach().clone() for k, p in m.named_parameters() if p.grad is not None}
+
+        m.zero_grad()
+        bsums, _ = om._batched_completion_lp_stats(m, seqs, plens, pad_id=0, device=dev)
+        margins = 0.1 * ((bsums[:2] - ref_c) - (bsums[2:] - ref_r))
+        vec_l = -torch.nn.functional.logsigmoid(margins)
+        (vec_l.sum() / 2.0).backward()
+        self.assertAlmostEqual(float(vec_l.sum().item()), loss_single, places=5)
+        for k, p in m.named_parameters():
+            self.assertTrue(torch.allclose(p.grad, g_single[k], atol=1e-5, rtol=1e-5),
+                            f"grad mismatch on {k}")
+
 
 # =============================================================================
 # 4. Zero-Leak RL Seed & Real Rust m2x_sim + dsl/parse.py Integration Tests
@@ -747,6 +812,34 @@ class TestAdaptiveGateAndExport(unittest.TestCase):
             suite["Q4_K_M"] = bad_p
             bad_rep = om.verify_export_suite(suite, min_bytes=16)
             self.assertFalse(bad_rep["ok"])
+
+            # Optional Q4_K_M_io6 extra quant must also be verified
+            suite["Q4_K_M"] = _make_fake_gguf("m-Q4_K_M.gguf", 1000)
+            suite["Q4_K_M_io6"] = _make_fake_gguf("m-Q4_K_M_io6.gguf", 1100)
+            rep_extra = om.verify_export_suite(suite, min_bytes=16)
+            self.assertTrue(rep_extra["ok"])
+            self.assertIn("Q4_K_M_io6", rep_extra["artifacts"])
+
+        # run_milestone_eval must parse `reports` schema emitted by run_omega_sim_bench.py
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            fake_json = d / "milestone_t_quick24_omega.json"
+            fake_json.write_text(json.dumps({
+                "reports": [{
+                    "model_name": "t",
+                    "S_sim": 38.89,
+                    "diagnostics": {"latency_ms_p95": 1932.3},
+                    "families": {
+                        "F04_forest_build": {"strict_pct": 0.0},
+                        "F10_persona_empathy": {"strict_pct": 91.7},
+                    },
+                }]
+            }), encoding="utf-8")
+            with unittest.mock.patch("subprocess.run"):
+                ev = om.run_milestone_eval(d / "x.gguf", d, d, "t")
+            self.assertAlmostEqual(ev["strict_score_pct"], 38.89, places=2)
+            self.assertAlmostEqual(ev["p95_latency_s"], 1.9323, places=3)
+            self.assertEqual(ev["recoverable_families"], ["F04_forest_build"])
 
 
 # =============================================================================

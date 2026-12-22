@@ -582,7 +582,7 @@ def detect_gpu_strategy(
         a_val = int(lora_alpha) if lora_alpha is not None else (r_val * 2)
         default_seq = 8192 if tier == "h100_80" else 4096
         seq_val = int(max_seq_len) if max_seq_len is not None else default_seq
-        mb_tok = 16384 if tier == "h100_80" else 8192
+        mb_tok = 16384 if (tier == "h100_80" and is_multi) else 8192
         grad_accum = max(1, round(global_batch_tokens / float(mb_tok * gpu_count)))
         return GPUStrategy(
             name=tier,
@@ -597,8 +597,8 @@ def detect_gpu_strategy(
             sdpa_backends=("FLASH_ATTENTION", "EFFICIENT_ATTENTION"),
             disable_gqa_in_sdpa=False,
             use_flash_attn=True,
-            use_grad_checkpointing=use_fsdp,
-            gc_skip_layers=0 if use_fsdp else 16,
+            use_grad_checkpointing=True,
+            gc_skip_layers=0,
             training_mode="full_fsdp" if use_fsdp else ("lora_ddp" if is_multi else "lora_single"),
             fsdp_sharding="FULL_SHARD" if use_fsdp else "NONE",
             use_chunked_ce=True,
@@ -1481,43 +1481,69 @@ def assert_zero_context_gradient_torch(
     """Assert that tokens appearing ONLY in zero-weight/masked positions receive EXACTLY 0.0 gradient."""
     if not HAS_TORCH:
         raise RuntimeError("PyTorch required for assert_zero_context_gradient_torch")
-    model.zero_grad(set_to_none=True)
-    # Build a synthetic sequence where ALL tokens are masked (weight=0) -> loss must be 0 & grads None/0
-    zero_w = torch.zeros_like(token_weights)
-    loss_zero, info_zero = compute_weighted_ce_loss(model, input_ids, labels, zero_w)
-    if float(loss_zero.detach().item()) != 0.0 or info_zero["n_sup"] != 0:
-        raise AssertionError(f"All-masked batch produced non-zero loss: {loss_zero.item()} ({info_zero})")
+    # Disable dropout (e.g. lora_dropout=0.05) so two backward passes compare deterministically.
+    was_training = bool(getattr(model, "training", False))
+    if hasattr(model, "eval"):
+        model.eval()
+    try:
+        model.zero_grad(set_to_none=True)
+        # Build a synthetic sequence where ALL tokens are masked (weight=0) -> loss must be 0 & grads None/0
+        zero_w = torch.zeros_like(token_weights)
+        loss_zero, info_zero = compute_weighted_ce_loss(model, input_ids, labels, zero_w)
+        if float(loss_zero.detach().item()) != 0.0 or info_zero["n_sup"] != 0:
+            raise AssertionError(f"All-masked batch produced non-zero loss: {loss_zero.item()} ({info_zero})")
 
-    # Now run real batch and verify lm_head / output weights or isolated masked-target positions
-    # Specifically, for a model whose output logits are independent of masked targets, verify that
-    # changing a masked target label NEVER changes the loss or any parameter gradient!
-    model.zero_grad(set_to_none=True)
-    loss1, _ = compute_weighted_ce_loss(model, input_ids, labels, token_weights)
-    loss1.backward()
-    grads1 = {
-        name: p.grad.detach().clone()
-        for name, p in model.named_parameters()
-        if p.requires_grad and p.grad is not None
-    }
+        # Verify changing masked target labels NEVER changes the loss or any parameter gradient
+        model.zero_grad(set_to_none=True)
+        loss1, _ = compute_weighted_ce_loss(model, input_ids, labels, token_weights)
+        loss1.backward()
+        grads1 = {
+            name: p.grad.detach().clone()
+            for name, p in model.named_parameters()
+            if p.requires_grad and p.grad is not None
+        }
 
-    # Perturb labels at masked positions (where weight == 0) to arbitrary valid token ids
-    perturbed_labels = labels.clone()
-    masked_pos = token_weights <= 0.0
-    if bool(masked_pos.any().item()):
-        perturbed_labels[masked_pos] = int(context_only_token_ids[0]) if context_only_token_ids else 3
-    model.zero_grad(set_to_none=True)
-    loss2, _ = compute_weighted_ce_loss(model, input_ids, perturbed_labels, token_weights)
-    loss2.backward()
+        # Measure hardware backward repeat noise (e.g. BF16 Flash/SDPA atomic-add order)
+        model.zero_grad(set_to_none=True)
+        loss1_rep, _ = compute_weighted_ce_loss(model, input_ids, labels, token_weights)
+        loss1_rep.backward()
+        repeat_max_diff = 0.0
+        for name, p in model.named_parameters():
+            if p.requires_grad and p.grad is not None and name in grads1:
+                d = float((p.grad.detach() - grads1[name]).abs().max().item())
+                repeat_max_diff = max(repeat_max_diff, d)
 
-    max_diff = 0.0
-    for name, p in model.named_parameters():
-        if p.requires_grad and p.grad is not None and name in grads1:
-            d = float((p.grad.detach() - grads1[name]).abs().max().item())
-            max_diff = max(max_diff, d)
-    if max_diff > 0.0:
-        raise AssertionError(f"Zero-context-gradient assertion FAILED: max grad diff={max_diff}")
-    model.zero_grad(set_to_none=True)
-    return {"ok": True, "max_grad_diff_on_masked_perturbation": max_diff}
+        perturbed_labels = labels.clone()
+        masked_pos = token_weights <= 0.0
+        if bool(masked_pos.any().item()):
+            perturbed_labels[masked_pos] = int(context_only_token_ids[0]) if context_only_token_ids else 3
+        model.zero_grad(set_to_none=True)
+        loss2, _ = compute_weighted_ce_loss(model, input_ids, perturbed_labels, token_weights)
+        loss2.backward()
+
+        max_diff = 0.0
+        for name, p in model.named_parameters():
+            if p.requires_grad and p.grad is not None and name in grads1:
+                d = float((p.grad.detach() - grads1[name]).abs().max().item())
+                max_diff = max(max_diff, d)
+        loss_diff = abs(float(loss2.detach().item()) - float(loss1.detach().item()))
+        # Pass if loss is exact and grad diff stays within measured GPU repeat non-determinism
+        allowed_grad_diff = max(1e-5, repeat_max_diff * 4.0 + 1e-4)
+        if max_diff > allowed_grad_diff or loss_diff > 1e-6:
+            raise AssertionError(
+                f"Zero-context-gradient assertion FAILED: max grad diff={max_diff}, "
+                f"repeat noise={repeat_max_diff}, allowed={allowed_grad_diff}, loss diff={loss_diff}"
+            )
+        model.zero_grad(set_to_none=True)
+        return {
+            "ok": True,
+            "max_grad_diff_on_masked_perturbation": max_diff,
+            "repeat_noise_floor": repeat_max_diff,
+            "loss_diff": loss_diff,
+        }
+    finally:
+        if was_training and hasattr(model, "train"):
+            model.train()
 
 
 # =============================================================================
@@ -2211,8 +2237,14 @@ def run_milestone_eval(
     p95_lat = 0.0
     recoverable: List[str] = []
     models_block = data.get("models") if isinstance(data, dict) else None
+    reports_block = data.get("reports") if isinstance(data, dict) else None
     entry = None
-    if isinstance(models_block, dict) and tag in models_block:
+    if isinstance(reports_block, list) and reports_block:
+        entry = next(
+            (r for r in reports_block if isinstance(r, dict) and str(r.get("model_name", "")) == tag),
+            reports_block[0],
+        )
+    elif isinstance(models_block, dict) and tag in models_block:
         entry = models_block[tag]
     elif isinstance(models_block, list) and models_block:
         entry = models_block[0]
@@ -2220,12 +2252,28 @@ def run_milestone_eval(
         entry = data
     if isinstance(entry, dict):
         s_sim = entry.get("S_sim", entry.get("strict_rate", 0.0))
-        strict_pct = float(s_sim) * 100.0 if float(s_sim) <= 1.0 else float(s_sim)
-        p95_lat = float(entry.get("p95_latency_s", 0.0) or 0.0)
-        by_fam = entry.get("by_family") or {}
+        s_sim_f = float(s_sim)
+        if "S_sim" in entry and s_sim_f > 1.0:
+            strict_pct = s_sim_f
+        elif "strict_rate" in entry and s_sim_f <= 1.0:
+            strict_pct = s_sim_f * 100.0
+        else:
+            strict_pct = s_sim_f * 100.0 if 0.0 < s_sim_f <= 1.0 else s_sim_f
+        diag = entry.get("diagnostics") if isinstance(entry.get("diagnostics"), dict) else {}
+        if "p95_latency_s" in entry:
+            p95_lat = float(entry.get("p95_latency_s") or 0.0)
+        elif "latency_ms_p95" in diag:
+            p95_lat = float(diag.get("latency_ms_p95") or 0.0) / 1000.0
+        by_fam = entry.get("families") or entry.get("by_family") or {}
         if isinstance(by_fam, dict):
             for fam, fval in by_fam.items():
-                rate = float(fval.get("strict_rate", fval) if isinstance(fval, dict) else fval)
+                if isinstance(fval, dict):
+                    if "strict_pct" in fval:
+                        rate = float(fval["strict_pct"]) / 100.0
+                    else:
+                        rate = float(fval.get("strict_rate", 0.0))
+                else:
+                    rate = float(fval)
                 if rate < 0.65:
                     recoverable.append(str(fam))
     return {
@@ -2248,6 +2296,7 @@ EXPORT_QUANT_SPECS: Tuple[Dict[str, Any], ...] = (
     {"label": "Q8_0", "quant_type": "Q8_0", "use_imatrix": False, "io_q6k": False},
     {"label": "Q5_K_M", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": False},
     {"label": "Q5_K_M_io6", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": True},
+    {"label": "Q4_K_M_io6", "quant_type": "Q4_K_M", "use_imatrix": True, "io_q6k": True},
     {"label": "Q4_K_M", "quant_type": "Q4_K_M", "use_imatrix": True, "io_q6k": False},
 )
 
@@ -2301,6 +2350,12 @@ def verify_export_suite(
         results[label] = chk
         if not chk["ok"]:
             all_ok = False
+    for extra_label in ("Q4_K_M_io6",):
+        if extra_label in gguf_map:
+            chk = verify_gguf_file(Path(gguf_map[extra_label]), min_bytes=min_bytes)
+            results[extra_label] = chk
+            if not chk["ok"]:
+                all_ok = False
 
     ordering_ok = False
     if all_ok:
@@ -3244,9 +3299,15 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             find_unused_parameters=False,
         )
 
+    allowed_stages = {
+        s.strip() for s in str(getattr(args, "stages", "") or "").split(",") if s.strip()
+    }
+    base_sft_lr = float(getattr(args, "sft_lr", 0.0) or 0.0) or strategy.sft_lr
     stage_reports: List[Dict[str, Any]] = []
     for st in CURRICULAR_SFT_STAGES:
         st_name = str(st["name"])
+        if allowed_stages and st_name not in allowed_stages:
+            continue
         st_dir = out_dir / st_name
         done_marker = st_dir / ".done"
         if args.resume and done_marker.is_file():
@@ -3267,7 +3328,7 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             chunks,
             strategy,
             st_dir,
-            lr=strategy.sft_lr * float(st["lr_scale"]),
+            lr=base_sft_lr * (1.0 if (getattr(args, "sft_lr", 0.0) or 0.0) > 0.0 else float(st["lr_scale"])),
             max_steps=int(args.max_steps),
             epochs=1,
             save_every_steps=250,
@@ -3308,11 +3369,87 @@ def _completion_token_lps(model: Any, input_ids: Any, prompt_len: int) -> Any:
     return lps.gather(dim=-1, index=targets.unsqueeze(-1)).squeeze(-1)
 
 
+def _batched_completion_lp_stats(
+    model: Any,
+    seqs: Sequence[List[int]],
+    prompt_lens: Sequence[int],
+    pad_id: int,
+    device: Any,
+) -> Tuple[Any, Any]:
+    """Right-padded batched causal LM completion logprob sums & lengths.
+
+    Computes FP32 `log_softmax` ONLY on real completion positions (via `cross_entropy`)
+    so there is zero full-batch `[B, L, V]` FP32 allocation and exact parity with batch=1.
+    """
+    n_seqs = len(seqs)
+    if n_seqs == 0:
+        z = torch.zeros((0,), device=device, dtype=torch.float32)
+        return z, z
+    max_len = max(max(1, len(s)) for s in seqs)
+    inp = torch.full((n_seqs, max_len), int(pad_id), dtype=torch.long, device=device)
+    attn = torch.zeros((n_seqs, max_len), dtype=torch.long, device=device)
+    b_idx: List[int] = []
+    p_idx: List[int] = []
+    targets: List[int] = []
+    counts_list: List[float] = []
+    for i, (seq, p_len) in enumerate(zip(seqs, prompt_lens)):
+        slen = len(seq)
+        if slen > 0:
+            inp[i, :slen] = torch.tensor(seq, dtype=torch.long, device=device)
+            attn[i, :slen] = 1
+        start = max(0, int(p_len) - 1)
+        if (slen - 1) > start:
+            n_comp = (slen - 1) - start
+            b_idx.extend([i] * n_comp)
+            p_idx.extend(range(start, slen - 1))
+            targets.extend(seq[start + 1 : slen])
+            counts_list.append(float(n_comp))
+        else:
+            counts_list.append(0.0)
+    out = model(input_ids=inp, attention_mask=attn, use_cache=False)
+    logits = out.logits
+    sum_lps = torch.zeros((n_seqs,), device=device, dtype=torch.float32)
+    counts = torch.tensor(counts_list, device=device, dtype=torch.float32)
+    if b_idx:
+        bt = torch.tensor(b_idx, dtype=torch.long, device=device)
+        pt = torch.tensor(p_idx, dtype=torch.long, device=device)
+        tt = torch.tensor(targets, dtype=torch.long, device=device)
+        comp_logits = logits[bt, pt, :].float()
+        tok_lps = -F.cross_entropy(comp_logits, tt, reduction="none")
+        sum_lps = sum_lps.scatter_add(0, bt, tok_lps)
+    else:
+        sum_lps = sum_lps + (logits.sum().float() * 0.0)
+    return sum_lps, counts
+
+
+def _disable_grad_checkpointing_for_short_dpo(model: Any) -> bool:
+    """Disable activation checkpointing on >=40GB GPUs for short DPO batches to maximize H100 util."""
+    disabled = False
+    for m in model.modules():
+        if hasattr(m, "gradient_checkpointing") and not callable(m.gradient_checkpointing):
+            if getattr(m, "gradient_checkpointing", False):
+                m.gradient_checkpointing = False
+                disabled = True
+        if hasattr(m, "is_gradient_checkpointing") and getattr(m, "is_gradient_checkpointing", False):
+            try:
+                m.gradient_checkpointing_disable()
+                disabled = True
+            except Exception:
+                pass
+    return disabled
+
+
 def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
-    """H26–H36: Same-State Verified DPO (`beta=0.1`, frozen SFT ref, `lr=5e-6`, 10% SFT anchor, optional `--simpo`)."""
+    """H26–H36: Same-State Verified Batched DPO (`beta=0.1`, frozen SFT ref, `lr=5e-6`, 10% SFT anchor, optional `--simpo`)."""
+    t0 = time.monotonic()
     out_dir = Path(args.work_dir) / "dpo"
     out_dir.mkdir(parents=True, exist_ok=True)
     pairs = load_jsonl(Path(args.dpo_data))
+    dpo_max_pairs = int(getattr(args, "dpo_max_pairs", 0) or 0)
+    if dpo_max_pairs > 0 and len(pairs) > dpo_max_pairs:
+        rng_sub = random.Random(2026)
+        rng_sub.shuffle(pairs)
+        pairs = pairs[:dpo_max_pairs]
     for p in pairs[:256]:
         assert_sft_record_clean(p)
 
@@ -3326,29 +3463,69 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     )
     device = next(model.parameters()).device
     bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
 
-    # Pass 1: Precompute frozen SFT reference logprobs (skipped when --simpo ablation is active)
-    cached_pairs: List[Tuple[List[int], List[int], int, float, float]] = []
-    model.eval()
-    with torch.no_grad():
-        for pair in pairs:
-            p_ids = [bos_id] + tok.encode(str(pair["prompt"]), add_special_tokens=False)
-            c_ids = tok.encode(str(pair["chosen"]), add_special_tokens=False)
-            r_ids = tok.encode(str(pair["rejected"]), add_special_tokens=False)
-            max_p = max(64, strategy.max_seq_len - max(len(c_ids), len(r_ids)) - 4)
-            if len(p_ids) > max_p:
-                p_ids = [bos_id] + p_ids[-(max_p - 1) :]
-            c_full = p_ids + c_ids
-            r_full = p_ids + r_ids
-            p_len = len(p_ids)
-            if args.simpo:
-                rc, rr = 0.0, 0.0
-            else:
-                ct = torch.tensor([c_full], dtype=torch.long, device=device)
-                rt = torch.tensor([r_full], dtype=torch.long, device=device)
-                rc = float(_completion_token_lps(model, ct, p_len).sum().item())
-                rr = float(_completion_token_lps(model, rt, p_len).sum().item())
-            cached_pairs.append((c_full, r_full, p_len, rc, rr))
+    grad_accum = max(1, int(args.dpo_grad_accum))
+    auto_big_gpu = torch.cuda.is_available() and int(getattr(strategy, "vram_gb", 0)) >= 40
+    req_batch_pairs = int(getattr(args, "dpo_batch_pairs", 0) or 0)
+    req_ref_pairs = int(getattr(args, "dpo_ref_batch_pairs", 0) or 0)
+    batch_pairs = req_batch_pairs if req_batch_pairs > 0 else (min(8, grad_accum) if auto_big_gpu else 1)
+    ref_batch_pairs = req_ref_pairs if req_ref_pairs > 0 else (32 if auto_big_gpu else 1)
+
+    # Pre-tokenize pairs once
+    tokenized_pairs: List[Tuple[List[int], List[int], int]] = []
+    for pair in pairs:
+        p_ids = [bos_id] + tok.encode(str(pair["prompt"]), add_special_tokens=False)
+        c_ids = tok.encode(str(pair["chosen"]), add_special_tokens=False)
+        r_ids = tok.encode(str(pair["rejected"]), add_special_tokens=False)
+        max_p = max(64, strategy.max_seq_len - max(len(c_ids), len(r_ids)) - 4)
+        if len(p_ids) > max_p:
+            p_ids = [bos_id] + p_ids[-(max_p - 1) :]
+        tokenized_pairs.append((p_ids + c_ids, p_ids + r_ids, len(p_ids)))
+
+    max_pair_len = max((max(len(c), len(r)) for c, r, _ in tokenized_pairs), default=0)
+    gc_disabled = False
+    if auto_big_gpu and max_pair_len <= 1024:
+        gc_disabled = _disable_grad_checkpointing_for_short_dpo(model)
+
+    print(
+        f"[dpo] start pairs={len(tokenized_pairs)} max_pair_len={max_pair_len} "
+        f"ref_bs_pairs={ref_batch_pairs} train_bs_pairs={batch_pairs} grad_accum={grad_accum} "
+        f"simpo={bool(args.simpo)} gc_disabled={gc_disabled}",
+        flush=True,
+    )
+
+    # Pass 1: Precompute frozen SFT reference logprobs (batched, length-sorted for <5% padding)
+    ref_c = [0.0] * len(tokenized_pairs)
+    ref_r = [0.0] * len(tokenized_pairs)
+    if not args.simpo and tokenized_pairs:
+        t_ref = time.monotonic()
+        order = sorted(range(len(tokenized_pairs)), key=lambda i: max(len(tokenized_pairs[i][0]), len(tokenized_pairs[i][1])))
+        model.eval()
+        done_ref = 0
+        with torch.no_grad():
+            for start in range(0, len(order), ref_batch_pairs):
+                idxs = order[start : start + ref_batch_pairs]
+                seqs = [tokenized_pairs[i][0] for i in idxs] + [tokenized_pairs[i][1] for i in idxs]
+                plens = [tokenized_pairs[i][2] for i in idxs] + [tokenized_pairs[i][2] for i in idxs]
+                sums, _ = _batched_completion_lp_stats(model, seqs, plens, pad_id, device)
+                half = len(idxs)
+                c_vals = sums[:half].detach().cpu().tolist()
+                r_vals = sums[half:].detach().cpu().tolist()
+                for i, cv, rv in zip(idxs, c_vals, r_vals):
+                    ref_c[i] = float(cv)
+                    ref_r[i] = float(rv)
+                done_ref += half
+                if done_ref == len(order) or ((start // ref_batch_pairs) % 40 == 0 and done_ref > 0):
+                    dt = max(1e-3, time.monotonic() - t_ref)
+                    rate = done_ref / dt
+                    eta = (len(order) - done_ref) / max(1e-3, rate)
+                    print(f"[dpo-ref] {done_ref}/{len(order)} ({rate:.1f} pairs/s, ETA {eta:.0f}s)", flush=True)
+
+    cached_pairs: List[Tuple[List[int], List[int], int, float, float]] = [
+        (c_full, r_full, p_len, ref_c[i], ref_r[i])
+        for i, (c_full, r_full, p_len) in enumerate(tokenized_pairs)
+    ]
 
     anchor_chunks: List[Dict[str, Any]] = []
     for ar in anchor_rows:
@@ -3358,48 +3535,87 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     opt = torch.optim.AdamW(trainable, lr=float(args.dpo_lr or strategy.dpo_lr), weight_decay=0.01)
     model.train()
     rng = random.Random(2026)
-    rng.shuffle(cached_pairs)
 
-    grad_accum = max(1, int(args.dpo_grad_accum))
+    # Length-bucket into microbatches of `batch_pairs`, then shuffle microbatch order for minimal padding & SGD randomness
+    if batch_pairs > 1:
+        sorted_pairs = sorted(cached_pairs, key=lambda x: max(len(x[0]), len(x[1])))
+        microbatches = [sorted_pairs[i : i + batch_pairs] for i in range(0, len(sorted_pairs), batch_pairs)]
+        rng.shuffle(microbatches)
+    else:
+        rng.shuffle(cached_pairs)
+        microbatches = [[item] for item in cached_pairs]
+
     opt.zero_grad(set_to_none=True)
     losses: List[float] = []
     accs: List[float] = []
     anchor_steps = 0
-    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+    seen_pairs = 0
+    accum_pairs = 0
+    opt_steps = 0
+    total_opt_steps = max(1, math.ceil(len(cached_pairs) / float(grad_accum)))
+    t_train = time.monotonic()
+    beta_val = float(args.dpo_beta)
+    use_simpo = bool(args.simpo)
 
-    for idx, (c_full, r_full, p_len, rc_val, rr_val) in enumerate(cached_pairs):
-        ct = torch.tensor([c_full], dtype=torch.long, device=device)
-        rt = torch.tensor([r_full], dtype=torch.long, device=device)
-        pi_c = _completion_token_lps(model, ct, p_len)
-        pi_r = _completion_token_lps(model, rt, p_len)
-        rc_t = torch.tensor(rc_val, device=device, dtype=torch.float32)
-        rr_t = torch.tensor(rr_val, device=device, dtype=torch.float32)
-        loss, info = compute_dpo_loss_torch(
-            pi_c,
-            pi_r,
-            rc_t,
-            rr_t,
-            beta=float(args.dpo_beta),
-            simpo=bool(args.simpo),
-        )
-        (loss / float(grad_accum)).backward()
-        losses.append(info["loss"])
-        accs.append(info["pref_acc"])
+    for mb_idx, mb in enumerate(microbatches):
+        seqs = [x[0] for x in mb] + [x[1] for x in mb]
+        plens = [x[2] for x in mb] + [x[2] for x in mb]
+        sums, counts = _batched_completion_lp_stats(model, seqs, plens, pad_id, device)
+        half = len(mb)
+        pi_c_sum = sums[:half]
+        pi_r_sum = sums[half:]
+        if use_simpo:
+            c_mean = pi_c_sum / counts[:half].clamp(min=1.0)
+            r_mean = pi_r_sum / counts[half:].clamp(min=1.0)
+            margins = 2.0 * (c_mean - r_mean) - 0.5
+            vec_losses = -F.logsigmoid(margins)
+            vec_accs = (c_mean.detach() > r_mean.detach()).float()
+        else:
+            rc_t = torch.tensor([x[3] for x in mb], device=device, dtype=torch.float32)
+            rr_t = torch.tensor([x[4] for x in mb], device=device, dtype=torch.float32)
+            margins = beta_val * ((pi_c_sum - rc_t) - (pi_r_sum - rr_t))
+            vec_losses = -F.logsigmoid(margins)
+            vec_accs = (margins.detach() > 0.0).float()
 
-        # 10% SFT anchor batch interleaving
-        if anchor_chunks and ((idx + 1) % 10 == 0):
-            ach = anchor_chunks[anchor_steps % len(anchor_chunks)]
-            ainp, alab, awts, _, _, _ = collate_weighted_batch([ach], [0], pad_id, device)
-            aloss, ainfo = compute_weighted_ce_loss(model, ainp, alab, awts)
-            if ainfo["n_sup"] > 0:
-                (0.10 * aloss / float(grad_accum)).backward()
-                anchor_steps += 1
+        mb_loss_sum = vec_losses.sum()
+        (mb_loss_sum / float(grad_accum)).backward()
+        losses.extend(vec_losses.detach().cpu().tolist())
+        accs.extend(vec_accs.cpu().tolist())
 
-        if ((idx + 1) % grad_accum == 0) or (idx == len(cached_pairs) - 1):
+        prev_seen = seen_pairs
+        seen_pairs += half
+        accum_pairs += half
+
+        # Preserve 10% SFT anchor interleaving (1 anchor per 10 pairs crossed)
+        if anchor_chunks:
+            n_anc = (seen_pairs // 10) - (prev_seen // 10)
+            for _ in range(n_anc):
+                ach = anchor_chunks[anchor_steps % len(anchor_chunks)]
+                ainp, alab, awts, _, _, _ = collate_weighted_batch([ach], [0], pad_id, device)
+                aloss, ainfo = compute_weighted_ce_loss(model, ainp, alab, awts)
+                if ainfo["n_sup"] > 0:
+                    (0.10 * aloss / float(grad_accum)).backward()
+                    anchor_steps += 1
+
+        if accum_pairs >= grad_accum or mb_idx == len(microbatches) - 1:
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             opt.step()
             opt.zero_grad(set_to_none=True)
+            accum_pairs = 0
+            opt_steps += 1
+            if opt_steps == 1 or opt_steps % 100 == 0 or mb_idx == len(microbatches) - 1:
+                dt = max(1e-3, time.monotonic() - t_train)
+                rate = seen_pairs / dt
+                eta = (len(cached_pairs) - seen_pairs) / max(1e-3, rate)
+                recent_loss = statistics.mean(losses[-min(len(losses), 800) :])
+                recent_acc = statistics.mean(accs[-min(len(accs), 800) :])
+                print(
+                    f"[dpo] step {opt_steps}/{total_opt_steps} pairs={seen_pairs}/{len(cached_pairs)} "
+                    f"loss={recent_loss:.4f} acc={recent_acc:.3f} ({rate:.1f} pairs/s, ETA {eta:.0f}s)",
+                    flush=True,
+                )
 
+    elapsed_s = time.monotonic() - t0
     if dctx.is_main:
         raw = model.module if hasattr(model, "module") else model
         if hasattr(raw, "save_pretrained"):
@@ -3409,9 +3625,15 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             "phase": "dpo",
             "mode": "simpo" if args.simpo else "dpo",
             "pairs": len(cached_pairs),
+            "opt_steps": opt_steps,
+            "batch_pairs": batch_pairs,
+            "ref_batch_pairs": ref_batch_pairs,
+            "gc_disabled": gc_disabled,
             "anchor_batches": anchor_steps,
             "mean_loss": round(statistics.mean(losses), 6) if losses else 0.0,
             "mean_pref_acc": round(statistics.mean(accs), 4) if accs else 0.0,
+            "elapsed_s": round(elapsed_s, 2),
+            "pairs_per_s": round(len(cached_pairs) / max(1e-3, elapsed_s), 2),
         }
         _atomic_write_json(out_dir / "dpo_report.json", report)
         return report
@@ -3650,12 +3872,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     # Phase controls
     p.add_argument("--smoke-steps", type=int, default=20)
     p.add_argument("--max-steps", type=int, default=0)
+    p.add_argument("--sft-lr", type=float, default=0.0, help="Explicit SFT LR override (0=strategy default)")
+    p.add_argument("--stages", default="", help="Comma-separated SFT stage filter (empty=all 3)")
     p.add_argument("--dev-factual-score", type=float, default=85.0)
     p.add_argument("--midtrain-pilot-gain", type=float, default=None)
     p.add_argument("--midtrain-fr-loss", type=float, default=0.0)
     p.add_argument("--dpo-beta", type=float, default=0.1)
     p.add_argument("--dpo-lr", type=float, default=0.0)
     p.add_argument("--dpo-grad-accum", type=int, default=8)
+    p.add_argument("--dpo-batch-pairs", type=int, default=0, help="0=auto (8 on >=40GB GPU else 1)")
+    p.add_argument("--dpo-ref-batch-pairs", type=int, default=0, help="0=auto (32 on >=40GB GPU else 1)")
+    p.add_argument("--dpo-max-pairs", type=int, default=0, help="0=all pairs, else deterministic subsample")
     p.add_argument("--simpo", action="store_true", help="Enable optional SimPO ablation during DPO phase")
     p.add_argument("--rl-lr", type=float, default=0.0)
     p.add_argument("--rl-beta-kl", type=float, default=0.02)

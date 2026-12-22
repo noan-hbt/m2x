@@ -370,9 +370,13 @@ setup_environment() {
     log "WARN: nvidia-smi unavailable; running in CPU/dry mode."
   fi
 
-  sudo DEBIAN_FRONTEND=noninteractive apt-get -qq update || true
-  sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y \
-    build-essential cmake git curl tmux rsync python3-venv python3-dev pkg-config libssl-dev >/dev/null || true
+  if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get -qq update || true
+    DEBIAN_FRONTEND=noninteractive apt-get -qq install -y \
+      build-essential cmake git curl tmux rsync python3-venv python3-dev pkg-config libssl-dev >/dev/null || true
+  else
+    log "[setup] Non-root uid=$(id -u); skipping apt-get (using preinstalled toolchain + uv/pip)."
+  fi
 
   command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="${VENV_DIR}/bin:${HOME}/.local/bin:${HOME}/.cargo/bin:/usr/local/cuda/bin:${PATH}"
@@ -399,6 +403,11 @@ setup_environment() {
     log "[setup] Volta sm_70 detected -> pinning torch==2.6.0 (cu124)"
     uv pip install -q -p "${PY}" "torch==2.6.0" --index-url https://download.pytorch.org/whl/cu124
     printf 'torch==2.6.0\n' > "${constraints_file}"
+  elif "${PY}" -c "import torch; assert torch.cuda.is_available(); print(torch.__version__, torch.version.cuda)" >/dev/null 2>&1; then
+    local pre_torch
+    pre_torch="$("${PY}" -c "import torch; print(torch.__version__.split('+')[0])")"
+    log "[setup] Reusing preinstalled CUDA PyTorch (${pre_torch}) from container."
+    printf 'torch==%s\n' "${pre_torch}" > "${constraints_file}"
   else
     uv pip install -q -p "${PY}" torch --index-url https://download.pytorch.org/whl/cu128
     : > "${constraints_file}"
@@ -428,6 +437,10 @@ setup_environment() {
     git clone --depth 1 https://github.com/ggml-org/llama.cpp "${LLAMA_CPP}"
   fi
   if [ ! -x "${LLAMA_CPP}/build/bin/llama-server" ] || [ ! -x "${LLAMA_CPP}/build/bin/llama-quantize" ] || [ ! -x "${LLAMA_CPP}/build/bin/llama-imatrix" ]; then
+    if ! command -v cmake >/dev/null 2>&1; then
+      log "[setup] Installing cmake/ninja via uv pip (non-root safe)..."
+      uv pip install -q -p "${PY}" cmake ninja
+    fi
     log "[setup] Building llama.cpp CUDA (sm_${CC_ARCH}) targets: llama-server, llama-quantize, llama-imatrix..."
     cmake -S "${LLAMA_CPP}" -B "${LLAMA_CPP}/build" \
       -DGGML_CUDA=ON \
@@ -545,7 +558,12 @@ main() {
       --resume
   fi
 
-  # 3. H8-H26: 3-Stage Curricular SFT (DDP / FSDP)
+  # 3. H8-H26: 3-Stage Curricular SFT (DDP / FSDP) — chain midtrain LoRA if present
+  local sft_extra=()
+  if [ -f "${WORK_DIR}/midtrain/latest/adapter_config.json" ]; then
+    log "[sft] Chaining midtrain adapter -> ${WORK_DIR}/midtrain/latest"
+    sft_extra+=(--init-lora "${WORK_DIR}/midtrain/latest")
+  fi
   run_phase_with_resume "sft" "1" \
     --backbone "${BACKBONE}" \
     --model "${BASE_TEXT_MODEL}" \
@@ -554,7 +572,8 @@ main() {
     --stage1-data "${stage1_jsonl}" \
     --stage2-data "${stage2_jsonl}" \
     --stage3-data "${stage3_jsonl}" \
-    --resume
+    --resume \
+    "${sft_extra[@]}"
 
   # 4. H26-H36: Same-State Verified DPO (optional --simpo ablation)
   if [ -f "${dpo_jsonl}" ]; then
