@@ -593,6 +593,7 @@ def harvest_openai_vpt(
     session: requests.Session,
     *,
     vpt_limit: int = 120,
+    vpt_offset: int = 0,
     max_workers: int = 8,
     rng_seed: int = 202607,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
@@ -632,17 +633,22 @@ def harvest_openai_vpt(
     if not per_snap_urls:
         return [], stats
 
-    # 2. Stratified sampling across all working snapshots
+    # 2. Stratified sampling across all working snapshots (supports disjoint slices via vpt_offset)
     jobs: List[Tuple[str, str, str]] = []  # (snap_name, def_cat, jsonl_url)
     snap_keys = sorted(per_snap_urls.keys())
+    per_snap_offset = max(0, vpt_offset) // len(snap_keys)
     per_snap_quota = max(1, math.ceil(vpt_limit / len(snap_keys)))
     for snap_name in snap_keys:
         def_cat, urls = per_snap_urls[snap_name]
         shuffled = list(urls)
         rng.shuffle(shuffled)
-        for u in shuffled[:per_snap_quota]:
+        start = per_snap_offset
+        end = start + per_snap_quota
+        for u in shuffled[start:end]:
             jobs.append((snap_name, def_cat, u))
     jobs = jobs[:vpt_limit]
+    stats["vpt_offset"] = vpt_offset
+    stats["rng_seed"] = rng_seed
     stats["jsonl_attempted"] = len(jobs)
 
     def _fetch_and_parse(job: Tuple[str, str, str]) -> Tuple[Optional[Dict[str, Any]], int]:
@@ -2319,6 +2325,8 @@ def run_pipeline(
     *,
     out_dir: Path,
     vpt_limit: int = 120,
+    vpt_offset: int = 0,
+    vpt_seed: int = 202607,
     skill_limit: int = 240,
     met_limit: int = 60,
     vla_limit: int = 400,
@@ -2348,8 +2356,13 @@ def run_pipeline(
         else:
             source_stats["mode"] = "reused_raw_human_macros"
     else:
-        print(f"[1/5] Streaming OpenAI VPT Contractor .jsonl logs (limit={vpt_limit}, NO .mp4)...", flush=True)
-        vpt_traces, vpt_st = harvest_openai_vpt(session, vpt_limit=vpt_limit, max_workers=max_workers)
+        print(
+            f"[1/5] Streaming OpenAI VPT Contractor .jsonl logs (offset={vpt_offset}, limit={vpt_limit}, seed={vpt_seed}, NO .mp4)...",
+            flush=True,
+        )
+        vpt_traces, vpt_st = harvest_openai_vpt(
+            session, vpt_limit=vpt_limit, vpt_offset=vpt_offset, max_workers=max_workers, rng_seed=vpt_seed
+        )
         source_stats["openai_vpt_contractor"] = vpt_st
         all_traces.extend(vpt_traces)
         print(
@@ -2505,6 +2518,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data" / "omega_v7" / "pro_human")
     ap.add_argument("--vpt-limit", type=int, default=120, help="Number of OpenAI VPT .jsonl contractor logs to stream")
+    ap.add_argument("--vpt-offset", type=int, default=0, help="Skip first N stratified shuffled VPT logs (for disjoint multi-cloud passes)")
+    ap.add_argument("--vpt-seed", type=int, default=202607, help="RNG seed for VPT URL shuffle (keep identical across disjoint offsets)")
     ap.add_argument("--skill-limit", type=int, default=240, help="Number of dami2106/Minecraft-Skill-Data demos to fetch")
     ap.add_argument("--met-limit", type=int, default=60, help="Max MET-Bench 1.21.4 trajectories to fetch")
     ap.add_argument("--vla-limit", type=int, default=400, help="CraftJarvis/minecraft-vla-sft rows to sample")
@@ -2517,6 +2532,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     manifest = run_pipeline(
         out_dir=args.out_dir,
         vpt_limit=args.vpt_limit,
+        vpt_offset=args.vpt_offset,
+        vpt_seed=args.vpt_seed,
         skill_limit=args.skill_limit,
         met_limit=args.met_limit,
         vla_limit=args.vla_limit,

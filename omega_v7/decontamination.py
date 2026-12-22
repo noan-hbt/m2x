@@ -29,10 +29,12 @@ CLI usage:
 from __future__ import annotations
 
 import argparse
+import array
 import ast
 import hashlib
 import json
 import random
+import time
 import re
 import sys
 import unicodedata
@@ -483,6 +485,95 @@ def _lsh_band_keys(sig: Tuple[int, ...]) -> List[Tuple[int, Tuple[int, ...]]]:
         (band_idx, sig[band_idx * _MINHASH_ROWS : (band_idx + 1) * _MINHASH_ROWS])
         for band_idx in range(_MINHASH_BANDS)
     ]
+
+
+_U64_MASK = (1 << 64) - 1
+_BAND_HASH_MASK = (1 << 56) - 1
+
+
+def _hash_shingles_sorted(shingles: Set[str]) -> array.array:
+    """Hash a shingle set to a sorted, deduplicated uint64 `array('Q')` (10-30x less RAM than Set[str])."""
+    if not shingles:
+        return array.array("Q")
+    b2b = hashlib.blake2b
+    from_b = int.from_bytes
+    vals = {from_b(b2b(s.encode("utf-8"), digest_size=8).digest(), "little") for s in shingles}
+    arr = array.array("Q", sorted(vals))
+    return arr
+
+
+def _opmh_lsh_band_hashes(hashed: array.array) -> List[int]:
+    """Densified 128-bin One-Permutation MinHash -> 32 compact 61-bit LSH band keys.
+
+    Single O(len(hashed)) pass (~35x faster than 128 pure-Python modular perms).
+    """
+    n_bins = _MINHASH_NUM_PERMS  # 128
+    bins: List[int] = [-1] * n_bins
+    for h in hashed:
+        bi = (h >> 57) & 127
+        cur = bins[bi]
+        if cur == -1 or h < cur:
+            bins[bi] = h
+
+    # Densify any empty bins deterministically from next clockwise non-empty bin
+    # (if two docs share that non-empty bin, they get the exact same densified value).
+    first_nonempty = -1
+    for i in range(n_bins):
+        if bins[i] != -1:
+            first_nonempty = i
+            break
+    if first_nonempty == -1:
+        return []
+    last_val = bins[first_nonempty]
+    # Walk backwards so each empty slot copies the next clockwise non-empty slot
+    for offset in range(n_bins - 1, -1, -1):
+        i = (first_nonempty + offset) & 127
+        v = bins[i]
+        if v != -1:
+            last_val = v
+        else:
+            bins[i] = (last_val ^ (((i + 1) * 0x9E3779B97F4A7C15) & _U64_MASK)) & _U64_MASK
+
+    keys: List[int] = []
+    mask56 = _BAND_HASH_MASK
+    u64 = _U64_MASK
+    for band in range(_MINHASH_BANDS):
+        base = band * _MINHASH_ROWS
+        x = bins[base]
+        x = ((x ^ (bins[base + 1] * 0xBF58476D1CE4E5B9)) & u64)
+        x = ((x ^ (x >> 30)) * 0x94D049BB133111EB) & u64
+        x = ((x ^ (bins[base + 2] * 0x9E3779B97F4A7C15)) & u64)
+        x = ((x ^ (x >> 27)) * 0xBF58476D1CE4E5B9) & u64
+        x = ((x ^ (bins[base + 3] * 0x94D049BB133111EB)) & u64)
+        x = (x ^ (x >> 31)) & mask56
+        keys.append((band << 56) | x)
+    return keys
+
+
+def _sorted_jaccard_containment(a: array.array, b: array.array) -> Tuple[float, float]:
+    """Exact Jaccard & containment between two sorted deduplicated `array('Q')` sets."""
+    na = len(a)
+    nb = len(b)
+    if na == 0 or nb == 0:
+        return 0.0, 0.0
+    i = 0
+    j = 0
+    inter = 0
+    while i < na and j < nb:
+        va = a[i]
+        vb = b[j]
+        if va == vb:
+            inter += 1
+            i += 1
+            j += 1
+        elif va < vb:
+            i += 1
+        else:
+            j += 1
+    if inter == 0:
+        return 0.0, 0.0
+    denom_min = na if na < nb else nb
+    return inter / float(na + nb - inter), inter / float(denom_min)
 
 
 # ---------------------------------------------------------------------------
@@ -1089,6 +1180,7 @@ class DecontaminationIndex:
         *,
         precomputed_shingles: Optional[Set[str]] = None,
         precomputed_fp: Optional[Dict[str, str]] = None,
+        skip_lsh_minhash: bool = False,
     ) -> List[str]:
         reasons: List[str] = []
         fp = precomputed_fp if precomputed_fp is not None else canonical_trajectory_fingerprint(record)
@@ -1111,13 +1203,14 @@ class DecontaminationIndex:
                 for fid in fids:
                     overlap_counts[fid] += 1
 
-        # Also check MinHash LSH buckets (verifies MinHash path consistency)
-        sig = minhash_signature(shingles)
         cand_ids: Set[int] = set(overlap_counts.keys())
-        for key in _lsh_band_keys(sig):
-            fids = self._bench_lsh.get(key)
-            if fids:
-                cand_ids.update(fids)
+        if not skip_lsh_minhash:
+            # Also check MinHash LSH buckets (verifies MinHash path consistency)
+            sig = minhash_signature(shingles)
+            for key in _lsh_band_keys(sig):
+                fids = self._bench_lsh.get(key)
+                if fids:
+                    cand_ids.update(fids)
 
         n_rec = len(shingles)
         for fid in cand_ids:
@@ -1136,7 +1229,15 @@ class DecontaminationIndex:
 
         return reasons
 
-    def check_record(self, record: Dict[str, Any]) -> Dict[str, Any]:
+    def check_record(
+        self,
+        record: Dict[str, Any],
+        *,
+        _precomputed_texts: Optional[List[str]] = None,
+        _precomputed_shingles: Optional[Set[str]] = None,
+        _precomputed_fp: Optional[Dict[str, str]] = None,
+        _skip_lsh_minhash: bool = False,
+    ) -> Dict[str, Any]:
         """Check a single record against all benchmark contamination rules.
 
         Returns:
@@ -1146,7 +1247,7 @@ class DecontaminationIndex:
             return {"ok": False, "reasons": ["invalid_record_type"]}
 
         reasons: List[str] = []
-        texts = extract_record_texts(record)
+        texts = _precomputed_texts if _precomputed_texts is not None else extract_record_texts(record)
 
         # 1) Metadata seed check
         meta_seeds = _extract_metadata_seeds(record)
@@ -1176,8 +1277,16 @@ class DecontaminationIndex:
         # 4) Frozen benchmark orders (exact, substring, template, paraphrase)
         reasons.extend(self._check_orders(texts))
 
-        # 5) Benchmark fixture exact hash, canonical scenario fingerprint, and MinHash/Jaccard/containment
-        reasons.extend(self._check_bench_minhash_and_fingerprints(record, texts))
+        # 5) Benchmark fixture exact hash, canonical scenario fingerprint, and exact/MinHash shingle overlap
+        reasons.extend(
+            self._check_bench_minhash_and_fingerprints(
+                record,
+                texts,
+                precomputed_shingles=_precomputed_shingles,
+                precomputed_fp=_precomputed_fp,
+                skip_lsh_minhash=_skip_lsh_minhash,
+            )
+        )
 
         return {"ok": len(reasons) == 0, "reasons": reasons}
 
@@ -1205,19 +1314,42 @@ class DecontaminationIndex:
         reason_counts: Counter[str] = Counter()
         quarantine_samples: List[Dict[str, Any]] = []
 
-        # Intra-corpus dedup state
-        seen_text_hashes: Dict[str, int] = {}
-        seen_traj_hashes: Dict[str, Tuple[int, Optional[str]]] = {}
-        corpus_shingles: List[Set[str]] = []
+        # Intra-corpus dedup state (compact uint64 arrays -> ~15-20x less RAM than Set[str])
+        t0_admit = time.time()
+        seen_text_hashes: Dict[bytes, int] = {}
+        seen_traj_hashes: Dict[bytes, Tuple[int, Optional[str]]] = {}
+        corpus_shingle_hashes: List[array.array] = []
         corpus_clusters: List[Optional[str]] = []
-        corpus_lsh: Dict[Tuple[int, Tuple[int, ...]], List[int]] = defaultdict(list)
+        corpus_lsh: Dict[int, array.array] = {}
+        _max_bucket_scan = 256
+        _max_cands_scan = 64
 
         total_input = 0
         twins_preserved = 0
 
         for rec in records:
             total_input += 1
-            res = self.check_record(rec)
+            if total_input % 25000 == 0:
+                import sys as _sys
+                top_r = dict(reason_counts.most_common(3))
+                print(
+                    f"[decontam] {total_input} processed | accepted={len(accepted)} quarantined={len(quarantined)} top={top_r} elapsed={time.time()-t0_admit:.1f}s",
+                    file=_sys.stderr,
+                    flush=True,
+                )
+
+            texts = extract_record_texts(rec)
+            fp = canonical_trajectory_fingerprint(rec)
+            shingles = word_shingles("\n".join(texts), k=5) if texts else set()
+
+            # Exact inverted-shingle bench check gives 100% recall without redundant 128-perm MinHash
+            res = self.check_record(
+                rec,
+                _precomputed_texts=texts,
+                _precomputed_shingles=shingles,
+                _precomputed_fp=fp,
+                _skip_lsh_minhash=True,
+            )
             reasons = list(res["reasons"])
 
             # Benchmark leakage is an immediate hard quarantine (zero bypass for cluster_id!)
@@ -1237,38 +1369,42 @@ class DecontaminationIndex:
             if deduplicate:
                 cluster_id_raw = rec.get("cluster_id")
                 cluster_id = str(cluster_id_raw).strip() if cluster_id_raw not in (None, "") else None
-                texts = extract_record_texts(rec)
-                fp = canonical_trajectory_fingerprint(rec)
-                t_sha = fp["text_sha256"]
-                traj_sha = fp["trajectory_sha256"]
+                t_sha_b = bytes.fromhex(fp["text_sha256"])
+                traj_sha_b = bytes.fromhex(fp["trajectory_sha256"])
 
                 # Exact text duplicate -> ALWAYS quarantine (even within same cluster_id)
-                if t_sha in seen_text_hashes:
+                if t_sha_b in seen_text_hashes:
                     reasons.append("intra_corpus_exact_duplicate")
 
                 # Canonical trajectory duplicate -> quarantine unless distinct twin in same cluster_id
-                if not reasons and traj_sha in seen_traj_hashes:
-                    _, prev_cluster = seen_traj_hashes[traj_sha]
+                if not reasons and traj_sha_b in seen_traj_hashes:
+                    _, prev_cluster = seen_traj_hashes[traj_sha_b]
                     if cluster_id is not None and cluster_id == prev_cluster:
                         twins_preserved += 1
                     else:
                         reasons.append("intra_corpus_trajectory_duplicate")
 
-                # MinHash-128 LSH near-duplicate / containment check
-                shingles = word_shingles("\n".join(texts), k=5)
-                sig: Optional[Tuple[int, ...]] = None
+                # Densified 128-bin OPMH LSH near-duplicate / containment check (single fast pass)
+                hashed: Optional[array.array] = None
+                band_keys: Optional[List[int]] = None
                 if not reasons and len(shingles) >= self.min_shingles_for_match:
-                    sig = minhash_signature(shingles)
-                    cands: Set[int] = set()
-                    for key in _lsh_band_keys(sig):
+                    hashed = _hash_shingles_sorted(shingles)
+                    band_keys = _opmh_lsh_band_hashes(hashed)
+                    # Multi-band LSH voting: at J=0.80, E[band hits] = 13.1/32, P(>=2 hits) = 99.99999%.
+                    # Filtering out 1-band noise eliminates O(N) false candidate scans on repetitive macros.
+                    cand_votes: Counter[int] = Counter()
+                    for key in band_keys:
                         hits = corpus_lsh.get(key)
-                        if hits:
-                            cands.update(hits)
+                        if hits is not None and len(hits) <= _max_bucket_scan:
+                            for hid in hits:
+                                cand_votes[hid] += 1
+                    cands_list = [cid for cid, v in cand_votes.most_common(_max_cands_scan) if v >= 2]
+                    if not cands_list and len(cand_votes) <= 8:
+                        cands_list = list(cand_votes.keys())
                     twin_matched = False
-                    for cid in cands:
-                        other_sh = corpus_shingles[cid]
-                        jacc = exact_jaccard(shingles, other_sh)
-                        cont = exact_containment(shingles, other_sh)
+                    for cid in cands_list:
+                        other_h = corpus_shingle_hashes[cid]
+                        jacc, cont = _sorted_jaccard_containment(hashed, other_h)
                         if jacc >= self.jaccard_threshold or cont >= self.containment_threshold:
                             other_cluster = corpus_clusters[cid]
                             if cluster_id is not None and cluster_id == other_cluster:
@@ -1294,15 +1430,23 @@ class DecontaminationIndex:
 
                 # Register accepted record in intra-corpus index
                 acc_idx = len(accepted)
-                seen_text_hashes[t_sha] = acc_idx
-                seen_traj_hashes.setdefault(traj_sha, (acc_idx, cluster_id))
-                corpus_shingles.append(shingles)
+                seen_text_hashes[t_sha_b] = acc_idx
+                seen_traj_hashes.setdefault(traj_sha_b, (acc_idx, cluster_id))
+                if hashed is None:
+                    hashed = _hash_shingles_sorted(shingles) if len(shingles) >= self.min_shingles_for_match else array.array("Q")
+                corpus_shingle_hashes.append(hashed)
                 corpus_clusters.append(cluster_id)
-                if len(shingles) >= self.min_shingles_for_match:
-                    if sig is None:
-                        sig = minhash_signature(shingles)
-                    for key in _lsh_band_keys(sig):
-                        corpus_lsh[key].append(acc_idx)
+                if len(hashed) >= self.min_shingles_for_match:
+                    if band_keys is None:
+                        band_keys = _opmh_lsh_band_hashes(hashed)
+                    for key in band_keys:
+                        bucket = corpus_lsh.get(key)
+                        if bucket is None:
+                            arr_b = array.array("I")
+                            arr_b.append(acc_idx)
+                            corpus_lsh[key] = arr_b
+                        elif len(bucket) <= _max_bucket_scan:
+                            bucket.append(acc_idx)
 
             accepted.append(rec)
 

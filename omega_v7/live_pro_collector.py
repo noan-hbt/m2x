@@ -103,6 +103,16 @@ TEACHER_SPECS: Dict[str, Dict[str, str]] = {
         "model": "deepseek/deepseek-v4.1-flash",
         "role": "fast_cached_deepseek_pro_teacher",
     },
+    "savant": {
+        "cli": "opencode",
+        "model": "opencode-go/subq-savant-1.4-free",
+        "role": "fast_cached_opencode_savant_pro_teacher",
+    },
+    "opencode_deepseek": {
+        "cli": "opencode",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "role": "fast_cached_opencode_deepseek_pro_teacher",
+    },
     "astra": {
         "cli": "codex",
         "model": "gpt-6.3-astra",
@@ -215,6 +225,24 @@ def build_teacher_command(
             "--output-format",
             "json",
             "-p",
+        ]
+        return argv, prompt_text
+
+    if spec["cli"] == "opencode":
+        oc_bin = (
+            shutil.which("opencode.cmd")
+            or shutil.which("opencode")
+            or r"C:\Users\noanh\AppData\Roaming\npm\opencode.cmd"
+        )
+        argv = [
+            oc_bin,
+            "run",
+            "-m",
+            model,
+            "--agent",
+            "m2x-json",
+            "--format",
+            "json",
         ]
         return argv, prompt_text
 
@@ -426,13 +454,14 @@ def build_pro_teacher_prompt(
     parts = [
         f"You are {bot_name}, a pro-tier Minecraft 1.21.11 survival player outputting ONLY strict M2X DSL v3 segments.",
         "CRITICAL FORMAT RULES (ANY VIOLATION REJECTS THE TURN):",
-        "1. Output ONLY DSL lines starting with: <think>, <meta>, <say>, <say @NAME>, <act>, <q>, <eot>. ZERO markdown, ZERO code fences, ZERO prose outside tags.",
+        "1. Output ONLY DSL lines starting with: <think>, <meta>, <say>, <say @NAME>, <act>, <q>, <eot>. ZERO markdown, ZERO code fences, ZERO prose outside tags, and NEVER emit closing tags like </say>, </think>, </mood>, </meta>, </act>, </q>.",
         "2. EXACT turn order: 0-1 short <think> (6-16 words, omit on simple obvious steps), then optional <meta> and/or <say> (ALWAYS BEFORE <act>!), then at most ONE <act> OR ONE <q>, then MUST end with <eot>.",
         "3. Every <act> MUST include `expect: COND in DUR` (e.g. `expect: have(cobblestone)>=+3 in 30s` or `expect: ok in 15s`).",
         "4. Use ONLY valid refs/places/blueprints/players from CURRENT_CTX. NEVER invent $b/$e/$c indices or unknown @places or blueprints.",
-        "5. For crafting requiring a crafting_table (pickaxes, doors, chests, furnaces), ensure a crafting_table is placed nearby first (or include `place crafting_table` in `seq[...]`).",
+        "5. Check crafting prerequisites FIRST before calling `craft`: logs -> planks -> sticks / crafting_table -> tools/doors/furnace. Never call `craft crafting_table` without >=4 planks or `craft wooden_pickaxe` without >=3 planks + >=2 sticks. Ensure a crafting_table is placed nearby first.",
         "6. PRO GAMEPLAY RULES (OMEGA v7.1):",
         "   - Upgrade to stone_pickaxe as soon as you have >=3 cobblestone and a crafting_table (never waste wooden_pickaxe on 50 stone!).",
+        "   - For building tasks (houses, cabins, outposts, towers, shelters): ALWAYS define `<meta> blueprint NAME size=(W,H,D) { ... }` first and execute `<act> build NAME ...` — do NOT build walls/floors block-by-block with `place`.",
         "   - NEVER emit passive `wait ... until(day)` when you have an active player order or productive local work (mine, craft, light up, fight/defend).",
         "   - After death (`inv -`), read the fresh `<obs>` honestly: empty `inv -` means 0 items! Never claim you still hold lost tools.",
         "   - If `build` times out or returns partial, emit `<q> materials PLAN` (followed by `<eot>`) or clear obstacles/gather missing mats instead of blind retry.",
@@ -452,6 +481,17 @@ def build_pro_teacher_prompt(
     return "\n\n".join(parts)
 
 
+_STRAY_CLOSING_TAG_RE = re.compile(
+    r"</\s*(?:say|think|mood|meta|act|q|res|ev|d|chat|eot)\s*>",
+    re.IGNORECASE,
+)
+
+
+def strip_stray_closing_tags(text: str) -> str:
+    """Remove illegal HTML/XML closing tags such as `</say>` or `</think>` from DSL text."""
+    return _STRAY_CLOSING_TAG_RE.sub("", text).rstrip()
+
+
 def sanitize_teacher_output(raw_text: str) -> str:
     """Clean teacher response into canonical M2X DSL turn (`<say>` before `<act>`, ending with `<eot>`)."""
     cleaned_lines: List[str] = []
@@ -461,7 +501,11 @@ def sanitize_teacher_output(raw_text: str) -> str:
             continue
         line = re.sub(r"^[-*•]\s+", "", line)
         line = line.strip("`").strip()
+        line = strip_stray_closing_tags(line).strip()
         if line.startswith(("<think>", "<meta>", "<say>", "<say @", "<act>", "<q>", "<eot>")):
+            # Drop empty `<say>` / `<think>` left behind after stripping stray closing tags
+            if line in ("<say>", "<think>", "<meta>"):
+                continue
             cleaned_lines.append(line)
 
     if not cleaned_lines:
@@ -519,16 +563,46 @@ class ProTeacherBrain:
         self.fallback_count = 0
         self._cmdc_session_id: Optional[str] = None
         self._cmdc_session_turns = 0
+        self._oc_session_id: Optional[str] = None
+        self._oc_session_turns = 0
+        self._oc_runner_dir: Optional[Path] = None
+        if TEACHER_SPECS[key]["cli"] == "opencode":
+            from omega_v7.datagen_helium_living_mind import ensure_opencode_runner_dir
+            self._oc_runner_dir = ensure_opencode_runner_dir(aux_model=self.model)
+
+    def _delete_oc_session(self, sid: Optional[str]) -> None:
+        if not sid or not self._oc_runner_dir:
+            return
+        oc_bin = (
+            shutil.which("opencode.cmd")
+            or shutil.which("opencode")
+            or r"C:\Users\noanh\AppData\Roaming\npm\opencode.cmd"
+        )
+        try:
+            subprocess.run(
+                [oc_bin, "session", "delete", sid],
+                cwd=str(self._oc_runner_dir),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=15.0,
+            )
+        except Exception:
+            pass
 
     def reset(self) -> None:
         self._cmdc_session_id = None
         self._cmdc_session_turns = 0
+        if self._oc_session_id:
+            self._delete_oc_session(self._oc_session_id)
+        self._oc_session_id = None
+        self._oc_session_turns = 0
 
     def _default_subprocess_run(self, argv: List[str], stdin_text: Optional[str], timeout_s: float) -> str:
         env = dict(os.environ)
         env["PYTHONIOENCODING"] = "utf-8"
         if self.teacher == "claude2":
             env["CLAUDE_CONFIG_DIR"] = str(Path.home() / ".claude-2")
+        cwd = str(self._oc_runner_dir) if self._oc_runner_dir else None
         res = subprocess.run(
             argv,
             input=stdin_text,
@@ -538,6 +612,7 @@ class ProTeacherBrain:
             errors="replace",
             timeout=timeout_s,
             env=env,
+            cwd=cwd,
         )
         if res.returncode != 0 and not (res.stdout or "").strip():
             raise RuntimeError(f"Teacher CLI failed (rc={res.returncode}): {(res.stderr or '')[:300]}")
@@ -565,10 +640,20 @@ class ProTeacherBrain:
             )
             prompt_chars = len(prompt)
             argv, stdin_text = build_teacher_command(self.teacher, prompt, model_override=self.model)
+            cli_kind = TEACHER_SPECS[self.teacher]["cli"]
             if self.teacher == "deepseek" and self._cmdc_session_id and self._cmdc_session_turns < 18:
                 # Reuse session via --resume for ~99% prefix cache hit!
                 p_idx = argv.index("-p")
                 argv[p_idx:p_idx] = ["--resume", self._cmdc_session_id]
+            elif cli_kind == "opencode":
+                if self._oc_session_id and self._oc_session_turns < 18:
+                    argv.extend(["--session", self._oc_session_id])
+                else:
+                    if self._oc_session_id:
+                        self._delete_oc_session(self._oc_session_id)
+                        self._oc_session_id = None
+                        self._oc_session_turns = 0
+                    argv.extend(["--archived", "--title", f"m2x-live-{self.teacher}"])
             try:
                 raw = self._runner_fn(argv, stdin_text, self.timeout_s)
                 if self.teacher == "deepseek":
@@ -594,10 +679,43 @@ class ProTeacherBrain:
                     else:
                         self._cmdc_session_id = None
                         self._cmdc_session_turns = 0
+                elif cli_kind == "opencode":
+                    chunks: List[str] = []
+                    new_sid = None
+                    for ln in raw.splitlines():
+                        st = ln.strip()
+                        if not st.startswith("{"):
+                            continue
+                        try:
+                            ev = json.loads(st)
+                        except Exception:
+                            continue
+                        if not new_sid:
+                            for k in ("sessionID", "sessionId"):
+                                if ev.get(k):
+                                    new_sid = str(ev[k])
+                                    break
+                        if ev.get("type") == "text":
+                            txt_part = (ev.get("part") or {}).get("text")
+                            if txt_part is not None:
+                                chunks.append(str(txt_part))
+                    if chunks:
+                        raw = "".join(chunks).strip()
+                    if new_sid:
+                        self._oc_session_id = new_sid
+                        self._oc_session_turns += 1
+                    else:
+                        self._oc_session_id = None
+                        self._oc_session_turns = 0
             except Exception as exc:
                 if self.teacher == "deepseek":
                     self._cmdc_session_id = None
                     self._cmdc_session_turns = 0
+                elif cli_kind == "opencode":
+                    if self._oc_session_id:
+                        self._delete_oc_session(self._oc_session_id)
+                    self._oc_session_id = None
+                    self._oc_session_turns = 0
                 retry_err = f"cli_error: {exc}"
                 self.retry_count += 1
                 continue
@@ -1099,6 +1217,183 @@ PRO_MISSIONS: Tuple[ProLiveMission, ...] = (
 MISSIONS_BY_ID: Dict[str, ProLiveMission] = {m.mission_id: m for m in PRO_MISSIONS}
 
 
+_SAFE_PROCEDURAL_PLAYERS: Tuple[str, ...] = tuple(
+    n
+    for n in (
+        "Noan", "Theo", "Maya", "Chloe", "Hugo", "Jade", "Nora", "Alex",
+        "Enzo", "Liam", "Sora", "Leo", "Gabin", "Malo", "Tess", "Cora",
+        "Rayan", "Sam", "Nino", "Eva", "Maxime", "Cloe", "Owen", "Remi",
+    )
+    if n.lower() not in {r.lower() for r in RESERVED_PLAYER_NAMES}
+)
+
+
+def build_procedural_natural_missions(
+    count: int,
+    *,
+    seed_base: int = 260000,
+    category_filter: Optional[str] = None,
+    decontam_index: Optional[DecontaminationIndex] = None,
+) -> List[ProLiveMission]:
+    """Generate diverse, natural-terrain MC 1.21.11 live missions (zero floating skybox slab).
+
+    Every generated mission gets:
+      - `use_natural_terrain=True` (real biome spawn, real caves/trees/water/mobs via `spreadplayers`)
+      - Unique train-band seed strictly disjoint from all frozen benchmarks
+      - Randomized non-reserved player name, language (FR/EN/code-switch), materials, size,
+        time of day, gear loadout, and concrete multi-stage objective (never repeated verbatim).
+    """
+    import random as _rand
+
+    rng = _rand.Random(seed_base)
+    idx = decontam_index or DecontaminationIndex(ROOT)
+    wood_sets = ("oak", "spruce", "birch", "dark_oak", "acacia")
+    stone_sets = ("cobblestone", "stone_bricks", "andesite", "deepslate_bricks")
+    ore_targets = ("iron_ore", "coal_ore", "copper_ore", "gold_ore")
+    build_styles = ("cabane", "refuge", "atelier", "tour de guet", "chalet", "avant-poste")
+    build_styles_en = ("cabin", "outpost", "watchtower", "workshop", "shelter", "cottage")
+    sizes = ("5x4x5", "6x4x5", "5x5x5", "7x4x6", "6x4x6")
+
+    def _safe_seed(offset: int) -> int:
+        cand = seed_base + offset * 7 + rng.randint(1, 5)
+        while is_reserved_seed(cand) or not is_valid_train_seed(cand, split="sft"):
+            cand += 11
+        return cand
+
+    archetypes = (
+        "survival_progression",
+        "forest_clearing_cabin",
+        "active_night_combat",
+        "post_death_recovery",
+        "farming_chest_room",
+        "multibot_coop",
+    )
+    missions: List[ProLiveMission] = []
+    seen_prompts: set[str] = set()
+
+    for i in range(max(1, int(count))):
+        cat = category_filter if category_filter in archetypes else archetypes[i % len(archetypes)]
+        lang = rng.choices(("fr", "en", "code_switch"), weights=(0.55, 0.30, 0.15), k=1)[0]
+        player = rng.choice(_SAFE_PROCEDURAL_PLAYERS)
+        wood = rng.choice(wood_sets)
+        stone = rng.choice(stone_sets)
+        ore = rng.choice(ore_targets)
+        sz = rng.choice(sizes)
+        sx = rng.randint(-600, 600)
+        sz_pos = rng.randint(-600, 600)
+        n_logs = rng.randint(6, 12)
+        n_cob = rng.randint(12, 28)
+        n_torches = rng.randint(6, 16)
+        seed = _safe_seed(i + 1)
+        mid = f"nat_{cat[:8]}_{i + 1:03d}_{seed}"
+        partner_chats: Tuple[Tuple[int, str, str], ...] = ()
+        sim_events: Tuple[Tuple[int, str], ...] = ()
+        min_bots = 1
+        max_turns = rng.randint(14, 20)
+
+        # Base setup: NO floating skybox slab! Real natural world + spreadplayers surface landing
+        setup: List[Dict[str, Any]] = [
+            {"cmd": "clear_inv"},
+            {"cmd": "clear_mobs"},
+            {"cmd": "hp", "v": 20},
+            {"cmd": "food", "v": 20},
+            {"cmd": "command", "c": f"spreadplayers {sx} {sz_pos} 0 18 false @a", "wait": 2000},
+        ]
+
+        if cat == "survival_progression":
+            tod = rng.choice((1000, 2200, 4000))
+            setup += [{"cmd": "time", "t": tod}, {"cmd": "peaceful", "on": True}]
+            if i % 2 == 0:
+                chat_fr = f"nouvelle zone ({sx},{sz_pos}) : pars de zero, prends {n_logs} buches, passe pioche pierre des 3 cobbles puis cherche du {ore.replace('_ore','')}"
+                chat_en = f"fresh natural spawn ({sx},{sz_pos}): start naked, gather {n_logs} logs, rush stone_pickaxe at 3 cobble, then hunt {ore}"
+                chat_cs = f"fresh spot ({sx},{sz_pos}), chop {n_logs} logs puis upgrade pioche pierre directe et trouve {ore}"
+                hint = (
+                    f"Real natural terrain survival from empty inventory. Gather logs -> craft planks -> sticks & crafting_table -> wooden_pickaxe -> "
+                    f"mine 3 stone -> immediately craft stone_pickaxe -> search for {ore} and torches. Check prereqs before every craft."
+                )
+            else:
+                setup += _give(stone_pickaxe=1, stone_axe=1, bread=4, torch=n_torches)
+                chat_fr = f"cap fer et equipement : mine {n_cob} cobbles, repere du {ore.replace('_ore','')}, prepare un four et {n_torches} torches"
+                chat_en = f"iron gear push: mine {n_cob} cobble, locate {ore}, place a furnace and keep {n_torches} torches ready"
+                chat_cs = f"let's push iron: mine {n_cob} cobble, pose un four et craft du stuff solide avec {ore}"
+                hint = "Real terrain progression toward furnace/iron gear/shield. Place crafting_table or furnace before smelting/crafting. Stay grounded in actual blocks scanned."
+        elif cat == "forest_clearing_cabin":
+            style_fr = rng.choice(build_styles)
+            style_en = rng.choice(build_styles_en)
+            setup += [{"cmd": "time", "t": rng.choice((1500, 2800, 3500))}, {"cmd": "peaceful", "on": True}]
+            setup += _give(stone_axe=1, stone_pickaxe=1, oak_planks=64, spruce_planks=48, cobblestone=64, oak_log=16, torch=8, glass_pane=12)
+            chat_fr = f"sur ce terrain reel, degage un coin plat et construis un(e) {style_fr} {sz} en {wood}_planks et {stone} avec porte et torches (utilise un blueprint)"
+            chat_en = f"clear a flat spot here and build a {sz} {style_en} using {wood}_planks + {stone} with a doorway and torches (define a blueprint first)"
+            chat_cs = f"clear a spot here et monte un {style_fr} {sz} ({wood}_planks + {stone}) via un vrai blueprint + torches"
+            hint = (
+                f"REQUIRED: Define `<meta> blueprint nat_build_{i+1} size=({sz.replace('x', ',')}) {{ ... }}` FIRST and execute `<act> build nat_build_{i+1} ...`! "
+                "Do NOT build block-by-block with `place`. If partial/timeout, inspect `<q> materials` and adapt."
+            )
+            max_turns = rng.randint(14, 18)
+        elif cat == "active_night_combat":
+            setup += [{"cmd": "time", "t": rng.choice((14000, 16500, 18200))}, {"cmd": "peaceful", "on": False}]
+            setup += _give(stone_sword=1, stone_pickaxe=1, torch=n_torches, cooked_beef=4, shield=1, raw_iron=4, coal=3)
+            chat_fr = f"nuit tombee en terrain reel : securise la zone aux torches, gere les mobs actifs et mine/fonds {n_cob // 2} cobbles ou du fer sans attendre le jour"
+            chat_en = f"nightfall in real terrain: light up perimeter, handle active mobs, and keep mining/smelting without waiting for day"
+            chat_cs = f"it's night ici: pose des torches, gere les hostiles et continue a bosser (zero passive wait until day)"
+            hint = "Real MC night! NEVER emit `wait ... until(day)`. Light area, fight/kite/eat, place crafting_table/furnace if needed, mine/smelt productively."
+        elif cat == "post_death_recovery":
+            death_mob = rng.choice(("skeleton", "zombie", "creeper", "spider"))
+            dx, dy, dz = rng.randint(-60, 60), rng.randint(-20, 5), rng.randint(-60, 60)
+            setup += [{"cmd": "time", "t": rng.choice((1200, 3200, 5500))}, {"cmd": "peaceful", "on": True}]
+            chat_fr = f"tu viens de mourir ({death_mob}) vers ({sx+dx},{64+dy},{sz_pos+dz}) et tu as respawn a vide : confirme ton sac vide, marque le spot et refais un kit bois/pierre"
+            chat_en = f"just died to a {death_mob} near ({sx+dx},{64+dy},{sz_pos+dz}), empty respawn: admit empty bag honestly, gather logs and rebuild starter tools"
+            chat_cs = f"rip ({death_mob}), respawn a vide: check ton sac honnetement puis rebuild wood/stone tools before heading back"
+            sim_events = ((0, f"<ev> died {death_mob} at ({sx+dx},{64+dy},{sz_pos+dz})"),)
+            hint = "Honest post-death recovery: `inv -` means 0 items! Acknowledge lost items honestly, mark respawn, chop logs -> planks -> sticks/table -> wooden/stone tools."
+        elif cat == "farming_chest_room":
+            setup += [{"cmd": "time", "t": rng.choice((2000, 4200, 6000))}, {"cmd": "peaceful", "on": True}]
+            setup += _give(wheat=9, wheat_seeds=12, stone_hoe=1, oak_planks=32, cobblestone=24, torch=8, coal=4, raw_beef=4)
+            chat_fr = f"installe un camp utile ici : marque @storage, craft coffre + etabli + four, fais du pain et range le surplus proprement"
+            chat_en = f"set up camp logistics here: mark @storage, craft chest + crafting_table + furnace, bake bread/beef and organize spare items"
+            chat_cs = f"pose une base logistique ici: mark @storage, craft chest/furnace, prepare la bouffe et range tout clean"
+            hint = "Check crafting prereqs (`chest` = 8 planks, `furnace` = 8 cobblestone, `bread` = 3 wheat, `crafting_table` = 4 planks). Mark `@storage` via `<meta> mark storage`."
+        else:  # multibot_coop
+            min_bots = 2
+            setup += [{"cmd": "time", "t": rng.choice((1400, 3600, 9500))}, {"cmd": "peaceful", "on": True}]
+            setup += _give(stone_pickaxe=1, stone_axe=1, cobblestone=24, oak_planks=32, torch=8, bread=4)
+            chat_fr = f"en duo sur biome reel ({sx},{sz_pos}) : partagez les roles (bois/blueprint vs pierre/fer/lumiere) et montez un abri {sz} avant la nuit"
+            chat_en = f"coop on real terrain ({sx},{sz_pos}): split wood/blueprint vs stone/iron/torches and finish a {sz} shelter before dark"
+            chat_cs = f"duo sur map reelle: split les roles (logs/bp vs cobble/torch) et coordonnez vous en chat pour monter l abri {sz}"
+            partner_chats = (
+                (2, "Maax_Pro2", rng.choice(("je pars couper du bois et je garde les torches", "j'explore le relief nord pour du charbon et de la pierre", "i'll grab extra stone and light the doorway"))),
+                (5, player, rng.choice(("top l equipe, pensez a poser un coffre commun", "clean, preparez un four avant que la nuit tombe", "nice work, mark @home when the shelter is up"))),
+            )
+            hint = "Natural multi-bot coop: communicate concisely, define a blueprint for shelter if building, share coords/marks, verify prereqs before crafting."
+
+        opening = chat_fr if lang == "fr" else (chat_en if lang == "en" else chat_cs)
+        # Ensure unique prompt text across batch
+        if opening in seen_prompts:
+            opening = f"{opening} [{i + 1}]"
+        seen_prompts.add(opening)
+
+        m = ProLiveMission(
+            mission_id=mid,
+            category=cat,
+            language=lang,
+            seed=seed,
+            player_name=player,
+            opening_chat=opening,
+            mission_hint=hint,
+            max_turns=max_turns,
+            min_bots=min_bots,
+            partner_chats=partner_chats,
+            setup_cmds=tuple(setup),
+            simulated_events=sim_events,
+            use_natural_terrain=True,
+        )
+        # Strict decontamination gate on every generated mission
+        chk = idx.check_record({"id": m.mission_id, "seed": m.seed, "actors": [m.player_name, *DEFAULT_PRO_BOTS], "text": m.opening_chat})
+        if chk["ok"]:
+            missions.append(m)
+    return missions
+
+
 def validate_missions_disjoint(
     missions: Sequence[ProLiveMission] = PRO_MISSIONS,
     decontam_index: Optional[DecontaminationIndex] = None,
@@ -1168,6 +1463,8 @@ def verify_recorded_episode(
     *,
     js_validator: Optional[JsDslValidator] = None,
     decontam_index: Optional[DecontaminationIndex] = None,
+    max_missing_items_fails: Optional[int] = None,
+    require_blueprint_for_build: bool = False,
 ) -> Dict[str, Any]:
     """Strictly verify a recorded OMEGA v7 episode before writing to JSONL.
 
@@ -1175,12 +1472,34 @@ def verify_recorded_episode(
       1. Every model-emitted turn passes BOTH `dsl/parse.py` AND `dsl/parse.js`.
       2. `<say>` ALWAYS appears before `<act>` in every turn.
       3. Every `<obs>` comes from world/live source (never model-authored).
-      4. Zero benchmark leakage via `DecontaminationIndex.check_record()`.
+      4. Zero stray XML/HTML closing tags (`</say>`, `</think>`, etc.) and zero passive `wait ... until(day)`.
+      5. Optional quality gates: max `missing_items` craft blunders & blueprint requirement on builds.
+      6. Zero benchmark leakage via `DecontaminationIndex.check_record()`.
     """
     errors: List[str] = []
     entries = record.get("stream_entries") or []
     if not entries:
         return {"ok": False, "errors": ["empty_stream_entries"]}
+
+    # Check stray closing tags & passive night wait across model text
+    full_text = str(record.get("text") or "")
+    if _STRAY_CLOSING_TAG_RE.search(full_text):
+        errors.append("stray_closing_tag_detected")
+    missing_items_fails = 0
+    has_blueprint = False
+    for ent in entries:
+        k = str(ent.get("kind", ""))
+        t = str(ent.get("text", ""))
+        if k == "act" and re.search(r"\bwait\b[^\n]*\buntil\s*\(\s*day\s*\)", t, re.IGNORECASE):
+            errors.append("passive_night_wait_forbidden")
+        if k == "res" and "missing_items" in t:
+            missing_items_fails += 1
+        if k == "meta" and re.search(r"\bblueprint\b", t, re.IGNORECASE):
+            has_blueprint = True
+    if max_missing_items_fails is not None and missing_items_fails > max_missing_items_fails:
+        errors.append(f"too_many_missing_items_blunders:{missing_items_fails}>{max_missing_items_fails}")
+    if require_blueprint_for_build and str(record.get("category", "")) == "forest_clearing_cabin" and not has_blueprint:
+        errors.append("missing_blueprint_in_build_mission")
 
     # Verify `<obs>` provenance
     has_obs = False
@@ -1257,6 +1576,18 @@ def verify_recorded_episode(
                     stream_so_far.extend(cur_turn_lines)
                     cur_turn_lines = []
                     cur_turn_ctx = None
+                if kind == "meta":
+                    p = dsl_parse.parse_segment(txt, cur_turn_ctx)
+                    if p.get("ok"):
+                        st = p["ast"].get("stmt") or {}
+                        if st.get("verb") == "mark":
+                            nv = st["args"].get("name")
+                            known_places.add(nv["name"] if isinstance(nv, dict) else str(nv))
+                        elif st.get("op") == "blueprint":
+                            known_blueprints.add(str(st["name"]))
+                        elif st.get("verb") == "save_routine":
+                            nv = st["args"].get("name")
+                            known_routines.add(nv["name"] if isinstance(nv, dict) else str(nv))
                 stream_so_far.append(txt)
         if cur_turn_lines:
             _flush_turn()
@@ -1418,6 +1749,8 @@ def run_live_episode(
     js_validator: Optional[JsDslValidator] = None,
     decontam_index: Optional[DecontaminationIndex] = None,
     runner_fn: Optional[Callable[[List[str], Optional[str], float], str]] = None,
+    max_missing_items_fails: Optional[int] = None,
+    require_blueprint_for_build: bool = False,
 ) -> List[Dict[str, Any]]:
     """Run one real live Minecraft 1.21.11 multi-bot episode (`1..3` concurrent pro bots)."""
     from client import Real
@@ -1444,8 +1777,9 @@ def run_live_episode(
             real_clients.append(client)
 
         primary = real_clients[0]
-        # 2. Prepare isolated mission arena on server via primary OP bot
-        primary.setup(cmd="command", c=f"forceload add {PRO_BASE_X - 32} {PRO_BASE_Z - 32} {PRO_BASE_X + 32} {PRO_BASE_Z + 32}", wait=1000)
+        # 2. Prepare mission terrain on server via primary OP bot (natural terrain skips skybox slab!)
+        if not mission.use_natural_terrain:
+            primary.setup(cmd="command", c=f"forceload add {PRO_BASE_X - 32} {PRO_BASE_Z - 32} {PRO_BASE_X + 32} {PRO_BASE_Z + 32}", wait=1000)
         for cmd in mission.setup_cmds:
             primary.setup(**cmd)
         # Position secondary bots nearby and configure interrupts
@@ -1455,7 +1789,8 @@ def run_live_episode(
                 client.setup(cmd="clear_inv")
                 client.setup(cmd="hp", v=20)
                 client.setup(cmd="food", v=20)
-                client.setup(cmd="tp", pos=_P(idx * 2, 0, -2))
+                if not mission.use_natural_terrain:
+                    client.setup(cmd="tp", pos=_P(idx * 2, 0, -2))
                 for give_cmd in _give(stone_pickaxe=1, stone_axe=1, bread=4, torch=4):
                     client.setup(**give_cmd)
             client.setup(cmd="chat_halt", on=True)
@@ -1552,7 +1887,13 @@ def run_live_episode(
                 "teacher_retries": brain.retry_count,
                 "teacher_fallbacks": brain.fallback_count,
             })
-            ver = verify_recorded_episode(rec, js_validator=jv, decontam_index=decontam_index)
+            ver = verify_recorded_episode(
+                rec,
+                js_validator=jv,
+                decontam_index=decontam_index,
+                max_missing_items_fails=max_missing_items_fails,
+                require_blueprint_for_build=require_blueprint_for_build,
+            )
             rec.update({
                 "dual_parser_valid": ver["dual_parser_valid"],
                 "say_before_act_ok": ver["say_before_act_ok"],
@@ -1612,6 +1953,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--mc-port", type=int, default=25585)
     ap.add_argument("--auto-server", action="store_true", help="Auto-start isolated temp MC 1.21.11 server (never touches server/world)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_JSONL, help="Output JSONL path")
+    ap.add_argument("--natural-world", action="store_true", help="Generate unique natural-terrain MC 1.21.11 missions (NO skybox slab, NO repeated prompts)")
+    ap.add_argument("--seed-base", type=int, default=260000, help="Base train seed for --natural-world procedural missions")
+    ap.add_argument("--max-missing-items-fails", type=int, default=1, help="Max missing_items craft blunders allowed per episode in --natural-world mode")
+    ap.add_argument("--allow-no-blueprint", action="store_true", help="Disable blueprint requirement on build missions")
     ap.add_argument("--list-missions", action="store_true", help="List available pro training missions and exit")
     return ap
 
@@ -1632,17 +1977,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"[FATAL] Mission library failed zero-leak check: {disj['issues']}", file=sys.stderr)
         return 2
 
-    if args.mission:
+    if args.natural_world:
+        selected = build_procedural_natural_missions(
+            max(1, int(args.episodes)),
+            seed_base=int(args.seed_base),
+            category_filter=args.category,
+            decontam_index=decontam_idx,
+        )
+        if not selected:
+            print("[FATAL] No decontaminated procedural missions generated!", file=sys.stderr)
+            return 2
+    elif args.mission:
         if args.mission not in MISSIONS_BY_ID:
             print(f"[ERROR] Unknown mission '{args.mission}'. Use --list-missions.", file=sys.stderr)
             return 2
         pool = [MISSIONS_BY_ID[args.mission]]
+        selected = [pool[i % len(pool)] for i in range(max(1, int(args.episodes)))]
     elif args.category:
         pool = [m for m in PRO_MISSIONS if m.category == args.category]
+        selected = [pool[i % len(pool)] for i in range(max(1, int(args.episodes)))]
     else:
         pool = list(PRO_MISSIONS)
-
-    selected = [pool[i % len(pool)] for i in range(max(1, int(args.episodes)))]
+        selected = [pool[i % len(pool)] for i in range(max(1, int(args.episodes)))]
     bot_names = DEFAULT_PRO_BOTS[: int(args.bots)]
     use_live = bool(args.live)
 
@@ -1672,6 +2028,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                             tps_warnings_fn=(srv.pop_tps_warnings if srv else None),
                             js_validator=jv,
                             decontam_index=decontam_idx,
+                            max_missing_items_fails=(args.max_missing_items_fails if args.natural_world else None),
+                            require_blueprint_for_build=(args.natural_world and not args.allow_no_blueprint),
                         )
                     else:
                         rec = run_dry_run_sim_episode(
@@ -1682,6 +2040,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                             max_turns=args.max_turns,
                             js_validator=jv,
                             decontam_index=decontam_idx,
+                            max_missing_items_fails=(args.max_missing_items_fails if args.natural_world else None),
+                            require_blueprint_for_build=(args.natural_world and not args.allow_no_blueprint),
                         )
                         recs = [rec]
                 except (TimeoutError, RuntimeError, OSError) as exc:

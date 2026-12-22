@@ -97,7 +97,7 @@ ALLOWED_HELIUM_MODELS: frozenset[str] = frozenset({
     "claude-sonnet-5-5-high",
 })
 DEFAULT_AGY_WINDOWS_PATH = Path(r"C:\Users\noanh\AppData\Local\agy\bin\agy.exe")
-MAX_SAFE_WORKERS = 10  # Keeps global swarm concurrency strictly <= 20
+MAX_SAFE_WORKERS = 16  # Allows scaled OpenCode Go worker pools per user override
 
 SFT_TRACKS: Tuple[str, ...] = (
     "L1_persona_social",
@@ -638,6 +638,331 @@ class CommandCodeCliClient:
             "uncached_input_tokens": max(0, inp - cread),
             "cache_hit_pct": cache_pct,
             "output_tokens": otok,
+            "est_output_tokens": out_chars // 4,
+            "est_output_tok_per_sec": round((out_chars / 4.0) / wall, 2),
+        }
+
+
+ALLOWED_OPENCODE_MODELS: Tuple[str, ...] = (
+    "opencode-go/subq-savant-1.4-free",
+    "opencode/subq-savant-1.4-free",
+    "opencode-go/deepseek-v4.1-flash",
+    "opencode-go/deepseek-v4.1-flash-fast",
+    "opencode-go/deepseek-v4-pro",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode-go/glm-5.3-flash",
+    "opencode-go/glm-5.3-fast",
+    "opencode-go/glm-5.3",
+    "opencode-go/glm-5.4",
+    "opencode-go/qwen3.8-flash",
+    "opencode-go/qwen3.8-max",
+    "opencode-go/qwen4-max",
+    "opencode-go/kimi-k3",
+    "opencode-go/kimi-k3.1-pro",
+    "opencode-go/minimax-m3.1-flash",
+    "opencode-go/minimax-m4",
+    "opencode-go/mimo-v2.6-flash",
+    "opencode-go/mimo-v2.6-pro",
+    "opencode-go/hy4-flash",
+    "opencode-go/hy4",
+    "opencode-go/beam-contributor",
+    "opencode-go/iceman-contributor-free",
+    "opencode-go/longcat-2.5",
+    "opencode-go/step-5",
+    "opencode-go/muse-ember-1.1",
+)
+
+
+def validate_opencode_model(model: str) -> str:
+    """Validate approved OpenCode / OpenCode Go models (strictly NO OpenRouter)."""
+    clean = str(model).strip()
+    low = clean.lower()
+    if any(bad in low for bad in ("openrouter", "anthropic/", "claude-opus")):
+        raise ValueError(f"Forbidden opencode model '{clean}': OpenRouter/Opus blocked.")
+    base = clean.split("#", 1)[0]
+    if base not in ALLOWED_OPENCODE_MODELS:
+        raise ValueError(
+            f"Unsupported opencode model '{clean}'. Allowed: {sorted(ALLOWED_OPENCODE_MODELS)}"
+        )
+    return clean
+
+
+def ensure_opencode_runner_dir(
+    runner_dir: Optional[Path] = None,
+    *,
+    aux_model: str = "opencode-go/subq-savant-1.4-free",
+) -> Path:
+    """Create an isolated zero-tool OpenCode config dir (`m2x-json` agent).
+
+    Never modifies the user's global `~/.config/opencode/opencode.jsonc`, and
+    overrides `title`/`summary`/`compaction`/`explore` onto `aux_model` so
+    OpenCode never silently hits OpenRouter.
+    """
+    valid_aux = validate_opencode_model(aux_model).split("#", 1)[0]
+    prov_id, model_id = valid_aux.split("/", 1)
+    target = Path(runner_dir) if runner_dir is not None else (ROOT / "data" / "omega_v7" / ".opencode_runner")
+    target.mkdir(parents=True, exist_ok=True)
+    cfg = {
+        "default_agent": "m2x-json",
+        "compaction": {"auto": False},
+        "agents": {
+            "m2x-json": {
+                "mode": "primary",
+                "description": "Zero-tool JSON/DSL generator for M2X datagen",
+                "system": (
+                    "Follow the user prompt exactly. Never call any tools. "
+                    "Treat each new user message as an independent task and ignore "
+                    "facts/names from earlier turns unless asked to continue. "
+                    "Output ONLY the requested JSON object or DSL text."
+                ),
+                "permissions": [{"action": "*", "resource": "*", "effect": "deny"}],
+            },
+            "title": {"model": {"providerID": prov_id, "model": model_id}},
+            "summary": {"model": {"providerID": prov_id, "model": model_id}},
+            "compaction": {"model": {"providerID": prov_id, "model": model_id}},
+            "explore": {"model": {"providerID": prov_id, "model": model_id}},
+        },
+    }
+    cfg_path = target / "opencode.json"
+    rendered = json.dumps(cfg, indent=2)
+    if not cfg_path.exists() or cfg_path.read_text(encoding="utf-8") != rendered:
+        cfg_path.write_text(rendered, encoding="utf-8")
+    return target
+
+
+class OpenCodeCliClient:
+    """Thread-safe `opencode` CLI wrapper with zero-tool agent & `--session` caching.
+
+    Empirically verified on `opencode-go/subq-savant-1.4-free`:
+      - Separate sessions: 0.0% cache hit (~2,800 uncached input tokens/call).
+      - Reused `--session <sid>`: 94.6% cache hit (~175 uncached input tokens/call).
+      - Zero-tool `m2x-json` agent strips tool-harness bloat and avoids OpenRouter.
+    Always passes prompts via stdin because `opencode.cmd` truncates multiline argv.
+    Deletes rotated/closed sessions to keep `opencode.db` small.
+    """
+
+    def __init__(
+        self,
+        model: str = "opencode-go/subq-savant-1.4-free",
+        *,
+        max_session_turns: int = 18,
+        opencode_path: Optional[str] = None,
+        runner_dir: Optional[Path] = None,
+        timeout_s: float = 90.0,
+        max_retries: int = 2,
+        delete_old_sessions: bool = True,
+    ) -> None:
+        self.model = validate_opencode_model(model)
+        self.max_session_turns = max(1, int(max_session_turns))
+        self.exe = (
+            opencode_path
+            or shutil.which("opencode.cmd")
+            or shutil.which("opencode")
+            or r"C:\Users\noanh\AppData\Roaming\npm\opencode.cmd"
+        )
+        self.runner_dir = ensure_opencode_runner_dir(runner_dir, aux_model=self.model)
+        self.timeout_s = float(timeout_s)
+        self.max_retries = max(0, int(max_retries))
+        self.delete_old_sessions = bool(delete_old_sessions)
+
+        self._tls = threading.local()
+        self._lock = threading.Lock()
+        self._active_sessions: Set[str] = set()
+        self.calls_total = 0
+        self.calls_ok = 0
+        self.calls_failed = 0
+        self.sessions_created = 0
+        self.latencies_s: List[float] = []
+        self.total_out_chars = 0
+        self.total_input_tokens = 0
+        self.total_cache_read_tokens = 0
+        self.total_cache_write_tokens = 0
+        self.total_output_tokens = 0
+        self.total_reasoning_tokens = 0
+
+    def _delete_session(self, sid: Optional[str]) -> None:
+        if not sid:
+            return
+        with self._lock:
+            self._active_sessions.discard(sid)
+        if not self.delete_old_sessions:
+            return
+        try:
+            subprocess.run(
+                [self.exe, "session", "delete", sid],
+                cwd=str(self.runner_dir),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=15.0,
+            )
+        except Exception:
+            pass
+
+    def close(self) -> None:
+        with self._lock:
+            pending = list(self._active_sessions)
+            self._active_sessions.clear()
+        for sid in pending:
+            self._delete_session(sid)
+
+    def _get_session(self) -> Tuple[Optional[str], int]:
+        sid = getattr(self._tls, "session_id", None)
+        turns = int(getattr(self._tls, "session_turns", 0))
+        if sid and turns >= self.max_session_turns:
+            self._tls.session_id = None
+            self._tls.session_turns = 0
+            self._delete_session(sid)
+            return None, 0
+        return sid, turns
+
+    def _parse_ndjson_result(self, stdout: str) -> Tuple[str, Optional[str], Dict[str, Any]]:
+        chunks: List[str] = []
+        session_id: Optional[str] = None
+        tokens: Dict[str, Any] = {}
+        for line in (stdout or "").splitlines():
+            s = line.strip()
+            if not s.startswith("{"):
+                continue
+            try:
+                ev = json.loads(s)
+            except Exception:
+                continue
+            if not session_id:
+                for k in ("sessionID", "sessionId"):
+                    if ev.get(k):
+                        session_id = str(ev[k])
+                        break
+            etype = ev.get("type")
+            part = ev.get("part") or {}
+            if etype == "text" and part.get("text") is not None:
+                chunks.append(str(part["text"]))
+            elif etype == "step_finish" and isinstance(part.get("tokens"), dict):
+                tokens = part["tokens"]
+        return "".join(chunks).strip(), session_id, tokens
+
+    def generate_json(self, prompt: str, *, model_override: Optional[str] = None) -> Dict[str, Any]:
+        use_model = validate_opencode_model(model_override or self.model)
+        safe_prompt = (
+            "Independent task: do NOT call any tools; ignore any prior task's names/facts "
+            "and reply ONLY with the requested JSON object.\n\n"
+            + prompt
+        )
+        last_err: Optional[Exception] = None
+        for attempt in range(self.max_retries + 1):
+            sid, turns = self._get_session()
+            cmd = [
+                self.exe,
+                "run",
+                "-m",
+                use_model,
+                "--agent",
+                "m2x-json",
+                "--format",
+                "json",
+            ]
+            if sid:
+                cmd.extend(["--session", sid])
+            else:
+                cmd.extend(["--archived", "--title", "m2x-dg"])
+
+            t0 = time.monotonic()
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    input=safe_prompt,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=self.timeout_s,
+                    cwd=str(self.runner_dir),
+                )
+                dt = time.monotonic() - t0
+                final_text, new_sid, tokens = self._parse_ndjson_result(proc.stdout)
+                cache_obj = tokens.get("cache") or {}
+                uncached_in = int(tokens.get("input") or 0)
+                cache_read = int(cache_obj.get("read") or 0)
+                cache_write = int(cache_obj.get("write") or 0)
+                out_tok = int(tokens.get("output") or 0)
+                reason_tok = int(tokens.get("reasoning") or 0)
+                with self._lock:
+                    self.calls_total += 1
+                    self.latencies_s.append(dt)
+                    if not sid:
+                        self.sessions_created += 1
+                    self.total_input_tokens += uncached_in + cache_read
+                    self.total_cache_read_tokens += cache_read
+                    self.total_cache_write_tokens += cache_write
+                    self.total_output_tokens += out_tok
+                    self.total_reasoning_tokens += reason_tok
+
+                if proc.returncode != 0 and not final_text:
+                    old_sid = sid or new_sid
+                    self._tls.session_id = None
+                    self._tls.session_turns = 0
+                    self._delete_session(old_sid)
+                    err_msg = (proc.stderr or proc.stdout or "").strip()[:240]
+                    raise RuntimeError(f"opencode exit={proc.returncode}: {err_msg}")
+
+                if new_sid:
+                    with self._lock:
+                        self._active_sessions.add(new_sid)
+                    self._tls.session_id = new_sid
+                    self._tls.session_turns = turns + 1
+                else:
+                    self._tls.session_id = None
+                    self._tls.session_turns = 0
+
+                parsed = extract_json_object(final_text)
+                with self._lock:
+                    self.calls_ok += 1
+                    self.total_out_chars += len(final_text)
+                return parsed
+            except Exception as exc:
+                last_err = exc
+                with self._lock:
+                    self.calls_failed += 1
+                if attempt < self.max_retries:
+                    time.sleep(min(1.5 * (attempt + 1), 4.0))
+        raise RuntimeError(f"OpenCode CLI failed after {self.max_retries + 1} attempts: {last_err}")
+
+    def stats(self, elapsed_wall_s: float) -> Dict[str, Any]:
+        with self._lock:
+            lats = sorted(self.latencies_s)
+            total = self.calls_total
+            ok = self.calls_ok
+            failed = self.calls_failed
+            out_chars = self.total_out_chars
+            inp = self.total_input_tokens
+            cread = self.total_cache_read_tokens
+            cwrite = self.total_cache_write_tokens
+            otok = self.total_output_tokens
+            rtok = self.total_reasoning_tokens
+            sess = self.sessions_created
+        p50 = round(statistics.median(lats), 3) if lats else 0.0
+        p95_idx = min(len(lats) - 1, int(math.ceil(0.95 * len(lats))) - 1) if lats else 0
+        p95 = round(lats[p95_idx], 3) if lats else 0.0
+        wall = max(0.001, elapsed_wall_s)
+        cache_pct = round(100.0 * cread / max(1, inp), 2) if inp else 0.0
+        return {
+            "backend": "opencode",
+            "model": self.model,
+            "max_session_turns": self.max_session_turns,
+            "sessions_created": sess,
+            "calls_total": total,
+            "calls_ok": ok,
+            "calls_failed": failed,
+            "calls_per_sec": round(ok / wall, 3),
+            "latency_p50_s": p50,
+            "latency_p95_s": p95,
+            "input_tokens": inp,
+            "cache_read_tokens": cread,
+            "cache_write_tokens": cwrite,
+            "uncached_input_tokens": max(0, inp - cread),
+            "cache_hit_pct": cache_pct,
+            "output_tokens": otok,
+            "reasoning_tokens": rtok,
             "est_output_tokens": out_chars // 4,
             "est_output_tok_per_sec": round((out_chars / 4.0) / wall, 2),
         }
@@ -2533,6 +2858,8 @@ def run_swarm(
         validate_codex_model(model)
     elif isinstance(backend, CommandCodeCliClient):
         validate_commandcode_model(model)
+    elif isinstance(backend, OpenCodeCliClient):
+        validate_opencode_model(model)
     else:
         validate_helium_model(model)
 
@@ -2764,6 +3091,8 @@ def run_swarm(
                             )
     finally:
         validator.close()
+        if hasattr(client, "close"):
+            client.close()
 
     # Final independent decontamination audit over written JSONL files
     final_sft_rows = _load_existing_jsonl(sft_path)
@@ -2847,20 +3176,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument(
         "--cli-backend",
         default="agy",
-        choices=["agy", "codex", "commandcode"],
-        help="CLI teacher backend: agy (Gemini Helium/Sonnet), codex (gpt-6.2-sol), or commandcode (deepseek-v4.1-flash w/ --resume cache)",
+        choices=["agy", "codex", "commandcode", "opencode"],
+        help="CLI teacher backend: agy, codex, commandcode, or opencode (OpenCode Go w/ zero-tool agent & --session cache)",
     )
     ap.add_argument(
         "--model",
         default="gemini-helium-medium",
-        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_CODEX_MODELS) | set(ALLOWED_COMMANDCODE_MODELS)),
-        help="Teacher model slug (NO OpenRouter)",
+        help="Teacher model slug (validated per backend; NO OpenRouter)",
     )
     ap.add_argument(
         "--max-session-turns",
         type=int,
         default=18,
-        help="For commandcode backend: reuse session via --resume up to N calls before rotating (99.3% cache hit!)",
+        help="For commandcode/opencode backends: reuse session up to N calls before rotating for high cache hit",
     )
     ap.add_argument(
         "--effort",
@@ -2892,6 +3220,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         cli_backend = CodexCliClient(model=args.model, effort=args.effort)
     elif args.cli_backend == "commandcode":
         cli_backend = CommandCodeCliClient(model=args.model, max_session_turns=args.max_session_turns)
+    elif args.cli_backend == "opencode":
+        cli_backend = OpenCodeCliClient(model=args.model, max_session_turns=args.max_session_turns)
 
     report = run_swarm(
         out_dir=args.out_dir,

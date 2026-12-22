@@ -283,6 +283,8 @@ def infer_source_bucket(record: Dict[str, Any], file_bucket: Optional[str] = Non
     if explicit in DEFAULT_SOURCE_BUCKETS:
         return explicit
     src = str(record.get("source") or record.get("stratum") or "").lower()
+    if record.get("live_verified") is True and str(record.get("mode") or "").lower() == "live":
+        return "live_pro"
     if any(k in src for k in ("live_pro", "live_1_21", "live_server", "mc_live", "real_server")):
         return "live_pro"
     if any(k in src for k in ("pro_human", "vpt", "craftjarvis", "minedojo", "human_pro")):
@@ -1515,6 +1517,8 @@ def discover_source_files(
             for fp in sorted(p.rglob("*.jsonl")):
                 if any(part.startswith(".") for part in fp.relative_to(p).parts):
                     continue
+                if fp.name.startswith("raw_"):
+                    continue
                 rp = fp.resolve()
                 if rp not in seen_resolved:
                     seen_resolved.add(rp)
@@ -1585,10 +1589,68 @@ def curate_records(
     rejection_counts: Counter[str] = Counter()
     quarantine: List[Dict[str, Any]] = []
 
-    # Stage A: Per-record hard gate (Python DSL validation + exposed wait-until-day + DPO validation)
-    py_passed_entries: List[Dict[str, Any]] = []
-    js_batch_checks: List[Dict[str, Any]] = []
-    js_check_owners: List[int] = []  # index into py_passed_entries
+    # Stage A + B (chunked): Per-record Python DSL + batch JS `dsl/parse.js` validation
+    # Freeing JS check payloads per 25k chunk cuts peak RAM by ~4x on 200k+ corpora.
+    js_passed_entries: List[Dict[str, Any]] = []
+    js_checked_count = 0
+    js_disagreements = 0
+    _CHUNK_SIZE = 25000
+
+    chunk_entries: List[Dict[str, Any]] = []
+    chunk_js_checks: List[Dict[str, Any]] = []
+    chunk_js_owners: List[int] = []
+
+    def _flush_chunk() -> None:
+        nonlocal chunk_entries, chunk_js_checks, chunk_js_owners, js_checked_count, js_disagreements
+        if not chunk_entries:
+            return
+        js_failed_owners: Dict[int, List[str]] = defaultdict(list)
+        if validate_js and chunk_js_checks:
+            js_results = validate_turns_js_batch(chunk_js_checks)
+            js_checked_count += len(js_results)
+            for owner_idx, jres in zip(chunk_js_owners, js_results):
+                if not jres.get("ok"):
+                    js_disagreements += 1
+                    js_failed_owners[owner_idx].append(f"js_parser_disagreement:{jres.get('error', 'unknown')}")
+        for idx, item in enumerate(chunk_entries):
+            if idx in js_failed_owners:
+                for r in js_failed_owners[idx]:
+                    rejection_counts[r.split(":", 1)[0]] += 1
+                q = dict(item["record"])
+                q["source_bucket"] = item["bucket"]
+                q["rejection_reasons"] = js_failed_owners[idx]
+                quarantine.append(q)
+            else:
+                q_score, q_axes = compute_quality_score(
+                    item["record"],
+                    turns=item["turns"],
+                    meta=item["meta"],
+                    is_dsl=item["is_dsl"],
+                )
+                item["quality_score"] = q_score
+                item["quality_axes"] = q_axes
+                # Compact `turns` to only the 4 fields read by audit_think_omission_and_lengths & drop `meta`
+                item["turns"] = [
+                    {
+                        "turn_idx": t["turn_idx"],
+                        "thinks": t.get("thinks") or (),
+                        "had_ev_before": bool(t.get("had_ev_before")),
+                        "qs": bool(t.get("qs")),
+                    }
+                    for t in item["turns"]
+                ]
+                item.pop("meta", None)
+                js_passed_entries.append(item)
+        chunk_entries = []
+        chunk_js_checks = []
+        chunk_js_owners = []
+        if total_input >= _CHUNK_SIZE:
+            print(
+                f"[curate] Stage A+B: {total_input} read | passed={len(js_passed_entries)} "
+                f"js_turns={js_checked_count} js_diff={js_disagreements} elapsed={time.time()-t0:.1f}s",
+                file=sys.stderr,
+                flush=True,
+            )
 
     for bucket_hint, rec in tagged_records:
         total_input += 1
@@ -1657,7 +1719,7 @@ def curate_records(
             quarantine.append(q)
             continue
 
-        entry_idx = len(py_passed_entries)
+        entry_idx = len(chunk_entries)
         masked_turns = {int(t) for t in (rec.get("masked_turn_indices") or ())}
         sup_norm_thinks = [
             normalize_think_cliche(th)
@@ -1667,7 +1729,7 @@ def curate_records(
         ]
         night_cat = classify_night_episode(turns_info, dsl_meta, rec) if dsl_flag else None
 
-        py_passed_entries.append({
+        chunk_entries.append({
             "record": rec,
             "bucket": bucket,
             "is_dsl": dsl_flag,
@@ -1678,33 +1740,21 @@ def curate_records(
             "supervised_norm_thinks": sup_norm_thinks,
         })
         for chk in entry_js_checks:
-            js_batch_checks.append(chk)
-            js_check_owners.append(entry_idx)
+            chunk_js_checks.append(chk)
+            chunk_js_owners.append(entry_idx)
 
-    # Stage B: Batch JS `dsl/parse.js` verification (0% JS parse errors / 0% Py-JS disagreement)
-    js_checked_count = 0
-    js_disagreements = 0
-    js_failed_owners: Dict[int, List[str]] = defaultdict(list)
+        if len(chunk_entries) >= _CHUNK_SIZE or len(chunk_js_checks) >= 60000:
+            _flush_chunk()
 
-    if validate_js and js_batch_checks:
-        js_results = validate_turns_js_batch(js_batch_checks)
-        js_checked_count = len(js_results)
-        for owner_idx, jres in zip(js_check_owners, js_results):
-            if not jres.get("ok"):
-                js_disagreements += 1
-                js_failed_owners[owner_idx].append(f"js_parser_disagreement:{jres.get('error', 'unknown')}")
-
-    js_passed_entries: List[Dict[str, Any]] = []
-    for idx, item in enumerate(py_passed_entries):
-        if idx in js_failed_owners:
-            for r in js_failed_owners[idx]:
-                rejection_counts[r.split(":", 1)[0]] += 1
-            q = dict(item["record"])
-            q["source_bucket"] = item["bucket"]
-            q["rejection_reasons"] = js_failed_owners[idx]
-            quarantine.append(q)
-        else:
-            js_passed_entries.append(item)
+    _flush_chunk()
+    if total_input >= _CHUNK_SIZE:
+        import gc as _gc
+        _gc.collect()
+        print(
+            f"[curate] Stage C (decontam + OPMH LSH dedup) starting on {len(js_passed_entries)} records...",
+            file=sys.stderr,
+            flush=True,
+        )
 
     # Stage C: Strict DecontaminationIndex gating + MinHash-128 dedup (preserving cluster_id twins)
     # Attach temporary index key so we can map admitted records back to rich entry metadata cleanly
@@ -1731,15 +1781,15 @@ def curate_records(
     for arec in accepted_raw:
         orig_idx = int(arec.pop("__curate_idx__"))
         item = js_passed_entries[orig_idx]
-        # Score quality now so anti-bias rebalancing prioritizes keeping higher-quality episodes
-        q_score, q_axes = compute_quality_score(
-            item["record"],
-            turns=item["turns"],
-            meta=item["meta"],
-            is_dsl=item["is_dsl"],
-        )
-        item["quality_score"] = q_score
-        item["quality_axes"] = q_axes
+        if "quality_score" not in item:
+            q_score, q_axes = compute_quality_score(
+                item["record"],
+                turns=item["turns"],
+                meta=item.get("meta") or {},
+                is_dsl=item["is_dsl"],
+            )
+            item["quality_score"] = q_score
+            item["quality_axes"] = q_axes
         clean_entries.append(item)
 
     # Separate DPO pairs from SFT/episode candidates before night/cliché balancing
@@ -1990,7 +2040,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--no-js", action="store_true", help="Skip Node.js dsl/parse.js batch validation")
     ap.add_argument("--no-dedup", action="store_true", help="Disable intra-corpus MinHash deduplication")
     ap.add_argument("--no-night-rebalance", action="store_true", help="Disable night distribution rebalancing")
-    ap.add_argument("--no-cliche-cap", action="store_true", help="Disable <=0.5% <think> cliché cap")
+    ap.add_argument("--no-cliche-cap", action="store_true", help="Disable <=0.5%% <think> cliché cap")
     ap.add_argument("--cliche-cap", type=float, default=CLICHE_CAP_RATIO, help="Max share per repeated normalized <think>")
     ap.add_argument("--skip-synthetic-audit", action="store_true", help="Skip 100 synthetic leak self-test")
     ap.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed")

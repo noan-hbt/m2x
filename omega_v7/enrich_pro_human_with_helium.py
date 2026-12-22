@@ -72,6 +72,7 @@ from omega_v7.datagen_helium_living_mind import (  # noqa: E402
     ALLOWED_CODEX_MODELS,
     ALLOWED_COMMANDCODE_MODELS,
     ALLOWED_HELIUM_MODELS,
+    ALLOWED_OPENCODE_MODELS,
     AgyHeliumClient,
     BANNED_SAY_SUBSTRINGS,
     BANNED_THINK_EXACT,
@@ -80,6 +81,7 @@ from omega_v7.datagen_helium_living_mind import (  # noqa: E402
     CommandCodeCliClient,
     DualDslValidator,
     MAX_SAFE_WORKERS,
+    OpenCodeCliClient,
     build_agy_command,
     load_chat_corpus_samples,
     normalize_maax_casual_fr,
@@ -88,6 +90,7 @@ from omega_v7.datagen_helium_living_mind import (  # noqa: E402
     validate_commandcode_model,
     validate_helium_model,
     validate_maax_say,
+    validate_opencode_model,
     validate_player_chat,
 )
 from omega_v7.decontamination import (  # noqa: E402
@@ -1382,6 +1385,8 @@ def run_enrichment(
         validate_helium_model(model)
     elif isinstance(backend, CommandCodeCliClient):
         validate_commandcode_model(model)
+    elif isinstance(backend, OpenCodeCliClient):
+        validate_opencode_model(model)
     elif isinstance(backend, CodexCliClient):
         validate_codex_model(model)
     else:
@@ -1672,20 +1677,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument(
         "--cli-backend",
         default="agy",
-        choices=["agy", "commandcode", "codex"],
-        help="CLI backend: agy (Gemini Helium), commandcode (deepseek-v4.1-flash w/ --resume cache), or codex",
+        choices=["agy", "commandcode", "codex", "opencode"],
+        help="CLI backend: agy, commandcode, codex, or opencode (OpenCode Go w/ zero-tool agent & --session cache)",
     )
     ap.add_argument(
         "--model",
         default="gemini-helium-medium",
-        choices=sorted(set(ALLOWED_HELIUM_MODELS) | set(ALLOWED_COMMANDCODE_MODELS) | set(ALLOWED_CODEX_MODELS)),
-        help="Teacher model slug (NO OpenRouter)",
+        help="Teacher model slug (validated per backend; NO OpenRouter)",
     )
     ap.add_argument(
         "--max-session-turns",
         type=int,
         default=18,
-        help="For commandcode backend: reuse session via --resume up to N calls (99.3% cache hit)",
+        help="For commandcode/opencode backends: reuse session up to N calls for high cache hit",
     )
     ap.add_argument(
         "--workers",
@@ -1719,23 +1723,33 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_session_turns=args.max_session_turns,
             timeout_s=args.timeout,
         )
+    elif args.cli_backend == "opencode":
+        cli_backend = OpenCodeCliClient(
+            model=args.model,
+            max_session_turns=args.max_session_turns,
+            timeout_s=args.timeout,
+        )
     elif args.cli_backend == "codex":
         cli_backend = CodexCliClient(model=args.model, timeout_s=args.timeout)
 
-    report = run_enrichment(
-        input_paths=input_files,
-        out_dir=args.out_dir,
-        model=args.model,
-        workers=args.workers,
-        limit=args.limit,
-        sample_mode=args.sample_mode,
-        resume=args.resume,
-        max_retries=args.max_retries,
-        timeout_s=args.timeout,
-        rng_seed=args.seed,
-        backend=cli_backend,
-        use_js_parser=not args.no_js_parser,
-    )
+    try:
+        report = run_enrichment(
+            input_paths=input_files,
+            out_dir=args.out_dir,
+            model=args.model,
+            workers=args.workers,
+            limit=args.limit,
+            sample_mode=args.sample_mode,
+            resume=args.resume,
+            max_retries=args.max_retries,
+            timeout_s=args.timeout,
+            rng_seed=args.seed,
+            backend=cli_backend,
+            use_js_parser=not args.no_js_parser,
+        )
+    finally:
+        if cli_backend is not None and hasattr(cli_backend, "close"):
+            cli_backend.close()
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
     ok_all = (

@@ -978,26 +978,32 @@ def build_three_stage_curriculum(
     if live_w_raw > 0.0 and other_w_raw > 0.0:
         cur_share = live_w_raw / (live_w_raw + other_w_raw)
         if cur_share < STAGE3_LIVE_SHARE_MIN:
-            # Upsample live up to `max_live_repeat` to hit target 40%
-            needed_live_w = (STAGE3_LIVE_SHARE_TARGET / (1.0 - STAGE3_LIVE_SHARE_TARGET)) * other_w_raw
-            ideal_mult = needed_live_w / live_w_raw
-            capped_mult = min(float(max_live_repeat), ideal_mult)
-            full_reps = int(math.floor(capped_mult))
-            frac = capped_mult - full_reps
+            # NEVER upsample legacy sky-arena records flagged `stage3_upsample_allowed=False`
+            live_fixed = [x for x in stage3_live_raw if (x.get("record") or x).get("stage3_upsample_allowed") is False or (x.get("record") or x).get("legacy_sky_arena") is True]
+            live_upsamplable = [x for x in stage3_live_raw if x not in live_fixed]
+            fixed_w = sum(x["decision_weight"] for x in live_fixed)
+            ups_w = sum(x["decision_weight"] for x in live_upsamplable)
 
-            stage3_selected_live = []
-            for _ in range(max(1, full_reps)):
-                stage3_selected_live.extend(stage3_live_raw)
-            if frac > 1e-6:
-                live_groups = _group_by_cluster(stage3_live_raw)
-                rng.shuffle(live_groups)
-                extra_target_w = frac * live_w_raw
-                acc_w = 0.0
-                for g in live_groups:
-                    if acc_w >= extra_target_w:
-                        break
-                    stage3_selected_live.extend(g)
-                    acc_w += sum(x["decision_weight"] for x in g)
+            stage3_selected_live = list(live_fixed)
+            if ups_w > 0.0:
+                needed_live_w = (STAGE3_LIVE_SHARE_TARGET / (1.0 - STAGE3_LIVE_SHARE_TARGET)) * other_w_raw
+                needed_ups_w = max(ups_w, needed_live_w - fixed_w)
+                ideal_mult = needed_ups_w / ups_w
+                capped_mult = min(float(max_live_repeat), ideal_mult)
+                full_reps = int(math.floor(capped_mult))
+                frac = capped_mult - full_reps
+                for _ in range(max(1, full_reps)):
+                    stage3_selected_live.extend(live_upsamplable)
+                if frac > 1e-6:
+                    live_groups = _group_by_cluster(live_upsamplable)
+                    rng.shuffle(live_groups)
+                    extra_target_w = frac * ups_w
+                    acc_w = 0.0
+                    for g in live_groups:
+                        if acc_w >= extra_target_w:
+                            break
+                        stage3_selected_live.extend(g)
+                        acc_w += sum(x["decision_weight"] for x in g)
             live_repeat_used = round(len(stage3_selected_live) / max(1, len(stage3_live_raw)), 3)
 
             # If still below 35% even at max_live_repeat, trim excess non-live to land cleanly in [35%, 45%]
