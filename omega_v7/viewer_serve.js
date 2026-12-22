@@ -173,13 +173,90 @@ function buildSnapshot () {
 
 let hasPV = false
 
+function buildStateRemapper () {
+  const mcData = require('minecraft-data')
+  const d11 = mcData('1.21.11')
+  const d4 = mcData('1.21.4')
+  const byId11 = d11.blocksByStateId || {}
+  const maxId = Object.keys(byId11).reduce((m, k) => Math.max(m, Number(k)), 0)
+  const airId = d4.blocksByName.air ? d4.blocksByName.air.defaultState : 0
+  const fallbackNames = {
+    leaf_litter: 'air',
+    wildflowers: 'dandelion',
+    short_dry_grass: 'short_grass',
+    tall_dry_grass: 'tall_grass',
+    bush: 'short_grass',
+    firefly_bush: 'short_grass',
+    cactus_flower: 'poppy',
+    copper_chest: 'chest',
+    exposed_copper_chest: 'chest',
+    weathered_copper_chest: 'chest',
+    oxidized_copper_chest: 'chest',
+  }
+  const map = new Int32Array(maxId + 1)
+  map.fill(airId)
+  for (let sid = 0; sid <= maxId; sid++) {
+    const b11 = byId11[sid]
+    if (!b11) continue
+    let b4 = d4.blocksByName[b11.name]
+    if (!b4 && fallbackNames[b11.name]) b4 = d4.blocksByName[fallbackNames[b11.name]]
+    if (!b4) { map[sid] = airId; continue }
+    const off = Math.max(0, sid - (b11.minStateId ?? sid))
+    const mapped = (b4.minStateId ?? b4.defaultState) + off
+    map[sid] = Math.min(b4.maxStateId ?? mapped, mapped)
+  }
+  return sid => (sid >= 0 && sid < map.length ? map[sid] : airId)
+}
+
+function remapChunkJson (chunkStr, mapState, BitArray) {
+  try {
+    const col = JSON.parse(chunkStr)
+    if (!Array.isArray(col.sections)) return chunkStr
+    for (let i = 0; i < col.sections.length; i++) {
+      const sRaw = col.sections[i]
+      if (!sRaw || typeof sRaw !== 'string') continue
+      const sec = JSON.parse(sRaw)
+      if (!sec || !sec.data || typeof sec.data !== 'string') continue
+      const pal = JSON.parse(sec.data)
+      let changed = false
+      if (pal.type === 'single' && typeof pal.value === 'number') {
+        const nv = mapState(pal.value)
+        if (nv !== pal.value) { pal.value = nv; changed = true }
+      } else if (pal.type === 'indirect' && Array.isArray(pal.palette)) {
+        for (let j = 0; j < pal.palette.length; j++) {
+          const ov = pal.palette[j]
+          const nv = mapState(ov)
+          if (nv !== ov) { pal.palette[j] = nv; changed = true }
+        }
+      } else if (pal.type === 'direct' && typeof pal.data === 'string' && BitArray) {
+        const ba = BitArray.fromJson(pal.data)
+        for (let j = 0; j < ba.capacity; j++) {
+          const ov = ba.get(j)
+          const nv = mapState(ov)
+          if (nv !== ov) { ba.set(j, nv); changed = true }
+        }
+        if (changed) pal.data = ba.toJson()
+      }
+      if (changed) {
+        sec.data = JSON.stringify(pal)
+        col.sections[i] = JSON.stringify(sec)
+      }
+    }
+    return JSON.stringify(col)
+  } catch {
+    return chunkStr
+  }
+}
+
 function attachPrismarineViewer (app, server) {
-  let WorldView, pvCommon, SocketIO
+  let WorldView, pvCommon, SocketIO, mapState, BitArray
   try {
     // Load WorldView directly to avoid requiring server-side node `canvas` (used only by viewer.js headless PNG rendering).
     ;({ WorldView } = require('prismarine-viewer/viewer/lib/worldView'))
     pvCommon = require('prismarine-viewer/lib/common')
     SocketIO = require('socket.io')
+    BitArray = require('prismarine-chunk/src/pc/common/BitArrayNoSpan')
+    mapState = buildStateRemapper()
   } catch (e) {
     log({ pv_unavailable: String(e.message || e) })
     return
@@ -189,7 +266,7 @@ function attachPrismarineViewer (app, server) {
   setupRoutes(app, '/mc')
   setupRoutes(app, '/mc-fp')
 
-  const pvVersion = '1.21.4' // latest texture atlas & blockState JSON; matches 1.21.11 via version.js
+  const pvVersion = '1.21.4' // textures/blockStates remapped cleanly from 1.21.11 via buildStateRemapper()
   function mountSocket (prefix, firstPerson) {
     const io = SocketIO(server, {
       path: `${prefix}/socket.io`,
@@ -199,19 +276,40 @@ function attachPrismarineViewer (app, server) {
     io.on('connection', socket => {
       try {
         socket.emit('version', pvVersion)
-        const wv = new WorldView(bot.world, PV_VIEW_DIST, bot.entity.position, socket)
+        // Wrap emitter so every 1.21.11 chunk & blockUpdate is translated to exact 1.21.4 stateIds
+        const remappedEmitter = {
+          on: (ev, fn) => socket.on(ev, fn),
+          emit: (ev, payload) => {
+            if (ev === 'loadChunk' && payload && typeof payload.chunk === 'string') {
+              return socket.emit(ev, { x: payload.x, z: payload.z, chunk: remapChunkJson(payload.chunk, mapState, BitArray) })
+            }
+            if (ev === 'blockUpdate' && payload && typeof payload.stateId === 'number') {
+              return socket.emit(ev, { pos: payload.pos, stateId: mapState(payload.stateId) })
+            }
+            return socket.emit(ev, payload)
+          },
+        }
+        const wv = new WorldView(bot.world, PV_VIEW_DIST, bot.entity.position, remappedEmitter)
         wv.init(bot.entity.position)
-        const botPosition = () => {
+        let lastSentKey = ''
+        const sendBotPos = (force = false) => {
           if (!bot.entity) return
-          const packet = { pos: bot.entity.position, yaw: bot.entity.yaw, addMesh: !firstPerson }
+          const p = bot.entity.position
+          const key = `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)},${(bot.entity.yaw || 0).toFixed(2)},${(bot.entity.pitch || 0).toFixed(2)}`
+          if (!force && key === lastSentKey) return
+          lastSentKey = key
+          const packet = { pos: p, yaw: bot.entity.yaw, addMesh: !firstPerson }
           if (firstPerson) packet.pitch = bot.entity.pitch
           socket.emit('position', packet)
-          wv.updatePosition(bot.entity.position)
+          wv.updatePosition(p)
         }
-        bot.on('move', botPosition)
+        sendBotPos(true)
+        const moveTimer = setInterval(() => sendBotPos(false), 60)
+        bot.on('move', sendBotPos)
         wv.listenToBot(bot)
         socket.on('disconnect', () => {
-          bot.removeListener('move', botPosition)
+          clearInterval(moveTimer)
+          bot.removeListener('move', sendBotPos)
           try { wv.removeListenersFromBot(bot) } catch {}
         })
       } catch (e) {
@@ -222,7 +320,7 @@ function attachPrismarineViewer (app, server) {
   mountSocket('/mc', false)
   mountSocket('/mc-fp', true)
   hasPV = true
-  log({ pv_ready: true, version: pvVersion, viewDistance: PV_VIEW_DIST })
+  log({ pv_ready: true, version: pvVersion, viewDistance: PV_VIEW_DIST, remappedFrom: '1.21.11' })
 }
 
 function startTapServer () {
