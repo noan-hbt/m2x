@@ -251,6 +251,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pending: list[str] = []
         fails = 0
+        consec_loops = 0
+        temp_boost_turns = 0
+        paused_retry = False
         acts_since_obs = 0
         while True:
             if pending:
@@ -259,10 +262,17 @@ def main(argv: list[str] | None = None) -> int:
                     ep.add_incoming_chat(pending, with_fresh_obs=not args.no_obs_on_chat)
                     if not args.no_obs_on_chat:
                         acts_since_obs = 0
+                    consec_loops = 0
+                    paused_retry = False
                 else:
                     ep.add(*pending)
                 pending = []
 
+            if temp_boost_turns > 0:
+                temp_boost_turns -= 1
+            else:
+                brain.temp = args.temp
+            paused_retry = False
             prev_blocks = ep.m["loop_blocks"]
             prev_obs_id = ep.state_tracker.obs_id
             r = ep.turn(mode="any")
@@ -293,24 +303,42 @@ def main(argv: list[str] | None = None) -> int:
             fails = fails + 1 if is_fail else 0
             loop_just_blocked = ep.m["loop_blocks"] > prev_blocks
 
-            if loop_just_blocked and not heard_now:
+            if (loop_just_blocked and not heard_now):
                 fails = 0
+                consec_loops += 1
+                ep.compact(reason="loop_break")
+                acts_since_obs = 0
+                show_state()
+                if consec_loops < 3:
+                    temp_boost_turns = 1
+                    brain.temp = max(args.temp, 0.80)
+                    if dash:
+                        dash.push(
+                            "warn",
+                            kind="loop_break",
+                            text=f"boucle bloquee ({consec_loops}/3) : compaction + nouvelle idee (temp={brain.temp:.2f})",
+                        )
+                    continue
                 if dash:
-                    dash.push("warn", kind="pause", text="boucle semantique bloquee : attend un message ou changement")
+                    dash.push("warn", kind="pause", text="boucle semantique persistante : pause courte puis nouvel essai")
+                paused_retry = True
             elif r == "act" and (heard_now or fails < args.max_fails):
+                if last_res.startswith("<res> ok"):
+                    consec_loops = 0
                 continue
             elif r == "act":
                 fails = 0
+                paused_retry = True
                 if dash:
                     dash.push(
                         "warn",
                         kind="pause",
-                        text=f"{args.max_fails} echecs d'affilee : attend un message ou {int(args.idle_wake)} s",
+                        text=f"{args.max_fails} echecs d'affilee : pause {int(args.idle_wake)} s puis nouvel essai",
                     )
 
             t0 = time.time()
             if dash:
-                dash.push("status", s="idle", text="attend un message")
+                dash.push("status", s="idle", text="pause courte" if paused_retry else "attend un message")
             while not pending:
                 time.sleep(0.4)
                 pending.extend(w.heard())
@@ -322,6 +350,13 @@ def main(argv: list[str] | None = None) -> int:
                     show_state()
                     if d:
                         pending.append(d)
+                    elif paused_retry:
+                        ep.compact(reason="loop_retry")
+                        acts_since_obs = 0
+                        temp_boost_turns = 1
+                        brain.temp = max(args.temp, 0.90)
+                        paused_retry = False
+                        break
     except KeyboardInterrupt:
         print("\narret", flush=True)
     except TimeoutError as exc:

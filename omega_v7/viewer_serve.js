@@ -17,10 +17,10 @@ const log = o => process.stderr.write(JSON.stringify(o) + '\n')
 const send = o => process.stdout.write(JSON.stringify(o) + '\n')
 
 const VIEWER_PORT = parseInt(process.env.M2X_VIEWER_TAP_PORT || arg('--tap-port', '8767'), 10)
-const PV_VIEW_DIST = parseInt(process.env.M2X_PV_VIEW_DISTANCE || '6', 10)
-const VOXEL_R = parseInt(process.env.M2X_VIEWER_RADIUS || '13', 10)
-const VOXEL_DY_MIN = -6
-const VOXEL_DY_MAX = 7
+const PV_VIEW_DIST = parseInt(process.env.M2X_PV_VIEW_DISTANCE || '4', 10)
+const VOXEL_R = parseInt(process.env.M2X_VIEWER_RADIUS || '9', 10)
+const VOXEL_DY_MIN = -5
+const VOXEL_DY_MAX = 6
 
 const bot = mineflayer.createBot({
   host: arg('--host', '127.0.0.1'),
@@ -45,6 +45,8 @@ const isOpen = n => !n || NON_OCCLUDING.has(n) || n.endsWith('_tulip') || n.ends
 
 let cachedSnap = null
 let cachedAt = 0
+let cachedVoxels = []
+let cachedVoxelsAt = 0
 let posHistory = []
 let lastHistAt = 0
 
@@ -57,9 +59,13 @@ function goalCoords () {
   return null
 }
 
-function buildSnapshot () {
+function buildSnapshot (includeVoxels = false) {
   const now = Date.now()
-  if (cachedSnap && now - cachedAt < 240) return cachedSnap
+  if (cachedSnap && now - cachedAt < 450) {
+    if (!includeVoxels || now - cachedVoxelsAt < 2500) {
+      return includeVoxels ? { ...cachedSnap, voxels: cachedVoxels } : cachedSnap
+    }
+  }
   if (!bot.entity) return { ready: false, t: now }
 
   const p = bot.entity.position
@@ -67,7 +73,7 @@ function buildSnapshot () {
   const by = Math.floor(p.y)
   const bz = Math.floor(p.z)
 
-  if (now - lastHistAt > 600) {
+  if (now - lastHistAt > 800) {
     const last = posHistory[posHistory.length - 1]
     if (!last || Math.hypot(p.x - last[0], p.y - last[1], p.z - last[2]) > 0.45) {
       posHistory.push([+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)])
@@ -76,33 +82,37 @@ function buildSnapshot () {
     lastHistAt = now
   }
 
-  const voxels = []
-  const maxVox = 1800
-  const v = new Vec3(0, 0, 0)
-  const hasOpenNeighbor = (x, y, z) => {
-    const dirs = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]
-    for (const [dx, dy, dz] of dirs) {
-      v.set(x + dx, y + dy, z + dz)
-      const nb = bot.blockAt(v)
-      if (!nb || isOpen(nb.name)) return true
+  if (includeVoxels && now - cachedVoxelsAt >= 2500) {
+    const voxels = []
+    const maxVox = 700
+    const v = new Vec3(0, 0, 0)
+    const hasOpenNeighbor = (x, y, z) => {
+      const dirs = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]
+      for (const [dx, dy, dz] of dirs) {
+        v.set(x + dx, y + dy, z + dz)
+        const nb = bot.blockAt(v)
+        if (!nb || isOpen(nb.name)) return true
+      }
+      return false
     }
-    return false
-  }
-  outer:
-  for (let dx = -VOXEL_R; dx <= VOXEL_R; dx++) {
-    for (let dz = -VOXEL_R; dz <= VOXEL_R; dz++) {
-      if (dx * dx + dz * dz > (VOXEL_R + 0.5) * (VOXEL_R + 0.5)) continue
-      for (let dy = VOXEL_DY_MAX; dy >= VOXEL_DY_MIN; dy--) {
-        const wx = bx + dx, wy = by + dy, wz = bz + dz
-        v.set(wx, wy, wz)
-        const blk = bot.blockAt(v)
-        if (!blk || blk.name === 'air' || blk.name === 'cave_air' || blk.name === 'void_air') continue
-        if (blk.name === 'short_grass' || blk.name === 'tall_grass' || blk.name === 'leaf_litter') continue
-        if (blk.name !== 'water' && blk.name !== 'lava' && !blk.name.includes('torch') && !hasOpenNeighbor(wx, wy, wz)) continue
-        voxels.push([dx, dy, dz, blk.name])
-        if (voxels.length >= maxVox) break outer
+    outer:
+    for (let dx = -VOXEL_R; dx <= VOXEL_R; dx++) {
+      for (let dz = -VOXEL_R; dz <= VOXEL_R; dz++) {
+        if (dx * dx + dz * dz > (VOXEL_R + 0.5) * (VOXEL_R + 0.5)) continue
+        for (let dy = VOXEL_DY_MAX; dy >= VOXEL_DY_MIN; dy--) {
+          const wx = bx + dx, wy = by + dy, wz = bz + dz
+          v.set(wx, wy, wz)
+          const blk = bot.blockAt(v)
+          if (!blk || blk.name === 'air' || blk.name === 'cave_air' || blk.name === 'void_air') continue
+          if (blk.name === 'short_grass' || blk.name === 'tall_grass' || blk.name === 'leaf_litter') continue
+          if (blk.name !== 'water' && blk.name !== 'lava' && !blk.name.includes('torch') && !hasOpenNeighbor(wx, wy, wz)) continue
+          voxels.push([dx, dy, dz, blk.name])
+          if (voxels.length >= maxVox) break outer
+        }
       }
     }
+    cachedVoxels = voxels
+    cachedVoxelsAt = now
   }
 
   const entities = []
@@ -164,11 +174,10 @@ function buildSnapshot () {
     goal: goalCoords(),
     players: Object.keys(bot.players || {}).filter(n => n !== bot.username),
     trail: posHistory.slice(-60),
-    entities: entities.slice(0, 48),
-    voxels,
+    entities: entities.slice(0, 32),
   }
   cachedAt = now
-  return cachedSnap
+  return includeVoxels ? { ...cachedSnap, voxels: cachedVoxels } : cachedSnap
 }
 
 let hasPV = false
@@ -267,6 +276,26 @@ function attachPrismarineViewer (app, server) {
   setupRoutes(app, '/mc-fp')
 
   const pvVersion = '1.21.4' // textures/blockStates remapped cleanly from 1.21.11 via buildStateRemapper()
+  // Bounded cache of remapped chunk JSON strings keyed by chunk coords (cx,cz), invalidated on live edits/reloads.
+  const chunkCache = new Map()
+  const chunkKey = (x, z) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`
+  const dropChunk = pos => { if (pos) chunkCache.delete(chunkKey(pos.x, pos.z)) }
+  bot.on('chunkColumnLoad', dropChunk)
+  bot.on('blockUpdate', oldBlock => { if (oldBlock && oldBlock.position) dropChunk(oldBlock.position) })
+
+  function getRemappedChunk (x, z, rawChunk) {
+    const k = chunkKey(x, z)
+    const hit = chunkCache.get(k)
+    if (hit !== undefined) return hit
+    const rem = remapChunkJson(rawChunk, mapState, BitArray)
+    if (chunkCache.size >= 450) {
+      const oldest = chunkCache.keys().next().value
+      if (oldest !== undefined) chunkCache.delete(oldest)
+    }
+    chunkCache.set(k, rem)
+    return rem
+  }
+
   function mountSocket (prefix, firstPerson) {
     const io = SocketIO(server, {
       path: `${prefix}/socket.io`,
@@ -276,12 +305,12 @@ function attachPrismarineViewer (app, server) {
     io.on('connection', socket => {
       try {
         socket.emit('version', pvVersion)
-        // Wrap emitter so every 1.21.11 chunk & blockUpdate is translated to exact 1.21.4 stateIds
+        // Wrap emitter so every 1.21.11 chunk & blockUpdate is translated to exact 1.21.4 stateIds (cached!)
         const remappedEmitter = {
           on: (ev, fn) => socket.on(ev, fn),
           emit: (ev, payload) => {
             if (ev === 'loadChunk' && payload && typeof payload.chunk === 'string') {
-              return socket.emit(ev, { x: payload.x, z: payload.z, chunk: remapChunkJson(payload.chunk, mapState, BitArray) })
+              return socket.emit(ev, { x: payload.x, z: payload.z, chunk: getRemappedChunk(payload.x, payload.z, payload.chunk) })
             }
             if (ev === 'blockUpdate' && payload && typeof payload.stateId === 'number') {
               return socket.emit(ev, { pos: payload.pos, stateId: mapState(payload.stateId) })
@@ -292,6 +321,7 @@ function attachPrismarineViewer (app, server) {
         const wv = new WorldView(bot.world, PV_VIEW_DIST, bot.entity.position, remappedEmitter)
         wv.init(bot.entity.position)
         let lastSentKey = ''
+        let lastChunkKey = chunkKey(bot.entity.position.x, bot.entity.position.z)
         const sendBotPos = (force = false) => {
           if (!bot.entity) return
           const p = bot.entity.position
@@ -301,10 +331,14 @@ function attachPrismarineViewer (app, server) {
           const packet = { pos: p, yaw: bot.entity.yaw, addMesh: !firstPerson }
           if (firstPerson) packet.pitch = bot.entity.pitch
           socket.emit('position', packet)
-          wv.updatePosition(p)
+          const ck = chunkKey(p.x, p.z)
+          if (ck !== lastChunkKey) {
+            lastChunkKey = ck
+            wv.updatePosition(p)
+          }
         }
         sendBotPos(true)
-        const moveTimer = setInterval(() => sendBotPos(false), 60)
+        const moveTimer = setInterval(() => sendBotPos(false), 100)
         bot.on('move', sendBotPos)
         wv.listenToBot(bot)
         socket.on('disconnect', () => {
@@ -331,7 +365,7 @@ function startTapServer () {
     const app = express()
     app.get('/world', (req, res) => {
       res.setHeader('cache-control', 'no-store')
-      res.json(buildSnapshot())
+      res.json(buildSnapshot(req.query && req.query.voxels === '1'))
     })
     app.post('/say', express.json({ limit: '4kb' }), (req, res) => {
       try {
@@ -358,7 +392,7 @@ function startTapServer () {
   const srv = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url.startsWith('/world')) {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-      res.end(JSON.stringify(buildSnapshot()))
+      res.end(JSON.stringify(buildSnapshot(req.url.includes('voxels=1'))))
       return
     }
     if (req.method === 'POST' && req.url.startsWith('/say')) {

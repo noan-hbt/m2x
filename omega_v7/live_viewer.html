@@ -38,8 +38,8 @@ main { display: grid; grid-template-columns: 1fr 410px; height: calc(100% - 46px
 #cv { width: 100%; height: 100%; display: none; cursor: grab; }
 
 .hud {
-  position: absolute; pointer-events: none; background: rgba(10, 15, 25, 0.78);
-  backdrop-filter: blur(8px); border: 1px solid rgba(150, 180, 225, 0.22); border-radius: 10px; padding: 7px 11px;
+  position: absolute; pointer-events: none; background: rgba(10, 15, 25, 0.86);
+  border: 1px solid rgba(150, 180, 225, 0.22); border-radius: 10px; padding: 7px 11px;
 }
 #hudTop { top: 10px; left: 10px; display: flex; flex-direction: column; gap: 4px; max-width: 390px; }
 #hudTop .row { display: flex; flex-wrap: wrap; gap: 9px; font-size: 11.5px; color: var(--mute); align-items: center; }
@@ -288,24 +288,35 @@ function updateHud() {
   document.getElementById('vGoal').textContent = world.goal ? `(${world.goal.join(',')})` : (world.activeVerb || 'libre');
   const invRow = document.getElementById('invRow');
   const entries = Object.entries(world.inv || {}).sort((a, b) => b[1] - a[1]);
-  invRow.innerHTML = entries.length
-    ? entries.slice(0, 20).map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')
-    : '<span class="chip" style="color:var(--dim)">inventaire vide</span>';
-  drawTopDown(mctx, 122, 122, 4.1);
-  if (viewMode === 'rad') renderRadar();
+  const invKey = entries.map(([k, v]) => `${k}:${v}`).join(',');
+  if (invKey !== lastInvKey) {
+    lastInvKey = invKey;
+    invRow.innerHTML = entries.length
+      ? entries.slice(0, 20).map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')
+      : '<span class="chip" style="color:var(--dim)">inventaire vide</span>';
+  }
+  if (world.voxels) {
+    drawTopDown(mctx, 122, 122, 4.1);
+    if (viewMode === 'rad') renderRadar();
+  }
 }
 
+let worldPollCount = 0;
+let lastInvKey = '';
 async function pollWorld() {
   try {
-    const r = await fetch('/world', { cache: 'no-store' });
+    const needVox = (viewMode === 'rad') || (worldPollCount % 4 === 0);
+    worldPollCount++;
+    const r = await fetch(needVox ? '/world?voxels=1' : '/world', { cache: 'no-store' });
     const d = await r.json();
+    if (!d.voxels && world && world.voxels) d.voxels = world.voxels;
     world = d;
     document.getElementById('dotConn').classList.toggle('ok', !!d.ready);
     updateHud();
   } catch {
     document.getElementById('dotConn').classList.remove('ok');
   }
-  setTimeout(pollWorld, 400);
+  setTimeout(pollWorld, 1000);
 }
 
 const feed = document.getElementById('feed');
@@ -394,7 +405,7 @@ async function pollEv() {
     }
     if (typeof d.next === 'number' && d.next > seq) seq = d.next;
   } catch {}
-  setTimeout(pollEv, 250);
+  setTimeout(pollEv, 500);
 }
 
 document.getElementById('chatForm').addEventListener('submit', async e => {
