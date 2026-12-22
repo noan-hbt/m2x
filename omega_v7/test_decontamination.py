@@ -546,7 +546,7 @@ def test_p0_patched_files() -> None:
     v5_gate = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(v5_gate)
 
-    assert len(v5_gate.FORBIDDEN_NAMES) == 30, f"v5_gate missing names: {len(v5_gate.FORBIDDEN_NAMES)}"
+    assert len(v5_gate.FORBIDDEN_NAMES) == len(RESERVED_PLAYER_NAMES), f"v5_gate missing names: {len(v5_gate.FORBIDDEN_NAMES)}"
     for s in (900000, 999999, 810000, 819999, 750000, 759999, 850000, 859999, 3918172127):
         assert v5_gate.is_forbidden_seed(s), f"v5_gate failed to catch reserved seed {s}"
     for s in (100000, 599999, 600000, 749999):
@@ -586,7 +586,7 @@ def test_p0_patched_files() -> None:
         assert spec3 and spec3.loader
         pub_ds = importlib.util.module_from_spec(spec3)
         spec3.loader.exec_module(pub_ds)
-        assert len(pub_ds.BANNED_PLAYERS) == 30
+        assert len(pub_ds.BANNED_PLAYERS) == len(RESERVED_PLAYER_NAMES)
         assert "yanis" in pub_ds.BANNED_PLAYERS
         assert "Yanis" not in pub_ds.SAFE_PLAYERS
         assert not ({p.lower() for p in pub_ds.SAFE_PLAYERS} & set(pub_ds.BANNED_PLAYERS))

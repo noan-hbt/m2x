@@ -881,5 +881,491 @@ class TestOVHOrchestratorScript(unittest.TestCase):
         )
 
 
+# =============================================================================
+# 7. Omega v7.3 H100 Throughput, Packing, Bucket Balance, WSD, Merge & Comp-Only Tests
+# =============================================================================
+
+class TestOmegaV73Upgrades(unittest.TestCase):
+    def test_h100_throughput_and_full_ft_single_flags(self) -> None:
+        # Single H100 LoRA defaults use_grad_checkpointing=False for throughput
+        st_lora = om.detect_gpu_strategy(override="h100_80", gpu_count=1)
+        self.assertEqual(st_lora.training_mode, "lora_single")
+        self.assertFalse(st_lora.use_grad_checkpointing)
+        self.assertEqual(st_lora.vram_gb_per_gpu, 80.0)
+
+        # Single H100 --full-ft-single enables bf16 Full-FT without FSDP
+        st_full = om.detect_gpu_strategy(override="h100_80", gpu_count=1, full_ft_single=True)
+        self.assertEqual(st_full.training_mode, "full_single")
+        self.assertEqual(st_full.fsdp_sharding, "NONE")
+        self.assertEqual(st_full.precision, "bf16")
+        self.assertEqual(st_full.lora_r, 0)
+        self.assertEqual(st_full.lora_alpha, 0)
+        self.assertTrue(st_full.use_grad_checkpointing)
+        self.assertIn(st_full.optimizer_name, ("adamw_8bit", "adamw_fused"))
+
+        # --no-gc overrides even full_single / full_fsdp / v100s_32
+        st_nogc = om.detect_gpu_strategy(
+            override="h100_80", gpu_count=1, full_ft_single=True, use_grad_checkpointing=False
+        )
+        self.assertFalse(st_nogc.use_grad_checkpointing)
+        st_v100_nogc = om.detect_gpu_strategy(override="v100s_32", gpu_count=2, use_grad_checkpointing=False)
+        self.assertFalse(st_v100_nogc.use_grad_checkpointing)
+        self.assertEqual(st_v100_nogc.gc_skip_layers, 0)
+
+        # --micro-batch-tokens overrides micro batch and recomputes grad_accum
+        st_mb = om.detect_gpu_strategy(override="h100_80", gpu_count=1, micro_batch_tokens=32768)
+        self.assertEqual(st_mb.micro_batch_tokens, 32768)
+        self.assertEqual(st_mb.grad_accum, 2)
+
+        # CLI parser exposes every requested flag cleanly
+        args = om.build_arg_parser().parse_args([
+            "--phase", "sft",
+            "--fused-ce", "liger",
+            "--pack-sequences",
+            "--no-gc",
+            "--full-ft-single",
+            "--micro-batch-tokens", "24576",
+            "--torch-compile",
+            "--loss-balance", "bucket",
+            "--corrective-max-share", "0.20",
+            "--act-min-share", "0.35",
+            "--boost-act-critical",
+            "--lr-schedule", "wsd",
+            "--wsd-decay-ratio", "0.15",
+            "--save-stable-ckpt",
+            "--dpo-epochs", "0.5",
+            "--rl-batch-size", "16",
+        ])
+        self.assertEqual(args.fused_ce, "liger")
+        self.assertTrue(args.pack_sequences)
+        self.assertTrue(args.no_gc)
+        self.assertTrue(args.full_ft_single)
+        self.assertEqual(args.micro_batch_tokens, 24576)
+        self.assertTrue(args.torch_compile)
+        self.assertEqual(args.loss_balance, "bucket")
+        self.assertAlmostEqual(args.corrective_max_share, 0.20)
+        self.assertAlmostEqual(args.act_min_share, 0.35)
+        self.assertTrue(args.boost_act_critical)
+        self.assertEqual(args.lr_schedule, "wsd")
+        self.assertAlmostEqual(args.wsd_decay_ratio, 0.15)
+        self.assertTrue(args.save_stable_ckpt)
+        self.assertAlmostEqual(args.dpo_epochs, 0.5)
+        self.assertEqual(args.rl_batch_size, 16)
+
+        # Merge CLI phase
+        margs = om.build_arg_parser().parse_args([
+            "--phase", "merge",
+            "--merge-models", "a,b,c",
+            "--merge-weights", "1,2,1",
+            "--out-merged", "out_dir",
+        ])
+        self.assertEqual(margs.phase, "merge")
+        self.assertEqual(margs.merge_models, "a,b,c")
+        self.assertEqual(margs.merge_weights, "1,2,1")
+        self.assertEqual(margs.out_merged, "out_dir")
+
+        # Fused CE cleanly falls back to chunked when liger_kernel is missing
+        backend, fn = om.resolve_fused_ce_mode("auto")
+        self.assertEqual(backend, "chunked")
+        self.assertIsNone(fn)
+        backend2, fn2 = om.resolve_fused_ce_mode("liger")
+        self.assertEqual(backend2, "chunked")
+        self.assertIsNone(fn2)
+        with self.assertRaises(ValueError):
+            om.resolve_fused_ce_mode("invalid_backend")
+
+    def test_bucket_balanced_loss_capping_and_missing_buckets(self) -> None:
+        # 1. Replicate sft_v72 collapse: 90% corrective, 5% think, 5% act
+        n_corr, n_th, n_act = 90, 5, 5
+        wts = [1.0] * n_corr + [1.0] * n_th + [1.0] * n_act
+        segs = ["corrective"] * n_corr + ["think"] * n_th + ["act"] * n_act
+        lbls = [1] * len(wts)
+        rebal = om.rebalance_bucket_weights_pure(
+            wts, segs, lbls, corrective_max_share=0.20, act_min_share=0.35
+        )
+        self.assertAlmostEqual(sum(rebal), sum(wts), places=9)
+        corr_share = sum(rebal[:n_corr]) / sum(rebal)
+        th_share = sum(rebal[n_corr : n_corr + n_th]) / sum(rebal)
+        act_share = sum(rebal[n_corr + n_th :]) / sum(rebal)
+        self.assertLessEqual(corr_share, 0.20 + 1e-9)
+        self.assertGreaterEqual(act_share, 0.35 - 1e-9)
+        self.assertAlmostEqual(corr_share + th_share + act_share, 1.0, places=9)
+        self.assertTrue(all(math.isfinite(x) and x > 0.0 for x in rebal))
+
+        # 2. Verify inside pure_weighted_ce_loss with identical CE per token
+        logits = [[0.0, 1.0, -1.0]] * len(wts)
+        res_tok = om.pure_weighted_ce_loss(logits, lbls, wts, segs, loss_balance="token")
+        res_bkt = om.pure_weighted_ce_loss(
+            logits, lbls, wts, segs, loss_balance="bucket", corrective_max_share=0.20, act_min_share=0.35
+        )
+        self.assertGreater(res_tok["segment_loss_share"]["corrective"], 0.89)
+        self.assertLessEqual(res_bkt["segment_loss_share"]["corrective"], 0.200001)
+        self.assertGreaterEqual(res_bkt["segment_loss_share"]["act"], 0.349999)
+        self.assertAlmostEqual(res_bkt["weight_sum"], res_tok["weight_sum"], places=6)
+
+        # 3. Only corrective + act (missing think/say/meta/eot)
+        wts2 = [1.0] * 95 + [1.0] * 5
+        segs2 = ["corrective"] * 95 + ["act"] * 5
+        r2 = om.rebalance_bucket_weights_pure(wts2, segs2, corrective_max_share=0.20, act_min_share=0.35)
+        self.assertAlmostEqual(sum(r2[:95]) / sum(r2), 0.20, places=9)
+        self.assertAlmostEqual(sum(r2[95:]) / sum(r2), 0.80, places=9)
+
+        # 4. Scaling non-act up must NOT push corrective above corrective_max_share
+        m_edge = om.compute_bucket_weight_multipliers(
+            {"corrective": 0.19, "think": 0.79, "act": 0.02},
+            corrective_max_share=0.20,
+            act_min_share=0.35,
+        )
+        tot_edge = 0.19 * m_edge["corrective"] + 0.79 * m_edge["think"] + 0.02 * m_edge["act"]
+        self.assertLessEqual((0.19 * m_edge["corrective"]) / tot_edge, 0.20 + 1e-9)
+        self.assertGreaterEqual((0.02 * m_edge["act"]) / tot_edge, 0.35 - 1e-9)
+
+        # 5. Degenerate cases: single bucket, all-zero, missing act & corrective -> no NaN/Inf
+        for bmap in ({}, {"corrective": 5.0}, {"think": 2.0, "say": 3.0}):
+            ms = om.compute_bucket_weight_multipliers(bmap, corrective_max_share=0.20, act_min_share=0.35)
+            self.assertTrue(all(math.isfinite(v) and v >= 0.0 for v in ms.values()))
+
+    def test_highlight_act_critical_spans(self) -> None:
+        tok = MockTekkenTokenizer()
+        text = (
+            "<obs>\nhp 20/20\n</obs>\n"
+            "<say> Je mine de la pierre.\n"
+            "<act> mine stone n=4 $b12 @base expect: have(cobblestone)>=+4\n"
+            "<act> build blueprint=cabin_small $c1 $e2\n"
+            "<eot>\n"
+        )
+        i_obs_end = text.index("<say>")
+        i_a1 = text.index("<act> mine")
+        i_a2 = text.index("<act> build")
+        i_eo = text.index("<eot>")
+        base_spans = [
+            om.WeightedSpan(0, i_obs_end, 0.0, "context", False),
+            om.WeightedSpan(i_obs_end, i_a1, 0.80, "say", False),
+            om.WeightedSpan(i_a1, i_a2, 1.40, "act", False),
+            om.WeightedSpan(i_a2, i_eo, 1.40, "act", False),
+            om.WeightedSpan(i_eo, len(text), 1.00, "eot", False),
+        ]
+        hi = om.highlight_act_critical_spans(text, base_spans, boost_factor=1.25)
+
+        # Exact contiguous coverage of [0, len(text))
+        rebuilt = "".join(text[s.start : s.end] for s in hi)
+        self.assertEqual(rebuilt, text)
+        for a, b in zip(hi, hi[1:]):
+            self.assertEqual(a.end, b.start)
+
+        boosted_tokens = {text[s.start : s.end] for s in hi if s.weight > 1.40 + 1e-6}
+        for must_have in ("mine", "stone", "n=4", "$b12", "@base", "expect:", "cobblestone", "build", "cabin_small", "$c1", "$e2"):
+            self.assertIn(must_have, boosted_tokens, f"Missing boosted critical token {must_have!r} in {boosted_tokens}")
+
+        # Non-<act> weights preserved
+        say_sp = [s for s in hi if s.segment == "say"]
+        self.assertEqual(len(say_sp), 1)
+        self.assertAlmostEqual(say_sp[0].weight, 0.80)
+
+        # Tekken-safe encode parity with boost_act_critical=True
+        rec = {"text": text, "weighted_spans": [[s.start, s.end, s.weight, s.segment] for s in base_spans]}
+        w_no = om.encode_weighted_record(tok, rec, max_seq_len=512, boost_act_critical=False)
+        w_hi = om.encode_weighted_record(tok, rec, max_seq_len=512, boost_act_critical=True)
+        self.assertEqual(w_no[0]["ids"], w_hi[0]["ids"])
+        self.assertGreater(w_hi[0]["weight_sum"], w_no[0]["weight_sum"])
+
+    def test_sequence_packing_boundaries_mask_and_attention_parity(self) -> None:
+        # Three chunks: lengths 4, 3, 5 -> with max_seq_len=8, [4, 3] packs to 7, [5] stays separate
+        c0 = {
+            "ids": [1, 10, 11, 12],
+            "labels": [-100, 10, 11, 12],
+            "weights": [0.0, 0.5, 1.4, 1.0],
+            "segments": ["context", "think", "act", "eot"],
+        }
+        # Deliberately give c1 non-zero pos-0 weight to prove packer masks doc boundary!
+        c1 = {
+            "ids": [1, 20, 21],
+            "labels": [99, 20, 21],
+            "weights": [1.5, 1.4, 1.0],
+            "segments": ["act", "act", "eot"],
+        }
+        c2 = {
+            "ids": [1, 30, 31, 32, 33],
+            "labels": [-100, -100, 31, 32, 33],
+            "weights": [0.0, 0.0, 0.8, 1.4, 1.0],
+            "segments": ["context", "context", "say", "act", "eot"],
+        }
+        packed = om.pack_weighted_chunks([c0, c1, c2], max_seq_len=8, pad_id=0)
+        self.assertEqual(len(packed), 2)
+        p0 = packed[0]
+        self.assertEqual(p0["ids"], [1, 10, 11, 12, 1, 20, 21])
+        self.assertEqual(p0["position_ids"], [0, 1, 2, 3, 0, 1, 2])
+        self.assertEqual(p0["doc_ids"], [0, 0, 0, 0, 1, 1, 1])
+        self.assertEqual(p0["cu_seqlens"], [0, 4, 7])
+        # Boundary token at index 4 (start of c1) MUST be masked to -100 / 0.0
+        self.assertEqual(p0["labels"][4], -100)
+        self.assertEqual(p0["weights"][4], 0.0)
+        self.assertEqual(p0["n_sup"], 5)
+        self.assertAlmostEqual(p0["weight_sum"], 0.5 + 1.4 + 1.0 + 1.4 + 1.0, places=6)
+
+        # Oversized chunk must raise ValueError
+        with self.assertRaises(ValueError):
+            om.pack_weighted_chunks([c2], max_seq_len=4, pad_id=0)
+
+        # Block-causal mask verification with trailing padding (-1)
+        doc_ids_padded = p0["doc_ids"] + [-1, -1]
+        mask = om.build_packed_block_causal_mask_py(doc_ids_padded)
+        self.assertEqual(len(mask), 9)
+        for q in range(9):
+            dq = doc_ids_padded[q]
+            self.assertTrue(any(mask[q]), f"All-masked query row {q} would cause softmax NaN!")
+            for k in range(9):
+                dk = doc_ids_padded[k]
+                if dq < 0:
+                    self.assertEqual(mask[q][k], k == q)
+                else:
+                    self.assertEqual(mask[q][k], (dk == dq and k <= q))
+
+        # Exact pure-Python causal attention forward parity: packed (with pos_ids + mask) vs unpacked batch=1
+        def _tiny_attn_logits(
+            ids: Sequence[int], pos_ids: Sequence[int], doc_mask: Sequence[Sequence[bool]], vocab: int = 40
+        ) -> List[List[float]]:
+            dim = 4
+            # Deterministic embeddings dependent on BOTH token id and reset position_id
+            emb = [
+                [math.sin(0.37 * tid + 0.19 * pid + d) for d in range(dim)]
+                for tid, pid in zip(ids, pos_ids)
+            ]
+            out_logits: List[List[float]] = []
+            for q in range(len(ids)):
+                scores = []
+                keys = [k for k in range(len(ids)) if doc_mask[q][k]]
+                for k in keys:
+                    sc = sum(emb[q][d] * emb[k][d] for d in range(dim)) / math.sqrt(dim)
+                    scores.append(sc)
+                m = max(scores)
+                ex = [math.exp(s - m) for s in scores]
+                z = sum(ex)
+                ctx = [sum((e / z) * emb[k][d] for e, k in zip(ex, keys)) for d in range(dim)]
+                out_logits.append([sum(ctx[d] * math.cos(0.11 * v + d) for d in range(dim)) for v in range(vocab)])
+            return out_logits
+
+        packed_logits = _tiny_attn_logits(p0["ids"], p0["position_ids"], om.build_packed_block_causal_mask_py(p0["doc_ids"]))
+        u0_logits = _tiny_attn_logits(c0["ids"], list(range(len(c0["ids"]))), om.build_packed_block_causal_mask_py([0] * len(c0["ids"])))
+        u1_logits = _tiny_attn_logits(c1["ids"], list(range(len(c1["ids"]))), om.build_packed_block_causal_mask_py([0] * len(c1["ids"])))
+        for row_p, row_u in zip(packed_logits, u0_logits + u1_logits):
+            for a, b in zip(row_p, row_u):
+                self.assertAlmostEqual(a, b, places=10)
+
+        p_loss = om.pure_weighted_ce_loss(packed_logits[:-1], p0["labels"][1:], p0["weights"][1:], p0["segments"][1:])
+        u0_loss = om.pure_weighted_ce_loss(u0_logits[:-1], c0["labels"][1:], c0["weights"][1:], c0["segments"][1:])
+        u1_loss = om.pure_weighted_ce_loss(u1_logits[:-1], c1["labels"][1:], c1["weights"][1:], c1["segments"][1:])
+        expected_wce = u0_loss["weighted_ce_sum"] + u1_loss["weighted_ce_sum"]
+        expected_w = u0_loss["weight_sum"] + u1_loss["weight_sum"]
+        self.assertAlmostEqual(p_loss["loss"], expected_wce / expected_w, places=10)
+
+    def test_wsd_lr_schedule_shape_and_decay_start(self) -> None:
+        total = 100
+        decay_start = om.get_wsd_decay_start_step(total, warmup_ratio=0.05, wsd_decay_ratio=0.15)
+        self.assertEqual(decay_start, 85)
+
+        mults = [
+            om.compute_lr_multiplier(
+                s, total, schedule="wsd", warmup_ratio=0.05, min_lr_ratio=0.20, wsd_decay_ratio=0.15
+            )
+            for s in range(total)
+        ]
+        # Warmup: steps 0..4 strictly increase from 0.2 to 1.0
+        self.assertAlmostEqual(mults[0], 0.20, places=9)
+        self.assertAlmostEqual(mults[4], 1.0, places=9)
+        for s in range(4):
+            self.assertLess(mults[s], mults[s + 1])
+        # Flat plateau: steps 5..84 are EXACTLY 1.0
+        self.assertTrue(all(abs(mults[s] - 1.0) < 1e-12 for s in range(5, 85)))
+        # Decay: steps 85..99 decrease monotonically to exact floor 0.20
+        for s in range(85, 99):
+            self.assertGreaterEqual(mults[s], mults[s + 1])
+        self.assertAlmostEqual(mults[99], 0.20, places=9)
+
+        # Linear decay check
+        lin_mults = [
+            om.compute_lr_multiplier(
+                s, total, schedule="wsd", warmup_ratio=0.05, min_lr_ratio=0.10, wsd_decay_ratio=0.20, wsd_decay_type="linear"
+            )
+            for s in range(total)
+        ]
+        self.assertAlmostEqual(lin_mults[79], 1.0, places=9)
+        self.assertAlmostEqual(lin_mults[99], 0.10, places=9)
+        self.assertLess(lin_mults[85], lin_mults[84])
+
+        # Cosine baseline still starts at warmup and ends at floor
+        cos_0 = om.compute_lr_multiplier(0, 100, schedule="cosine", warmup_ratio=0.03, min_lr_ratio=0.20)
+        cos_end = om.compute_lr_multiplier(100, 100, schedule="cosine", warmup_ratio=0.03, min_lr_ratio=0.20)
+        self.assertAlmostEqual(cos_0, 1.0 / 3.0, places=9)
+        self.assertAlmostEqual(cos_end, 0.20, places=9)
+
+    def test_model_merge_linear_soup_math_and_validation(self) -> None:
+        self.assertEqual(om.normalize_merge_weights(None, 4), [0.25, 0.25, 0.25, 0.25])
+        nw = om.normalize_merge_weights([1.0, 3.0], 2)
+        self.assertAlmostEqual(nw[0], 0.25, places=9)
+        self.assertAlmostEqual(nw[1], 0.75, places=9)
+
+        for bad_w in ([-1.0, 2.0], [0.0, 0.0], [float("nan"), 1.0], [1.0]):
+            with self.assertRaises(ValueError):
+                om.normalize_merge_weights(bad_w, 2)
+
+        sd1 = {"w": [1.0, 2.0, 3.0], "b": [10.0]}
+        sd2 = {"w": [5.0, 6.0, 7.0], "b": [2.0]}
+        merged, used_w = om.linear_merge_state_dicts_pure([sd1, sd2], weights=[3.0, 1.0])
+        self.assertEqual(used_w, [0.75, 0.25])
+        self.assertEqual(merged["w"], [2.0, 3.0, 4.0])
+        self.assertEqual(merged["b"], [8.0])
+
+        # Key mismatch and shape mismatch MUST raise ValueError
+        with self.assertRaises(ValueError):
+            om.linear_merge_state_dicts_pure([sd1, {"w": [1.0, 2.0, 3.0]}])
+        with self.assertRaises(ValueError):
+            om.linear_merge_state_dicts_pure([sd1, {"w": [1.0, 2.0], "b": [2.0]}])
+
+    def test_dpo_uses_vram_gb_per_gpu_field(self) -> None:
+        src = Path(om.__file__).read_text(encoding="utf-8")
+        self.assertNotIn('getattr(strategy, "vram_gb", 0)', src)
+        self.assertIn('getattr(strategy, "vram_gb_per_gpu", 0.0)', src)
+        self.assertIn("max_pair_len <= 2048", src)
+
+    @unittest.skipUnless(om.HAS_TORCH, "PyTorch not installed")
+    def test_torch_single_pass_ce_packed_parity_comp_only_and_merge(self) -> None:
+        import torch
+        import torch.nn as nn
+        import torch.nn.functional as F
+
+        class TinyBackbone(nn.Module):
+            def __init__(self, vocab: int = 32, dim: int = 12, max_pos: int = 64) -> None:
+                super().__init__()
+                self.emb = nn.Embedding(vocab, dim)
+                self.pos_emb = nn.Embedding(max_pos, dim)
+                self.q_proj = nn.Linear(dim, dim, bias=False)
+                self.k_proj = nn.Linear(dim, dim, bias=False)
+                self.v_proj = nn.Linear(dim, dim, bias=False)
+                self.o_proj = nn.Linear(dim, dim, bias=False)
+
+            def forward(self, input_ids, attention_mask=None, position_ids=None, use_cache=False):
+                bsz, slen = input_ids.shape
+                if position_ids is None:
+                    position_ids = torch.arange(slen, device=input_ids.device).unsqueeze(0).expand(bsz, slen)
+                x = self.emb(input_ids) + self.pos_emb(position_ids)
+                q = self.q_proj(x)
+                k = self.k_proj(x)
+                v = self.v_proj(x)
+                scores = torch.matmul(q, k.transpose(-1, -2)) / math.sqrt(q.shape[-1])
+                if attention_mask is None:
+                    causal = torch.triu(torch.ones(slen, slen, dtype=torch.bool, device=x.device), diagonal=1)
+                    scores = scores.masked_fill(causal.unsqueeze(0), -1e9)
+                elif attention_mask.ndim == 4:
+                    scores = scores + attention_mask.squeeze(1)
+                elif attention_mask.ndim == 2:
+                    causal = torch.triu(torch.ones(slen, slen, dtype=torch.bool, device=x.device), diagonal=1)
+                    scores = scores.masked_fill(causal.unsqueeze(0), -1e9)
+                attn = torch.softmax(scores, dim=-1)
+                h = self.o_proj(torch.matmul(attn, v))
+                return type("Out", (), {"last_hidden_state": h})()
+
+        class CountingHead(nn.Module):
+            def __init__(self, dim: int, vocab: int) -> None:
+                super().__init__()
+                self.linear = nn.Linear(dim, vocab, bias=False)
+                self.weight = self.linear.weight
+                self.bias = self.linear.bias
+                self.tokens_projected = 0
+
+            def forward(self, x):
+                self.tokens_projected += int(x.reshape(-1, x.shape[-1]).shape[0])
+                return self.linear(x)
+
+        class TinyHFModel(nn.Module):
+            def __init__(self, vocab: int = 32, dim: int = 12) -> None:
+                super().__init__()
+                self.model = TinyBackbone(vocab, dim)
+                self.lm_head = CountingHead(dim, vocab)
+
+        torch.manual_seed(123)
+        m = TinyHFModel()
+
+        # 1. Single-pass segment_loss_share calls F.linear EXACTLY once per chunk (no duplicate proj!)
+        inp = torch.tensor([[1, 2, 5, 6, 7, 8, 9, 10]], dtype=torch.long)
+        lab = torch.tensor([[-100, -100, 5, 6, 7, 8, 9, 10]], dtype=torch.long)
+        wts = torch.tensor([[0.0, 0.0, 0.45, 0.80, 1.40, 1.00, 1.75, 1.40]], dtype=torch.float32)
+        sids = torch.tensor([[0, 0, 1, 2, 4, 5, 6, 4]], dtype=torch.long)
+
+        orig_linear = F.linear
+        lm_head_calls = 0
+
+        def _counting_linear(input_t, weight_t, bias_t=None):
+            nonlocal lm_head_calls
+            if weight_t is m.lm_head.weight:
+                lm_head_calls += 1
+            return orig_linear(input_t, weight_t, bias_t)
+
+        F.linear = _counting_linear
+        try:
+            with torch.no_grad():
+                loss_eval, info_eval = om.compute_weighted_ce_loss(m, inp, lab, wts, segment_ids=sids, chunk_size=3)
+            self.assertEqual(lm_head_calls, 2, f"Expected 2 chunk F.linear calls (6 sup / chunk 3), got {lm_head_calls}")
+        finally:
+            F.linear = orig_linear
+        self.assertAlmostEqual(sum(info_eval["segment_loss_share"].values()), 1.0, places=5)
+        # Verify loss matches manual full forward
+        with torch.no_grad():
+            h = m.model(inp).last_hidden_state[:, :-1, :]
+            lg = m.lm_head(h)[0]
+            ref = om.pure_weighted_ce_loss(
+                lg.tolist(), lab[0, 1:].tolist(), wts[0, 1:].tolist(),
+                [om.ID_TO_SEG_NAME[int(x)] for x in sids[0, 1:].tolist()],
+            )
+        self.assertAlmostEqual(float(loss_eval.item()), ref["loss"], places=5)
+        for k, v in ref["segment_loss_share"].items():
+            self.assertAlmostEqual(info_eval["segment_loss_share"][k], v, places=5)
+
+        # 2. Packed sequence forward/loss/grad parity vs unpacked batch=1
+        c0 = {"ids": [1, 5, 6, 7], "labels": [-100, 5, 6, 7], "weights": [0.0, 0.5, 1.4, 1.0], "segments": ["context", "think", "act", "eot"]}
+        c1 = {"ids": [1, 8, 9, 10, 11], "labels": [-100, -100, 9, 10, 11], "weights": [0.0, 0.0, 0.8, 1.4, 1.0], "segments": ["context", "context", "say", "act", "eot"]}
+        packed = om.pack_weighted_chunks([c0, c1], max_seq_len=16, pad_id=0)
+        p_inp, p_lab, p_wts, p_sids, p_pos, p_doc, p_cu, p_max, _, p_wsum = om.collate_packed_batch(
+            packed, [0], pad_id=0, device=torch.device("cpu")
+        )
+        m.zero_grad()
+        loss_p, _ = om.compute_weighted_ce_loss(
+            m, p_inp, p_lab, p_wts, segment_ids=p_sids, position_ids=p_pos, doc_ids=p_doc, cu_seqlens=p_cu, max_seqlen=p_max
+        )
+        loss_p.backward()
+        g_p = {k: p.grad.detach().clone() for k, p in m.named_parameters() if p.grad is not None}
+
+        m.zero_grad()
+        tot_w = c0["weights"][1] + c0["weights"][2] + c0["weights"][3] + c1["weights"][2] + c1["weights"][3] + c1["weights"][4]
+        for ch in (c0, c1):
+            ui, ul, uw, us, _, _ = om.collate_weighted_batch([ch], [0], pad_id=0, device=torch.device("cpu"))
+            lu, _ = om.compute_weighted_ce_loss(m, ui, ul, uw, segment_ids=us, denom=tot_w)
+            lu.backward()
+        for k, p in m.named_parameters():
+            self.assertTrue(torch.allclose(p.grad, g_p[k], atol=1e-5, rtol=1e-5), f"Packed grad mismatch on {k}")
+
+        # 3. Completion-only lm_head parity & projection token count strictly == sum(comp_lens)
+        seqs = [[1, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 8, 9, 10, 11]]
+        plens = [4, 6]
+        expected_comp_toks = (6 - 4) + (9 - 6)
+        m.lm_head.tokens_projected = 0
+        bsums, bcnts = om._batched_completion_lp_stats(m, seqs, plens, pad_id=0, device=torch.device("cpu"))
+        self.assertEqual(m.lm_head.tokens_projected, expected_comp_toks)
+        self.assertEqual(bcnts.tolist(), [2.0, 3.0])
+
+        per_seq, _ = om._batched_completion_token_lps(m, seqs, plens, pad_id=0, device=torch.device("cpu"))
+        for i, (s, pl) in enumerate(zip(seqs, plens)):
+            ref_lp = om._completion_token_lps(m, torch.tensor([s], dtype=torch.long), pl)
+            self.assertTrue(torch.allclose(per_seq[i], ref_lp, atol=1e-5, rtol=1e-5))
+            self.assertAlmostEqual(float(bsums[i].item()), float(ref_lp.sum().item()), places=5)
+
+        # 4. Torch FP32-accumulated linear merge math
+        ts1 = {"w": torch.tensor([1.0, 2.0], dtype=torch.bfloat16)}
+        ts2 = {"w": torch.tensor([5.0, 6.0], dtype=torch.bfloat16)}
+        tm, _ = om.linear_merge_state_dicts_torch([ts1, ts2], weights=[0.25, 0.75])
+        self.assertEqual(tm["w"].dtype, torch.bfloat16)
+        self.assertTrue(torch.allclose(tm["w"].float(), torch.tensor([4.0, 5.0]), atol=1e-2))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

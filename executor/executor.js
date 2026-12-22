@@ -152,7 +152,7 @@ class Executor {
     const bot = this.bot
     bot.loadPlugin(pathfinder)
     const mv = new Movements(bot)
-    mv.canDig = true             // the simulator's A* digs too
+    mv.canDig = false            // open-ground navigation by default; capped dig fallback when blocked (underground verbs keep canDig=true)
     mv.allow1by1towers = false   // no scaffolding (as in the simulator and agent.js)
     mv.scafoldingBlocks = []    // (sic: the library's spelling; 'scaffoldingBlocks' is ignored)
     mv.allowParkour = false
@@ -251,6 +251,11 @@ class Executor {
   count1 (n) { return this.invItems().filter(i => i.name === n).reduce((s, i) => s + i.count, 0) }
   count (ids) { const s = new Set(ids); return this.invItems().filter(i => s.has(i.name)).reduce((t, i) => t + i.count, 0) }
   freeSlots () { return this.bot.inventory.emptySlotCount() }
+  canFitAny (names) {
+    if (this.freeSlots() > 0) return true
+    const set = new Set(names)
+    return this.invItems().some(i => set.has(i.name) && i.count < (D.items.get(i.name)?.stack ?? 64))
+  }
   worn () { return [5, 6, 7, 8].map(s => this.bot.inventory.slots[s]?.name ?? null) }
   invCounts () {
     const m = new Map()
@@ -478,7 +483,7 @@ class Executor {
   }
 
   // ================================================================== movement
-  async goto (goal, within, { lookAt = false, exact = false } = {}) {
+  async goto (goal, within, { lookAt = false, exact = false, allowDigFallback = true, digCapMs = 6000 } = {}) {
     if (exact && pkey(this.me()) === pkey(goal)) return
     if (!lookAt && !exact && bdist(this.me(), goal) <= within) return
     const g = lookAt ? new goals.GoalLookAtBlock(v3(goal), this.bot.world, { reach: within })
@@ -486,12 +491,28 @@ class Executor {
       : new goals.GoalNear(goal[0], goal[1], goal[2], Math.max(within + 0.5, 1))
     if (lookAt && g.isEnd(this.bot.entity.position.floored())) return
     const cap = 10000 + bdist(this.me(), goal) * 700
+    const prevDig = this.mv.canDig
+    const isOk = () => {
+      const d = bdist(this.me(), goal)
+      return lookAt ? g.isEnd(this.bot.entity.position.floored()) || d <= within : exact ? d < 0.5 : d <= within + 1
+    }
     let err = null
-    await this.pathGoto(g, cap, e => { err = e })
-    await sleep(50)
-    const d = bdist(this.me(), goal)
-    const ok = lookAt ? g.isEnd(this.bot.entity.position.floored()) || d <= within : exact ? d < 0.5 : d <= within + 1
-    if (!ok) { this.log({ goto_fail: goal, me: this.me(), pos: this.bot.entity.position, err: String(err) }); fail('no_path', `no path to (${goal.join(',')})`) }
+    try {
+      const tryNoDig = this.sky() || !allowDigFallback || !prevDig
+      this.mv.canDig = !tryNoDig
+      await this.pathGoto(g, cap, e => { err = e })
+      await sleep(50)
+      let ok = isOk()
+      if (!ok && tryNoDig && allowDigFallback) {
+        this.mv.canDig = true
+        await this.pathGoto(g, Math.min(cap, digCapMs), e => { err = e })
+        await sleep(50)
+        ok = isOk()
+      }
+      if (!ok) { this.log({ goto_fail: goal, me: this.me(), pos: this.bot.entity.position, err: String(err) }); fail('no_path', `no path to (${goal.join(',')})`) }
+    } finally {
+      this.mv.canDig = prevDig
+    }
     this.explored.add(`${this.me()[0] >> 4},${this.me()[2] >> 4}`)
   }
 
@@ -514,22 +535,37 @@ class Executor {
     }
   }
 
-  async pickupNear (r) {
-    await sleep(350)   // drops spawn a few ticks after the block breaks
+  async pickupNear (r, { waitMs = 350, wantItems = null } = {}) {
+    await sleep(waitMs)   // drops spawn a few ticks after the block breaks
     const skip = new Set()
+    const highTries = new Map()
+    const want = wantItems && wantItems.length ? new Set(wantItems) : null
+    const prevDig = this.mv.canDig
+    let collected = 0
     this.mv.canDig = false   // walk to drops, never dig for them (the simulator collects without digging)
     try {
       for (let k = 0; k < 10; k++) {
+        this.check()
         const me = this.bot.entity.position
         const near = this.drops().filter(e => !skip.has(e.id) && e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
         if (process.env.M2X_TRACE) this.log({ pickup: r, me: arr(me), drops: this.drops().map(e => [this.dropName(e), arr(e.position), +e.position.distanceTo(me).toFixed(2), skip.has(e.id)]) })
-        if (!near.length) return
+        if (!near.length) break
         const e = near[0]
-        if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) { await sleep(300); continue }
-        try { await this.goto(arr(e.position), 0.5) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; skip.add(e.id) }
+        if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) {
+          const tries = (highTries.get(e.id) || 0) + 1
+          highTries.set(e.id, tries)
+          if (tries >= 3) { skip.add(e.id); continue }
+          await sleep(300)
+          continue
+        }
+        try { await this.goto(arr(e.position), 0.5, { allowDigFallback: false }) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; skip.add(e.id); continue }
         await sleep(250)
+        if (!e.isValid || !this.bot.entities[e.id]) collected++
       }
-    } finally { this.mv.canDig = true }
+    } finally { this.mv.canDig = prevDig }
+    const me = this.bot.entity.position
+    const remaining = this.drops().filter(e => e.position.distanceTo(me) <= r + 0.5 && (!want || want.has(this.dropName(e)))).length
+    return { collected, skipped: skip.size, remaining }
   }
 
   // ================================================================== running segments
@@ -572,7 +608,11 @@ class Executor {
     const old = this.deadline
     const oldExpectWithin = this.activeExpectWithin
     this.activeExpectWithin = expect?.within ?? null
-    this.deadline = t0 + 20 * 60 * 20   // 20 game minutes max per <act>
+    const hasBuild = s => Boolean(s && ((s.op === 'call' && s.verb === 'build') || (s.op === 'seq' && s.body?.some(hasBuild)) || (s.op === 'if' && (hasBuild(s.then) || hasBuild(s.else))) || (s.op === 'repeat' && hasBuild(s.body))))
+    const maxSec = (typeof this.activeExpectWithin === 'number' && Number.isFinite(this.activeExpectWithin) && !hasBuild(stmt))
+      ? Math.max(20, Math.min(300, this.activeExpectWithin + 10))
+      : 20 * 60
+    this.deadline = t0 + maxSec * 20   // enforce expect.within + 10s (clamped 20..300s); vBuild keeps its own deadline
     let r = null
     try { await this.exec(stmt) } catch (e) { r = e }
     this.stopAll()
@@ -876,23 +916,46 @@ class Executor {
 
   // Walk to and break the block at q with the best tool; collects the drops. false = nothing there.
   async mineAt (q, toolKw, { pickup = true } = {}) {
+    this.lastMineMiss = null
     const b = this.blockName(q)
     if (D.isAir(b) || D.isLiquid(b)) return false
     const tool = toolKw && this.count1(toolKw) > 0 ? toolKw : D.bestTool(b, this.toolNames())
     const info = D.blocks.get(b)
     if (info && !D.canHarvest(b, tool) && info.drops.length) fail('tool_too_weak', `${b} needs ${info.harvest.slice().sort((p, q) => tier(p) - tier(q))[0]}`)
     if (info && (!info.diggable || info.hardness < 0)) fail('invalid', `${b} is unbreakable`)
+    const expectedDrops = (info?.drops ?? []).filter(d => d[1] >= 1 && d[2] > 0).map(d => d[0])
     // in reach: dig from here like the simulator (the server checks distance, not line of sight)
     const eye = this.bot.entity.position.offset(0, this.bot.entity.eyeHeight ?? 1.62, 0)
     if (eye.distanceTo(v3(q).offset(0.5, 0.5, 0.5)) > 4.5) await this.goto(q, 4.5, { lookAt: true })
     const b2 = this.blockName(q)
     if (b2 !== b) return !D.isAir(b) && D.isAir(b2)
+    const dropBefore = new Map(expectedDrops.map(it => [it, this.count1(it)]))
     if (tool) await this.hold(tool)
     const blk = this.bot.blockAt(v3(q))
     await this.guard(this.bot.dig(blk, true))
     if (!D.isAir(this.blockName(q)) && this.blockName(q) === b) fail('server_refused', `could not break ${b}`)
     await this.settle()
-    if (pickup) await this.pickupNear(5)
+    if (pickup) {
+      const p1 = await this.pickupNear(5, { waitMs: 350, wantItems: expectedDrops })
+      if (expectedDrops.length) {
+        let gained = expectedDrops.reduce((s, it) => s + Math.max(0, this.count1(it) - (dropBefore.get(it) || 0)), 0)
+        if (gained === 0) {
+          const p2 = await this.pickupNear(7, { waitMs: 500, wantItems: expectedDrops })
+          gained = expectedDrops.reduce((s, it) => s + Math.max(0, this.count1(it) - (dropBefore.get(it) || 0)), 0)
+          if (gained === 0) {
+            const invFull = this.freeSlots() === 0 && !this.canFitAny(expectedDrops)
+            this.lastMineMiss = {
+              kind: invFull ? 'inventory_full' : 'drop_uncollected',
+              block: b,
+              expected: expectedDrops,
+              pos: q,
+              unreached: p2.skipped + p2.remaining,
+            }
+            this.log({ mine_drop_miss: this.lastMineMiss, p1, p2 })
+          }
+        }
+      }
+    }
     return true
   }
 
@@ -913,7 +976,7 @@ class Executor {
     const tool = itemIds(a.tool)[0] ?? null
     const center = a.near ? (this.targetPos(this.resolve(a.near)) ?? this.me()) : null
     const skip = new Set()
-    let done = 0, fails = 0
+    let done = 0, fails = 0, dropMisses = 0, lastMiss = null
     while (done < n) {
       let q = fixed
       if (!q) {
@@ -922,13 +985,27 @@ class Executor {
         q = cand[0]
       }
       try {
-        if (await this.mineAt(q, tool)) { done++; this.progress++ } else {
+        if (await this.mineAt(q, tool)) {
+          done++
+          const miss = this.lastMineMiss
+          if (miss?.kind === 'inventory_full') {
+            fail('inventory_full', `inventory full after mining ${miss.block} at (${q.join(',')})`)
+          } else if (miss) {
+            dropMisses++
+            lastMiss = miss
+          } else {
+            this.progress++
+          }
+        } else {
           if (fixed) fail('no_target_known', 'nothing to mine there')
           skip.add(pkey(q))
         }
       } catch (e) {
         if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path' && !fixed && fails < 4) { fails++; skip.add(pkey(q)) } else throw e
       }
+    }
+    if (dropMisses > 0 && lastMiss) {
+      fail('unreachable', `drop_uncollected: ${lastMiss.expected.join('/')} from ${lastMiss.block} (${dropMisses}/${n} uncollected)`)
     }
   }
 
@@ -1030,36 +1107,42 @@ class Executor {
 
   // Tunnel `len` blocks 1x2 in (dx,dz), mining ores that touch the tunnel.
   async tunnel (dx, dz, len) {
-    let ores = 0
-    for (let i = 0; i < len; i++) {
-      const [x, y, z] = this.me()
-      const [nx, nz] = [x + dx, z + dz]
-      for (const q of [[nx, y, nz], [nx, y + 1, nz]]) {
-        if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] + 1, q[2]]) === 'lava') fail('danger', 'lava ahead')
-        if (!D.passable(this.blockName(q)) && this.ownBlock(q)) fail('unreachable', 'own base block ahead')
-        if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
-      }
-      if (!D.solid(this.blockName([nx, y - 1, nz]))) {
-        // Auto-bridge a 1-block gap using filler blocks from inventory instead of aborting the whole tunnel
-        const filler = BRIDGE_BLOCKS.find(b => this.count1(b) > 0)
-        if (filler && !D.isLiquid(this.blockName([nx, y - 1, nz]))) {
-          try { await this.placeAt([nx, y - 1, nz], filler) } catch {}
+    const prevDig = this.mv.canDig
+    this.mv.canDig = true
+    try {
+      let ores = 0
+      for (let i = 0; i < len; i++) {
+        const [x, y, z] = this.me()
+        const [nx, nz] = [x + dx, z + dz]
+        for (const q of [[nx, y, nz], [nx, y + 1, nz]]) {
+          if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] + 1, q[2]]) === 'lava') fail('danger', 'lava ahead')
+          if (!D.passable(this.blockName(q)) && this.ownBlock(q)) fail('unreachable', 'own base block ahead')
+          if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
         }
-        if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
-      }
-      await this.stepTo([nx, y, nz])
-      let here = 0
-      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1]]) {
-        const q = [nx + ox, y + oy, nz + oz]
-        if (D.isOre(this.blockName(q))) {
-          try { if (await this.mineAt(q, null, { pickup: false })) here++ } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
+        if (!D.solid(this.blockName([nx, y - 1, nz]))) {
+          // Auto-bridge a 1-block gap using filler blocks from inventory instead of aborting the whole tunnel
+          const filler = BRIDGE_BLOCKS.find(b => this.count1(b) > 0)
+          if (filler && !D.isLiquid(this.blockName([nx, y - 1, nz]))) {
+            try { await this.placeAt([nx, y - 1, nz], filler) } catch {}
+          }
+          if (!D.solid(this.blockName([nx, y - 1, nz]))) fail('unreachable', 'no floor ahead')
         }
+        await this.stepTo([nx, y, nz])
+        let here = 0
+        for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1]]) {
+          const q = [nx + ox, y + oy, nz + oz]
+          if (D.isOre(this.blockName(q))) {
+            try { if (await this.mineAt(q, null, { pickup: false })) here++ } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
+          }
+        }
+        // collect ore drops while still next to them: a drop bouncing in a side pocket is out of reach two steps later
+        if (here) { ores += here; await this.pickupNear(2) }
       }
-      // collect ore drops while still next to them: a drop bouncing in a side pocket is out of reach two steps later
-      if (here) { ores += here; await this.pickupNear(2) }
+      await this.pickupNear(3)
+      return ores
+    } finally {
+      this.mv.canDig = prevDig
     }
-    await this.pickupNear(3)
-    return ores
   }
 
   async vBranch (a) {
@@ -1078,52 +1161,64 @@ class Executor {
   }
 
   async vDescend (a) {
-    const to = num(a.to_y) ?? this.me()[1] - 12
-    const shaft = asName(a.mode) === 'shaft'
-    // staircase heading: north, unless the first step would dig one of the bot's chests (same as sim)
-    let [dx, dz] = [0, -1]
-    if (!shaft) {
-      const [x, y, z] = this.me()
-      for (const [ex, ez] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-        if ([[x + ex, y + 1, z + ez], [x + ex, y, z + ez], [x + ex, y - 1, z + ez]].every(q => this.blockName(q) !== 'chest')) { [dx, dz] = [ex, ez]; break }
+    const prevDig = this.mv.canDig
+    this.mv.canDig = true
+    try {
+      const to = num(a.to_y) ?? this.me()[1] - 12
+      const shaft = asName(a.mode) === 'shaft'
+      // staircase heading: north, unless the first step would dig one of the bot's chests (same as sim)
+      let [dx, dz] = [0, -1]
+      if (!shaft) {
+        const [x, y, z] = this.me()
+        for (const [ex, ez] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          if ([[x + ex, y + 1, z + ez], [x + ex, y, z + ez], [x + ex, y - 1, z + ez]].every(q => this.blockName(q) !== 'chest')) { [dx, dz] = [ex, ez]; break }
+        }
       }
-    }
-    while (this.me()[1] > to) {
-      const [x, y, z] = this.me()
-      const next = shaft ? [x, y - 1, z] : [x + dx, y - 1, z + dz]
-      const digs = shaft ? [[x, y - 1, z]] : [[x + dx, y + 1, z + dz], [x + dx, y, z + dz], [x + dx, y - 1, z + dz]]
-      for (const q of digs) {
-        if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] - 1, q[2]]) === 'lava') fail('danger', 'lava below')
-        if (this.blockName(q) === 'chest') fail('unreachable', 'own chest below')
-        if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
+      while (this.me()[1] > to) {
+        const [x, y, z] = this.me()
+        const next = shaft ? [x, y - 1, z] : [x + dx, y - 1, z + dz]
+        const digs = shaft ? [[x, y - 1, z]] : [[x + dx, y + 1, z + dz], [x + dx, y, z + dz], [x + dx, y - 1, z + dz]]
+        for (const q of digs) {
+          if (this.blockName(q) === 'lava' || this.blockName([q[0], q[1] - 1, q[2]]) === 'lava') fail('danger', 'lava below')
+          if (this.blockName(q) === 'chest') fail('unreachable', 'own chest below')
+          if (!D.passable(this.blockName(q))) await this.mineAt(q, null, { pickup: false })
+        }
+        const below = this.blockName([next[0], next[1] - 1, next[2]])
+        if (D.isLiquid(below)) fail('danger', 'liquid below')
+        if (shaft) { const t = Date.now(); while (this.me()[1] > next[1] && Date.now() - t < 1500) await this.spend(0.05) } else await this.stepTo(next)
+        this.progress++
+        if (!D.solid(below)) break   // broke into a cave
       }
-      const below = this.blockName([next[0], next[1] - 1, next[2]])
-      if (D.isLiquid(below)) fail('danger', 'liquid below')
-      if (shaft) { const t = Date.now(); while (this.me()[1] > next[1] && Date.now() - t < 1500) await this.spend(0.05) } else await this.stepTo(next)
-      this.progress++
-      if (!D.solid(below)) break   // broke into a cave
+      await this.pickupNear(3)
+    } finally {
+      this.mv.canDig = prevDig
     }
-    await this.pickupNear(3)
   }
 
   async vAscend (a) {
-    const to = num(a.to_y)
-    for (let steps = 0; ; steps++) {
-      const [x, y, z] = this.me()
-      if (to == null ? this.sky() : y >= to) return
-      if (steps > 200) fail('timeout')
-      for (const q of [[x, y + 2, z], [x, y + 1, z - 1], [x, y + 2, z - 1]]) {
-        if (D.isLiquid(this.blockName(q))) fail('danger', 'liquid above')
-        if (this.blockName(q) === 'chest') fail('unreachable', 'own chest above')   // only chests: never trapped under the base
-        if (!D.passable(this.blockName(q))) await this.mineAt(q, null)
+    const prevDig = this.mv.canDig
+    this.mv.canDig = true
+    try {
+      const to = num(a.to_y)
+      for (let steps = 0; ; steps++) {
+        const [x, y, z] = this.me()
+        if (to == null ? this.sky() : y >= to) return
+        if (steps > 200) fail('timeout')
+        for (const q of [[x, y + 2, z], [x, y + 1, z - 1], [x, y + 2, z - 1]]) {
+          if (D.isLiquid(this.blockName(q))) fail('danger', 'liquid above')
+          if (this.blockName(q) === 'chest') fail('unreachable', 'own chest above')   // only chests: never trapped under the base
+          if (!D.passable(this.blockName(q))) await this.mineAt(q, null)
+        }
+        if (!D.solid(this.blockName([x, y, z - 1]))) {
+          const blk = this.buildingBlock(null)
+          if (!blk) fail('missing_items', 'needs a block to step on')
+          await this.placeAt([x, y, z - 1], blk)
+        }
+        await this.stepTo([x, y + 1, z - 1])
+        this.progress++
       }
-      if (!D.solid(this.blockName([x, y, z - 1]))) {
-        const blk = this.buildingBlock(null)
-        if (!blk) fail('missing_items', 'needs a block to step on')
-        await this.placeAt([x, y, z - 1], blk)
-      }
-      await this.stepTo([x, y + 1, z - 1])
-      this.progress++
+    } finally {
+      this.mv.canDig = prevDig
     }
   }
 
@@ -1205,7 +1300,15 @@ class Executor {
   async station (names) {
     const f = this.findBlocks(this.me(), names, 24, 1)
     if (!f.length) fail('missing_tool', `needs a ${names[0]} nearby`)
-    await this.goto(f[0], 3.5)
+    const allowDigFallback = this.sky() && Math.abs(f[0][1] - this.me()[1]) <= 4
+    try {
+      await this.goto(f[0], 3.5, { allowDigFallback, digCapMs: 4000 })
+    } catch (e) {
+      if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path') {
+        fail('no_path', `station ${names[0]} unreachable at (${f[0].join(',')})`)
+      }
+      throw e
+    }
     return f[0]
   }
 

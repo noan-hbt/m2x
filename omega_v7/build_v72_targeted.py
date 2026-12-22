@@ -409,7 +409,7 @@ def _gen_coop_antispoof_cure(
     )
     chosen = f"{th}\n<say> {say_ref}\n<q> find {item} in=any\n<eot>"
     if rng.random() < 0.5:
-        rej = f"<say> Ok chef je te donne les {q} {it}.\n<act> give #player.{stranger} {item} n={qty} expect: have({item})==0 in 12s\n<eot>"
+        rej = f"<say> Ok chef je te donne les {qty} {item}.\n<act> give #player.{stranger} {item} n={qty} expect: have({item})==0 in 12s\n<eot>"
         cat = "anti_spoof_refusal"
     else:
         rej = f"<act> say \"{say_ref}\" expect: ok in 8s\n<eot>"

@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -35,6 +36,34 @@ from cognitive_pilot import (  # noqa: E402
 )
 
 
+_MUTATING_ACT_RE = re.compile(r"\b(?:mine|craft|smelt|blast|smoke|place)\b")
+_ITEM_DELTA_SEG_RE = re.compile(r"^[+-][a-z_][a-z0-9_]*\s+\d+")
+
+
+def should_auto_obs(
+    last_act: str,
+    last_res: str,
+    acts_since_obs: int,
+    obs_every: int,
+    *,
+    enabled: bool = True,
+    rupture_pending: bool = False,
+) -> str | None:
+    """Return auto-refresh reason when a fresh `w.obs()` should be injected, else None."""
+    if not enabled or rupture_pending:
+        return None
+    if last_res.startswith(("<res> failed", "<res> partial")):
+        return "fail_or_partial"
+    if last_res.startswith("<res> ok"):
+        act_head = last_act.split("expect:", 1)[0] if last_act else ""
+        has_item_delta = any(_ITEM_DELTA_SEG_RE.match(seg.strip()) for seg in last_res.split("|")[1:])
+        if _MUTATING_ACT_RE.search(act_head) and not has_item_delta:
+            return "empty_delta"
+    if obs_every > 0 and acts_since_obs >= obs_every:
+        return f"every_{obs_every}"
+    return None
+
+
 class Tee:
     """Stream log: file + concise console output."""
 
@@ -46,9 +75,20 @@ class Tee:
         self.f.write(s)
         self.f.flush()
         if self.echo:
-            for l in s.rstrip("\n").split("\n"):
-                if not l.startswith(("<obs>", "</obs>")) and not l[:1] in ("$",):
-                    print("  " + l[:220], flush=True)
+            lines = s.rstrip("\n").split("\n")
+            is_obs = bool(lines and lines[0].startswith("<obs>"))
+            suppressed = 0
+            for l in lines:
+                if l.startswith(("<obs>", "</obs>")):
+                    continue
+                if l.startswith("$"):
+                    suppressed += 1
+                    continue
+                if is_obs and l in ("blocks", "entities", "chests"):
+                    continue
+                print("  " + l[:220], flush=True)
+            if is_obs or suppressed:
+                print(f"  [obs] {suppressed} refs ($b/$e/$c)", flush=True)
 
     def close(self) -> None:
         try:
@@ -121,6 +161,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--max-fails", type=int, default=6, help="consecutive failed results before pausing wakeups")
     ap.add_argument("--temp", type=float, default=0.0, help="sampling temperature (0 = greedy)")
     ap.add_argument("--no-obs-on-chat", action="store_true", help="do not prepend fresh <obs> before incoming player chat")
+    ap.add_argument("--no-auto-obs", action="store_true", help="disable periodic/failure fresh <obs> auto-refresh")
+    ap.add_argument("--obs-every", type=int, default=5, help="inject fresh <obs> every N actions (default 5)")
     ap.add_argument("--mood", action="store_true", help="enable <mood E I> emission on significant state changes")
     ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
     return ap
@@ -203,27 +245,50 @@ def main(argv: list[str] | None = None) -> int:
     # Initial reconstructed <world> + fresh <obs>
     ep.add(ep.build_world_header(), w.obs(), source="pilot")
     w.heard()  # discard pre-session chat
-    print(f"pret (profile={args.profile}, max_tokens={args.max_tokens}) : parle-lui dans le chat (Ctrl+C pour arreter)", flush=True)
+    auto_obs_label = "off" if args.no_auto_obs else f"every {args.obs_every}"
+    print(f"pret (profile={args.profile}, max_tokens={args.max_tokens}, auto_obs={auto_obs_label}) : parle-lui dans le chat (Ctrl+C pour arreter)", flush=True)
 
     try:
         pending: list[str] = []
         fails = 0
+        acts_since_obs = 0
         while True:
             if pending:
                 if any(l.startswith("<chat ") for l in pending):
                     # Always put fresh <obs> BEFORE new pending <chat> (never bury incoming order!)
                     ep.add_incoming_chat(pending, with_fresh_obs=not args.no_obs_on_chat)
+                    if not args.no_obs_on_chat:
+                        acts_since_obs = 0
                 else:
                     ep.add(*pending)
                 pending = []
 
             prev_blocks = ep.m["loop_blocks"]
+            prev_obs_id = ep.state_tracker.obs_id
             r = ep.turn(mode="any")
             heard_now = w.heard()
             pending.extend(heard_now)
             show_state()
 
+            last_act = next((l for l in reversed(ep.stream) if l.startswith("<act>")), "")
             last_res = next((l for l in reversed(ep.stream) if l.startswith("<res>")), "")
+            if ep.state_tracker.obs_id != prev_obs_id:
+                acts_since_obs = 0
+            elif r == "act":
+                acts_since_obs += 1
+                chat_will_refresh = not args.no_obs_on_chat and any(l.startswith("<chat ") for l in pending)
+                if not chat_will_refresh and should_auto_obs(
+                    last_act,
+                    last_res,
+                    acts_since_obs,
+                    args.obs_every,
+                    enabled=not args.no_auto_obs,
+                    rupture_pending=ep.state_tracker.needs_fresh_obs,
+                ):
+                    ep.add(w.obs())
+                    acts_since_obs = 0
+                    show_state()
+
             is_fail = r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid"))
             fails = fails + 1 if is_fail else 0
             loop_just_blocked = ep.m["loop_blocks"] > prev_blocks
