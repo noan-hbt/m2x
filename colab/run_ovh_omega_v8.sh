@@ -200,6 +200,15 @@ if ! "${PY}" -c "import m2x_sim" >/dev/null 2>&1; then
   (cd "${ROOT}/sim" && maturin build --release -i "${PY}" && "${PY}" -m pip install -q --force-reinstall target/wheels/m2x_sim-*.whl)
 fi
 
+# ------------------------------------------------------------------------------
+# 0. Early PyTorch Parity Gate (fail fast BEFORE llama.cpp build & HF download!)
+# ------------------------------------------------------------------------------
+log "=== [0/7] PyTorch H100 Parity Gate (single-pass CE, packed mask, DPO, merge) ==="
+(cd "${ROOT}" && "${PY}" -u -m unittest \
+  omega_v7.test_train_omega_v7.TestDrGRPOAndDPO.test_batched_dpo_logprob_and_grad_parity \
+  omega_v7.test_train_omega_v7.TestOmegaV73Upgrades.test_torch_single_pass_ce_packed_parity_comp_only_and_merge) \
+  2>&1 | tee -a "${PIPELINE_LOG}"
+
 if [ ! -x "${LLAMA_CPP}/build/bin/llama-server" ]; then
   CC_ARCH="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -n 1 | tr -d ' .')"
   log "[setup] Building llama.cpp CUDA (sm_${CC_ARCH})..."
@@ -225,15 +234,6 @@ upload_s3_file() {
   "${PY}" "${S3_SYNC}" --creds "${OVH_S3_CREDS}" --upload "$1" "${S3_PREFIX}/$2" 2>&1 | tee -a "${PIPELINE_LOG}" || true
 }
 trap 'upload_s3_file "${PIPELINE_LOG}" "pipeline_v8.log"' EXIT
-
-# ------------------------------------------------------------------------------
-# 0. PyTorch Parity Gate (must pass before spending GPU hours!)
-# ------------------------------------------------------------------------------
-log "=== [0/7] PyTorch H100 Parity Gate (single-pass CE, packed mask, DPO, merge) ==="
-"${PY}" -u -m unittest \
-  omega_v7.test_train_omega_v7.TestDrGRPOAndDPO.test_batched_dpo_logprob_and_grad_parity \
-  omega_v7.test_train_omega_v7.TestOmegaV73Upgrades.test_torch_single_pass_ce_packed_parity_comp_only_and_merge \
-  2>&1 | tee -a "${PIPELINE_LOG}"
 
 # ------------------------------------------------------------------------------
 # 1. Build v8 continual SFT mixture (v8_friction + dedup stage3 unique + replay)

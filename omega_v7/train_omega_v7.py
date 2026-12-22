@@ -1880,6 +1880,31 @@ def _chunk_weighted_ce(
     return per_tok_wce.sum()
 
 
+def _call_mod_compat(mod: Any, extra_kwargs: Dict[str, Any]) -> Any:
+    """Invoke HF/PEFT/custom module forward passing only kwargs accepted by its signature."""
+    sig = None
+    try:
+        sig = inspect.signature(mod.forward)
+    except Exception:
+        sig = None
+    if sig is not None:
+        accepts_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+        if not accepts_var_kw:
+            kw = {k: v for k, v in extra_kwargs.items() if k in sig.parameters}
+            return mod(**kw)
+    kw = dict(extra_kwargs)
+    for drop_key in (None, "cu_seqlens", "max_seqlen", "position_ids", "use_cache", "attention_mask"):
+        if drop_key is not None:
+            if drop_key not in kw:
+                continue
+            kw.pop(drop_key, None)
+        try:
+            return mod(**kw)
+        except TypeError:
+            continue
+    return mod(input_ids=extra_kwargs["input_ids"])
+
+
 def compute_weighted_ce_loss(
     model: Any,
     input_ids: Any,
@@ -1979,30 +2004,6 @@ def compute_weighted_ce_loss(
             if m_dtype is not None and not m_dtype.is_floating_point:
                 m_dtype = torch.float32
             eff_attn_mask = build_packed_block_causal_mask(doc_ids, dtype=m_dtype)
-
-def _call_mod_compat(mod: Any, extra_kwargs: Dict[str, Any]) -> Any:
-    """Invoke HF/PEFT/custom module forward passing only kwargs accepted by its signature."""
-    sig = None
-    try:
-        sig = inspect.signature(mod.forward)
-    except Exception:
-        sig = None
-    if sig is not None:
-        accepts_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
-        if not accepts_var_kw:
-            kw = {k: v for k, v in extra_kwargs.items() if k in sig.parameters}
-            return mod(**kw)
-    kw = dict(extra_kwargs)
-    for drop_key in (None, "cu_seqlens", "max_seqlen", "position_ids", "use_cache", "attention_mask"):
-        if drop_key is not None:
-            if drop_key not in kw:
-                continue
-            kw.pop(drop_key, None)
-        try:
-            return mod(**kw)
-        except TypeError:
-            continue
-    return mod(input_ids=extra_kwargs["input_ids"])
 
     def _finalize_shares(wce_total: float) -> Tuple[Dict[str, float], Dict[str, float]]:
         ce_cpu = seg_w_ce_t.detach().cpu().tolist()
