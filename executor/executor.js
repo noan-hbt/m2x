@@ -157,6 +157,7 @@ class Executor {
     mv.scafoldingBlocks = []    // (sic: the library's spelling; 'scaffoldingBlocks' is ignored)
     mv.allowParkour = false
     mv.allowSprinting = true
+    mv.liquidCost = 8            // strongly prefer dry land over swimming into ponds/underwater holes
     for (const n of NO_BREAK) { const b = bot.registry.blocksByName[n]; if (b) mv.blocksCantBreak.add(b.id) }
     for (const n of Object.keys(bot.registry.blocksByName)) if (n.endsWith('_bed')) mv.blocksCantBreak.add(bot.registry.blocksByName[n].id)
     this.mv = mv
@@ -492,6 +493,7 @@ class Executor {
     if (lookAt && g.isEnd(this.bot.entity.position.floored())) return
     const cap = 10000 + bdist(this.me(), goal) * 700
     const prevDig = this.mv.canDig
+    const prevDontFlow = this.mv.dontCreateFlow
     const isOk = () => {
       const d = bdist(this.me(), goal)
       return lookAt ? g.isEnd(this.bot.entity.position.floored()) || d <= within : exact ? d < 0.5 : d <= within + 1
@@ -500,29 +502,86 @@ class Executor {
     try {
       const tryNoDig = this.sky() || !allowDigFallback || !prevDig
       this.mv.canDig = !tryNoDig
-      await this.pathGoto(g, cap, e => { err = e })
+      await this.pathGoto(g, cap, e => { err = e }, goal)
       await sleep(50)
       let ok = isOk()
       if (!ok && tryNoDig && allowDigFallback) {
         this.mv.canDig = true
-        await this.pathGoto(g, Math.min(cap, digCapMs), e => { err = e })
+        if (this.inWater()) this.mv.dontCreateFlow = false
+        await this.pathGoto(g, Math.min(cap, digCapMs), e => { err = e }, goal)
         await sleep(50)
         ok = isOk()
       }
       if (!ok) { this.log({ goto_fail: goal, me: this.me(), pos: this.bot.entity.position, err: String(err) }); fail('no_path', `no path to (${goal.join(',')})`) }
     } finally {
       this.mv.canDig = prevDig
+      this.mv.dontCreateFlow = prevDontFlow
     }
     this.explored.add(`${this.me()[0] >> 4},${this.me()[2] >> 4}`)
   }
 
-  // pathfinder.goto capped at `cap` ms (it can grind for a long time on unreachable goals), halts checked
-  async pathGoto (g, cap, onErr) {
-    let timer
-    const capP = new Promise(resolve => { timer = setTimeout(() => { onErr(new Error('took too long')); this.bot.pathfinder.stop(); resolve() }, cap) })
+  inWater () {
+    const e = this.bot.entity
+    if (e && e.isInWater) return true
+    const m = this.me()
+    return this.blockName(m) === 'water' || this.blockName([m[0], m[1] + 1, m[2]]) === 'water'
+  }
+
+  // pathfinder.goto capped at `cap` ms, with stuck-in-water bobbing watchdog and halts checked
+  async pathGoto (g, cap, onErr, goalPos = null) {
+    let timer, watch, nudgeTimer
+    let done = false
+    let lastAnchor = this.bot.entity ? this.bot.entity.position.clone() : null
+    let lastMoveAt = Date.now()
+    let waterNudged = false
+    const capP = new Promise(resolve => {
+      timer = setTimeout(() => { onErr(new Error('took too long')); try { this.bot.pathfinder.stop() } catch {}; resolve() }, cap)
+      watch = setInterval(() => {
+        if (done || !this.bot.entity) return
+        const p = this.bot.entity.position
+        const horiz = lastAnchor ? Math.hypot(p.x - lastAnchor.x, p.z - lastAnchor.z) : 0
+        if (horiz >= 0.75) { lastAnchor = p.clone(); lastMoveAt = Date.now(); return }
+        if (!this.inWater()) { lastMoveAt = Date.now(); lastAnchor = p.clone(); return }
+        const idleMs = Date.now() - lastMoveAt
+        if ((this.bot.oxygenLevel ?? 20) < 15) {
+          try { this.bot.setControlState('jump', true) } catch {}
+        }
+        if (idleMs >= 3000) {
+          if (!waterNudged && goalPos) {
+            waterNudged = true
+            lastMoveAt = Date.now()
+            try {
+              this.bot.setControlState('jump', true)
+              this.bot.setControlState('forward', true)
+              this.bot.lookAt(v3([goalPos[0] + 0.5, p.y + 1.6, goalPos[2] + 0.5]), true).catch(() => {})
+              nudgeTimer = setTimeout(() => {
+                if (done) return
+                try {
+                  if ((this.bot.oxygenLevel ?? 20) >= 16) this.bot.setControlState('jump', false)
+                  this.bot.setControlState('forward', false)
+                } catch {}
+              }, 850)
+            } catch {}
+          } else {
+            onErr(new Error('stuck_in_water'))
+            try { this.bot.pathfinder.stop(); this.bot.setControlState('jump', false); this.bot.setControlState('forward', false) } catch {}
+            resolve()
+          }
+        }
+      }, 500)
+    })
     try {
       await this.guard(Promise.race([this.bot.pathfinder.goto(g).catch(onErr), capP]))
-    } finally { clearTimeout(timer) }
+    } finally {
+      done = true
+      clearTimeout(timer)
+      clearInterval(watch)
+      clearTimeout(nudgeTimer)
+      try {
+        this.bot.setControlState('forward', false)
+        if ((this.bot.oxygenLevel ?? 20) >= 18) this.bot.setControlState('jump', false)
+      } catch {}
+    }
   }
 
   async approach (t, within) {
