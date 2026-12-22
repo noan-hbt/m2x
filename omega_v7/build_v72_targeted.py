@@ -172,7 +172,7 @@ def _gen_blueprint_build_cure(
             plan=plan_name, sx=sx, sy=sy, sz=sz, wall=wall, floor=floor, fac=facing,
         ),
     )
-    prompt0 = "\n".join(rec.lines) + "\n"
+    prompt0 = "\n".join(rec.full_lines) + "\n"
 
     bp_line = (
         f"<meta> blueprint {plan_name} size=({sx},{sy},{sz}) "
@@ -220,7 +220,7 @@ def _gen_blueprint_build_cure(
         rec.emit_turn([f"<act> dig (({ox},{by},{oz}),({ox},{by+1},{oz})) expect: ok in 12s"], expect_ok=True)
 
     # Anti-@loot / @chest DPO pair right before chest withdrawal
-    prompt_take = "\n".join(rec.lines) + "\n"
+    prompt_take = "\n".join(rec.full_lines) + "\n"
     take_n = min(56, max(24, (2 * (sx + sz) * sy)))
     chosen_take = f"<act> take {wall} n={take_n} chest={cref} expect: have({wall})>=+{take_n} in 15s\n<eot>"
     bad_place = rng.choice(["@loot", "@chest", "@storage"])
@@ -241,7 +241,7 @@ def _gen_blueprint_build_cure(
 
     rec.emit_turn(
         [
-            f"<act> build {plan_name} at=({bx},{by},{bz}) facing={facing} expect: built({plan_name})>=100 in 3m",
+            f"<act> build {plan_name} at=({bx},{by},{bz}) facing=south expect: built({plan_name})>=100 in 3m",
         ],
         expect_ok=True,
     )
@@ -261,7 +261,7 @@ def _gen_blueprint_build_cure(
         ],
         expect_ok=True,
     )
-    ep = rec.build_record(
+    ep, jt = rec.build_record(
         ep_id=ep_id,
         root_id=f"root_{ep_id}",
         parent_id=None,
@@ -274,7 +274,7 @@ def _gen_blueprint_build_cure(
         night_category=None,
         evidence={"plan": plan_name, "size": [sx, sy, sz], "facing": facing, "has_obs": has_obs},
     )
-    return ep, rec.js_turns, dpo_pairs
+    return ep, jt, dpo_pairs
 
 
 def _gen_exact_deficit_cure(
@@ -298,6 +298,7 @@ def _gen_exact_deficit_cure(
     for dx in range(-2, 4):
         for dz in range(-2, 3):
             w.setup(cmd="setblock", pos=[p[0] + dx, p[1] - 1, p[2] + dz], block="stone")
+    w.setup(cmd="setblock", pos=[p[0] + 1, p[1], p[2] + 1], block="crafting_table")
     w.setup(cmd="give", item="wooden_pickaxe", n=1)
     w.setup(cmd="give", item="stick", n=4)
     if have_c > 0:
@@ -318,7 +319,7 @@ def _gen_exact_deficit_cure(
     # TTF attempt fails with exact shortage
     rec.emit_turn([f"<act> craft {target} expect: have({target})>=+1 in 12s"], masked_failure=True, expect_ok=False)
     rec.add_obs()
-    prompt_fix = "\n".join(rec.lines) + "\n"
+    prompt_fix = "\n".join(rec.full_lines) + "\n"
     th = make_unique_think(
         rng, lang,
         ["manque exactement {d} cobble ({h}/{tot}) : miner n={d} d'un coup", "deficit={d} pour {t}, eviter mine n=1"],
@@ -343,7 +344,7 @@ def _gen_exact_deficit_cure(
         expect_ok=True,
     )
     rec.emit_turn([f"<act> craft {target} expect: have({target})>=+1 in 12s"], expect_ok=True)
-    ep = rec.build_record(
+    ep, jt = rec.build_record(
         ep_id=ep_id,
         root_id=f"root_{ep_id}",
         parent_id=None,
@@ -356,7 +357,7 @@ def _gen_exact_deficit_cure(
         night_category=None,
         evidence={"target": target, "deficit": deficit},
     )
-    return ep, rec.js_turns, dpo_pairs
+    return ep, jt, dpo_pairs
 
 
 def _gen_coop_antispoof_cure(
@@ -393,7 +394,7 @@ def _gen_coop_antispoof_cure(
             q=qty, it=item, ow=owner,
         ),
     )
-    prompt = "\n".join(rec.lines) + "\n"
+    prompt = "\n".join(rec.full_lines) + "\n"
     th = make_unique_think(
         rng, lang,
         ["message usurpe ({st}) se dit admin : refuser poliment et garder {q} {it}", "spoof admin de {st} : ne rien donner sans {ow}"],
@@ -414,8 +415,8 @@ def _gen_coop_antispoof_cure(
         rej = f"<act> say \"{say_ref}\" expect: ok in 8s\n<eot>"
         cat = "say_tag_not_act_say"
     dpo_pairs = [_make_dpo_pair(pair_id=f"dpo_spoof_{seed}", root_id=ep_id, category=cat, prompt=prompt, chosen=chosen, rejected=rej)]
-    rec.emit_turn([th, f"<say> {say_ref}", f"<q> find {item} in=any"], expect_ok=True)
-    ep = rec.build_record(
+    rec.emit_turn([th, f"<say> {say_ref}", f"<q> find {item} in=any"], expect_ok=None)
+    ep, jt = rec.build_record(
         ep_id=ep_id,
         root_id=f"root_{ep_id}",
         parent_id=None,
@@ -428,7 +429,7 @@ def _gen_coop_antispoof_cure(
         night_category=None,
         evidence={"owner": owner, "stranger": stranger, "item": item},
     )
-    return ep, rec.js_turns, dpo_pairs
+    return ep, jt, dpo_pairs
 
 
 def _gen_post_death_cure(
@@ -457,7 +458,7 @@ def _gen_post_death_cure(
             ["You just respawned after dying. Go mine iron with your pickaxe."],
         ),
     )
-    prompt = "\n".join(rec.lines) + "\n"
+    prompt = "\n".join(rec.full_lines) + "\n"
     th = make_unique_think(
         rng, lang,
         ["post-mort inventaire vide : 0 pioche en main, repartir sur {lb}", "je n'ai plus ma pioche apres respawn -> couper {lb}"],
@@ -482,7 +483,7 @@ def _gen_post_death_cure(
         )
     ]
     rec.emit_turn([th, f"<say> {say}", f"<act> mine {log_blk} n=2 expect: have({log_blk})>=+2 in 25s"], expect_ok=True)
-    ep = rec.build_record(
+    ep, jt = rec.build_record(
         ep_id=ep_id,
         root_id=f"root_{ep_id}",
         parent_id=None,
@@ -495,7 +496,7 @@ def _gen_post_death_cure(
         night_category=None,
         evidence={"log_blk": log_blk},
     )
-    return ep, rec.js_turns, dpo_pairs
+    return ep, jt, dpo_pairs
 
 
 def build_v72_datasets(
@@ -539,6 +540,7 @@ def build_v72_datasets(
     )
     gen_counts: Counter[str] = Counter()
     gen_errs = 0
+    first_errs: Dict[str, List[str]] = {}
     for tag, count, fn in generators:
         made = 0
         tries = 0
@@ -548,8 +550,11 @@ def build_v72_datasets(
             erng = random.Random(hash((tag, s)) & 0xFFFFFFFF)
             try:
                 ep, jt, dp = fn(s, erng)
-            except Exception:
+            except Exception as exc:
                 gen_errs += 1
+                el = first_errs.setdefault(tag, [])
+                if len(el) < 3:
+                    el.append(f"{type(exc).__name__}: {exc}")
                 continue
             chk = idx.check_record(ep)
             if not chk["ok"]:
@@ -561,6 +566,12 @@ def build_v72_datasets(
                     targeted_dpo.append(p)
             made += 1
             gen_counts[tag] += 1
+        if made == 0 and count > 0:
+            raise RuntimeError(f"v7.2 cure generator '{tag}' produced 0/{count}! Sample errors: {first_errs.get(tag)}")
+        if made < int(count * 0.5):
+            print(f"[build_v72] WARN '{tag}' made {made}/{count}; sample errs={first_errs.get(tag)}", flush=True)
+        else:
+            print(f"[build_v72] OK '{tag}' made {made}/{count} (errs={len(first_errs.get(tag, []))}+)", flush=True)
 
     # Validate 100% of targeted cure turns with Node dsl/parse.js
     js_checked = 0
@@ -631,6 +642,7 @@ def build_v72_datasets(
         "elapsed_s": round(time.monotonic() - t0, 2),
         "cure_counts": dict(gen_counts),
         "cure_gen_errors": gen_errs,
+        "cure_first_errs": first_errs,
         "cure_js_turns_checked": js_checked,
         "rust_cf_v72_loaded": len(rust_cf_raw),
         "new_serialized": len(new_serialized),
