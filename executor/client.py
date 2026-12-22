@@ -13,8 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 class Real:
     def __init__(self, host="127.0.0.1", port=25570, user="Maax", log=None, rpc_timeout=90.0):
+        serve_js = os.environ.get("M2X_SERVE_JS") or os.path.join(HERE, "serve.js")
         self.p = subprocess.Popen(
-            ["node", os.path.join(HERE, "serve.js"), "--host", host, "--port", str(port), "--user", user],
+            ["node", serve_js, "--host", host, "--port", str(port), "--user", user],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log or subprocess.DEVNULL, text=True, bufsize=1)
         self.user = user
         self.rpc_timeout = float(rpc_timeout)
