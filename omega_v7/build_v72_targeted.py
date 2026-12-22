@@ -145,7 +145,7 @@ def _gen_blueprint_build_cure(
         w.setup(cmd="setblock", pos=[ox, by + 1, oz], block=log_blk)
         w.setup(cmd="give", item="iron_axe", n=1)
 
-    chest_wall = 64
+    chest_wall = 80
     chest_floor = 32
     w.setup(cmd="chest", pos=[p[0] - 1, p[1], p[2] - 1], items=[[wall, chest_wall], [floor, chest_floor], ["torch", 4]])
     w.setup(cmd="give", item=wall, n=rng.randint(12, 16))
@@ -245,8 +245,8 @@ def _gen_blueprint_build_cure(
         ],
         expect_ok=True,
     )
-    # Place torch & verify honestly
-    tx, ty, tz = bx + 1, by, bz + 1
+    # Place torch inside the room ON TOP of the floor (y=by is cobblestone floor -> air starts at y=by+1)
+    tx, ty, tz = bx + 1, by + 1, bz + 1
     say_done = pick_phrase(
         rng,
         lang,
