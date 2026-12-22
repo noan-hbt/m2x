@@ -1322,8 +1322,20 @@ class TestOmegaV73Upgrades(unittest.TestCase):
             self.assertAlmostEqual(info_eval["segment_loss_share"][k], v, places=5)
 
         # 2. Packed sequence forward/loss/grad parity vs unpacked batch=1
-        c0 = {"ids": [1, 5, 6, 7], "labels": [-100, 5, 6, 7], "weights": [0.0, 0.5, 1.4, 1.0], "segments": ["context", "think", "act", "eot"]}
-        c1 = {"ids": [1, 8, 9, 10, 11], "labels": [-100, -100, 9, 10, 11], "weights": [0.0, 0.0, 0.8, 1.4, 1.0], "segments": ["context", "context", "say", "act", "eot"]}
+        c0 = {
+            "ids": [1, 5, 6, 7],
+            "labels": [-100, 5, 6, 7],
+            "weights": [0.0, 0.5, 1.4, 1.0],
+            "segments": ["context", "think", "act", "eot"],
+            "weight_sum": 2.9,
+        }
+        c1 = {
+            "ids": [1, 8, 9, 10, 11],
+            "labels": [-100, -100, 9, 10, 11],
+            "weights": [0.0, 0.0, 0.8, 1.4, 1.0],
+            "segments": ["context", "context", "say", "act", "eot"],
+            "weight_sum": 3.2,
+        }
         packed = om.pack_weighted_chunks([c0, c1], max_seq_len=16, pad_id=0)
         p_inp, p_lab, p_wts, p_sids, p_pos, p_doc, p_cu, p_max, _, p_wsum = om.collate_packed_batch(
             packed, [0], pad_id=0, device=torch.device("cpu")
