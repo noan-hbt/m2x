@@ -301,23 +301,8 @@ function updateHud() {
   }
 }
 
-let worldPollCount = 0;
+  let worldPollCount = 0;
 let lastInvKey = '';
-async function pollWorld() {
-  try {
-    const needVox = (viewMode === 'rad') || (worldPollCount % 4 === 0);
-    worldPollCount++;
-    const r = await fetch(needVox ? '/world?voxels=1' : '/world', { cache: 'no-store' });
-    const d = await r.json();
-    if (!d.voxels && world && world.voxels) d.voxels = world.voxels;
-    world = d;
-    document.getElementById('dotConn').classList.toggle('ok', !!d.ready);
-    updateHud();
-  } catch {
-    document.getElementById('dotConn').classList.remove('ok');
-  }
-  setTimeout(pollWorld, 1000);
-}
 
 const feed = document.getElementById('feed');
 let seq = 0, nTurns = 0, nOk = 0, curCard = null, curCtx = 0;
@@ -380,32 +365,119 @@ function handleLine(raw) {
   scrollEnd();
 }
 
-async function pollEv() {
+function applyEvPayload(d) {
+  const list = (d && d.ev) || [];
+  const start = (d && typeof d.start === 'number') ? d.start : seq;
+  const skip = Math.max(0, seq - start);
+  for (let i = skip; i < list.length; i++) {
+    const ev = list[i];
+    if (ev.k === 'line') handleLine(ev.l);
+    else if (ev.k === 'think_start') {
+      document.getElementById('stDot').className = 'thinking';
+      document.getElementById('stLabel').textContent = 'Réfléchit...';
+    } else if (ev.k === 'turn') {
+      nTurns++; curCtx = ev.ptok || curCtx;
+      document.getElementById('pTurns').textContent = nTurns;
+      document.getElementById('pLat').textContent = ev.ms ? `${ev.ms} ms` : '—';
+      document.getElementById('pTps').textContent = (ev.ms && ev.tok) ? `${((ev.tok * 1000) / ev.ms).toFixed(0)} tok/s` : '—';
+      document.getElementById('pCtx').textContent = `${curCtx} / 16384`;
+      document.getElementById('ctxFill').style.width = `${Math.min(100, (curCtx / 16384) * 100)}%`;
+    } else if (ev.k === 'status' && ev.s === 'idle') {
+      document.getElementById('stDot').className = '';
+      document.getElementById('stLabel').textContent = ev.text || 'En attente';
+    } else if (ev.k === 'warn') {
+      const w = document.createElement('div'); w.className = 'card warn'; w.textContent = '⚠ ' + (ev.text || ''); feed.appendChild(w); scrollEnd();
+    }
+  }
+  if (d && typeof d.next === 'number' && d.next > seq) seq = d.next;
+}
+
+let pollActive = false;
+async function pollWorldOnce() {
+  try {
+    const needVox = (viewMode === 'rad') || (worldPollCount % 4 === 0);
+    worldPollCount++;
+    const r = await fetch(needVox ? '/world?voxels=1' : '/world', { cache: 'no-store' });
+    const d = await r.json();
+    if (!d.voxels && world && world.voxels) d.voxels = world.voxels;
+    world = d;
+    document.getElementById('dotConn').classList.toggle('ok', !!d.ready);
+    updateHud();
+  } catch {
+    document.getElementById('dotConn').classList.remove('ok');
+  }
+  if (pollActive) setTimeout(pollWorldOnce, 1000);
+}
+
+async function pollEvOnce() {
   try {
     const r = await fetch(`/ev?since=${seq}`, { cache: 'no-store' });
     const d = await r.json();
-    for (const ev of d.ev || []) {
-      if (ev.k === 'line') handleLine(ev.l);
-      else if (ev.k === 'think_start') {
-        document.getElementById('stDot').className = 'thinking';
-        document.getElementById('stLabel').textContent = 'Réfléchit...';
-      } else if (ev.k === 'turn') {
-        nTurns++; curCtx = ev.ptok || curCtx;
-        document.getElementById('pTurns').textContent = nTurns;
-        document.getElementById('pLat').textContent = ev.ms ? `${ev.ms} ms` : '—';
-        document.getElementById('pTps').textContent = (ev.ms && ev.tok) ? `${((ev.tok * 1000) / ev.ms).toFixed(0)} tok/s` : '—';
-        document.getElementById('pCtx').textContent = `${curCtx} / 16384`;
-        document.getElementById('ctxFill').style.width = `${Math.min(100, (curCtx / 16384) * 100)}%`;
-      } else if (ev.k === 'status' && ev.s === 'idle') {
-        document.getElementById('stDot').className = '';
-        document.getElementById('stLabel').textContent = ev.text || 'En attente';
-      } else if (ev.k === 'warn') {
-        const w = document.createElement('div'); w.className = 'card warn'; w.textContent = '⚠ ' + (ev.text || ''); feed.appendChild(w); scrollEnd();
-      }
-    }
-    if (typeof d.next === 'number' && d.next > seq) seq = d.next;
+    applyEvPayload(d);
   } catch {}
-  setTimeout(pollEv, 500);
+  if (pollActive) setTimeout(pollEvOnce, 500);
+}
+
+function startPollingFallback() {
+  if (pollActive) return;
+  pollActive = true;
+  pollWorldOnce();
+  pollEvOnce();
+}
+
+function startLiveStream() {
+  if (typeof EventSource === 'undefined') return startPollingFallback();
+  let sse = null;
+  let fallbackTimer = setTimeout(() => startPollingFallback(), 3000);
+  try {
+    sse = new EventSource('/stream');
+  } catch {
+    clearTimeout(fallbackTimer);
+    return startPollingFallback();
+  }
+  sse.addEventListener('open', () => {
+    clearTimeout(fallbackTimer);
+    pollActive = false;
+  });
+  sse.addEventListener('world', e => {
+    clearTimeout(fallbackTimer);
+    pollActive = false;
+    try {
+      const d = JSON.parse(e.data);
+      if (world && world.voxels) d.voxels = world.voxels;
+      world = d;
+      document.getElementById('dotConn').classList.toggle('ok', !!d.ready);
+      updateHud();
+    } catch {}
+  });
+  sse.addEventListener('voxels', e => {
+    try {
+      const vox = JSON.parse(e.data);
+      if (!world) world = { ready: false };
+      world.voxels = vox;
+      if (world.ready) {
+        drawTopDown(mctx, 122, 122, 4.1);
+        if (viewMode === 'rad') renderRadar();
+      }
+    } catch {}
+  });
+  sse.addEventListener('ev', e => {
+    clearTimeout(fallbackTimer);
+    pollActive = false;
+    try {
+      const d = JSON.parse(e.data);
+      // Reset cursor if this is an initial replay overlapping already-rendered events
+      if (d && typeof d.next === 'number' && seq > 0 && d.next <= seq) return;
+      applyEvPayload(d);
+    } catch {}
+  });
+  sse.addEventListener('reset', () => {
+    seq = 0; curCard = null;
+    feed.innerHTML = '';
+  });
+  sse.addEventListener('error', () => {
+    if (sse.readyState === EventSource.CLOSED) startPollingFallback();
+  });
 }
 
 document.getElementById('chatForm').addEventListener('submit', async e => {
@@ -428,8 +500,7 @@ document.getElementById('chatForm').addEventListener('submit', async e => {
   } catch {}
 });
 
-pollWorld();
-pollEv();
+startLiveStream();
 </script>
 </body>
 </html>

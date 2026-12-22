@@ -1,8 +1,8 @@
-// Zero-dependency Node.js HTTP + WebSocket reverse proxy for the unified M2X
-// live viewer (supports prismarine-viewer Socket.IO WebSockets!).
+// Zero-dependency Node.js HTTP + WebSocket + SSE reverse proxy for the unified M2X
+// live viewer (supports prismarine-viewer Socket.IO WebSockets + live SSE push!).
 // Listens on:
 //   - 127.0.0.1:8766 (local SSH tunnel: full access incl. POST /chat)
-//   - 127.0.0.1:8768 (public Cloudflare Tunnel: read-only, POST /chat -> 403 unless X-Chat-Key)
+//   - 127.0.0.1:8768 (public HTTPS: read-only, POST /chat -> 403 unless X-Chat-Key)
 const fs = require('fs')
 const http = require('http')
 const net = require('net')
@@ -18,6 +18,139 @@ const CHAT_KEY_FILE = process.env.M2X_CHAT_KEY_FILE || '/opt/m2x_live/public_cha
 
 let chatKey = ''
 try { chatKey = fs.readFileSync(CHAT_KEY_FILE, 'utf8').trim() } catch {}
+
+// Shared loopback hub: polls dash/tap ONCE regardless of viewer count, and pushes
+// changes immediately to all connected SSE clients (`GET /stream`).
+const sseClients = new Set()
+let evSeq = 0
+let evRing = []
+let lastWorldJson = ''
+let lastWorldObj = null
+let lastVoxelsJson = ''
+let lastVoxFetchAt = 0
+let evInFlight = false
+let worldInFlight = false
+let hubTimer = null
+let pingTimer = null
+
+function fetchJsonLocal (port, reqPath, timeoutMs = 1500) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ hostname: TAP_HOST, port, path: reqPath, timeout: timeoutMs }, res => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', ch => { body += ch })
+      res.on('end', () => {
+        if (res.statusCode && res.statusCode >= 400) return reject(new Error(`http ${res.statusCode}`))
+        try { resolve(JSON.parse(body)) } catch (e) { reject(e) }
+      })
+    })
+    req.on('timeout', () => { req.destroy(new Error('timeout')) })
+    req.on('error', reject)
+  })
+}
+
+function broadcast (event, dataStr) {
+  if (!sseClients.size) return
+  const msg = `event: ${event}\ndata: ${dataStr}\n\n`
+  for (const res of sseClients) {
+    try { res.write(msg) } catch { sseClients.delete(res) }
+  }
+}
+
+async function tickHub () {
+  if (!sseClients.size) return
+  if (!evInFlight) {
+    evInFlight = true
+    fetchJsonLocal(DASH_PORT, `/ev?since=${evSeq}`, 1200)
+      .then(d => {
+        const list = Array.isArray(d && d.ev) ? d.ev : []
+        if (typeof d.next === 'number' && d.next < evSeq) {
+          // Dash restarted (m2x-pilot restarted): reset cursor & replay fresh buffer
+          evSeq = 0
+          evRing = []
+          broadcast('reset', '{}')
+          return
+        }
+        if (list.length) {
+          for (const item of list) evRing.push(item)
+          if (evRing.length > 220) evRing = evRing.slice(-220)
+          const startSeq = evSeq
+          if (typeof d.next === 'number' && d.next > evSeq) evSeq = d.next
+          broadcast('ev', JSON.stringify({ ev: list, start: startSeq, next: evSeq }))
+        } else if (typeof d.next === 'number' && d.next > evSeq) {
+          evSeq = d.next
+        }
+      })
+      .catch(() => {})
+      .finally(() => { evInFlight = false })
+  }
+
+  if (!worldInFlight) {
+    const now = Date.now()
+    const wantVox = !lastVoxelsJson || (now - lastVoxFetchAt >= 4000)
+    worldInFlight = true
+    fetchJsonLocal(TAP_PORT, wantVox ? '/world?voxels=1' : '/world', 1500)
+      .then(d => {
+        if (!d) return
+        if (wantVox && Array.isArray(d.voxels)) {
+          lastVoxFetchAt = now
+          const vj = JSON.stringify(d.voxels)
+          if (vj !== lastVoxelsJson) {
+            lastVoxelsJson = vj
+            broadcast('voxels', vj)
+          }
+          delete d.voxels
+        }
+        const keyObj = { ...d }
+        delete keyObj.t
+        const keyJson = JSON.stringify(keyObj)
+        if (keyJson !== lastWorldJson) {
+          lastWorldJson = keyJson
+          lastWorldObj = d
+          broadcast('world', JSON.stringify(d))
+        }
+      })
+      .catch(() => {})
+      .finally(() => { worldInFlight = false })
+  }
+}
+
+function ensureHub () {
+  if (!hubTimer) {
+    hubTimer = setInterval(tickHub, 250)
+    pingTimer = setInterval(() => {
+      for (const res of sseClients) {
+        try { res.write(': ping\n\n') } catch { sseClients.delete(res) }
+      }
+    }, 15000)
+    tickHub()
+  }
+}
+
+function stopHubIfIdle () {
+  if (sseClients.size > 0) return
+  if (hubTimer) { clearInterval(hubTimer); hubTimer = null }
+  if (pingTimer) { clearInterval(pingTimer); pingTimer = null }
+}
+
+function handleSse (req, res) {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache, no-transform',
+    'connection': 'keep-alive',
+    'x-accel-buffering': 'no',
+  })
+  res.write(': ok\n\n')
+  if (lastWorldObj) res.write(`event: world\ndata: ${JSON.stringify(lastWorldObj)}\n\n`)
+  if (lastVoxelsJson) res.write(`event: voxels\ndata: ${lastVoxelsJson}\n\n`)
+  if (evRing.length) res.write(`event: ev\ndata: ${JSON.stringify({ ev: evRing, start: Math.max(0, evSeq - evRing.length), next: evSeq })}\n\n`)
+  sseClients.add(res)
+  ensureHub()
+  req.on('close', () => {
+    sseClients.delete(res)
+    stopHubIfIdle()
+  })
+}
 
 function proxyHttp (req, res, port, targetPath) {
   const headers = { ...req.headers, host: `127.0.0.1:${port}` }
@@ -52,6 +185,9 @@ function createServer (isPublic) {
         res.writeHead(500); res.end(String(e))
       }
       return
+    }
+    if (u.startsWith('/stream') && req.method === 'GET') {
+      return handleSse(req, res)
     }
     if (u.startsWith('/mc') || u.startsWith('/world')) {
       return proxyHttp(req, res, TAP_PORT, u)
