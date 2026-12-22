@@ -174,9 +174,10 @@ function buildSnapshot () {
 let hasPV = false
 
 function attachPrismarineViewer (app, server) {
-  let pvViewer, pvCommon, SocketIO
+  let WorldView, pvCommon, SocketIO
   try {
-    pvViewer = require('prismarine-viewer/viewer')
+    // Load WorldView directly to avoid requiring server-side node `canvas` (used only by viewer.js headless PNG rendering).
+    ;({ WorldView } = require('prismarine-viewer/viewer/lib/worldView'))
     pvCommon = require('prismarine-viewer/lib/common')
     SocketIO = require('socket.io')
   } catch (e) {
@@ -184,7 +185,6 @@ function attachPrismarineViewer (app, server) {
     return
   }
 
-  const { WorldView } = pvViewer
   const { setupRoutes } = pvCommon
   setupRoutes(app, '/mc')
   setupRoutes(app, '/mc-fp')
