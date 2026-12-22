@@ -1,6 +1,9 @@
-// Drop-in replacement for executor/serve.js adding a read-only live HTTP world
-// snapshot endpoint (127.0.0.1:8767/world) + browser chat bridge (POST /say)
-// for omega_v7/live_viewer.html. Zero changes to executor/executor.js!
+// Drop-in replacement for executor/serve.js adding:
+//   1. Real Minecraft 3D WebGL viewer via `prismarine-viewer` (if installed):
+//        - /mc/    -> 3rd-person orbit camera around Maax (real 1.21.4 MC textures/sky/chunks/mobs)
+//        - /mc-fp/ -> 1st-person POV literally inside Maax's eyes
+//   2. Read-only JSON world tap (`GET /world`) + browser chat bridge (`POST /say`)
+// Zero changes to executor/executor.js!
 const http = require('http')
 const path = require('path')
 const readline = require('readline')
@@ -14,6 +17,7 @@ const log = o => process.stderr.write(JSON.stringify(o) + '\n')
 const send = o => process.stdout.write(JSON.stringify(o) + '\n')
 
 const VIEWER_PORT = parseInt(process.env.M2X_VIEWER_TAP_PORT || arg('--tap-port', '8767'), 10)
+const PV_VIEW_DIST = parseInt(process.env.M2X_PV_VIEW_DISTANCE || '6', 10)
 const VOXEL_R = parseInt(process.env.M2X_VIEWER_RADIUS || '13', 10)
 const VOXEL_DY_MIN = -6
 const VOXEL_DY_MAX = 7
@@ -72,9 +76,8 @@ function buildSnapshot () {
     lastHistAt = now
   }
 
-  // Exposed voxels only (huge payload & FPS optimization!)
   const voxels = []
-  const maxVox = 2600
+  const maxVox = 1800
   const v = new Vec3(0, 0, 0)
   const hasOpenNeighbor = (x, y, z) => {
     const dirs = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]
@@ -90,9 +93,7 @@ function buildSnapshot () {
     for (let dz = -VOXEL_R; dz <= VOXEL_R; dz++) {
       if (dx * dx + dz * dz > (VOXEL_R + 0.5) * (VOXEL_R + 0.5)) continue
       for (let dy = VOXEL_DY_MAX; dy >= VOXEL_DY_MIN; dy--) {
-        const wx = bx + dx
-        const wy = by + dy
-        const wz = bz + dz
+        const wx = bx + dx, wy = by + dy, wz = bz + dz
         v.set(wx, wy, wz)
         const blk = bot.blockAt(v)
         if (!blk || blk.name === 'air' || blk.name === 'cave_air' || blk.name === 'void_air') continue
@@ -117,9 +118,6 @@ function buildSnapshot () {
       x: +(e.position.x - p.x).toFixed(2),
       y: +(e.position.y - p.y).toFixed(2),
       z: +(e.position.z - p.z).toFixed(2),
-      wx: +e.position.x.toFixed(1),
-      wy: +e.position.y.toFixed(1),
-      wz: +e.position.z.toFixed(1),
       dist: +dist.toFixed(1),
     })
   }
@@ -139,6 +137,7 @@ function buildSnapshot () {
   cachedSnap = {
     ready: true,
     t: now,
+    pv: hasPV,
     user: bot.username,
     pos: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)],
     blockPos: [bx, by, bz],
@@ -162,8 +161,6 @@ function buildSnapshot () {
     deaths: ex.deaths || 0,
     activeVerb: ex.activeVerb || null,
     idle: !!ex.idle,
-    places: (ex.places || []).map(([n, q]) => [n, q]),
-    chests: (ex.chests || []).map(q => q),
     goal: goalCoords(),
     players: Object.keys(bot.players || {}).filter(n => n !== bot.username),
     trail: posHistory.slice(-60),
@@ -174,12 +171,96 @@ function buildSnapshot () {
   return cachedSnap
 }
 
+let hasPV = false
+
+function attachPrismarineViewer (app, server) {
+  let pvViewer, pvCommon, SocketIO
+  try {
+    pvViewer = require('prismarine-viewer/viewer')
+    pvCommon = require('prismarine-viewer/lib/common')
+    SocketIO = require('socket.io')
+  } catch (e) {
+    log({ pv_unavailable: String(e.message || e) })
+    return
+  }
+
+  const { WorldView } = pvViewer
+  const { setupRoutes } = pvCommon
+  setupRoutes(app, '/mc')
+  setupRoutes(app, '/mc-fp')
+
+  const pvVersion = '1.21.4' // latest texture atlas & blockState JSON; matches 1.21.11 via version.js
+  function mountSocket (prefix, firstPerson) {
+    const io = SocketIO(server, {
+      path: `${prefix}/socket.io`,
+      cors: { origin: '*' },
+      transports: ['websocket', 'polling'],
+    })
+    io.on('connection', socket => {
+      try {
+        socket.emit('version', pvVersion)
+        const wv = new WorldView(bot.world, PV_VIEW_DIST, bot.entity.position, socket)
+        wv.init(bot.entity.position)
+        const botPosition = () => {
+          if (!bot.entity) return
+          const packet = { pos: bot.entity.position, yaw: bot.entity.yaw, addMesh: !firstPerson }
+          if (firstPerson) packet.pitch = bot.entity.pitch
+          socket.emit('position', packet)
+          wv.updatePosition(bot.entity.position)
+        }
+        bot.on('move', botPosition)
+        wv.listenToBot(bot)
+        socket.on('disconnect', () => {
+          bot.removeListener('move', botPosition)
+          try { wv.removeListenersFromBot(bot) } catch {}
+        })
+      } catch (e) {
+        log({ pv_sock_err: String(e.message || e) })
+      }
+    })
+  }
+  mountSocket('/mc', false)
+  mountSocket('/mc-fp', true)
+  hasPV = true
+  log({ pv_ready: true, version: pvVersion, viewDistance: PV_VIEW_DIST })
+}
+
 function startTapServer () {
+  let express
+  try { express = require('express') } catch {}
+
+  if (express) {
+    const app = express()
+    app.get('/world', (req, res) => {
+      res.setHeader('cache-control', 'no-store')
+      res.json(buildSnapshot())
+    })
+    app.post('/say', express.json({ limit: '4kb' }), (req, res) => {
+      try {
+        const j = req.body || {}
+        const who = String(j.user || 'ZeiK_0').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'ZeiK_0'
+        const msg = String(j.msg || '').replace(/\s+/g, ' ').trim().slice(0, 220)
+        if (!msg) return res.status(400).json({ ok: false, error: 'empty' })
+        ex.heard.push(`<chat ${who}> ${msg}`)
+        if (ex.chatHalt && !ex.idle) ex.chatFlag = true
+        try { bot.chat(`[web] <${who}> ${msg}`) } catch {}
+        return res.json({ ok: true })
+      } catch (e) {
+        return res.status(400).json({ ok: false, error: String(e.message || e) })
+      }
+    })
+    const server = http.createServer(app)
+    attachPrismarineViewer(app, server)
+    server.on('error', e => log({ viewer_tap_err: String(e.message || e) }))
+    server.listen(VIEWER_PORT, '127.0.0.1', () => log({ viewer_tap: `http://127.0.0.1:${VIEWER_PORT}/world`, pv: hasPV }))
+    return
+  }
+
+  // Minimal fallback without express
   const srv = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url.startsWith('/world')) {
-      const body = JSON.stringify(buildSnapshot())
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-      res.end(body)
+      res.end(JSON.stringify(buildSnapshot()))
       return
     }
     if (req.method === 'POST' && req.url.startsWith('/say')) {
@@ -190,28 +271,18 @@ function startTapServer () {
           const j = JSON.parse(buf || '{}')
           const who = String(j.user || 'ZeiK_0').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'ZeiK_0'
           const msg = String(j.msg || '').replace(/\s+/g, ' ').trim().slice(0, 220)
-          if (!msg) {
-            res.writeHead(400, { 'content-type': 'application/json' })
-            res.end(JSON.stringify({ ok: false, error: 'empty' }))
-            return
-          }
+          if (!msg) { res.writeHead(400); res.end('{"ok":false}'); return }
           ex.heard.push(`<chat ${who}> ${msg}`)
           if (ex.chatHalt && !ex.idle) ex.chatFlag = true
           try { bot.chat(`[web] <${who}> ${msg}`) } catch {}
-          res.writeHead(200, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ ok: true }))
-        } catch (e) {
-          res.writeHead(400, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ ok: false, error: String(e.message || e) }))
-        }
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}')
+        } catch (e) { res.writeHead(400); res.end(JSON.stringify({ ok: false, error: String(e) })) }
       })
       return
     }
-    res.writeHead(404)
-    res.end('not found')
+    res.writeHead(404); res.end('not found')
   })
-  srv.on('error', e => log({ viewer_tap_err: String(e.message || e) }))
-  srv.listen(VIEWER_PORT, '127.0.0.1', () => log({ viewer_tap: `http://127.0.0.1:${VIEWER_PORT}/world` }))
+  srv.listen(VIEWER_PORT, '127.0.0.1', () => log({ viewer_tap: `http://127.0.0.1:${VIEWER_PORT}/world`, pv: false }))
 }
 
 async function handle (m) {

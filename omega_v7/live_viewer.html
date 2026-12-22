@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maax Live — 3D World & Réflexions</title>
+<title>Maax Live — Minecraft 3D & Réflexions</title>
 <style>
 :root {
   --bg: #0b0e14; --panel: #121722; --panel2: #182030; --line: #263147;
@@ -16,67 +16,63 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
 
 header {
-  height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px;
-  background: var(--panel); border-bottom: 1px solid var(--line);
+  height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto;
 }
-header h1 { font-size: 15px; margin: 0; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
-#dotConn { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 8px rgba(244,108,127,.5); }
-#dotConn.ok { background: var(--ok); box-shadow: 0 0 8px rgba(91,224,149,.6); }
-.pill {
-  background: var(--panel2); border: 1px solid var(--line); border-radius: 999px;
-  padding: 2px 10px; font-size: 12px; color: var(--mute); white-space: nowrap;
-}
-.pill b { color: var(--fg); font-weight: 600; }
+header h1 { font-size: 14.5px; margin: 0; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+#dotConn { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+#dotConn.ok { background: var(--ok); box-shadow: 0 0 8px rgba(91,224,149,.65); }
+.pill { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.pill b { color: var(--fg); }
 .spacer { flex: 1; }
-header button {
-  background: var(--panel2); color: var(--fg); border: 1px solid var(--line);
-  border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 12px;
+.modeBtns { display: flex; gap: 4px; }
+.modeBtns button {
+  background: var(--panel2); color: var(--mute); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 11.5px; white-space: nowrap;
 }
-header button:hover { border-color: var(--act); color: var(--act); }
+.modeBtns button.active { background: var(--act); color: #04131c; border-color: var(--act); font-weight: 700; }
 
-main { display: grid; grid-template-columns: 1fr 420px; height: calc(100% - 46px); min-height: 0; }
+main { display: grid; grid-template-columns: 1fr 410px; height: calc(100% - 46px); min-height: 0; }
 #worldPane { position: relative; overflow: hidden; background: #0d1526; }
-#cv { width: 100%; height: 100%; display: block; cursor: grab; }
-#cv:active { cursor: grabbing; }
+#mcFrame { width: 100%; height: 100%; border: 0; display: block; background: #14223a; }
+#cv { width: 100%; height: 100%; display: none; cursor: grab; }
 
 .hud {
-  position: absolute; pointer-events: none; background: rgba(12, 17, 28, 0.78);
-  backdrop-filter: blur(8px); border: 1px solid rgba(130, 155, 195, 0.2); border-radius: 10px; padding: 8px 11px;
+  position: absolute; pointer-events: none; background: rgba(10, 15, 25, 0.78);
+  backdrop-filter: blur(8px); border: 1px solid rgba(150, 180, 225, 0.22); border-radius: 10px; padding: 7px 11px;
 }
-#hudTop { top: 12px; left: 12px; display: flex; flex-direction: column; gap: 5px; max-width: 390px; }
-#hudTop .row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--mute); align-items: center; }
+#hudTop { top: 10px; left: 10px; display: flex; flex-direction: column; gap: 4px; max-width: 390px; }
+#hudTop .row { display: flex; flex-wrap: wrap; gap: 9px; font-size: 11.5px; color: var(--mute); align-items: center; }
 #hudTop b { color: var(--fg); }
 .barWrap { display: inline-flex; align-items: center; gap: 5px; }
-.bar { width: 68px; height: 7px; border-radius: 4px; background: #1e293d; overflow: hidden; }
+.bar { width: 64px; height: 7px; border-radius: 4px; background: #1e293d; overflow: hidden; }
 .bar i { display: block; height: 100%; transition: width .25s; }
 #hpFill { background: linear-gradient(90deg, #e74c60, #5be095); }
 #foodFill { background: #f5a65b; }
 #ctxFill { background: #4fd1f5; }
 
 #hudBubble {
-  top: 12px; left: 50%; transform: translateX(-50%); max-width: 48%;
-  text-align: center; display: none;
+  bottom: 14px; left: 50%; transform: translateX(-50%); max-width: 78%;
+  text-align: center; display: none; padding: 8px 14px;
 }
 #hudBubble .th { color: var(--think); font-style: italic; font-size: 13px; }
-#hudBubble .sy { color: var(--say); font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+#hudBubble .sy { color: var(--say); font-weight: 700; font-size: 14px; margin-top: 2px; }
 #hudBubble .ac { color: var(--act); font-size: 12px; margin-top: 2px; }
 
-#hudMap { bottom: 12px; left: 12px; padding: 6px; }
-#mm { width: 150px; height: 150px; display: block; border-radius: 6px; background: #0a0f18; }
-#hudControls { bottom: 12px; right: 12px; pointer-events: auto; display: flex; gap: 6px; align-items: center; font-size: 11.5px; color: var(--mute); }
-#hudControls button { background: rgba(24,32,48,.9); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 11.5px; }
-#hudControls button:hover { border-color: var(--act); }
+#hudMap { bottom: 10px; left: 10px; padding: 5px; }
+#mm { width: 122px; height: 122px; display: block; border-radius: 6px; background: #0a0f18; }
+#hudHint { top: 10px; right: 10px; font-size: 11px; color: var(--mute); }
 
 #side { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--panel); min-height: 0; }
 #nowBox { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel2); }
-#statusRow { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+#statusRow { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 #stDot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
 #stDot.thinking { background: var(--q); animation: pulse 1s infinite; }
 #stDot.acting { background: var(--act); animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
-#nowThink { color: var(--think); font-style: italic; font-size: 13.5px; min-height: 18px; }
-#nowAct { color: var(--act); font-size: 12.5px; margin-top: 3px; word-break: break-word; }
-#invRow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; max-height: 78px; overflow-y: auto; }
+#nowThink { color: var(--think); font-style: italic; font-size: 13px; min-height: 17px; }
+#nowAct { color: var(--act); font-size: 12px; margin-top: 3px; word-break: break-word; }
+#invRow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 76px; overflow-y: auto; }
 .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 11.5px; color: var(--fg); }
 
 #feed { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
@@ -90,11 +86,10 @@ main { display: grid; grid-template-columns: 1fr 420px; height: calc(100% - 46px
 .card.interrupted { border-left-color: var(--chat); }
 .card.chat { border-left-color: var(--chat); background: rgba(246,191,90,.09); }
 .card.warn { border-left-color: var(--warn); color: var(--warn); }
-.card .meta { display: flex; gap: 6px; font-size: 11px; color: var(--dim); margin-bottom: 2px; }
 .th { color: var(--think); font-style: italic; }
 .sy { color: var(--say); font-weight: 600; }
 .ac { color: var(--act); }
-.qq, .me { color: var(--q); }
+.qq { color: var(--q); }
 .rs-ok { color: var(--ok); font-weight: 600; }
 .rs-failed, .rs-invalid { color: var(--bad); font-weight: 600; }
 .rs-partial { color: var(--part); font-weight: 600; }
@@ -104,44 +99,54 @@ details summary { cursor: pointer; color: var(--dim); font-size: 11.5px; }
 details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflow: auto; font-size: 11px; color: var(--mute); }
 
 #chatForm { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--panel); }
-#chatUser { width: 82px; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 6px; font: inherit; font-size: 12px; }
+#chatUser { width: 78px; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 6px; font: inherit; font-size: 12px; }
 #chatMsg { flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 6px 9px; font: inherit; font-size: 12.5px; }
-#chatForm button { background: var(--act); color: #04131c; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
-@media (max-width: 960px) { main { grid-template-columns: 1fr; grid-template-rows: 52% 48%; } #side { border-left: 0; border-top: 1px solid var(--line); } }
+#chatForm button { background: var(--act); color: #04131c; border: 0; border-radius: 6px; padding: 6px 11px; font-weight: 700; cursor: pointer; }
+#chatNote { font-size: 11px; color: var(--warn); padding: 0 10px 6px; display: none; }
+@media (max-width: 960px) { main { grid-template-columns: 1fr; grid-template-rows: 54% 46%; } #side { border-left: 0; border-top: 1px solid var(--line); } #hudMap { display: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="dotConn"></span> Maax Live · 3D Viewer</h1>
+  <h1><span id="dotConn"></span> Maax Live · Minecraft 3D</h1>
+  <div class="modeBtns">
+    <button type="button" id="btn3p" class="active">3ᵉ personne</button>
+    <button type="button" id="btn1p">1ʳᵉ personne (POV Maax)</button>
+    <button type="button" id="btnRad">Radar</button>
+  </div>
   <span class="pill">Modèle <b id="pModel">v7.2 Q8_0</b></span>
   <span class="pill">Ctx <b id="pCtx">0 / 16384</b></span>
-  <span class="pill">Latence <b id="pLat">—</b></span>
-  <span class="pill">Débit <b id="pTps">—</b></span>
+  <span class="pill">Lat <b id="pLat">—</b></span>
+  <span class="pill"><b id="pTps">—</b></span>
   <span class="spacer"></span>
   <span class="pill">Tours <b id="pTurns">0</b> · OK <b id="pOk">0</b></span>
 </header>
 
 <main>
   <section id="worldPane">
+    <iframe id="mcFrame" src="/mc/" allow="fullscreen"></iframe>
     <canvas id="cv"></canvas>
+
     <div id="hudTop" class="hud">
       <div class="row">
         <span class="barWrap">HP <b id="vHp">20</b><span class="bar"><i id="hpFill" style="width:100%"></i></span></span>
         <span class="barWrap">Faim <b id="vFood">20</b><span class="bar"><i id="foodFill" style="width:100%"></i></span></span>
-        <span>Lumière <b id="vLight">15</b></span>
+        <span>Lum <b id="vLight">15</b></span>
         <span>Morts <b id="vDeaths">0</b></span>
       </div>
       <div class="row mono">
         <span id="vPos">(0, 64, 0)</span>
-        <span id="vBiome">plains</span>
+        <span id="vBiome">forest</span>
         <span id="vTime">J1 08:00</span>
-        <span>En main: <b id="vHeld">—</b></span>
+        <span>Main: <b id="vHeld">—</b></span>
       </div>
-      <div class="row" style="font-size:11.5px;">
-        <span>Joueurs: <b id="vPlayers">aucun</b></span>
+      <div class="row" style="font-size:11px;">
+        <span>Joueurs: <b id="vPlayers">seul</b></span>
         <span>Obj: <b id="vGoal">—</b></span>
       </div>
     </div>
+
+    <div id="hudHint" class="hud">Souris = tourner / zoomer dans la vue 3D</div>
 
     <div id="hudBubble" class="hud">
       <div id="bThink" class="th"></div>
@@ -150,13 +155,7 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
     </div>
 
     <div id="hudMap" class="hud">
-      <canvas id="mm" width="150" height="150"></canvas>
-    </div>
-
-    <div id="hudControls" class="hud">
-      <span>Glisser = tourner · Molette = zoom</span>
-      <button type="button" id="btnReset">Reset vue</button>
-      <button type="button" id="btnTop">Vue dessus</button>
+      <canvas id="mm" width="122" height="122"></canvas>
     </div>
   </section>
 
@@ -164,242 +163,94 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
     <div id="nowBox">
       <div id="statusRow">
         <span id="stDot"></span>
-        <b id="stLabel" style="font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);">En attente</b>
+        <b id="stLabel" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);">En attente</b>
         <span class="spacer"></span>
-        <span class="bar" style="width:90px;"><i id="ctxFill" style="width:0%"></i></span>
+        <span class="bar" style="width:86px;"><i id="ctxFill" style="width:0%"></i></span>
       </div>
       <div id="nowThink"></div>
       <div id="nowAct" class="mono"></div>
       <div id="invRow"></div>
     </div>
     <div id="feed"></div>
+    <div id="chatNote"></div>
     <form id="chatForm">
       <input id="chatUser" value="ZeiK_0" title="Pseudo joueur">
-      <input id="chatMsg" placeholder="Parler à Maax depuis le navigateur...">
+      <input id="chatMsg" placeholder="Parler à Maax (tunnel local)...">
       <button type="submit">Envoyer</button>
     </form>
   </aside>
 </main>
 
 <script>
-const BLOCK_COLORS = {
-  grass_block: '#5e9b47', dirt: '#8b6240', coarse_dirt: '#77553b', podzol: '#6f4e37',
-  stone: '#878b91', cobblestone: '#767a80', deepslate: '#4a4d54', cobbled_deepslate: '#44464c',
-  andesite: '#8e9294', diorite: '#d4d4d8', granite: '#a6745d', tuff: '#6d7068',
-  sand: '#dfd199', sandstone: '#d2c385', red_sand: '#c26c3b', gravel: '#8c837c', clay: '#9fa5b4',
-  water: '#2b70cc', lava: '#ff6c1e', obsidian: '#1c1528', bedrock: '#2d2d30',
-  oak_log: '#7d5a36', birch_log: '#ded9cc', spruce_log: '#4a3520', dark_oak_log: '#3f2a17', acacia_log: '#696259', jungle_log: '#6c5838',
-  oak_planks: '#b38950', birch_planks: '#d5c78f', spruce_planks: '#735333',
-  oak_leaves: '#3c7a2e', birch_leaves: '#5f8b3c', spruce_leaves: '#2f5c3a', dark_oak_leaves: '#2d5c24', acacia_leaves: '#4a7a26',
-  coal_ore: '#33363b', iron_ore: '#c2997a', copper_ore: '#c97149', gold_ore: '#f0c946',
-  redstone_ore: '#c93c3c', lapis_ore: '#305fd6', diamond_ore: '#4ee6e0', emerald_ore: '#37d66b',
-  deepslate_iron_ore: '#8f725b', deepslate_coal_ore: '#2b2d31', deepslate_diamond_ore: '#38c7c4', deepslate_gold_ore: '#d1a838',
-  crafting_table: '#b5743c', furnace: '#61666d', blast_furnace: '#52565c', smoker: '#6e5b48',
-  chest: '#c98830', torch: '#ffdf5e', wall_torch: '#ffdf5e', lantern: '#ffca4f',
-  glass: '#c6e6f5', snow_block: '#f0f5fa', ice: '#8bc6fa', netherrack: '#843836',
-  wheat: '#d1b548', carrots: '#e87e2d', potatoes: '#b39a57',
-};
-function blockColor(name) {
-  if (BLOCK_COLORS[name]) return BLOCK_COLORS[name];
-  if (name.includes('leaves')) return '#3f7d32';
-  if (name.includes('log') || name.includes('wood')) return '#755331';
-  if (name.includes('planks')) return '#b58e57';
-  if (name.includes('ore')) return '#8f96a6';
-  if (name.includes('stone') || name.includes('brick')) return '#7e838b';
-  if (name.includes('bed')) return '#c93c46';
-  if (name.includes('tulip') || name.includes('poppy') || name.includes('flower')) return '#e05d7b';
-  return '#6e7685';
-}
-function shadeHex(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
-  const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * f)));
-  const b = Math.min(255, Math.max(0, Math.round((n & 255) * f)));
-  return `rgb(${r},${g},${b})`;
-}
-
+const mcFrame = document.getElementById('mcFrame');
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const mm = document.getElementById('mm');
 const mctx = mm.getContext('2d');
+const btn3p = document.getElementById('btn3p');
+const btn1p = document.getElementById('btn1p');
+const btnRad = document.getElementById('btnRad');
+
+let viewMode = '3p';
+function setMode(m) {
+  viewMode = m;
+  [btn3p, btn1p, btnRad].forEach(b => b.classList.remove('active'));
+  if (m === '3p') {
+    btn3p.classList.add('active');
+    mcFrame.style.display = 'block';
+    cv.style.display = 'none';
+    if (!mcFrame.src.endsWith('/mc/')) mcFrame.src = '/mc/';
+    document.getElementById('hudHint').textContent = '3ᵉ personne : glisser / molette pour tourner autour de Maax';
+  } else if (m === '1p') {
+    btn1p.classList.add('active');
+    mcFrame.style.display = 'block';
+    cv.style.display = 'none';
+    if (!mcFrame.src.endsWith('/mc-fp/')) mcFrame.src = '/mc-fp/';
+    document.getElementById('hudHint').textContent = '1ʳᵉ personne : exactement ce que voit Maax';
+  } else {
+    btnRad.classList.add('active');
+    mcFrame.style.display = 'none';
+    cv.style.display = 'block';
+    resizeRadar();
+    renderRadar();
+    document.getElementById('hudHint').textContent = 'Radar top-down + blocs & entités';
+  }
+}
+btn3p.onclick = () => setMode('3p');
+btn1p.onclick = () => setMode('1p');
+btnRad.onclick = () => setMode('rad');
+
+const BLOCK_COLORS = {
+  grass_block: '#5e9b47', dirt: '#8b6240', stone: '#878b91', cobblestone: '#767a80',
+  sand: '#dfd199', gravel: '#8c837c', water: '#2b70cc', lava: '#ff6c1e',
+  oak_log: '#7d5a36', birch_log: '#ded9cc', spruce_log: '#4a3520',
+  oak_leaves: '#3c7a2e', birch_leaves: '#5f8b3c', spruce_leaves: '#2f5c3a',
+  coal_ore: '#33363b', iron_ore: '#c2997a', copper_ore: '#c97149', gold_ore: '#f0c946',
+  crafting_table: '#b5743c', furnace: '#61666d', chest: '#c98830', torch: '#ffdf5e',
+};
+const HOSTILE = new Set(['zombie','skeleton','creeper','spider','drowned','enderman','witch','pillager','slime','stray','bogged']);
+function blockColor(name) {
+  if (BLOCK_COLORS[name]) return BLOCK_COLORS[name];
+  if (name.includes('leaves')) return '#3f7d32';
+  if (name.includes('log')) return '#755331';
+  if (name.includes('ore')) return '#8f96a6';
+  return '#6e7685';
+}
 
 let world = null;
-let camYaw = 0.72, camPitch = 0.62, camZoom = 20;
-let dragging = false, lastX = 0, lastY = 0;
-
-cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  camYaw -= (e.clientX - lastX) * 0.008;
-  camPitch = Math.max(0.18, Math.min(1.42, camPitch + (e.clientY - lastY) * 0.007));
-  lastX = e.clientX; lastY = e.clientY;
-  renderWorld();
-});
-cv.addEventListener('pointerup', () => dragging = false);
-cv.addEventListener('wheel', e => {
-  e.preventDefault();
-  camZoom = Math.max(9, Math.min(40, camZoom * (e.deltaY > 0 ? 0.92 : 1.09)));
-  renderWorld();
-}, { passive: false });
-document.getElementById('btnReset').onclick = () => { camYaw = 0.72; camPitch = 0.62; camZoom = 20; renderWorld(); };
-document.getElementById('btnTop').onclick = () => { camYaw = 0; camPitch = 1.40; camZoom = 18; renderWorld(); };
-
-function resize() {
+function resizeRadar() {
   const r = cv.parentElement.getBoundingClientRect();
   cv.width = Math.max(1, Math.floor(r.width * devicePixelRatio));
   cv.height = Math.max(1, Math.floor(r.height * devicePixelRatio));
   ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  renderWorld();
 }
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { if (viewMode === 'rad') { resizeRadar(); renderRadar(); } });
 
-function project(x, y, z, cx, cy) {
-  const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw);
-  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-  const rx = x * cyaw - z * syaw;
-  const rz = x * syaw + z * cyaw;
-  const ry = y * cp - rz * sp;
-  const depth = y * sp + rz * cp;
-  return { sx: cx + rx * camZoom, sy: cy - ry * camZoom, d: depth };
-}
-
-function drawCube(x, y, z, baseHex, cx, cy, alpha = 1) {
-  const s = 0.5;
-  const pts = [
-    project(x - s, y - s, z - s, cx, cy), project(x + s, y - s, z - s, cx, cy),
-    project(x + s, y - s, z + s, cx, cy), project(x - s, y - s, z + s, cx, cy),
-    project(x - s, y + s, z - s, cx, cy), project(x + s, y + s, z - s, cx, cy),
-    project(x + s, y + s, z + s, cx, cy), project(x - s, y + s, z + s, cx, cy),
-  ];
-  const faces = [
-    { idx: [4, 5, 6, 7], shade: 1.08 }, // top
-    { idx: [0, 1, 5, 4], shade: 0.72 }, // north
-    { idx: [1, 2, 6, 5], shade: 0.85 }, // east
-    { idx: [2, 3, 7, 6], shade: 0.92 }, // south
-    { idx: [3, 0, 4, 7], shade: 0.66 }, // west
-  ];
-  ctx.globalAlpha = alpha;
-  // Sort back-to-front per cube face
-  faces.map(f => ({
-    f,
-    d: f.idx.reduce((acc, k) => acc + pts[k].d, 0) / 4,
-  })).sort((a, b) => b.d - a.d).forEach(({ f }) => {
-    ctx.beginPath();
-    ctx.moveTo(pts[f.idx[0]].sx, pts[f.idx[0]].sy);
-    for (let i = 1; i < 4; i++) ctx.lineTo(pts[f.idx[i]].sx, pts[f.idx[i]].sy);
-    ctx.closePath();
-    ctx.fillStyle = shadeHex(baseHex, f.shade);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
-  });
-  ctx.globalAlpha = 1;
-}
-
-const HOSTILE = new Set(['zombie','skeleton','creeper','spider','drowned','enderman','witch','pillager','slime','stray','bogged']);
-
-function renderWorld() {
-  const w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return;
-  const night = world && world.night;
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  if (night) { grad.addColorStop(0, '#070b18'); grad.addColorStop(1, '#101a30'); }
-  else { grad.addColorStop(0, '#132440'); grad.addColorStop(1, '#1e3a5f'); }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  if (!world || !world.ready) {
-    ctx.fillStyle = '#93a1b9';
-    ctx.font = '15px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('Connexion à Maax & au serveur Minecraft...', w / 2, h / 2);
-    return;
-  }
-
-  const cx = w / 2, cy = h / 2 + 24;
-  const items = [];
-  for (const [dx, dy, dz, name] of world.voxels || []) {
-    const p = project(dx, dy, dz, cx, cy);
-    items.push({ kind: 'v', d: p.d, dx, dy, dz, name });
-  }
-  for (const e of world.entities || []) {
-    const p = project(e.x, e.y + 0.6, e.z, cx, cy);
-    items.push({ kind: 'e', d: p.d - 0.1, e, p });
-  }
-  // Maax body at origin (0, 0..1.8, 0)
-  const mp = project(0, 0.9, 0, cx, cy);
-  items.push({ kind: 'bot', d: mp.d - 0.15, p: mp });
-
-  items.sort((a, b) => b.d - a.d);
-
-  // Trail line behind Maax
-  if (world.trail && world.trail.length > 1) {
-    ctx.beginPath();
-    world.trail.forEach((pt, i) => {
-      const p = project(pt[0] - world.pos[0], pt[1] - world.pos[1] + 0.15, pt[2] - world.pos[2], cx, cy);
-      if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
-    });
-    ctx.strokeStyle = 'rgba(79, 209, 245, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  for (const it of items) {
-    if (it.kind === 'v') {
-      const alpha = it.name === 'water' ? 0.68 : it.name.includes('leaves') ? 0.88 : 1.0;
-      const col = blockColor(it.name);
-      drawCube(it.dx, it.dy, it.dz, night && !it.name.includes('torch') && !it.name.includes('lava') ? shadeHex(col, 0.65) : col, cx, cy, alpha);
-    } else if (it.kind === 'e') {
-      const e = it.e, p = it.p;
-      if (e.name === 'item') {
-        ctx.fillStyle = '#4fd1f5';
-        ctx.beginPath(); ctx.arc(p.sx, p.sy, 4, 0, Math.PI * 2); ctx.fill();
-      } else {
-        const isPl = e.type === 'player';
-        const isBad = HOSTILE.has(e.name);
-        ctx.fillStyle = isPl ? '#f6bf5a' : isBad ? '#f46c7f' : '#7ae582';
-        ctx.beginPath(); ctx.arc(p.sx, p.sy, isPl ? 7 : 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#070a10'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = '#eef4ff';
-        ctx.font = '10.5px system-ui';
-        ctx.textAlign = 'center';
-        ctx.fillText(isPl ? (e.user || 'player') : e.name, p.sx, p.sy - 9);
-      }
-    } else if (it.kind === 'bot') {
-      drawCube(0, 0.45, 0, '#2ea8e6', cx, cy, 0.96);
-      drawCube(0, 1.35, 0, '#f2c79d', cx, cy, 1.0);
-      // Facing vector indicator
-      const fx = -Math.sin(world.yaw) * 1.4, fz = -Math.cos(world.yaw) * 1.4;
-      const p0 = project(0, 1.35, 0, cx, cy);
-      const p1 = project(fx, 1.35, fz, cx, cy);
-      ctx.beginPath(); ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy);
-      ctx.strokeStyle = '#ffdf5e'; ctx.lineWidth = 2.6; ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11.5px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText('Maax', p0.sx, p0.sy - 18);
-    }
-  }
-
-  // Goal beacon beam
-  if (world.goal) {
-    const gx = world.goal[0] - world.pos[0], gy = world.goal[1] - world.pos[1], gz = world.goal[2] - world.pos[2];
-    const gp = project(gx, gy + 0.5, gz, cx, cy);
-    const mp2 = project(0, 0.6, 0, cx, cy);
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath(); ctx.moveTo(mp2.sx, mp2.sy); ctx.lineTo(gp.sx, gp.sy);
-    ctx.strokeStyle = '#ffdf5e'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#ffdf5e'; ctx.beginPath(); ctx.arc(gp.sx, gp.sy, 5, 0, Math.PI * 2); ctx.fill();
-  }
-
-  renderMinimap();
-}
-
-function renderMinimap() {
-  mctx.fillStyle = '#0a0f18';
-  mctx.fillRect(0, 0, 150, 150);
+function drawTopDown(targetCtx, w, h, sc) {
+  targetCtx.fillStyle = '#0a0f18';
+  targetCtx.fillRect(0, 0, w, h);
   if (!world || !world.ready) return;
-  const cx = 75, cy = 75, sc = 4.6;
+  const cx = w / 2, cy = h / 2;
   const top = new Map();
   for (const [dx, dy, dz, name] of world.voxels || []) {
     const k = dx + ',' + dz;
@@ -407,16 +258,19 @@ function renderMinimap() {
   }
   for (const [k, [, name]] of top) {
     const [dx, dz] = k.split(',').map(Number);
-    mctx.fillStyle = blockColor(name);
-    mctx.fillRect(cx + dx * sc - sc / 2, cy + dz * sc - sc / 2, sc, sc);
+    targetCtx.fillStyle = blockColor(name);
+    targetCtx.fillRect(cx + dx * sc - sc / 2, cy + dz * sc - sc / 2, sc + 0.4, sc + 0.4);
   }
   for (const e of world.entities || []) {
-    mctx.fillStyle = e.type === 'player' ? '#f6bf5a' : HOSTILE.has(e.name) ? '#f46c7f' : e.name === 'item' ? '#4fd1f5' : '#7ae582';
-    mctx.beginPath(); mctx.arc(cx + e.x * sc, cy + e.z * sc, e.type === 'player' ? 4 : 2.6, 0, Math.PI * 2); mctx.fill();
+    targetCtx.fillStyle = e.type === 'player' ? '#f6bf5a' : HOSTILE.has(e.name) ? '#f46c7f' : e.name === 'item' ? '#4fd1f5' : '#7ae582';
+    targetCtx.beginPath(); targetCtx.arc(cx + e.x * sc, cy + e.z * sc, e.type === 'player' ? 5 : 3.2, 0, Math.PI * 2); targetCtx.fill();
   }
-  mctx.fillStyle = '#fff';
-  mctx.beginPath(); mctx.arc(cx, cy, 4, 0, Math.PI * 2); mctx.fill();
+  const fx = -Math.sin(world.yaw) * sc * 2, fz = -Math.cos(world.yaw) * sc * 2;
+  targetCtx.strokeStyle = '#ffdf5e'; targetCtx.lineWidth = 2;
+  targetCtx.beginPath(); targetCtx.moveTo(cx, cy); targetCtx.lineTo(cx + fx, cy + fz); targetCtx.stroke();
+  targetCtx.fillStyle = '#fff'; targetCtx.beginPath(); targetCtx.arc(cx, cy, 4.2, 0, Math.PI * 2); targetCtx.fill();
 }
+function renderRadar() { drawTopDown(ctx, cv.clientWidth, cv.clientHeight, 18); }
 
 function updateHud() {
   if (!world || !world.ready) return;
@@ -432,12 +286,13 @@ function updateHud() {
   document.getElementById('vHeld').textContent = world.held || '—';
   document.getElementById('vPlayers').textContent = (world.players && world.players.length) ? world.players.join(', ') : 'seul';
   document.getElementById('vGoal').textContent = world.goal ? `(${world.goal.join(',')})` : (world.activeVerb || 'libre');
-
   const invRow = document.getElementById('invRow');
   const entries = Object.entries(world.inv || {}).sort((a, b) => b[1] - a[1]);
   invRow.innerHTML = entries.length
     ? entries.slice(0, 20).map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')
     : '<span class="chip" style="color:var(--dim)">inventaire vide</span>';
+  drawTopDown(mctx, 122, 122, 4.1);
+  if (viewMode === 'rad') renderRadar();
 }
 
 async function pollWorld() {
@@ -447,20 +302,16 @@ async function pollWorld() {
     world = d;
     document.getElementById('dotConn').classList.toggle('ok', !!d.ready);
     updateHud();
-    renderWorld();
   } catch {
     document.getElementById('dotConn').classList.remove('ok');
   }
-  setTimeout(pollWorld, 350);
+  setTimeout(pollWorld, 400);
 }
 
-// ---------- Stream / reflections panel (long-poll /ev) ----------
 const feed = document.getElementById('feed');
 let seq = 0, nTurns = 0, nOk = 0, curCard = null, curCtx = 0;
-
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function scrollEnd() { if (feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120) feed.scrollTop = feed.scrollHeight; }
-
+function scrollEnd() { if (feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140) feed.scrollTop = feed.scrollHeight; }
 function setBubble(th, sy, ac) {
   const box = document.getElementById('hudBubble');
   document.getElementById('bThink').textContent = th ? `💭 ${th}` : '';
@@ -470,26 +321,18 @@ function setBubble(th, sy, ac) {
   document.getElementById('nowThink').textContent = th ? `💭 ${th}` : '';
   document.getElementById('nowAct').textContent = ac ? `⚒ ${ac}` : (sy ? `💬 ${sy}` : '');
 }
-
 function handleLine(raw) {
   const l = raw.trim();
-  if (!l) return;
+  if (!l || l.startsWith('<world>')) return;
   if (l.startsWith('<obs>')) {
-    const d = document.createElement('div');
-    d.className = 'card';
+    const d = document.createElement('div'); d.className = 'card';
     d.innerHTML = `<details><summary>Observation (&lt;obs&gt;)</summary><pre class="mono">${esc(raw)}</pre></details>`;
-    feed.appendChild(d);
-    scrollEnd();
-    return;
+    feed.appendChild(d); scrollEnd(); return;
   }
-  if (l.startsWith('<world>')) return;
   if (l.startsWith('<chat ')) {
-    const c = document.createElement('div');
-    c.className = 'card chat';
+    const c = document.createElement('div'); c.className = 'card chat';
     c.innerHTML = `<b>${esc(l.slice(0, l.indexOf('>') + 1))}</b> ${esc(l.slice(l.indexOf('>') + 1))}`;
-    feed.appendChild(c);
-    scrollEnd();
-    return;
+    feed.appendChild(c); scrollEnd(); return;
   }
   if (l.startsWith('<think>')) {
     const txt = l.slice(7).trim();
@@ -520,10 +363,7 @@ function handleLine(raw) {
     if (st === 'ok') { nOk++; document.getElementById('pOk').textContent = nOk; }
     curCard = null;
   } else if (l.startsWith('<ev>')) {
-    const e = document.createElement('div');
-    e.className = 'ev mono';
-    e.textContent = l;
-    feed.appendChild(e);
+    const e = document.createElement('div'); e.className = 'ev mono'; e.textContent = l; feed.appendChild(e);
   }
   while (feed.children.length > 260) feed.removeChild(feed.firstChild);
   scrollEnd();
@@ -539,8 +379,7 @@ async function pollEv() {
         document.getElementById('stDot').className = 'thinking';
         document.getElementById('stLabel').textContent = 'Réfléchit...';
       } else if (ev.k === 'turn') {
-        nTurns++;
-        curCtx = ev.ptok || curCtx;
+        nTurns++; curCtx = ev.ptok || curCtx;
         document.getElementById('pTurns').textContent = nTurns;
         document.getElementById('pLat').textContent = ev.ms ? `${ev.ms} ms` : '—';
         document.getElementById('pTps').textContent = (ev.ms && ev.tok) ? `${((ev.tok * 1000) / ev.ms).toFixed(0)} tok/s` : '—';
@@ -550,33 +389,34 @@ async function pollEv() {
         document.getElementById('stDot').className = '';
         document.getElementById('stLabel').textContent = ev.text || 'En attente';
       } else if (ev.k === 'warn') {
-        const w = document.createElement('div');
-        w.className = 'card warn';
-        w.textContent = '⚠ ' + (ev.text || '');
-        feed.appendChild(w);
-        scrollEnd();
-      } else if (ev.k === 'meta' && ev.brain) {
-        document.getElementById('pModel').textContent = 'v7.2 Q8_0 (V100S)';
+        const w = document.createElement('div'); w.className = 'card warn'; w.textContent = '⚠ ' + (ev.text || ''); feed.appendChild(w); scrollEnd();
       }
     }
     if (typeof d.next === 'number' && d.next > seq) seq = d.next;
   } catch {}
-  setTimeout(pollEv, 200);
+  setTimeout(pollEv, 250);
 }
 
 document.getElementById('chatForm').addEventListener('submit', async e => {
   e.preventDefault();
   const user = document.getElementById('chatUser').value.trim() || 'ZeiK_0';
   const msgEl = document.getElementById('chatMsg');
+  const note = document.getElementById('chatNote');
   const msg = msgEl.value.trim();
   if (!msg) return;
   msgEl.value = '';
   try {
-    await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user, msg }) });
+    const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user, msg }) });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      note.textContent = j.error || 'Chat verrouillé sur le lien public';
+      note.style.display = 'block';
+    } else {
+      note.style.display = 'none';
+    }
   } catch {}
 });
 
-resize();
 pollWorld();
 pollEv();
 </script>
