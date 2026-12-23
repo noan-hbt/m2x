@@ -83,19 +83,37 @@ fi
 python3 -c 'import boto3' >/dev/null 2>&1 || python3 -m pip install -q --user boto3
 
 python3 - <<'PYEOF'
-import json, os, pathlib, shutil, tarfile, urllib.request, boto3
+import json, os, pathlib, shutil, tarfile, time, urllib.request, boto3
 from botocore.config import Config
 
 ws = pathlib.Path(os.environ["WORKSPACE"])
 creds = json.loads((ws / ".ovh_s3_creds.json").read_text(encoding="utf-8"))
-cfg = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 5})
-s3 = boto3.client("s3", endpoint_url=creds["endpoint_url"], region_name=creds["region"],
-                  aws_access_key_id=creds["access_key"], aws_secret_access_key=creds["secret_key"], config=cfg)
+cfg = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 8, "mode": "standard"})
 b = creds["bucket"]
 launch_pfx = os.environ.get("LAUNCH_S3_PREFIX", "omega_v82_launch")
 
+def mk_s3():
+    return boto3.client("s3", endpoint_url=creds["endpoint_url"], region_name=creds["region"],
+                       aws_access_key_id=creds["access_key"], aws_secret_access_key=creds["secret_key"], config=cfg)
+
+s3 = mk_s3()
+
+def dl_retry(key, dst, tries=6):
+    global s3
+    last = None
+    for att in range(1, tries + 1):
+        try:
+            s3.download_file(b, key, str(dst))
+            return
+        except Exception as e:
+            last = e
+            print(f"[s3-retry] {key} attempt {att}/{tries}: {type(e).__name__}: {e}", flush=True)
+            time.sleep(min(15, 2 * att))
+            s3 = mk_s3()
+    raise last
+
 arc = ws / "m2x_repo_v82.tar.gz"
-s3.download_file(b, f"{launch_pfx}/m2x_repo.tar.gz", str(arc))
+dl_retry(f"{launch_pfx}/m2x_repo.tar.gz", arc)
 m2x = ws / "m2x"
 m2x.mkdir(parents=True, exist_ok=True)
 with tarfile.open(arc, "r:gz") as tf:
@@ -106,7 +124,7 @@ data_dir = m2x / "data" / "omega_v7"
 data_dir.mkdir(parents=True, exist_ok=True)
 for fn in ("stage2_cf_pro_human_ttf.jsonl", "stage3_live_living_mind.jsonl", "imatrix_calibration_512.txt"):
     try:
-        s3.download_file(b, f"omega_v7_serialized/{fn}", str(data_dir / fn))
+        dl_retry(f"omega_v7_serialized/{fn}", data_dir / fn, tries=3)
         print(f"[s3-dl] omega_v7_serialized/{fn}", flush=True)
     except Exception as e:
         print(f"[s3-skip] {fn}: {e}", flush=True)
@@ -114,11 +132,11 @@ for fn in ("stage2_cf_pro_human_ttf.jsonl", "stage3_live_living_mind.jsonl", "im
 v82_dir = ws / "runs" / "omega_v82" / "v82_data"
 v82_dir.mkdir(parents=True, exist_ok=True)
 for fn in ("v8_friction_sft.jsonl", "v8_friction_dpo.jsonl"):
-    s3.download_file(b, f"omega_v8_launch/v8_friction/{fn}", str(v82_dir / fn))
+    dl_retry(f"omega_v8_launch/v8_friction/{fn}", v82_dir / fn)
 for fn in ("v81_targeted_sft.jsonl", "v81_targeted_dpo.jsonl"):
-    s3.download_file(b, f"omega_v81_launch/v81_targeted/{fn}", str(v82_dir / fn))
+    dl_retry(f"omega_v81_launch/v81_targeted/{fn}", v82_dir / fn)
 for fn in ("v82_targeted_sft.jsonl", "v82_targeted_dpo.jsonl", "v82_curated_dpo_sample.jsonl", "v82_targeted_report.json"):
-    s3.download_file(b, f"{launch_pfx}/v82_targeted/{fn}", str(v82_dir / fn))
+    dl_retry(f"{launch_pfx}/v82_targeted/{fn}", v82_dir / fn)
 
 def dl_prefix(pfx, dst):
     dst.mkdir(parents=True, exist_ok=True)
@@ -126,7 +144,7 @@ def dl_prefix(pfx, dst):
     for o in s3.list_objects_v2(Bucket=b, Prefix=p).get("Contents", []):
         fn = o["Key"].split("/")[-1]
         if fn:
-            s3.download_file(b, o["Key"], str(dst / fn))
+            dl_retry(o["Key"], dst / fn, tries=6)
     assert (dst / "adapter_config.json").is_file(), f"missing adapter_config.json in {pfx}"
     print(f"[s3-dl] {pfx} -> {dst}", flush=True)
 
