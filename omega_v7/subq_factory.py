@@ -328,6 +328,24 @@ def parse_opencode_ndjson(stdout: str, *, expected_model: str = DEFAULT_MODEL) -
 # ---------------------------------------------------------------------------
 
 
+def validate_server_url(server_url: Optional[str]) -> Optional[str]:
+    """Validate optional shared `opencode serve` URL (e.g. http://127.0.0.1:4096)."""
+    if server_url is None:
+        return None
+    clean = str(server_url).strip().rstrip("/")
+    if not clean:
+        return None
+    if not clean.startswith(("http://", "https://")):
+        raise ValueError(f"--server URL must start with http:// or https://, got: {server_url!r}")
+    return clean
+
+
+def build_opencode_server_args(server_url: Optional[str]) -> List[str]:
+    """Return `['--server', url]` when `server_url` is set, else `[]` (backward compatible)."""
+    clean = validate_server_url(server_url)
+    return ["--server", clean] if clean else []
+
+
 class SubqClient:
     """Thread-safe `opencode-go/subq-savant-1.4-free` wrapper with `--session` caching."""
 
@@ -336,6 +354,7 @@ class SubqClient:
         *,
         model: str = DEFAULT_MODEL,
         runner_dir: Optional[Path] = None,
+        server_url: Optional[str] = None,
         max_session_turns: int = 18,
         init_concurrency: int = 6,
         min_concurrency: int = 2,
@@ -349,6 +368,7 @@ class SubqClient:
         _runner_fn: Optional[Callable[..., subprocess.CompletedProcess[str]]] = None,
     ) -> None:
         self.model = str(model).strip()
+        self.server_url = validate_server_url(server_url)
         self.runner_dir = ensure_subq_runner_dir(runner_dir, model=self.model)
         self.max_session_turns = max(1, int(max_session_turns))
         self.timeout_s = float(timeout_s)
@@ -429,6 +449,7 @@ class SubqClient:
             "-m", self.model,
             "--format", "json",
         ]
+        cmd.extend(build_opencode_server_args(self.server_url))
         if sid:
             cmd.extend(["--session", sid])
         # Use --file for multiline or very long prompts so `cmd /c` never truncates argv
@@ -545,6 +566,7 @@ class SubqClient:
             return {
                 "model": self.model,
                 "runner_dir": str(self.runner_dir),
+                "server_url": self.server_url,
                 "calls_total": self.calls_total,
                 "calls_ok": self.calls_ok,
                 "calls_failed": self.calls_failed,
@@ -844,6 +866,7 @@ def run_factory(
     workers: int = 2,
     model: str = DEFAULT_MODEL,
     runner_dir: Optional[Path] = None,
+    server_url: Optional[str] = None,
     resume: bool = True,
     fail_on_leak: bool = True,
 ) -> Dict[str, Any]:
@@ -854,7 +877,12 @@ def run_factory(
     skipped_resume = len(tasks) - len(pending)
 
     t0 = time.monotonic()
-    client = SubqClient(model=model, runner_dir=runner_dir, init_concurrency=min(6, max(2, workers)))
+    client = SubqClient(
+        model=model,
+        runner_dir=runner_dir,
+        server_url=server_url,
+        init_concurrency=min(6, max(2, workers)),
+    )
     produced = 0
     errors: List[str] = []
 
@@ -942,6 +970,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--workers", type=int, default=1, help="Workers (use 1 in smoke to maximize single-session cache hit)")
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--runner-dir", type=Path, default=DEFAULT_RUNNER_DIR)
+    ap.add_argument("--server", default=None, help="Optional shared `opencode serve` URL (e.g. http://127.0.0.1:4096)")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--fail-on-leak", action="store_true", default=True)
     ap.add_argument("--gate-only", type=Path, default=None, help="Run 3-stage gate on an existing JSONL file")
@@ -962,6 +991,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             workers=args.workers,
             model=args.model,
             runner_dir=args.runner_dir,
+            server_url=args.server,
             resume=not args.no_resume,
             fail_on_leak=args.fail_on_leak,
         )

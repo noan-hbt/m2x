@@ -36,6 +36,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -267,7 +268,12 @@ class TestWeightedCELossAndZeroGrad(unittest.TestCase):
     def test_tekken_safe_span_weights_and_exact_parity(self) -> None:
         tok = MockTekkenTokenizer()
         rec = self._sample_ttf_record()
-        text, wspans = om.extract_text_and_weighted_spans(rec)
+        # Derive exact line-by-line Plan §4 spans (including explicit 0.0 context/failed spans)
+        # because `serialize_omega.serialize_record` emits sparse positive-weight spans only.
+        text, wspans = om.derive_weighted_spans_from_lines(
+            rec["stream"],
+            masked_turn_indices=rec["masked_turn_indices"],
+        )
 
         # Verify zero-weight on context & failed turn 0, and boosted corrective weights on turn 1
         span_by_text = {text[s.start : s.end].strip(): s for s in wspans}
@@ -1601,6 +1607,174 @@ class TestPillar6SFTDynamics(unittest.TestCase):
             "segments": ["context", "think", "act", "meta", "say"],
         }
         self.assertEqual(om._collect_chunk_kl_positions(ch), [1, 2])
+
+    def test_neftune_magnitude_hook_train_eval_and_removal(self) -> None:
+        # Exact analytical formula: mag = alpha / sqrt(L * d)
+        self.assertEqual(om.compute_neftune_magnitude(0.0, 16, 64), 0.0)
+        self.assertEqual(om.compute_neftune_magnitude(-5.0, 16, 64), 0.0)
+        self.assertEqual(om.compute_neftune_magnitude(5.0, 0, 64), 0.0)
+        self.assertAlmostEqual(om.compute_neftune_magnitude(5.0, 16, 64), 5.0 / 32.0, places=9)
+        self.assertAlmostEqual(om.compute_neftune_magnitude(5.0, 4096, 3072), 5.0 / math.sqrt(4096 * 3072), places=9)
+
+        # Hook behavior without requiring PyTorch: fake tensor + fake embedding + fake DDP/PEFT wrapper
+        class FakeTensor:
+            def __init__(self, data: List[List[float]]) -> None:
+                self.data = [list(row) for row in data]
+                self.ndim = 2
+                self.shape = (len(data), len(data[0]))
+
+            def is_floating_point(self) -> bool:
+                return True
+
+            def uniform_(self, lo: float, hi: float) -> "FakeTensor":
+                # Record exact bounds deterministically and emit midpoint-free corners
+                self.bounds = (lo, hi)
+                self.data = [[hi if (i + j) % 2 == 0 else lo for j in range(self.shape[1])] for i in range(self.shape[0])]
+                return self
+
+            def __add__(self, other: "FakeTensor") -> "FakeTensor":
+                res = FakeTensor([
+                    [a + b for a, b in zip(r1, r2)] for r1, r2 in zip(self.data, other.data)
+                ])
+                res.noise_bounds = getattr(other, "bounds", None)
+                return res
+
+        class FakeEmb:
+            def __init__(self) -> None:
+                self.training = True
+                self.hooks: List[object] = []
+
+            def register_forward_hook(self, fn):
+                self.hooks.append(fn)
+
+                class Handle:
+                    def __init__(self, owner: "FakeEmb", f) -> None:
+                        self.owner = owner
+                        self.f = f
+
+                    def remove(self) -> None:
+                        if self.f in self.owner.hooks:
+                            self.owner.hooks.remove(self.f)
+
+                return Handle(self, fn)
+
+            def __call__(self, inp: FakeTensor) -> FakeTensor:
+                out = inp
+                for fn in list(self.hooks):
+                    out = fn(self, (inp,), out)
+                return out
+
+        class FakeModel:
+            def __init__(self) -> None:
+                self.emb = FakeEmb()
+
+        class FakeDDP:
+            def __init__(self, mod: object) -> None:
+                self.module = mod
+
+        wrapped = FakeDDP(FakeModel())
+        self.assertIsNone(om.install_neftune_hook(wrapped, 0.0))
+
+        fake_torch = unittest.mock.MagicMock()
+        fake_torch.empty_like.side_effect = lambda t: FakeTensor([[0.0] * t.shape[1] for _ in range(t.shape[0])])
+        with unittest.mock.patch.object(om, "torch", fake_torch):
+            handle = om.install_neftune_hook(wrapped, 5.0)
+            assert handle is not None
+            x = FakeTensor([[1.0] * 16 for _ in range(4)])  # L=4, d=16 -> mag=5/8=0.625
+            exp_mag = 5.0 / math.sqrt(4 * 16)
+
+            # 1. training=True & enabled=True -> exact uniform [-mag, +mag] noise added
+            y_train = wrapped.module.emb(x)
+            self.assertEqual(handle.calls_noised, 1)
+            self.assertAlmostEqual(handle.last_mag, exp_mag, places=9)
+            self.assertEqual(y_train.noise_bounds, (-exp_mag, exp_mag))
+            self.assertAlmostEqual(y_train.data[0][0], 1.0 + exp_mag, places=9)
+            self.assertAlmostEqual(y_train.data[0][1], 1.0 - exp_mag, places=9)
+
+            # 2. training=False (eval) -> ZERO noise
+            wrapped.module.emb.training = False
+            y_eval = wrapped.module.emb(x)
+            self.assertEqual(handle.calls_noised, 1)
+            self.assertEqual(y_eval.data, x.data)
+
+            # 3. enabled=False (during KL check) -> ZERO noise even while training=True
+            wrapped.module.emb.training = True
+            handle.enabled = False
+            y_kl = wrapped.module.emb(x)
+            self.assertEqual(handle.calls_noised, 1)
+            self.assertEqual(y_kl.data, x.data)
+
+            # 4. Clean removal disconnects hook completely
+            handle.enabled = True
+            handle.remove()
+            self.assertTrue(handle.removed)
+            self.assertEqual(len(wrapped.module.emb.hooks), 0)
+            y_after = wrapped.module.emb(x)
+            self.assertEqual(y_after.data, x.data)
+
+    def test_sft_curriculum_easy_to_hard_and_balanced(self) -> None:
+        # Build 9 chunks spanning easy (short clean) -> medium -> hard (long multi-turn corrective/meta)
+        chunks = []
+        # 3 easy
+        for _ in range(3):
+            chunks.append({
+                "ids": [1] * 128,
+                "labels": [-100] + [5] * 20,
+                "weights": [0.0] + [1.4] * 19 + [1.0],
+                "segments": ["context"] + ["act"] * 19 + ["eot"],
+                "corr_mask": [0] * 21,
+            })
+        # 3 medium
+        for _ in range(3):
+            chunks.append({
+                "ids": [1] * 1024,
+                "labels": [-100] + [5] * 24,
+                "weights": [0.0] + [1.0] * 24,
+                "segments": ["context"] + ["think"] * 5 + ["meta"] * 5 + ["act"] * 11 + ["eot"] * 3,
+                "corr_mask": [0] * 20 + [1] * 5,
+            })
+        # 3 hard
+        for _ in range(3):
+            chunks.append({
+                "ids": [1] * 3800,
+                "labels": [-100] + [5] * 30,
+                "weights": [0.0] + [1.0] * 30,
+                "segments": ["context"] + ["meta"] * 6 + ["act"] * 18 + ["eot"] * 6,
+                "corr_mask": [0] + [1] * 24 + [0] * 6,
+            })
+        scores = [om.score_chunk_difficulty(c) for c in chunks]
+        self.assertLess(scores[0], scores[3])
+        self.assertLess(scores[3], scores[6])
+
+        # Start deliberately reversed (hard first)
+        batches = [[i] for i in range(8, -1, -1)]
+        ordered_ep0_a = om.order_curriculum_batches(batches, chunks, mode="easy_to_hard", epoch=0, seed=42)
+        ordered_ep0_b = om.order_curriculum_batches(batches, chunks, mode="easy_to_hard", epoch=0, seed=42)
+        self.assertEqual(ordered_ep0_a, ordered_ep0_b)
+
+        t_scores = [om.score_chunk_difficulty(chunks[b[0]]) for b in ordered_ep0_a]
+        self.assertLess(sum(t_scores[:3]) / 3.0, sum(t_scores[3:6]) / 3.0)
+        self.assertLess(sum(t_scores[3:6]) / 3.0, sum(t_scores[6:]) / 3.0)
+        self.assertEqual(sorted(b[0] for b in ordered_ep0_a), list(range(9)))
+
+        # Balanced preserves input order; epoch >= 1 shuffles easy_to_hard
+        bal = om.order_curriculum_batches(batches, chunks, mode="balanced", epoch=0, seed=42)
+        self.assertEqual(bal, batches)
+        ep1 = om.order_curriculum_batches(batches, chunks, mode="easy_to_hard", epoch=1, seed=42)
+        self.assertNotEqual(ep1, ordered_ep0_a)
+        self.assertEqual(sorted(b[0] for b in ep1), list(range(9)))
+
+        with self.assertRaises(ValueError):
+            om.order_curriculum_batches(batches, chunks, mode="bogus")
+
+        # CLI flags
+        args = om.build_arg_parser().parse_args([
+            "--phase", "sft",
+            "--neftune-alpha", "5.0",
+            "--sft-curriculum", "easy_to_hard",
+        ])
+        self.assertAlmostEqual(args.neftune_alpha, 5.0)
+        self.assertEqual(args.sft_curriculum, "easy_to_hard")
 
 
 if __name__ == "__main__":
