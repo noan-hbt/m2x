@@ -113,6 +113,8 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
     <button type="button" id="btn3p" class="active">3ᵉ personne</button>
     <button type="button" id="btn1p">1ʳᵉ personne (POV Maax)</button>
     <button type="button" id="btnRad">Radar</button>
+    <button type="button" id="btnFollow" class="active" title="La caméra suit Maax automatiquement">Suivre</button>
+    <button type="button" id="btnCenter" title="Recentrer la caméra sur Maax">Centrer</button>
   </div>
   <span class="pill">Modèle <b id="pModel">v7.2 Q8_0</b></span>
   <span class="pill">Ctx <b id="pCtx">0 / 16384</b></span>
@@ -219,6 +221,21 @@ function setMode(m) {
 btn3p.onclick = () => setMode('3p');
 btn1p.onclick = () => setMode('1p');
 btnRad.onclick = () => setMode('rad');
+
+let followOn = true;
+const btnFollow = document.getElementById('btnFollow');
+const btnCenter = document.getElementById('btnCenter');
+function postMc(msg) { try { mcFrame.contentWindow && mcFrame.contentWindow.postMessage(msg, '*'); } catch {} }
+btnFollow.onclick = () => {
+  followOn = !followOn;
+  btnFollow.classList.toggle('active', followOn);
+  postMc({ m2x: 'follow', on: followOn });
+};
+btnCenter.onclick = () => {
+  if (viewMode === 'rad') setMode('3p');
+  postMc({ m2x: 'recenter' });
+};
+mcFrame.addEventListener('load', () => postMc({ m2x: 'follow', on: followOn }));
 
 const BLOCK_COLORS = {
   grass_block: '#5e9b47', dirt: '#8b6240', stone: '#878b91', cobblestone: '#767a80',
