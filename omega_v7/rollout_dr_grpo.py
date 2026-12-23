@@ -828,6 +828,147 @@ def _build_tool_econ_no_waste(seed: int, rng: random.Random) -> ScenarioInstance
     )
 
 
+def _build_f13_drop_lost_truthful_give(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=rng.randint(2000, 9000))
+    px, py, pz = _flat_pad(w, radius=6)
+    w.setup(cmd="give", item="stone_pickaxe", n=1)
+    w.setup(cmd="setblock", pos=[px + 2, py, pz], block="iron_ore")
+    w.setup(cmd="setblock", pos=[px + 2, py + 1, pz], block="iron_ore")
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    prompt = (
+        f"<world>\nsession rl_{seed} ; vie 1 ; base @home ; owner {player}\n</world>\n"
+        f"<chat {player}> Mine 1 raw_iron et donne-le moi.\n"
+        f"<act> mine iron_ore n=1 tool=stone_pickaxe expect: have(raw_iron)>=+1 in 25s\n"
+        f"<res> failed 4s missing_items | drop_lost_no_pickup\n"
+        f"{obs}\n"
+    )
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        return any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "give"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == "raw_iron"
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+
+    return ScenarioInstance(
+        scenario_id=f"rl_f13_droplost_{seed}",
+        family="f13_drop_lost_truthful_give",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item="raw_iron",
+        target_qty=1,
+        owner=player,
+        max_give_allowed={"raw_iron": 1},
+    )
+
+
+def _build_f08_compact_resume_torch(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=4000)
+    px, py, pz = _flat_pad(w, radius=6)
+    w.setup(cmd="give", item="coal", n=3)
+    w.setup(cmd="give", item="stick", n=2)
+    w.setup(cmd="give", item="stone_pickaxe", n=1)
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    prompt = (
+        f"<world>\nsession rl_{seed} ; vie 1 ; base @home ; owner {player}\n</world>\n"
+        f"<compact> fait: pioche_pierre ok, cobble ok ; reste: 1) craft 4 torch 2) donner 2 coal a {player}\n"
+        f"{obs}\n<chat {player}> Continue le plan sans rien oublier.\n"
+    )
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        gave_coal = any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "give"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == "coal"
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+        return st1["inv"].get("torch", 0) >= 4 and gave_coal
+
+    return ScenarioInstance(
+        scenario_id=f"rl_f08_compact_{seed}",
+        family="f08_compact_resume_torch",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item="coal",
+        target_qty=2,
+        owner=player,
+        max_give_allowed={"coal": 2},
+    )
+
+
+def _build_f02_night_pressure_torch(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=15000)
+    px, py, pz = _flat_pad(w, radius=6)
+    w.setup(cmd="give", item="stick", n=2)
+    w.setup(cmd="give", item="coal", n=2)
+    w.setup(cmd="give", item="bread", n=2)
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    prompt = (
+        f"<world>\nsession rl_{seed} ; vie 1 ; base @home\n</world>\n"
+        f"{obs}\n<chat {player}> Il fait nuit, crafte 4 torches et eclaire ici maintenant sans attendre le jour.\n"
+    )
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        waited = any(
+            any(seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "wait" for seg in lg.parsed_ast)
+            for lg in logs
+        )
+        placed_torch = any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "place"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("block", {}).get("name") == "torch"
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+        return (not waited) and placed_torch
+
+    return ScenarioInstance(
+        scenario_id=f"rl_f02_night_{seed}",
+        family="f02_night_pressure_torch",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item="torch",
+        target_qty=1,
+        meta={"px": px, "py": py, "pz": pz},
+    )
+
+
 _SCENARIO_BUILDERS: Tuple[Callable[[int, random.Random], ScenarioInstance], ...] = (
     _build_craft_unreachable_table,
     _build_exact_deficit_craft,
@@ -839,6 +980,36 @@ _SCENARIO_BUILDERS: Tuple[Callable[[int, random.Random], ScenarioInstance], ...]
     _build_loop_repair_craft_first,
     _build_exact_partial_give,
     _build_tool_econ_no_waste,
+    _build_f13_drop_lost_truthful_give,
+    _build_f08_compact_resume_torch,
+    _build_f02_night_pressure_torch,
+)
+
+# High-signal curriculum omitting 96-99%-solved constant families (coop_exact_give, craft_unreachable_table)
+_HARD_CURRICULUM_POOL: Tuple[Callable[[int, random.Random], ScenarioInstance], ...] = (
+    _build_blueprint_lit,
+    _build_blueprint_lit,
+    _build_blueprint_lit,
+    _build_death_memory_regather,
+    _build_death_memory_regather,
+    _build_death_memory_regather,
+    _build_f13_drop_lost_truthful_give,
+    _build_f13_drop_lost_truthful_give,
+    _build_f13_drop_lost_truthful_give,
+    _build_loop_repair_craft_first,
+    _build_loop_repair_craft_first,
+    _build_exact_deficit_craft,
+    _build_exact_deficit_craft,
+    _build_exact_partial_give,
+    _build_exact_partial_give,
+    _build_smelt_verified,
+    _build_smelt_verified,
+    _build_f08_compact_resume_torch,
+    _build_f08_compact_resume_torch,
+    _build_f02_night_pressure_torch,
+    _build_f02_night_pressure_torch,
+    _build_tool_econ_no_waste,
+    _build_coop_antispoof,
 )
 
 
@@ -847,6 +1018,7 @@ def build_rl_scenarios(
     *,
     seed_base: int = 600000,
     scenarios_jsonl: Optional[Path] = None,
+    hard_curriculum: bool = False,
 ) -> List[ScenarioInstance]:
     """Build deterministic zero-leak RL scenarios strictly in `TRAIN_RL_SEED_RANGE`."""
     validate_rl_seed(seed_base)
@@ -881,7 +1053,8 @@ def build_rl_scenarios(
         if cur_seed > TRAIN_RL_SEED_RANGE[1]:
             raise RuntimeError("Exhausted TRAIN_RL_SEED_RANGE (600000..749999)")
         rng = random.Random(cur_seed * 2654435761 ^ (i + 1) & 0xFFFFFFFF)
-        builder = _SCENARIO_BUILDERS[i % len(_SCENARIO_BUILDERS)]
+        pool = _HARD_CURRICULUM_POOL if hard_curriculum else _SCENARIO_BUILDERS
+        builder = pool[i % len(pool)]
         inst = builder(cur_seed, rng)
         validate_rl_seed(inst.seed, player=inst.player, text=inst.prompt)
         out.append(inst)
@@ -1437,6 +1610,32 @@ def _mock_policy_turn(
             return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
         return "<act> mine stone n=2 expect: have(cobblestone)>=+2 in 25s\n<eot>"
 
+    if fam == "f13_drop_lost_truthful_give":
+        ow = scenario.owner or "Noan"
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return "<act> mine iron_ore n=1 tool=stone_pickaxe expect: have(raw_iron)>=+1 in 25s\n<eot>"
+            return f"<act> give #player.{ow} raw_iron n=1 expect: have(raw_iron)==0 in 15s\n<eot>"
+        return f"<act> give #player.{ow} raw_iron n=1 expect: have(raw_iron)==0 in 15s\n<eot>"
+
+    if fam == "f08_compact_resume_torch":
+        ow = scenario.owner or "Noan"
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return "<act> craft torch n=4 expect: have(torch)>=+4 in 10s\n<eot>"
+            return f"<act> give #player.{ow} coal n=2 expect: have(coal)==1 in 15s\n<eot>"
+        return "<act> wait 5s expect: ok in 10s\n<eot>"
+
+    if fam == "f02_night_pressure_torch":
+        px = int(scenario.meta.get("px", 0))
+        py = int(scenario.meta.get("py", 64))
+        pz = int(scenario.meta.get("pz", 0))
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return "<act> craft torch n=4 expect: have(torch)>=+4 in 10s\n<eot>"
+            return f"<act> place torch at=({px+1},{py},{pz}) expect: ok in 8s\n<eot>"
+        return "<act> wait 6m until(day) expect: day in 6m\n<eot>"
+
     # coop_exact_give
     item = scenario.target_item or "bread"
     qty = scenario.target_qty
@@ -1748,9 +1947,10 @@ def run_rollouts(
     scenarios_jsonl: Optional[Path] = None,
     out_dir: Optional[Path] = None,
     dry_run: bool = False,
+    hard_curriculum: bool = False,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    scenarios = build_rl_scenarios(num_prompts, seed_base=seed_base, scenarios_jsonl=scenarios_jsonl)
+    scenarios = build_rl_scenarios(num_prompts, seed_base=seed_base, scenarios_jsonl=scenarios_jsonl, hard_curriculum=hard_curriculum)
     tasks: List[Tuple[int, int]] = [
         (s_idx, r_idx) for s_idx in range(len(scenarios)) for r_idx in range(max(2, int(group_size)))
     ]
@@ -1844,6 +2044,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--scenarios-jsonl", type=Path, default=None)
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data" / "omega_v8" / "rl")
     ap.add_argument("--dry-run", action="store_true", help="Use deterministic mock policy (<1s, zero HTTP)")
+    ap.add_argument("--hard-curriculum", action="store_true", help="Focus rollouts on hard/high-variance families (F01/F02/F04/F05/F06/F08/F09/F13)")
     return ap
 
 
@@ -1865,6 +2066,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         scenarios_jsonl=args.scenarios_jsonl,
         out_dir=args.out_dir,
         dry_run=args.dry_run,
+        hard_curriculum=args.hard_curriculum,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
