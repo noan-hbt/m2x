@@ -527,47 +527,78 @@ class Executor {
     return this.blockName(m) === 'water' || this.blockName([m[0], m[1] + 1, m[2]]) === 'water'
   }
 
-  // pathfinder.goto capped at `cap` ms, with stuck-in-water bobbing watchdog and halts checked
+  // pathfinder.goto capped at `cap` ms, with multi-stage stuck-in-water recovery
+  // (swim_up -> forward toward goal -> perpendicular shore escapes +/-90°) and halts checked
   async pathGoto (g, cap, onErr, goalPos = null) {
     let timer, watch, nudgeTimer
     let done = false
     let lastAnchor = this.bot.entity ? this.bot.entity.position.clone() : null
     let lastMoveAt = Date.now()
-    let waterNudged = false
+    let waterStage = 0
     const capP = new Promise(resolve => {
       timer = setTimeout(() => { onErr(new Error('took too long')); try { this.bot.pathfinder.stop() } catch {}; resolve() }, cap)
       watch = setInterval(() => {
         if (done || !this.bot.entity) return
         const p = this.bot.entity.position
         const horiz = lastAnchor ? Math.hypot(p.x - lastAnchor.x, p.z - lastAnchor.z) : 0
-        if (horiz >= 0.75) { lastAnchor = p.clone(); lastMoveAt = Date.now(); return }
-        if (!this.inWater()) { lastMoveAt = Date.now(); lastAnchor = p.clone(); return }
+        if (horiz >= 0.75) { lastAnchor = p.clone(); lastMoveAt = Date.now(); waterStage = 0; return }
+        if (!this.inWater()) { lastMoveAt = Date.now(); lastAnchor = p.clone(); waterStage = 0; return }
         const idleMs = Date.now() - lastMoveAt
-        if ((this.bot.oxygenLevel ?? 20) < 15) {
+        const headInWater = this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) === 'water'
+        if ((this.bot.oxygenLevel ?? 20) < 15 || headInWater) {
           try { this.bot.setControlState('jump', true) } catch {}
         }
-        if (idleMs >= 3000) {
-          if (!waterNudged && goalPos) {
-            waterNudged = true
-            lastMoveAt = Date.now()
-            try {
-              this.bot.setControlState('jump', true)
-              this.bot.setControlState('forward', true)
-              this.bot.lookAt(v3([goalPos[0] + 0.5, p.y + 1.6, goalPos[2] + 0.5]), true).catch(() => {})
-              nudgeTimer = setTimeout(() => {
-                if (done) return
-                try {
-                  if ((this.bot.oxygenLevel ?? 20) >= 16) this.bot.setControlState('jump', false)
-                  this.bot.setControlState('forward', false)
-                } catch {}
-              }, 850)
-            } catch {}
-          } else {
-            onErr(new Error('stuck_in_water'))
-            try { this.bot.pathfinder.stop(); this.bot.setControlState('jump', false); this.bot.setControlState('forward', false) } catch {}
-            resolve()
-          }
+        if (idleMs < 2500) return
+        const dx = goalPos ? (goalPos[0] + 0.5 - p.x) : 0
+        const dz = goalPos ? (goalPos[2] + 0.5 - p.z) : -1
+        const len = Math.max(Math.hypot(dx, dz), 0.01)
+        const [ux, uz] = [dx / len, dz / len]
+        // Stage 0: swim_up burst to clear submerged overhangs/ledges
+        if (waterStage === 0 && headInWater) {
+          waterStage = 1
+          lastMoveAt = Date.now()
+          this.log({ water_escape: 'swim_up', me: this.me(), oxygen: this.bot.oxygenLevel ?? 20 })
+          try {
+            this.bot.setControlState('jump', true)
+            nudgeTimer = setTimeout(() => {
+              if (done) return
+              try {
+                if ((this.bot.oxygenLevel ?? 20) >= 16 && this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) !== 'water') {
+                  this.bot.setControlState('jump', false)
+                }
+              } catch {}
+            }, 900)
+          } catch {}
+          return
         }
+        // Stages 1..3: forward toward goal, then perpendicular shore-escape angles (+90°, -90°)
+        const escapeAngles = [0, Math.PI / 2, -Math.PI / 2]
+        const idx = waterStage === 0 ? 0 : waterStage - 1
+        if (idx < escapeAngles.length) {
+          const ang = escapeAngles[idx]
+          const c = Math.cos(ang), s = Math.sin(ang)
+          const ex = ux * c - uz * s
+          const ez = ux * s + uz * c
+          waterStage = idx + 2
+          lastMoveAt = Date.now()
+          this.log({ water_escape: idx === 0 ? 'goal_nudge' : (ang > 0 ? 'shore_left' : 'shore_right'), stage: idx, me: this.me() })
+          try {
+            this.bot.setControlState('jump', true)
+            this.bot.setControlState('forward', true)
+            this.bot.lookAt(v3([p.x + ex * 4, p.y + 1.6, p.z + ez * 4]), true).catch(() => {})
+            nudgeTimer = setTimeout(() => {
+              if (done) return
+              try {
+                if ((this.bot.oxygenLevel ?? 20) >= 16) this.bot.setControlState('jump', false)
+                this.bot.setControlState('forward', false)
+              } catch {}
+            }, 900)
+          } catch {}
+          return
+        }
+        onErr(new Error('stuck_in_water'))
+        try { this.bot.pathfinder.stop(); this.bot.setControlState('jump', false); this.bot.setControlState('forward', false) } catch {}
+        resolve()
       }, 500)
     })
     try {
@@ -1064,7 +1095,12 @@ class Executor {
       }
     }
     if (dropMisses > 0 && lastMiss) {
-      fail('unreachable', `drop_uncollected: ${lastMiss.expected.join('/')} from ${lastMiss.block} (${dropMisses}/${n} uncollected)`)
+      const detail = `drop_uncollected: ${lastMiss.expected.join('/')} from ${lastMiss.block} (collected ${this.progress}/${n}, ${dropMisses}/${n} uncollected)`
+      if (this.progress > 0) {
+        this.events.push(`partial_mine ${this.progress}/${n} uncollected=${dropMisses}`)
+        fail('unreachable', detail)
+      }
+      fail('unreachable', detail)
     }
   }
 
@@ -1440,7 +1476,9 @@ class Executor {
     if (need > 0) n = Math.max(Math.floor(n - need), 0)
     const st = verb === 'blast' ? 'blast_furnace' : verb === 'smoke' ? 'smoker' : 'furnace'
     const pos = await this.station([st])
-    const fur = await this.bot.openFurnace(this.bot.blockAt(v3(pos)))
+    const furBlk = this.bot.blockAt(v3(pos))
+    if (!furBlk) fail('no_target_known', `${st} vanished at (${pos.join(',')})`)
+    const fur = await this.guard(this.bot.openFurnace(furBlk))
     try {
       const id = n => this.bot.registry.itemsByName[n].id
       for (const [f, k] of burn) await fur.putFuel(id(f), null, k)
@@ -1558,15 +1596,25 @@ class Executor {
       : Math.min(300, Math.max(60, this.activeExpectWithin ?? 60))
     const buildDeadlineMs = Date.now() + timeoutSec * 1000
     let total = 0
-    {
-      let p0 = null
-      for (const [l, b] of bp.cells) {
-        const q = B.toWorld(l, bp.size, at, facing)
-        const upper = p0 && p0[1] === b && pkey(p0[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
-        p0 = [q, b]
-        if (!upper && !D.isAir(b) && D.items.has(b)) total++
-      }
+    const planned = []
+    let prev = null
+    for (const [l, b] of bp.cells) {
+      const q = B.toWorld(l, bp.size, at, facing)
+      const upper = prev && prev[1] === b && pkey(prev[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
+      prev = [q, b]
+      if (upper) continue
+      const isAirTarget = D.isAir(b)
+      const it = !isAirTarget && D.items.has(b) ? b : null
+      planned.push({ l, b, q, isAirTarget, it })
+      if (it) total++
     }
+    // Bottom-up layer sort: clear air before solid placements within each Y level so foundations/walls precede roofs (>4.5m)
+    planned.sort((p, q) =>
+      (p.q[1] - q.q[1]) ||
+      ((p.isAirTarget ? 0 : 1) - (q.isAirTarget ? 0 : 1)) ||
+      (p.q[2] - q.q[2]) ||
+      (p.q[0] - q.q[0])
+    )
     let placedOk = 0
     let blocked = 0
     const buildBreakdown = () => {
@@ -1576,15 +1624,9 @@ class Executor {
       if (miss.length) parts.push(`missing ${miss.join(', ')}`)
       return { parts, miss }
     }
-    let prev = null
-    for (const [l, b] of bp.cells) {
+    for (const cell of planned) {
       this.check()
-      const q = B.toWorld(l, bp.size, at, facing)
-      const upper = prev && prev[1] === b && pkey(prev[0]) === pkey([q[0], q[1] - 1, q[2]]) && b.endsWith('_door')
-      prev = [q, b]
-      if (upper) continue
-      const isAirTarget = D.isAir(b)
-      const it = !isAirTarget && D.items.has(b) ? b : null
+      const { b, q, isAirTarget, it } = cell
       if (Date.now() > buildDeadlineMs) {
         const { parts } = buildBreakdown()
         fail('timeout', `build ${name} exceeded ${timeoutSec}s (${parts.join(', ')})`)
@@ -1611,7 +1653,14 @@ class Executor {
       }
       if (!this.count1(it)) { missing.set(it, (missing.get(it) || 0) + 1); continue }
       const me = this.me()
-      if (pkey(q) === pkey(me) || pkey(q) === pkey([me[0], me[1] + 1, me[2]])) {
+      // High roof reachability (>4.5m): try stepping onto a nearby elevated placed/solid ledge first
+      if (q[1] - me[1] > 4) {
+        try { await this.goto([q[0], q[1] - 2, q[2]], 3.5, { allowDigFallback: false }) } catch (e) {
+          if (!(e instanceof Halt && e.kind === 'fail')) throw e
+        }
+      }
+      const me2 = this.me()
+      if (pkey(q) === pkey(me2) || pkey(q) === pkey([me2[0], me2[1] + 1, me2[2]])) {
         try { await this.gotoXZ(q[0] + 2, q[2] + 2, 1) } catch (e) { if (!(e instanceof Halt && e.kind === 'fail')) throw e }
       }
       try { await this.placeAt(q, it) } catch (e) {
@@ -2163,7 +2212,9 @@ class Executor {
       if (k > (['liquid', 'resource'].includes(kind) ? 1 : 3)) continue
       const rep = kind === 'tree' ? members.reduce((x, y) => y[1] < x[1] ? y : x) : members.reduce((x, y) => bdist(y, me) < bdist(x, me) ? y : x)
       if (b === 'chest') this.addChest(rep)
-      groups.push([score, bdist(rep, me), rep, b, kind === 'liquid' ? 1 : members.length, kind])
+      // Prioritize reachable same-level blocks (|dy|<=6) over buried/cliff blocks in <obs>
+      const dyPenalty = Math.abs(rep[1] - me[1]) > 6 ? 35 : 0
+      groups.push([score - dyPenalty, bdist(rep, me), rep, b, kind === 'liquid' ? 1 : members.length, kind])
     }
     groups.sort((x, y) => y[0] - x[0] || x[1] - y[1])
     groups.length = Math.min(groups.length, maxBlocks)

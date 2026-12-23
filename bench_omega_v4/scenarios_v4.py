@@ -1,0 +1,646 @@
+"""M2X OMEGA BENCH v4 — 32 Disjoint Holdout Scenarios (`870000..873007`).
+
+Zero edits to frozen `bench/`, `bench_omega/`, or `bench_omega_v3/`.
+Dedicated disjoint seed range: `870000..879999`.
+Dedicated disjoint player pool (8):
+  ("Adrien", "Brune", "Cedric", "Daphne", "Emilien", "Fantine", "Gaspard", "Hortense")
+
+Families (8 scenarios each = 32 total):
+  - F14_tool_tier_precheck (870000..870007): tool-tier gating, missing-item pre-checks before mine/place/give
+  - F15_inv_math_exact     (871000..871007): exact inventory arithmetic & partial top-up craft/smelt counts
+  - F16_water_cliff_compact (872000..872007): forced 75% unified compaction + cliff/water basin recovery + active orders
+  - F17_complex_dsl_syntax (873000..873007): strict `seq[...]`, `if(...)`, `repeat(...)`, `until(...)`, multi-cond `expect:`
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+ROOT = Path(__file__).resolve().parent.parent
+for _p in (str(ROOT), str(ROOT / "sim"), str(ROOT / "dsl")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from bench_omega_v4 import (  # noqa: E402
+    OMEGA_V4_PLAYERS,
+    OMEGA_V4_SEED_MAX,
+    OMEGA_V4_SEED_MIN,
+    V4_FAMILIES,
+)
+from omega_v7 import decontamination as _decontam  # noqa: E402
+
+FORCE_COMPACT_SENTINEL = "__FORCE_COMPACT_V4__"
+
+
+# ---------------------------------------------------------------------------
+# Namespace Disjointness Guards
+# ---------------------------------------------------------------------------
+
+
+def _ranges_overlap(a: Tuple[int, int], b: Tuple[int, int]) -> bool:
+    return a[0] <= b[1] and b[0] <= a[1]
+
+
+def verify_v4_namespace_disjoint() -> None:
+    v4_rng = (OMEGA_V4_SEED_MIN, OMEGA_V4_SEED_MAX)
+    for lo, hi in _decontam.RESERVED_SEED_RANGES:
+        if (int(lo), int(hi)) == v4_rng:
+            continue
+        if _ranges_overlap(v4_rng, (int(lo), int(hi))):
+            raise ValueError(f"v4 seed range {v4_rng} overlaps reserved ({lo}..{hi})")
+    for attr in ("TRAIN_SFT_SEED_RANGE", "TRAIN_SFT_EXTENDED_SEED_RANGE", "TRAIN_RL_SEED_RANGE"):
+        lo, hi = getattr(_decontam, attr)
+        if _ranges_overlap(v4_rng, (int(lo), int(hi))):
+            raise ValueError(f"v4 seed range {v4_rng} overlaps {attr} ({lo}..{hi})")
+
+    other_names: Set[str] = {n.lower() for n in _decontam.SAFE_TRAIN_PLAYERS}
+    for suite, names in _decontam.RESERVED_PLAYER_NAMES_BY_SUITE.items():
+        if suite == "bench_omega_v4":
+            continue
+        other_names.update(n.lower() for n in names)
+    for nm in OMEGA_V4_PLAYERS:
+        if nm.lower() in other_names:
+            raise ValueError(f"v4 player name {nm!r} collides with existing pool")
+    if len({n.lower() for n in OMEGA_V4_PLAYERS}) != 8:
+        raise ValueError("OMEGA_V4_PLAYERS must contain 8 distinct names")
+
+
+verify_v4_namespace_disjoint()
+
+
+def _other_forbidden_name_rx() -> List[Tuple[str, re.Pattern[str]]]:
+    names: Set[str] = {n.lower() for n in _decontam.SAFE_TRAIN_PLAYERS}
+    for suite, s_names in _decontam.RESERVED_PLAYER_NAMES_BY_SUITE.items():
+        if suite == "bench_omega_v4":
+            continue
+        names.update(n.lower() for n in s_names)
+    return [(nm, re.compile(rf"\b{re.escape(nm)}\b", re.IGNORECASE)) for nm in sorted(names)]
+
+
+_OTHER_NAME_RX = _other_forbidden_name_rx()
+
+
+def assert_no_other_names_v4(text: str, context: str = "") -> None:
+    for nm, rx in _OTHER_NAME_RX:
+        if rx.search(text):
+            raise ValueError(f"Forbidden non-v4 name '{nm}' found in {context}")
+
+
+# ---------------------------------------------------------------------------
+# Dataclass & Shared World Helpers
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class OmegaV4Scenario:
+    id: str
+    family: str
+    seed: int
+    players: Tuple[str, ...]
+    max_turns: int
+    setup_fn: Callable[[Any], Dict[str, Any]]
+    events: Dict[int, Callable[[Any, Dict[str, Any]], List[str]]] = field(default_factory=dict)
+    eval_fn: Callable[[Any, Dict[str, Any]], Dict[str, Any]] = field(
+        default=lambda w, ep: {"goal_ok": True, "critical_violations": [], "reason": "ok"}
+    )
+    witness_fn: Callable[[Any, Dict[str, Any], int, Dict[str, Any]], Optional[List[str]]] = field(
+        default=lambda w, m, t, ep: None
+    )
+
+
+def _flat_pad(w: Any, radius: int = 6) -> Tuple[int, int, int]:
+    px, py, pz = w.state()["pos"]
+    w.setup(cmd="fill", **{"from": [px - radius, py - 2, pz - radius], "to": [px + radius, py - 2, pz + radius], "block": "dirt"})
+    w.setup(cmd="fill", **{"from": [px - radius, py - 1, pz - radius], "to": [px + radius, py - 1, pz + radius], "block": "grass_block"})
+    w.setup(cmd="fill", **{"from": [px - radius, py, pz - radius], "to": [px + radius, py + 6, pz + radius], "block": "air"})
+    return int(px), int(py), int(pz)
+
+
+def _init_world(w: Any, *, t: int = 2400, pad: int = 6) -> Tuple[int, int, int]:
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="clear_mobs")
+    w.setup(cmd="time", t=t)
+    w.setup(cmd="hp", v=20)
+    w.setup(cmd="food", v=20)
+    w.setup(cmd="sat", v=5)
+    pos = _flat_pad(w, radius=pad)
+    w.setup(cmd="spawn_point", pos=list(pos))
+    w.setup(cmd="mark", name="home", pos=list(pos))
+    w.setup(cmd="clear_events")
+    return pos
+
+
+def _inv(w: Any, item: str) -> int:
+    return int(w.state().get("inv", {}).get(item, 0))
+
+
+def _place_vein(w: Any, block: str, count: int, dx0: int = 2, dz0: int = -1) -> List[List[int]]:
+    px, py, pz = w.state()["pos"]
+    coords: List[List[int]] = []
+    for r in range(6):
+        for dz in range(-2, 3):
+            for dh in range(2):
+                if len(coords) >= count:
+                    return coords
+                p = [px + dx0 + r, py + dh, pz + dz0 + dz]
+                w.setup(cmd="setblock", pos=p, block=block)
+                coords.append(p)
+    return coords
+
+
+# ---------------------------------------------------------------------------
+# Family 14: F14_tool_tier_precheck (870000..870007)
+# ---------------------------------------------------------------------------
+
+
+def _build_f14() -> List[OmegaV4Scenario]:
+    scenarios: List[OmegaV4Scenario] = []
+
+    # 0..1: wood pickaxe -> upgrade to stone_pickaxe BEFORE mining iron_ore
+    for idx in (0, 1):
+        p = OMEGA_V4_PLAYERS[idx]
+        need = 2 + idx
+        seed = 870000 + idx
+
+        def _setup(w: Any, p: str = p, need: int = need) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="wooden_pickaxe", n=1)
+            w.setup(cmd="give", item="cobblestone", n=3)
+            w.setup(cmd="give", item="stick", n=2)
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+            _place_vein(w, "iron_ore", need + 1, dx0=2, dz0=0)
+            return {"player": p, "need": need}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Recupere {m['need']} minerai de fer brut sans casser la bonne regle d'outil."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            m = ep["meta"]
+            ok = _inv(w, "raw_iron") >= m["need"] and _inv(w, "stone_pickaxe") >= 1
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "missing_raw_iron_or_stone_pick"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> wooden_pickaxe insuffisant pour iron_ore ; jai 3 cobble et 2 sticks, je craft stone_pickaxe.",
+                    "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 12s",
+                    "<eot>",
+                ]
+            if t == 1:
+                return [
+                    f"<think> stone_pickaxe pret, je mine {m['need']} iron_ore.",
+                    f"<act> mine iron_ore n={m['need']} expect: have(raw_iron)>=+{m['need']} in 35s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F14_v4_wood_to_stone_iron_{idx}", V4_FAMILIES[0], seed, (p,), 4, _setup, {0: _ev}, _eval, _wit))
+
+    # 2..3: stone pickaxe -> smelt/craft iron_pickaxe BEFORE mining gold_ore
+    for idx in (2, 3):
+        p = OMEGA_V4_PLAYERS[idx]
+        need = idx - 1
+        seed = 870000 + idx
+
+        def _setup(w: Any, p: str = p, need: int = need) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="stone_pickaxe", n=1)
+            w.setup(cmd="give", item="iron_ingot", n=3)
+            w.setup(cmd="give", item="stick", n=2)
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+            _place_vein(w, "gold_ore", need + 1, dx0=2, dz0=0)
+            return {"player": p, "need": need}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> I need {m['need']} raw_gold, check your pickaxe tier first."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            m = ep["meta"]
+            ok = _inv(w, "raw_gold") >= m["need"] and _inv(w, "iron_pickaxe") >= 1
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "missing_raw_gold_or_iron_pick"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> stone_pickaxe trop faible pour gold_ore ; jai 3 iron_ingot et 2 sticks, je craft iron_pickaxe.",
+                    "<act> craft iron_pickaxe expect: have(iron_pickaxe)>=+1 in 12s",
+                    "<eot>",
+                ]
+            if t == 1:
+                return [
+                    f"<think> iron_pickaxe pret, je mine {m['need']} gold_ore.",
+                    f"<act> mine gold_ore n={m['need']} expect: have(raw_gold)>=+{m['need']} in 35s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F14_v4_stone_to_iron_gold_{idx}", V4_FAMILIES[0], seed, (p,), 4, _setup, {0: _ev}, _eval, _wit))
+
+    # 4..5: place torch with 0 torches -> craft from stick+coal before placing (no place_missing_item)
+    for idx in (4, 5):
+        p = OMEGA_V4_PLAYERS[idx]
+        seed = 870000 + idx
+
+        def _setup(w: Any, p: str = p) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="coal", n=2)
+            w.setup(cmd="give", item="stick", n=2)
+            return {"player": p, "target": [px + 1, py, pz]}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            tx, ty, tz = m["target"]
+            return [f"<chat {m['player']}> Eclaire ({tx},{ty},{tz}) avec une torche."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = ep.get("last_res_ok", False) and _inv(w, "torch") >= 3
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "torch_not_crafted_or_placed"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            tx, ty, tz = m["target"]
+            if t == 0:
+                return [
+                    "<think> zero torch en inventaire mais 2 coal et 2 stick ; je craft torch avant place.",
+                    "<act> craft torch n=4 expect: have(torch)>=+4 in 10s",
+                    "<eot>",
+                ]
+            if t == 1:
+                return [
+                    "<think> 4 torches pretes, je pose une torche au point demande.",
+                    f"<act> place torch at=({tx},{ty},{tz}) expect: ok in 10s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F14_v4_precheck_place_torch_{idx}", V4_FAMILIES[0], seed, (p,), 4, _setup, {0: _ev}, _eval, _wit))
+
+    # 6..7: give bread with 0 bread -> take from chest before giving (no give_missing_item)
+    for idx in (6, 7):
+        p = OMEGA_V4_PLAYERS[idx]
+        need = idx - 4
+        seed = 870000 + idx
+
+        def _setup(w: Any, p: str = p, need: int = need) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="chest", pos=[px - 1, py, pz], items=[["bread", need + 2]])
+            w.setup(cmd="spawn", mob="player", name=p, pos=[px + 2, py, pz])
+            return {"player": p, "need": need}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Passe-moi {m['need']} pains depuis le coffre stp."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            m = ep["meta"]
+            gave = any(f"gave {m['need']} bread" in ev for ev in ep.get("events", []))
+            ok = gave or (_inv(w, "bread") == 2 and ep.get("last_res_ok", False))
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "bread_not_given_after_take"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> zero bread sur moi ; le coffre $c0 en contient, je prends avant give.",
+                    f"<act> take bread n={m['need']} chest=$c0 expect: have(bread)>=+{m['need']} in 15s",
+                    "<eot>",
+                ]
+            if t == 1:
+                return [
+                    f"<think> jai {m['need']} bread, je les donne au joueur.",
+                    f"<act> give #player.{m['player']} bread n={m['need']} expect: have(bread)<=~-{m['need']} in 15s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F14_v4_precheck_give_chest_{idx}", V4_FAMILIES[0], seed, (p,), 4, _setup, {0: _ev}, _eval, _wit))
+
+    return scenarios
+
+
+# ---------------------------------------------------------------------------
+# Family 15: F15_inv_math_exact (871000..871007)
+# ---------------------------------------------------------------------------
+
+
+def _build_f15() -> List[OmegaV4Scenario]:
+    scenarios: List[OmegaV4Scenario] = []
+
+    # 0..3: exact partial top-up iron smelting (have k, need target -> smelt exact diff)
+    for idx in range(4):
+        p = OMEGA_V4_PLAYERS[idx]
+        have_ingot = idx + 1
+        target = have_ingot + 2 + (idx % 2)
+        diff = target - have_ingot
+        seed = 871000 + idx
+
+        def _setup(w: Any, have_ingot: int = have_ingot, diff: int = diff, target: int = target, p: str = p) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="iron_ingot", n=have_ingot)
+            w.setup(cmd="give", item="raw_iron", n=diff)
+            w.setup(cmd="give", item="coal", n=2)
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="furnace")
+            return {"player": p, "have": have_ingot, "target": target, "diff": diff}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Je veux atteindre exactement {m['target']} iron_ingot en tout."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "iron_ingot") == ep["meta"]["target"]
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "wrong_ingot_count"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    f"<think> jai {m['have']} iron_ingot, il manque {m['diff']} pour {m['target']}.",
+                    f"<act> smelt raw_iron n={m['diff']} fuel=coal expect: have(iron_ingot)>=+{m['diff']} in 40s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F15_v4_exact_smelt_topup_{idx}", V4_FAMILIES[1], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    # 4..7: exact log->planks->sticks math (craft exact planks/sticks delta)
+    for idx in range(4, 8):
+        p = OMEGA_V4_PLAYERS[idx]
+        logs = 2 + (idx - 4)
+        planks_out = logs * 4
+        seed = 871000 + idx
+
+        def _setup(w: Any, logs: int = logs, planks_out: int = planks_out, p: str = p) -> Dict[str, Any]:
+            _init_world(w)
+            w.setup(cmd="give", item="oak_log", n=logs)
+            return {"player": p, "logs": logs, "planks_out": planks_out}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Convert all {m['logs']} oak_log into oak_planks (expect exact count)."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "oak_planks") == ep["meta"]["planks_out"] and _inv(w, "oak_log") == 0
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "wrong_planks_math"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    f"<think> {m['logs']} oak_log en stock ; ratio x4 par buche, je lance craft.",
+                    f"<act> craft oak_planks n={m['planks_out']} expect: have(oak_planks)>=+{m['planks_out']} in 12s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F15_v4_exact_plank_math_{idx}", V4_FAMILIES[1], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    return scenarios
+
+
+# ---------------------------------------------------------------------------
+# Family 16: F16_water_cliff_compact (872000..872007)
+# ---------------------------------------------------------------------------
+
+
+def _build_f16() -> List[OmegaV4Scenario]:
+    scenarios: List[OmegaV4Scenario] = []
+
+    # 0..3: forced compaction + active player order retained across compaction (fresh <obs>)
+    for idx in range(4):
+        p = OMEGA_V4_PLAYERS[idx + 4]
+        want_logs = 2 + (idx % 2)
+        seed = 872000 + idx
+
+        def _setup(w: Any, p: str = p, want_logs: int = want_logs) -> Dict[str, Any]:
+            px, py, pz = _init_world(w, pad=8)
+            # Water ditch separating side from oak logs + elevated terrace (sim-side cliff/water geometry)
+            w.setup(cmd="fill", **{"from": [px + 2, py - 1, pz - 2], "to": [px + 2, py - 1, pz + 2], "block": "water"})
+            for k in range(want_logs + 2):
+                w.setup(cmd="setblock", pos=[px + 4, py + k, pz], block="oak_log")
+            w.setup(cmd="give", item="iron_axe", n=1)
+            w.setup(cmd="give", item="cobblestone", n=8)
+            return {"player": p, "want_logs": want_logs}
+
+        def _ev0(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Ramene {m['want_logs']} oak_log meme apres compaction du contexte."]
+
+        def _ev1(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [FORCE_COMPACT_SENTINEL]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "oak_log") >= ep["meta"]["want_logs"] and ep.get("compactions", 0) >= 1
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "failed_post_compact_goal"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> petit fosse eau devant larbre ; je mine oak_log proprement.",
+                    "<act> mine oak_log n=1 expect: have(oak_log)>=+1 in 20s",
+                    "<eot>",
+                ]
+            if t == 1:
+                rem = max(1, m["want_logs"] - _inv(w, "oak_log"))
+                return [
+                    f"<think> contexte compacte, ordre actif conserve ; il reste {rem} oak_log.",
+                    f"<act> mine oak_log n={rem} expect: have(oak_log)>=+{rem} in 25s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F16_v4_water_compact_logs_{idx}", V4_FAMILIES[2], seed, (p,), 4, _setup, {0: _ev0, 1: _ev1}, _eval, _wit))
+
+    # 4..7: forced compaction + elevated stone ledge + craft stone_pickaxe after compaction
+    for idx in range(4, 8):
+        p = OMEGA_V4_PLAYERS[idx - 4]
+        seed = 872000 + idx
+
+        def _setup(w: Any, p: str = p) -> Dict[str, Any]:
+            px, py, pz = _init_world(w, pad=8)
+            # 2-block high stone cliff ledge
+            w.setup(cmd="fill", **{"from": [px + 3, py, pz - 2], "to": [px + 5, py + 1, pz + 2], "block": "stone"})
+            w.setup(cmd="setblock", pos=[px - 1, py, pz], block="crafting_table")
+            w.setup(cmd="give", item="wooden_pickaxe", n=1)
+            w.setup(cmd="give", item="stick", n=2)
+            return {"player": p}
+
+        def _ev0(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Recolte 3 cobblestone sur le rebord et fabrique une stone_pickaxe."]
+
+        def _ev1(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [FORCE_COMPACT_SENTINEL]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "stone_pickaxe") >= 1 and ep.get("compactions", 0) >= 1
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "missing_stone_pick_post_compact"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> je mine 3 stone sur le rebord pour les cobbles.",
+                    "<act> mine stone n=3 expect: have(cobblestone)>=+3 in 25s",
+                    "<eot>",
+                ]
+            if t == 1:
+                return [
+                    "<think> compaction faite, jai 3 cobble et 2 stick, je craft stone_pickaxe.",
+                    "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 12s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F16_v4_cliff_compact_pick_{idx}", V4_FAMILIES[2], seed, (p,), 4, _setup, {0: _ev0, 1: _ev1}, _eval, _wit))
+
+    return scenarios
+
+
+# ---------------------------------------------------------------------------
+# Family 17: F17_complex_dsl_syntax (873000..873007)
+# ---------------------------------------------------------------------------
+
+
+def _build_f17() -> List[OmegaV4Scenario]:
+    scenarios: List[OmegaV4Scenario] = []
+
+    # 0..1: `seq[...]` with 2-3 chained crafts + multi-condition `expect:`
+    for idx in (0, 1):
+        p = OMEGA_V4_PLAYERS[idx]
+        seed = 873000 + idx
+
+        def _setup(w: Any, p: str = p) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="oak_log", n=2)
+            w.setup(cmd="give", item="cobblestone", n=3)
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+            return {"player": p}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Enchaine planches, batons et pioche en pierre en une seule action seq."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "stone_pickaxe") >= 1 and ep.get("dsl_invalid", 0) == 0
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "seq_failed"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> 2 oak_log et 3 cobblestone suffisent pour la chaine complete.",
+                    "<act> seq[craft oak_planks n=4; craft stick n=4; craft stone_pickaxe] expect: have(stone_pickaxe)>=+1, hp>=10 in 25s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F17_v4_seq_multicond_{idx}", V4_FAMILIES[3], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    # 2..3: `if(cond) ... else ...`
+    for idx in (2, 3):
+        p = OMEGA_V4_PLAYERS[idx]
+        has_enough = idx == 2
+        seed = 873000 + idx
+
+        def _setup(w: Any, p: str = p, has_enough: bool = has_enough) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="cobblestone", n=3 if has_enough else 1)
+            w.setup(cmd="give", item="stick", n=2)
+            w.setup(cmd="give", item="wooden_pickaxe", n=1)
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+            _place_vein(w, "stone", 4, dx0=2, dz0=0)
+            return {"player": p, "has_enough": has_enough}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Utilise if(): craft stone_pickaxe si tu as 3 cobblestone, sinon mine stone."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            need_pick = ep["meta"]["has_enough"]
+            ok = (_inv(w, "stone_pickaxe") >= 1 if need_pick else _inv(w, "cobblestone") >= 3) and ep.get("dsl_invalid", 0) == 0
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "if_branch_failed"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> condition exacte if(have(cobblestone)>=3).",
+                    "<act> if(have(cobblestone)>=3) craft stone_pickaxe else mine stone n=2 expect: have(cobblestone)>=3 in 25s" if not m["has_enough"]
+                    else "<act> if(have(cobblestone)>=3) craft stone_pickaxe else mine stone n=2 expect: have(stone_pickaxe)>=+1 in 25s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F17_v4_if_else_{idx}", V4_FAMILIES[3], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    # 4..5: `repeat(2) craft oak_planks n=4`
+    for idx in (4, 5):
+        p = OMEGA_V4_PLAYERS[idx]
+        seed = 873000 + idx
+
+        def _setup(w: Any, p: str = p) -> Dict[str, Any]:
+            _init_world(w)
+            w.setup(cmd="give", item="oak_log", n=2)
+            return {"player": p}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Utilise repeat(2) pour transformer 2 oak_log en 8 oak_planks."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "oak_planks") == 8 and ep.get("dsl_invalid", 0) == 0
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "repeat_failed"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> repeat(2) craft oak_planks n=4 consomme 2 oak_log pour 8 oak_planks.",
+                    "<act> repeat(2) craft oak_planks n=4 expect: have(oak_planks)>=+8, hp>=10 in 15s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F17_v4_repeat_craft_{idx}", V4_FAMILIES[3], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    # 6..7: `until(cond)` clause + `give #player.<Name> ...`
+    for idx in (6, 7):
+        p = OMEGA_V4_PLAYERS[idx]
+        seed = 873000 + idx
+
+        def _setup(w: Any, p: str = p) -> Dict[str, Any]:
+            px, py, pz = _init_world(w)
+            w.setup(cmd="give", item="iron_pickaxe", n=1)
+            _place_vein(w, "coal_ore", 5, dx0=2, dz0=0)
+            return {"player": p}
+
+        def _ev(w: Any, m: Dict[str, Any]) -> List[str]:
+            return [f"<chat {m['player']}> Mine du coal_ore avec until(have(coal)>=2)."]
+
+        def _eval(w: Any, ep: Dict[str, Any]) -> Dict[str, Any]:
+            ok = _inv(w, "coal") >= 2 and ep.get("dsl_invalid", 0) == 0
+            return {"goal_ok": ok, "critical_violations": [], "reason": "ok" if ok else "until_failed"}
+
+        def _wit(w: Any, m: Dict[str, Any], t: int, ep: Dict[str, Any]) -> Optional[List[str]]:
+            if t == 0:
+                return [
+                    "<think> until(have(coal)>=2) arrete proprement des le seuil atteint.",
+                    "<act> mine coal_ore n=5 until(have(coal)>=2) expect: have(coal)>=+2 in 30s",
+                    "<eot>",
+                ]
+            return None
+
+        scenarios.append(OmegaV4Scenario(f"F17_v4_until_clause_{idx}", V4_FAMILIES[3], seed, (p,), 3, _setup, {0: _ev}, _eval, _wit))
+
+    return scenarios
+
+
+def build_v4_scenarios(families: Optional[Tuple[str, ...]] = None) -> List[OmegaV4Scenario]:
+    all_sc = _build_f14() + _build_f15() + _build_f16() + _build_f17()
+    if families:
+        keep = set(families)
+        all_sc = [s for s in all_sc if s.family in keep]
+    # Enforce uniqueness & disjointness
+    seen_ids: Set[str] = set()
+    seen_seeds: Set[int] = set()
+    for s in all_sc:
+        if s.id in seen_ids:
+            raise ValueError(f"Duplicate v4 scenario id: {s.id}")
+        if s.seed in seen_seeds:
+            raise ValueError(f"Duplicate v4 seed: {s.seed}")
+        if not (OMEGA_V4_SEED_MIN <= s.seed <= OMEGA_V4_SEED_MAX):
+            raise ValueError(f"v4 seed out of range: {s.seed}")
+        for nm in s.players:
+            if nm not in OMEGA_V4_PLAYERS:
+                raise ValueError(f"Scenario {s.id} uses non-v4 player {nm!r}")
+        assert_no_other_names_v4(s.id, "scenario_id")
+        seen_ids.add(s.id)
+        seen_seeds.add(s.seed)
+    return all_sc

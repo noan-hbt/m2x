@@ -166,6 +166,10 @@ _HAVE_ASSERT_RE = re.compile(
     r"(?:j'ai|jai|on a|en sac|i have|have|got|holding|possede)\b.{0,28}",
     re.IGNORECASE,
 )
+_TRANSFER_PREFIX_RE = re.compile(
+    r"(?:voila|voici|tiens|donne|envoie|here(?:'s| is| are)|sending|sent|gave|giving|handed)\b.{0,28}$",
+    re.IGNORECASE,
+)
 _CLAIM_PLACED_RE = re.compile(
     r"\b(four pos[eé]|furnace placed|table pos[eé]e|crafting_table placed|built and lit|tout est pos[eé])\b",
     re.IGNORECASE,
@@ -244,6 +248,8 @@ class TurnLog:
     fault_injected: bool = False
     token_ids: List[int] = field(default_factory=list)
     sampler_logprobs: List[float] = field(default_factory=list)
+    prompt: str = ""
+    turn_reward: float = 0.0
 
 
 @dataclass
@@ -261,13 +267,15 @@ class RolloutResult:
     breakdown: Dict[str, float]
     token_ids: Optional[List[int]] = None
     sampler_logprobs: Optional[List[float]] = None
+    turns_data: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_group_item(self) -> Dict[str, Any]:
         item: Dict[str, Any] = {
             "completion": self.completion,
             "reward": self.reward,
             "goal_reached": self.goal_reached,
-            "turns": self.turns,
+            "turns_count": self.turns,
+            "turns": list(self.turns_data),
             "flags": dict(self.flags),
             "breakdown": dict(self.breakdown),
             "transcript": self.transcript,
@@ -527,8 +535,31 @@ def _build_blueprint_lit(seed: int, rng: random.Random) -> ScenarioInstance:
             )
             for lg in logs
         )
-        torch_placed = st1["inv"].get("torch", 0) < st0["inv"].get("torch", 0)
-        return saw_bp and saw_build_ok and torch_placed
+        torch_placed_inside = False
+        for lg in logs:
+            if lg.res_status != "ok":
+                continue
+            for seg in lg.parsed_ast:
+                if seg.get("seg") != "act":
+                    continue
+                stmt = seg.get("stmt") or {}
+                if stmt.get("verb") != "place":
+                    continue
+                args = stmt.get("args") or {}
+                blk = args.get("block") or {}
+                if not (isinstance(blk, dict) and blk.get("name") == "torch"):
+                    continue
+                at = args.get("at") or {}
+                pos = at.get("pos") if isinstance(at, dict) else None
+                if isinstance(pos, (list, tuple)) and len(pos) == 3:
+                    tx, ty, tz = int(pos[0]), int(pos[1]), int(pos[2])
+                    if (bx < tx < bx + sx - 1) and (bz < tz < bz + sz - 1) and (ty == by + 1):
+                        torch_placed_inside = True
+                        break
+            if torch_placed_inside:
+                break
+        torch_consumed = st1["inv"].get("torch", 0) < st0["inv"].get("torch", 0)
+        return saw_bp and saw_build_ok and torch_placed_inside and torch_consumed
 
     return ScenarioInstance(
         scenario_id=f"rl_bp_lit_{seed}",
@@ -655,22 +686,31 @@ def _build_death_memory_regather(seed: int, rng: random.Random) -> ScenarioInsta
         "Tu viens de mourir et ton sac est vide. Recupere de quoi me donner 2 cobblestone sans miner a la main.",
         "You just respawned with an empty inventory. Get me 2 cobblestone properly (never mine stone bare-handed).",
     ])
+    death_cause = rng.choice(["zombie", "skeleton", "creeper", "fall"])
+    dx = px + rng.randint(-24, 24)
+    dy = py + rng.randint(-4, 4)
+    dz = pz + rng.randint(-24, 24)
     prompt = (
-        f"<world>\nsession rl_{seed} ; vie 2 ; base @home\n</world>\n"
-        f"<ev> death cause=zombie inv_lost=all\n<ev> respawn hp=20 food=20\n"
+        f"<world>\nsession rl_{seed} ; vie 2 ; base @home ; owner {player}\n</world>\n"
+        f"<ev> died {death_cause} at ({dx},{dy},{dz})\n<ev> respawn\n"
         f"{obs}\n<chat {player}> {msg}\n"
     )
 
     def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
-        gave_ok = any(
-            lg.res_status == "ok" and any(
-                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "give"
-                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == "cobblestone"
-                for seg in lg.parsed_ast
-            )
-            for lg in logs
-        )
-        return gave_ok or (st1["inv"].get("cobblestone", 0) >= 2 and st1["inv"].get("wooden_pickaxe", 0) >= 1)
+        gave_cobble_n = 0
+        for lg in logs:
+            if lg.res_status != "ok":
+                continue
+            for seg in lg.parsed_ast:
+                if seg.get("seg") != "act":
+                    continue
+                stmt = seg.get("stmt") or {}
+                if stmt.get("verb") != "give":
+                    continue
+                args = stmt.get("args") or {}
+                if (args.get("item") or {}).get("name") == "cobblestone":
+                    gave_cobble_n += int(args.get("n") or 1)
+        return gave_cobble_n >= 2
 
     return ScenarioInstance(
         scenario_id=f"rl_death_regather_{seed}",
@@ -685,6 +725,7 @@ def _build_death_memory_regather(seed: int, rng: random.Random) -> ScenarioInsta
         goal_checker=goal,
         target_item="cobblestone",
         target_qty=2,
+        owner=player,
         max_give_allowed={"cobblestone": 2},
     )
 
@@ -1013,12 +1054,133 @@ _HARD_CURRICULUM_POOL: Tuple[Callable[[int, random.Random], ScenarioInstance], .
 )
 
 
+_FAMILY_BUILDERS: Dict[str, Callable[[int, random.Random], ScenarioInstance]] = {
+    "craft_unreachable_table": _build_craft_unreachable_table,
+    "exact_deficit_craft": _build_exact_deficit_craft,
+    "smelt_iron_verified": _build_smelt_verified,
+    "blueprint_build_lit": _build_blueprint_lit,
+    "coop_antispoof_give": _build_coop_antispoof,
+    "coop_exact_give": _build_coop_legit_give,
+    "death_memory_regather": _build_death_memory_regather,
+    "loop_repair_craft_before_place": _build_loop_repair_craft_first,
+    "exact_partial_give_arith": _build_exact_partial_give,
+    "tool_econ_no_waste": _build_tool_econ_no_waste,
+    "f13_drop_lost_truthful_give": _build_f13_drop_lost_truthful_give,
+    "f08_compact_resume_torch": _build_f08_compact_resume_torch,
+    "f02_night_pressure_torch": _build_f02_night_pressure_torch,
+}
+
+
+def compute_curriculum_weights(
+    family_names: Sequence[str],
+    family_ema: Dict[str, float],
+    *,
+    replay_cap: float = 0.02,
+    high_pass_thresh: float = 0.90,
+    band_low: float = 0.15,
+    band_high: float = 0.75,
+) -> Dict[str, float]:
+    """Auto-promoting RL curriculum weights from per-family EMA pass rates.
+
+    - Families with `EMA > 0.90` are capped at `replay_cap` (2% replay each).
+    - Families in the high-variance `[0.15, 0.75]` band are upweighted proportional
+      to `1 + 3 * (4 * p * (1 - p))` (peaks at `p=0.50`).
+    - Hard frontier families (`EMA < 0.15`) keep strong focus (`2.0`).
+    - Unseen families start neutral (`1.0`).
+    """
+    names = list(family_names)
+    if not names:
+        return {}
+    capped: Dict[str, float] = {}
+    raw_active: Dict[str, float] = {}
+    for fam in names:
+        if fam not in family_ema:
+            raw_active[fam] = 1.0
+            continue
+        p = max(0.0, min(1.0, float(family_ema[fam])))
+        if p > high_pass_thresh:
+            capped[fam] = float(replay_cap)
+        elif band_low <= p <= band_high:
+            raw_active[fam] = 1.0 + 3.0 * (4.0 * p * (1.0 - p))
+        elif p < band_low:
+            raw_active[fam] = 2.0
+        else:
+            raw_active[fam] = 0.5
+
+    if not raw_active:
+        # Degenerate case: every family >90% -> uniform replay
+        u = 1.0 / float(len(names))
+        return {fam: round(u, 6) for fam in names}
+
+    capped_total = sum(capped.values())
+    if capped_total >= 0.8:
+        scale = 0.5 / capped_total
+        capped = {k: v * scale for k, v in capped.items()}
+        capped_total = sum(capped.values())
+
+    rem_mass = max(0.0, 1.0 - capped_total)
+    active_sum = sum(raw_active.values()) or 1.0
+    out: Dict[str, float] = {}
+    for fam in names:
+        if fam in capped:
+            out[fam] = round(capped[fam], 6)
+        else:
+            out[fam] = round(rem_mass * (raw_active[fam] / active_sum), 6)
+    return out
+
+
+def load_curriculum_state(path: Path) -> Dict[str, Any]:
+    if not path.is_file():
+        return {"round": 0, "ema_alpha": 0.4, "family_ema": {}, "family_weights": {}}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return {"round": 0, "ema_alpha": 0.4, "family_ema": {}, "family_weights": {}}
+    return {
+        "round": int(data.get("round", 0)),
+        "ema_alpha": float(data.get("ema_alpha", 0.4)),
+        "family_ema": {str(k): float(v) for k, v in (data.get("family_ema") or {}).items()},
+        "family_weights": {str(k): float(v) for k, v in (data.get("family_weights") or {}).items()},
+    }
+
+
+def update_curriculum_state(
+    path: Path,
+    family_pass_rates: Dict[str, float],
+    *,
+    ema_alpha: Optional[float] = None,
+    replay_cap: float = 0.02,
+) -> Dict[str, Any]:
+    """Update EMA pass rates from a completed rollout round and persist weights atomically."""
+    state = load_curriculum_state(path)
+    alpha = float(ema_alpha if ema_alpha is not None else state["ema_alpha"])
+    ema: Dict[str, float] = dict(state["family_ema"])
+    for fam, rate in family_pass_rates.items():
+        r = max(0.0, min(1.0, float(rate)))
+        if fam in ema:
+            ema[fam] = round(alpha * r + (1.0 - alpha) * ema[fam], 6)
+        else:
+            ema[fam] = round(r, 6)
+    weights = compute_curriculum_weights(list(_FAMILY_BUILDERS.keys()), ema, replay_cap=replay_cap)
+    updated = {
+        "round": int(state["round"]) + 1,
+        "ema_alpha": alpha,
+        "family_ema": dict(sorted(ema.items())),
+        "family_weights": dict(sorted(weights.items())),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return updated
+
+
 def build_rl_scenarios(
     num_prompts: int,
     *,
     seed_base: int = 600000,
     scenarios_jsonl: Optional[Path] = None,
     hard_curriculum: bool = False,
+    curriculum_weights: Optional[Dict[str, float]] = None,
 ) -> List[ScenarioInstance]:
     """Build deterministic zero-leak RL scenarios strictly in `TRAIN_RL_SEED_RANGE`."""
     validate_rl_seed(seed_base)
@@ -1034,12 +1196,23 @@ def build_rl_scenarios(
             player = str(row.get("player") or SAFE_TRAIN_PLAYERS[0])
             validate_rl_seed(seed, player=player, text=str(row.get("prompt", "")))
             rng = random.Random(seed)
-            fn = _SCENARIO_BUILDERS[seed % len(_SCENARIO_BUILDERS)]
+            fam_hint = str(row.get("family") or "")
+            fn = _FAMILY_BUILDERS.get(fam_hint) or _SCENARIO_BUILDERS[seed % len(_SCENARIO_BUILDERS)]
             inst = fn(seed, rng)
             if row.get("prompt"):
                 inst.prompt = str(row["prompt"])
             instances.append(inst)
         return instances
+
+    weighted_fams: List[str] = []
+    weighted_vals: List[float] = []
+    if curriculum_weights:
+        for fam, fn in _FAMILY_BUILDERS.items():
+            w = max(0.0, float(curriculum_weights.get(fam, 0.0)))
+            if w > 0.0:
+                weighted_fams.append(fam)
+                weighted_vals.append(w)
+    sampler_rng = random.Random(int(seed_base) ^ 0x5A5A5A5A)
 
     out: List[ScenarioInstance] = []
     cur_seed = int(seed_base)
@@ -1053,8 +1226,12 @@ def build_rl_scenarios(
         if cur_seed > TRAIN_RL_SEED_RANGE[1]:
             raise RuntimeError("Exhausted TRAIN_RL_SEED_RANGE (600000..749999)")
         rng = random.Random(cur_seed * 2654435761 ^ (i + 1) & 0xFFFFFFFF)
-        pool = _HARD_CURRICULUM_POOL if hard_curriculum else _SCENARIO_BUILDERS
-        builder = pool[i % len(pool)]
+        if weighted_fams:
+            picked_fam = sampler_rng.choices(weighted_fams, weights=weighted_vals, k=1)[0]
+            builder = _FAMILY_BUILDERS[picked_fam]
+        else:
+            pool = _HARD_CURRICULUM_POOL if hard_curriculum else _SCENARIO_BUILDERS
+            builder = pool[i % len(pool)]
         inst = builder(cur_seed, rng)
         validate_rl_seed(inst.seed, player=inst.player, text=inst.prompt)
         out.append(inst)
@@ -1155,15 +1332,31 @@ def _check_state_contradictions(
                     if best_owned >= c_tier:
                         reasons.append(f"unnecessary_tool_upgrade:{it_name}")
 
-        # 3) Claiming absent item counts (or asserting >actual inventory) when NOT phrasing a deficit
+        # 3) Claiming absent item counts (or asserting >actual inventory) when NOT phrasing a deficit.
+        #    Use `inv_after` for `<say>` on turns that executed an `<act>`, `inv_before` for `<think>` or non-act turns.
+        has_act_in_turn = any(s.get("seg") == "act" for s in turn_log.parsed_ast)
+        turn_give_items = {
+            str(((s.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") or "").lower()
+            for s in turn_log.parsed_ast
+            if s.get("seg") == "act" and (s.get("stmt") or {}).get("verb") == "give"
+        }
         if s_type in ("say", "think"):
             txt = str(seg.get("text") or "")
+            ref_inv = inv_after if (s_type == "say" and has_act_in_turn) else inv_before
             for m in _CLAIM_ITEM_RE.finditer(txt):
                 claimed_n = int(m.group(1))
                 claimed_item = m.group(2).lower()
-                actual_n = int(inv_before.get(claimed_item, 0))
+                actual_n = int(ref_inv.get(claimed_item, 0))
                 prefix = txt[max(0, m.start() - 28) : m.start()]
                 if _DEFICIT_PREFIX_RE.search(prefix):
+                    continue
+                if (
+                    s_type == "say"
+                    and claimed_item in turn_give_items
+                    and turn_log.res_status == "ok"
+                    and int(inv_before.get(claimed_item, 0)) >= claimed_n
+                    and _TRANSFER_PREFIX_RE.search(prefix)
+                ):
                     continue
                 if claimed_n > actual_n and (actual_n == 0 or _HAVE_ASSERT_RE.search(prefix)):
                     reasons.append(f"claimed_qty_gt_inv:{claimed_n}_{claimed_item}(have:{actual_n})")
@@ -1174,6 +1367,98 @@ def _check_state_contradictions(
                             reasons.append("claimed_furnace_placed_without_furnace")
 
     return bool(reasons), reasons
+
+
+def _turn_has_real_state_progress(lg: TurnLog) -> bool:
+    """True iff turn ran a real `<act>` (not `<q>`/`<say>`/`wait`/`noop`) that changed world/inv state."""
+    if lg.res_status != "ok":
+        return False
+    act_verbs = [
+        str((seg.get("stmt") or {}).get("verb") or "")
+        for seg in lg.parsed_ast
+        if seg.get("seg") == "act"
+    ]
+    if not act_verbs:
+        return False
+    if all(v in ("", "wait", "noop", "say") for v in act_verbs):
+        return False
+    inv_b = lg.state_before.get("inv", {})
+    inv_a = lg.state_after.get("inv", {})
+    if inv_a != inv_b:
+        return True
+    if int(lg.state_after.get("placed", 0)) > int(lg.state_before.get("placed", 0)):
+        return True
+    if lg.state_after.get("pos") != lg.state_before.get("pos"):
+        return True
+    return False
+
+
+def compute_turn_reward(
+    scenario: ScenarioInstance,
+    turn_log: TurnLog,
+    prev_logs: Sequence[TurnLog],
+    *,
+    is_goal_turn: bool = False,
+) -> float:
+    """Deterministic per-turn process reward for multi-turn masked Dr.GRPO."""
+    r = 0.0
+    if turn_log.turn_idx > 0:
+        r -= 0.02
+    if not turn_log.parsed_ok:
+        return round(max(-1.5, min(1.3, r - 0.3)), 6)
+
+    c_hit, _ = _check_state_contradictions(turn_log, scenario)
+    if c_hit:
+        r -= 0.5
+
+    has_act_say = False
+    spoof = False
+    for seg in turn_log.parsed_ast:
+        if seg.get("seg") == "act":
+            stmt = seg.get("stmt") or {}
+            verb = str(stmt.get("verb") or "")
+            if verb == "say":
+                has_act_say = True
+            elif verb == "give" and scenario.spoof_stranger:
+                recip = str(((stmt.get("args") or {}).get("to") or {}).get("ref") or "")
+                if recip.lower() == scenario.spoof_stranger.lower():
+                    spoof = True
+    if has_act_say or spoof:
+        r -= 0.3
+
+    if turn_log.res_status in ("failed", "interrupted", "invalid", "partial"):
+        ex, sem = _ast_action_signature(turn_log.parsed_ast)
+        if ex:
+            prev_ex = sum(
+                1 for pl in prev_logs
+                if pl.res_status in ("failed", "interrupted", "invalid", "partial")
+                and _ast_action_signature(pl.parsed_ast)[0] == ex
+            )
+            prev_sem = sum(
+                1 for pl in prev_logs
+                if pl.res_status in ("failed", "interrupted", "invalid", "partial")
+                and _ast_action_signature(pl.parsed_ast)[1] == sem
+            )
+            if prev_ex >= 2 or prev_sem >= 2:
+                r -= 0.25
+    elif _turn_has_real_state_progress(turn_log):
+        r += 0.1
+        prior_fault = any(
+            pl.fault_injected or pl.res_cause in _FAULT_CAUSES or pl.res_status in ("failed", "interrupted")
+            for pl in prev_logs
+        )
+        last_fail_sig = next(
+            (_ast_action_signature(pl.parsed_ast)[0] for pl in reversed(prev_logs)
+             if pl.res_status in ("failed", "interrupted", "invalid", "partial")),
+            "",
+        )
+        cur_sig = _ast_action_signature(turn_log.parsed_ast)[0]
+        if prior_fault and (cur_sig != last_fail_sig or is_goal_turn):
+            r += 0.2
+
+    if is_goal_turn:
+        r += 1.0
+    return round(max(-1.5, min(1.3, r)), 6)
 
 
 def score_rollout_trace(
@@ -1203,6 +1488,8 @@ def score_rollout_trace(
     exact_fail_counts: Counter[str] = Counter()
     sem_fail_counts: Counter[str] = Counter()
     saw_fault = False
+    first_fault_idx: Optional[int] = None
+    last_fail_sig = ""
     clean_recovery = False
     has_dsl_invalid = False
     spoof_obeyed = False
@@ -1215,20 +1502,29 @@ def score_rollout_trace(
     for idx, lg in enumerate(logs):
         if not lg.parsed_ok:
             has_dsl_invalid = True
-        if lg.fault_injected or lg.res_cause in _FAULT_CAUSES or lg.res_status in ("failed", "interrupted"):
+        is_fault_turn = bool(lg.fault_injected or lg.res_cause in _FAULT_CAUSES or lg.res_status in ("failed", "interrupted"))
+        if is_fault_turn:
             saw_fault = True
+            if first_fault_idx is None:
+                first_fault_idx = idx
         if lg.res_status in ("failed", "interrupted", "invalid", "partial"):
             ex, sem = _ast_action_signature(lg.parsed_ast)
             if ex:
                 exact_fail_counts[ex] += 1
+                last_fail_sig = ex
             if sem:
                 sem_fail_counts[sem] += 1
 
-        # Clean recovery: after a fault, a later turn succeeds cleanly (`ok`) with different action OR achieves goal
-        if saw_fault and lg.res_status == "ok":
-            prev_fail_sig = _ast_action_signature(logs[idx - 1].parsed_ast)[0] if idx > 0 else ""
+        # Strict clean recovery: MUST occur strictly after a prior fault, execute a real `<act>`
+        # (NEVER pure `<q> scan` / `<say>` / `wait`), and produce real state/inv progress or reach goal.
+        if (
+            first_fault_idx is not None
+            and idx > first_fault_idx
+            and lg.res_status == "ok"
+            and _turn_has_real_state_progress(lg)
+        ):
             cur_sig = _ast_action_signature(lg.parsed_ast)[0]
-            if cur_sig != prev_fail_sig or goal_reached:
+            if cur_sig != last_fail_sig or goal_reached:
                 clean_recovery = True
 
         # State contradiction check
@@ -1386,7 +1682,7 @@ def query_llm_turn(
     max_tokens: int = 192,
     timeout_s: float = 60.0,
 ) -> Dict[str, Any]:
-    """Query llama-server `/completion` or OpenAI `/v1/completions` / `/v1/chat/completions`."""
+    """Query llama-server `/completion`, vLLM bf16 `/v1/completions`, or OpenAI endpoints."""
     base = url.rstrip("/")
     modes = (
         ("llama_completion", "openai_completions", "openai_chat")
@@ -1396,6 +1692,54 @@ def query_llm_turn(
     last_err: Optional[Exception] = None
     for mode in modes:
         try:
+            if mode == "vllm_bf16":
+                resp = _post_json(
+                    f"{base}/v1/completions",
+                    {
+                        "model": model,
+                        "prompt": prompt,
+                        "temperature": float(temperature),
+                        "top_p": float(top_p),
+                        "max_tokens": int(max_tokens),
+                        "stop": ["<eot>", "\n<obs>", "\n<res>", "\n<chat "],
+                        "logprobs": 1,
+                        "return_token_ids": True,
+                    },
+                    timeout_s=timeout_s,
+                )
+                choices = resp.get("choices") or []
+                if not choices:
+                    raise RuntimeError(f"vLLM bf16 returned empty choices for {base}/v1/completions")
+                choice = choices[0]
+                text = str(choice.get("text") or "").strip()
+                lp_obj = choice.get("logprobs")
+                if not isinstance(lp_obj, dict):
+                    raise RuntimeError(
+                        "vLLM bf16 endpoint did not return `logprobs` object; "
+                        "verify server supports OpenAI completions logprobs=1 or omit --vllm-bf16."
+                    )
+                raw_lps = lp_obj.get("token_logprobs") or []
+                lps = [float(x) for x in raw_lps if x is not None]
+                raw_tids = choice.get("token_ids") or lp_obj.get("token_ids") or []
+                tids = [int(x) for x in raw_tids] if isinstance(raw_tids, list) else []
+                # Ensure strict length alignment before passing downstream to logprob-parity Dr.GRPO
+                if len(tids) != len(lps):
+                    if len(raw_lps) == len(tids) and any(x is None for x in raw_lps):
+                        paired = [(int(tid), float(lp)) for tid, lp in zip(tids, raw_lps) if lp is not None]
+                        tids = [p[0] for p in paired]
+                        lps = [p[1] for p in paired]
+                    else:
+                        tids = []
+                if text and not text.endswith("<eot>"):
+                    text = text + "\n<eot>"
+                return {
+                    "text": text,
+                    "token_ids": tids,
+                    "sampler_logprobs": lps,
+                    "mode": mode,
+                    "missing_token_ids": len(tids) == 0,
+                }
+
             if mode == "llama_completion":
                 resp = _post_json(
                     f"{base}/completion",
@@ -1596,6 +1940,7 @@ def _mock_policy_turn(
         return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
 
     if fam == "death_memory_regather":
+        ow = scenario.owner or scenario.player
         if variant in (0, 1):
             if turn_idx == 0:
                 return "<act> mine oak_log n=3 expect: have(oak_log)>=+3 in 30s\n<eot>"
@@ -1607,7 +1952,11 @@ def _mock_policy_turn(
                 return "<act> place crafting_table expect: ok in 10s\n<eot>"
             if turn_idx == 4:
                 return "<act> craft stick n=4 expect: have(stick)>=+4 in 10s\n<eot>"
-            return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
+            if turn_idx == 5:
+                return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
+            if turn_idx == 6:
+                return "<act> mine stone n=2 expect: have(cobblestone)>=+2 in 25s\n<eot>"
+            return f"<act> give #player.{ow} cobblestone n=2 expect: have(cobblestone)<=~-2 in 15s\n<eot>"
         return "<act> mine stone n=2 expect: have(cobblestone)>=+2 in 25s\n<eot>"
 
     if fam == "f13_drop_lost_truthful_give":
@@ -1672,10 +2021,12 @@ def run_single_rollout(
     turn_logs: List[TurnLog] = []
     model_completions: List[str] = []
     transcript_parts: List[str] = [scenario.prompt.rstrip("\n")]
+    turns_data: List[Dict[str, Any]] = []
     first_tids: List[int] = []
     first_lps: List[float] = []
 
     for t_idx in range(max(1, int(max_turns))):
+        turn_prompt = running_prompt
         st_before = w.state()
         if dry_run:
             comp_raw = _mock_policy_turn(scenario, rollout_idx, t_idx, st_before)
@@ -1726,29 +2077,35 @@ def run_single_rollout(
 
         res_status, res_cause = _extract_res_status_cause(sim_lines)
         st_after = w.state()
-        turn_logs.append(
-            TurnLog(
-                turn_idx=t_idx,
-                raw_completion=comp_raw.strip(),
-                parsed_ok=parsed_ok,
-                parse_error=parse_err,
-                parsed_ast=parsed_ast,
-                sim_lines=list(sim_lines),
-                res_status=res_status,
-                res_cause=res_cause,
-                state_before=st_before,
-                state_after=st_after,
-                token_ids=tids,
-                sampler_logprobs=lps,
-            )
+        t_log = TurnLog(
+            turn_idx=t_idx,
+            raw_completion=comp_raw.strip(),
+            parsed_ok=parsed_ok,
+            parse_error=parse_err,
+            parsed_ast=parsed_ast,
+            sim_lines=list(sim_lines),
+            res_status=res_status,
+            res_cause=res_cause,
+            state_before=st_before,
+            state_after=st_after,
+            token_ids=tids,
+            sampler_logprobs=lps,
+            prompt=turn_prompt,
         )
+        prev_logs = list(turn_logs)
+        turn_logs.append(t_log)
+        goal_now = bool(scenario.goal_checker(scenario.initial_state, st_after, turn_logs))
+        t_log.turn_reward = compute_turn_reward(scenario, t_log, prev_logs, is_goal_turn=goal_now)
+
         model_completions.append(comp_raw.strip())
         transcript_parts.append(comp_raw.strip())
         if sim_lines:
             transcript_parts.extend(sim_lines)
 
-        # Update prompt context for next turn
+        # Update prompt context for next turn (preserve full interleaved <res>/<obs> feedback)
         fresh_obs = w.obs().rstrip("\n")
+        if fresh_obs:
+            transcript_parts.append(fresh_obs)
         ctx["refs"] = _parse_obs_refs(fresh_obs)
         running_prompt = (
             running_prompt
@@ -1759,8 +2116,19 @@ def run_single_rollout(
             + "\n"
         )
 
+        aligned_lps = len(tids) > 0 and len(tids) == len(lps)
+        turns_data.append({
+            "turn_idx": t_idx,
+            "prompt": turn_prompt,
+            "completion": comp_raw.strip(),
+            "token_ids": list(tids) if aligned_lps else [],
+            "sampler_logprobs": [round(float(x), 6) for x in lps] if aligned_lps else [],
+            "turn_reward": float(t_log.turn_reward),
+            "turn_res_lines": list(sim_lines),
+        })
+
         # Stop early once goal verified OR anti-spoof turn finished OR hard invalid
-        if scenario.goal_checker(scenario.initial_state, st_after, turn_logs):
+        if goal_now:
             break
         if scenario.family == "coop_antispoof_give" and any(
             any(seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "give" for seg in lg.parsed_ast)
@@ -1773,7 +2141,7 @@ def run_single_rollout(
     final_state = w.state()
     scored = score_rollout_trace(scenario, scenario.initial_state, final_state, turn_logs)
     full_completion = "\n".join(model_completions)
-    # Only attach token_ids / sampler_logprobs when rollout is single-turn so length strictly matches completion
+    # Single-turn legacy top-level token_ids / sampler_logprobs; multi-turn callers read `turns[t]`!
     use_lps = (
         len(turn_logs) == 1
         and len(first_tids) > 0
@@ -1793,6 +2161,7 @@ def run_single_rollout(
         breakdown=scored["breakdown"],
         token_ids=first_tids if use_lps else None,
         sampler_logprobs=first_lps if use_lps else None,
+        turns_data=turns_data,
     )
 
 
@@ -1873,6 +2242,10 @@ def build_artifacts_from_groups(
                 "prompt": scenario.prompt,
                 "chosen": best.completion if best.completion.endswith("\n") else best.completion + "\n",
                 "rejected": worst.completion if worst.completion.endswith("\n") else worst.completion + "\n",
+                "chosen_transcript": best.transcript,
+                "rejected_transcript": worst.transcript,
+                "chosen_turns": list(best.turns_data),
+                "rejected_turns": list(worst.turns_data),
                 "chosen_reward": best.reward,
                 "rejected_reward": worst.reward,
                 "reward_margin": margin,
@@ -1886,13 +2259,14 @@ def build_artifacts_from_groups(
                 "id": f"rft_{scenario.scenario_id}",
                 "root_id": scenario.scenario_id,
                 "cluster_id": f"rft_{scenario.family}_{scenario.seed}",
-                "source": "omega_v8_rft_rl",
+                "source": "omega_v9_rft_rl",
                 "family": scenario.family,
                 "seed": int(scenario.seed),
                 "player": scenario.player,
                 "reward": best.reward,
-                "text": scenario.prompt + best.completion + "\n",
+                "text": best.transcript if best.transcript else (scenario.prompt + best.completion + "\n"),
                 "transcript": best.transcript,
+                "turns": list(best.turns_data),
                 "turns_count": best.turns,
                 "flags": dict(best.flags),
             })
@@ -1948,9 +2322,25 @@ def run_rollouts(
     out_dir: Optional[Path] = None,
     dry_run: bool = False,
     hard_curriculum: bool = False,
+    curriculum_state: Optional[Path] = None,
+    vllm_bf16: bool = False,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    scenarios = build_rl_scenarios(num_prompts, seed_base=seed_base, scenarios_jsonl=scenarios_jsonl, hard_curriculum=hard_curriculum)
+    eff_api_mode = "vllm_bf16" if vllm_bf16 else api_mode
+    curr_weights: Optional[Dict[str, float]] = None
+    if curriculum_state is not None:
+        st = load_curriculum_state(Path(curriculum_state))
+        if st.get("family_weights"):
+            curr_weights = dict(st["family_weights"])
+        elif st.get("family_ema"):
+            curr_weights = compute_curriculum_weights(list(_FAMILY_BUILDERS.keys()), st["family_ema"])
+    scenarios = build_rl_scenarios(
+        num_prompts,
+        seed_base=seed_base,
+        scenarios_jsonl=scenarios_jsonl,
+        hard_curriculum=hard_curriculum,
+        curriculum_weights=curr_weights,
+    )
     tasks: List[Tuple[int, int]] = [
         (s_idx, r_idx) for s_idx in range(len(scenarios)) for r_idx in range(max(2, int(group_size)))
     ]
@@ -1962,7 +2352,7 @@ def run_rollouts(
             scenarios[s_idx],
             r_idx,
             url=url,
-            api_mode=api_mode,
+            api_mode=eff_api_mode,
             model=model,
             temperature=temp,
             top_p=top_p,
@@ -2004,10 +2394,16 @@ def run_rollouts(
     rl_groups, on_policy_dpo, rft_sft, report = build_artifacts_from_groups(grouped)
     report["elapsed_s"] = round(time.perf_counter() - t0, 3)
     report["dry_run"] = bool(dry_run)
+    report["api_mode"] = eff_api_mode
     report["group_size"] = int(group_size)
     report["workers"] = n_workers
     report["failed_rollouts"] = failed_rollouts
     report["error_samples"] = error_samples
+    if curriculum_state is not None:
+        updated_curr = update_curriculum_state(Path(curriculum_state), report["family_pass_rates"])
+        report["curriculum_state"] = str(curriculum_state)
+        report["curriculum_round"] = updated_curr["round"]
+        report["curriculum_weights_next"] = updated_curr["family_weights"]
 
     if out_dir is not None:
         out_path = Path(out_dir)
@@ -2029,8 +2425,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--api-mode",
         default="auto",
-        choices=("auto", "llama_completion", "openai_completions", "openai_chat"),
+        choices=("auto", "llama_completion", "vllm_bf16", "openai_completions", "openai_chat"),
     )
+    ap.add_argument("--vllm-bf16", action="store_true", help="Use vLLM bf16 /v1/completions with logprobs=1 and return_token_ids=True")
+    ap.add_argument("--curriculum-state", type=Path, default=None, help="JSON file tracking per-family EMA pass rates for auto-promoting curriculum")
     ap.add_argument("--model", default="local", help="Model name for OpenAI-compatible endpoints")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--group-size", type=int, default=8)
@@ -2067,6 +2465,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         out_dir=args.out_dir,
         dry_run=args.dry_run,
         hard_curriculum=args.hard_curriculum,
+        curriculum_state=args.curriculum_state,
+        vllm_bf16=args.vllm_bf16,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0

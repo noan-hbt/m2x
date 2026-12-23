@@ -1379,5 +1379,229 @@ class TestOmegaV73Upgrades(unittest.TestCase):
         self.assertTrue(torch.allclose(tm["w"].float(), torch.tensor([4.0, 5.0]), atol=1e-2))
 
 
+class TestPillar6SFTDynamics(unittest.TestCase):
+    def test_resolve_backbone_and_head_unwraps_ddp_compile_peft(self) -> None:
+        class FakeBackbone:
+            pass
+
+        class FakeLMHead:
+            weight = object()
+
+        class FakeCfg:
+            logits_scaling = 2.0
+
+        class FakeBase:
+            def __init__(self) -> None:
+                self.model = FakeBackbone()
+                self.lm_head = FakeLMHead()
+                self.config = FakeCfg()
+
+        class FakePeft:
+            def __init__(self, inner: object) -> None:
+                self._inner = inner
+
+            def get_base_model(self) -> object:
+                return self._inner
+
+        class FakeCompile:
+            def __init__(self, mod: object) -> None:
+                self._orig_mod = mod
+
+        class FakeDDP:
+            def __init__(self, mod: object) -> None:
+                self.module = mod
+
+        base = FakeBase()
+        wrapped = FakeDDP(FakeCompile(FakePeft(base)))
+        bb, head, scale = om.resolve_backbone_and_head(wrapped)
+        self.assertIs(bb, base.model)
+        self.assertIs(head, base.lm_head)
+        self.assertAlmostEqual(scale, 0.5, places=9)
+
+    def test_orthogonal_corr_mask_and_cap_and_packing(self) -> None:
+        tok = MockTekkenTokenizer()
+        text = (
+            "<obs>\nhp 20/20\n</obs>\n"
+            "<think> fix tool\n"
+            "<act> mine stone n=1\n"
+            "<eot>\n"
+        )
+        i_th = text.index("<think>")
+        i_ac = text.index("<act>")
+        i_eo = text.index("<eot>")
+        # Simulate 3-list pre-serialized spans with an over-boosted corrective weight (3.0 > 1.4*1.25=1.75)
+        rec = {
+            "text": text,
+            "weighted_spans": [
+                [i_th, i_ac, 0.90],
+                [i_ac, i_eo, 3.00],
+                [i_eo, len(text), 1.50],
+            ],
+        }
+        _, wspans = om.extract_text_and_weighted_spans(rec)
+        # Capped at 1.25x base weight (think: 0.45*1.25=0.5625, act: 1.40*1.25=1.75, eot: 1.00*1.25=1.25)
+        self.assertTrue(all(sp.is_corrective for sp in wspans))
+        self.assertAlmostEqual(wspans[0].weight, 0.5625, places=5)
+        self.assertAlmostEqual(wspans[1].weight, 1.75, places=5)
+        self.assertAlmostEqual(wspans[2].weight, 1.25, places=5)
+
+        # Orthogonal tokenization keeps corrective <act> inside "act", <think> in "think", <eot> in "eot"
+        ids, lbls, wts, segs, corr = om.tokenize_weighted_spans_no_bos(
+            tok, text, wspans, orthogonal_tags=True, return_corr_mask=True
+        )
+        self.assertEqual(ids, tok.encode(text, add_special_tokens=False))
+        sup_segs = {s for l, s in zip(lbls, segs) if l != -100}
+        self.assertEqual(sup_segs, {"think", "act", "eot"})
+        self.assertNotIn("corrective", sup_segs)
+        self.assertTrue(all(c == 1 for l, c in zip(lbls, corr) if l != -100))
+        self.assertTrue(all(c == 0 for l, c in zip(lbls, corr) if l == -100))
+
+        # Packed chunk masks doc boundary corr_mask to 0 and preserves alignment
+        wins = om.encode_weighted_record(tok, rec, max_seq_len=256, orthogonal_tags=True)
+        self.assertEqual(len(wins), 1)
+        packed = om.pack_weighted_chunks([wins[0], wins[0]], max_seq_len=256, pad_id=0)
+        self.assertEqual(len(packed), 1)
+        p = packed[0]
+        doc2_start = p["cu_seqlens"][1]
+        self.assertEqual(p["corr_mask"][doc2_start], 0)
+        self.assertEqual(p["labels"][doc2_start], -100)
+        self.assertEqual(len(p["corr_mask"]), len(p["ids"]))
+
+    def test_ema_loss_share_balancer_convergence_invariance_and_corr_cap(self) -> None:
+        bal = om.EMALossShareBalancer(
+            targets=om.EMA_LOSS_TARGET_SHARES,
+            ema_decay=0.5,
+            mult_min=0.25,
+            mult_max=4.0,
+            corrective_max_ce_share=0.25,
+        )
+        # Construct logits giving ~10x higher CE on think/say vs act/eot
+        hi_logit = [3.0, 0.0, 0.0]   # target=1 -> CE ~ 3.10
+        lo_logit = [0.0, 3.0, 0.0]   # target=1 -> CE ~ 0.10
+        segs = (["think"] * 10) + (["say"] * 10) + (["meta"] * 10) + (["act"] * 40) + (["eot"] * 10)
+        corr = ([1] * 10) + ([0] * 70)  # think tokens are corrective with high CE
+        lbls = [1] * len(segs)
+        raw_w = [1.0] * len(segs)
+        logits = ([hi_logit] * 20) + ([lo_logit] * 60)
+
+        # Simulate 25 optimizer windows updating EMA mean token CE
+        res = None
+        for _ in range(25):
+            res = om.pure_weighted_ce_loss(
+                logits, lbls, raw_w, segs, shift_corr_mask=corr, loss_balance="ema_loss", ema_balancer=bal
+            )
+            bal.update(
+                res["segment_raw_ce_sum"],
+                res["segment_tok_count"],
+                corr_raw_ce_sum=res["corr_stats"]["raw_ce_sum"],
+                corr_tok_count=res["corr_stats"]["tok_count"],
+                noncorr_raw_ce_sum=max(0.0, res["raw_ce_sum"] - res["corr_stats"]["raw_ce_sum"]),
+                noncorr_tok_count=max(0.0, res["n_sup"] - res["corr_stats"]["tok_count"]),
+            )
+        assert res is not None
+        # Exact total active weight invariance
+        self.assertAlmostEqual(res["weight_sum"], sum(raw_w), places=6)
+        # Corrective CE share capped cleanly <= 0.25 (with tiny slack from mult clamp/renorm)
+        corr_share = res["corr_stats"]["wce_sum"] / res["weighted_ce_sum"]
+        self.assertLessEqual(corr_share, 0.26)
+        # Primary tags stay well-balanced & finite
+        self.assertTrue(all(math.isfinite(v) for v in res["segment_loss_share"].values()))
+        self.assertGreater(res["segment_loss_share"]["act"], 0.15)
+        self.assertGreater(res["segment_loss_share"]["meta"], 0.05)
+
+        # Pure equal-raw-CE convergence check: with 2x CE ratio (within clamp [0.25, 4.0]),
+        # EMA balancer hits EXACT target shares within +-3pp!
+        bal2 = om.EMALossShareBalancer(targets=om.EMA_LOSS_TARGET_SHARES, ema_decay=0.5, corrective_max_ce_share=0.95)
+        ce_map = {"act": 0.4, "meta": 0.8, "think": 1.2, "say": 1.0, "eot": 0.5}
+        b_wts = {"act": 40.0, "meta": 15.0, "think": 20.0, "say": 15.0, "eot": 10.0}
+        b_toks = {"act": 40.0, "meta": 15.0, "think": 20.0, "say": 15.0, "eot": 10.0}
+        for _ in range(20):
+            mults, _ = bal2.compute_multipliers(b_wts)
+            bal2.update({k: ce_map[k] * b_toks[k] for k in ce_map}, b_toks)
+        mults, _ = bal2.compute_multipliers(b_wts)
+        eff_w = sum(b_wts[k] * mults[k] for k in b_wts)
+        self.assertAlmostEqual(eff_w, sum(b_wts.values()), places=9)
+        tot_wce = sum(b_wts[k] * mults[k] * ce_map[k] for k in b_wts)
+        for k, tgt in om.EMA_LOSS_TARGET_SHARES.items():
+            actual = (b_wts[k] * mults[k] * ce_map[k]) / tot_wce
+            self.assertAlmostEqual(actual, tgt, delta=0.03, msg=f"Bucket {k} share {actual:.4f} != target {tgt:.4f}")
+
+    def test_epoch_window_accumulator_not_last_microbatch(self) -> None:
+        acc = om.SegmentMetricsAccumulator()
+        # MB 0: heavy act + meta (low CE)
+        acc.add(
+            wce_by_bucket={"act": 20.0, "meta": 10.0},
+            w_by_bucket={"act": 50.0, "meta": 20.0},
+            raw_ce_by_bucket={"act": 10.0, "meta": 5.0},
+            tok_by_bucket={"act": 50.0, "meta": 10.0},
+        )
+        # MB 1: final micro-batch mimics v8.2 pathology (0 meta, 0.5 act, 78 corrective)
+        acc.add(
+            wce_by_bucket={"act": 0.5, "corrective": 78.0},
+            w_by_bucket={"act": 1.0, "corrective": 20.0},
+            raw_ce_by_bucket={"act": 0.5, "corrective": 40.0},
+            tok_by_bucket={"act": 2.0, "corrective": 20.0},
+            corr_stats={"wce_sum": 78.0, "raw_ce_sum": 40.0, "w_sum": 20.0, "tok_count": 20.0},
+        )
+        sh = acc.loss_shares()
+        self.assertAlmostEqual(sh["act"], 20.5 / 108.5, places=5)
+        self.assertAlmostEqual(sh["meta"], 10.0 / 108.5, places=5)
+        self.assertAlmostEqual(sh["corrective"], 78.0 / 108.5, places=5)
+        self.assertGreater(sh["meta"], 0.09)  # NOT 0.0 from last micro-batch!
+        raw_b = acc.raw_ce_by_bucket()
+        self.assertAlmostEqual(raw_b["meta"], 0.5, places=6)
+        self.assertAlmostEqual(raw_b["act"], 10.5 / 52.0, places=6)
+        self.assertAlmostEqual(acc.corrective_ce_share(), 78.0 / 108.5, places=5)
+
+    def test_sft_k3_kl_step_zero_and_finite_diff_and_batch_shuffle(self) -> None:
+        ref = [-0.2, -1.5, -0.7, -2.1]
+        kl0, g0 = om.pure_k3_kl_penalty(ref, ref)
+        self.assertEqual(kl0, 0.0)
+        self.assertTrue(all(x == 0.0 for x in g0))
+
+        pi = [-0.4, -1.2, -0.9, -1.8]
+        kl1, g1 = om.pure_k3_kl_penalty(pi, ref)
+        self.assertGreater(kl1, 0.0)
+        eps = 1e-6
+        for i in range(len(pi)):
+            pp = list(pi)
+            pm = list(pi)
+            pp[i] += eps
+            pm[i] -= eps
+            fd = (om.pure_k3_kl_penalty(pp, ref)[0] - om.pure_k3_kl_penalty(pm, ref)[0]) / (2.0 * eps)
+            self.assertAlmostEqual(g1[i], fd, places=6)
+
+        # CLI flags exist with backward-compatible defaults
+        args = om.build_arg_parser().parse_args([
+            "--phase", "sft",
+            "--loss-balance", "ema_loss",
+            "--orthogonal-corrective",
+            "--corrective-max-ce-share", "0.25",
+            "--sft-kl-beta", "0.03",
+            "--eval-every-steps", "25",
+        ])
+        self.assertEqual(args.loss_balance, "ema_loss")
+        self.assertTrue(args.orthogonal_corrective)
+        self.assertAlmostEqual(args.corrective_max_ce_share, 0.25)
+        self.assertAlmostEqual(args.sft_kl_beta, 0.03)
+        self.assertEqual(args.eval_every_steps, 25)
+
+        # Equal-length packed rows shuffle across items & batches deterministically
+        eq_chunks = [{"ids": [1] * 64} for _ in range(16)]
+        b1 = om.make_token_budget_batches(eq_chunks, 256, random.Random(1), shuffle=True)
+        b2 = om.make_token_budget_batches(eq_chunks, 256, random.Random(2), shuffle=True)
+        b1_rep = om.make_token_budget_batches(eq_chunks, 256, random.Random(1), shuffle=True)
+        self.assertEqual(b1, b1_rep)
+        self.assertNotEqual(b1, b2)
+
+        # _collect_chunk_kl_positions prefers act/meta tokens
+        ch = {
+            "labels": [-100, 10, 11, 12, 13],
+            "weights": [0.0, 0.45, 1.4, 1.1, 0.8],
+            "segments": ["context", "think", "act", "meta", "say"],
+        }
+        self.assertEqual(om._collect_chunk_kl_positions(ch), [1, 2])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -156,6 +156,19 @@ BACKBONE_REGISTRY: Dict[str, Dict[str, Any]] = {
             "gate_proj", "up_proj", "down_proj",
         ],
     },
+    # Deferred v10 stub (verify layers/kv_heads/head_dim against downloaded HF config.json before training).
+    "ministral-3-8b": {
+        "hf_id": "mistralai/Ministral-3-8B-Base-2512",
+        "text_only_extract": True,
+        "layers": 34,
+        "kv_heads": 8,
+        "head_dim": 128,
+        "kv_mib_4k_fp16": 544.0,
+        "default_lora_targets": [
+            "q_proj", "k_proj", "v_proj", "o_proj",
+            "gate_proj", "up_proj", "down_proj",
+        ],
+    },
 }
 
 DEFAULT_LORA_TARGETS: Tuple[str, ...] = (
@@ -194,8 +207,27 @@ SEGMENT_WEIGHTS: Dict[str, float] = {
 
 CORRECTIVE_TURN_MULTIPLIER: float = 1.25
 CORRECTIVE_WEIGHT_CAP: float = 1.75
+CORRECTIVE_EXTRA_MULT_CAP: float = 1.25
 
-# Canonical logging buckets for segment loss & gradient shares
+# Canonical primary tag buckets (orthogonal to `is_corrective` flag)
+PRIMARY_TAG_BUCKETS: Tuple[str, ...] = (
+    "think",
+    "say",
+    "meta",
+    "act",
+    "eot",
+)
+
+# Default target CE-loss shares for `--loss-balance ema_loss` (sums to 1.0)
+EMA_LOSS_TARGET_SHARES: Dict[str, float] = {
+    "act": 0.45,
+    "meta": 0.15,
+    "think": 0.20,
+    "say": 0.15,
+    "eot": 0.05,
+}
+
+# Canonical logging buckets for segment loss & gradient shares (retains legacy "corrective")
 TRACKED_SEGMENT_BUCKETS: Tuple[str, ...] = (
     "think",
     "say",
@@ -849,8 +881,13 @@ class WeightedSpan:
     is_corrective: bool = False
 
 
-def _canonical_bucket(segment: str, is_corrective: bool = False) -> str:
-    if is_corrective:
+def _canonical_bucket(
+    segment: str,
+    is_corrective: bool = False,
+    *,
+    orthogonal_tags: bool = False,
+) -> str:
+    if is_corrective and not orthogonal_tags:
         return "corrective"
     low = (segment or "context").lower().strip()
     if low in ("think",):
@@ -864,7 +901,7 @@ def _canonical_bucket(segment: str, is_corrective: bool = False) -> str:
     if low in ("eot",):
         return "eot"
     if low in ("corrective",):
-        return "corrective"
+        return "act" if orthogonal_tags else "corrective"
     return "context"
 
 
@@ -919,8 +956,13 @@ def _coerce_weighted_span(raw: Any, text_len: int, text: str = "") -> Optional[W
             seg = inferred_seg if inferred_seg != "context" else "act"
             if base_w > 0.0 and w > base_w + 1e-4:
                 corr = True
+                w = min(w, base_w * CORRECTIVE_EXTRA_MULT_CAP)
         else:
             seg = "act"
+    elif corr:
+        base_w = float(SEGMENT_WEIGHTS.get(seg, 0.0))
+        if base_w > 0.0:
+            w = min(w, base_w * CORRECTIVE_EXTRA_MULT_CAP)
     return WeightedSpan(start=s, end=e, weight=w, segment=seg, is_corrective=corr)
 
 
@@ -1091,12 +1133,17 @@ def tokenize_weighted_spans_no_bos(
     tok: Any,
     text: str,
     weighted_spans: Sequence[WeightedSpan],
-) -> Tuple[List[int], List[int], List[float], List[str]]:
+    *,
+    orthogonal_tags: bool = False,
+    return_corr_mask: bool = False,
+) -> Any:
     """Tekken-safe span tokenization (NEVER uses `return_offsets_mapping=True`).
 
     Merges adjacent spans with identical `(weight, segment, is_corrective)` so tokenization
     happens at exact semantic boundaries, assigning `label = -100` & `weight = 0.0` to all
     context/replayed/failed/masked regions.
+    When `orthogonal_tags=True`, corrective spans retain their primary tag (`think|say|meta|act|eot`).
+    When `return_corr_mask=True`, returns a 5-tuple `(ids, labels, weights, seg_names, corr_flags)`.
     """
     ordered = sorted(
         (sp for sp in weighted_spans if sp.end > sp.start),
@@ -1117,22 +1164,24 @@ def tokenize_weighted_spans_no_bos(
     if cursor < len(text):
         segments.append((cursor, len(text), 0.0, "context", False))
 
-    # Coalesce adjacent zero-weight spans to minimize artificial BPE boundary splits
+    # Coalesce adjacent zero-weight or identical-attribute spans to minimize artificial BPE boundary splits
     merged: List[Tuple[int, int, float, str, bool]] = []
     for s, e, w, seg, corr in segments:
-        bucket = "context" if w <= 0.0 else _canonical_bucket(seg, corr)
-        if merged and merged[-1][1] == s and merged[-1][2] == w and merged[-1][3] == bucket and merged[-1][4] == corr:
+        bucket = "context" if w <= 0.0 else _canonical_bucket(seg, corr, orthogonal_tags=orthogonal_tags)
+        eff_corr = bool(corr) if w > 0.0 else False
+        if merged and merged[-1][1] == s and merged[-1][2] == w and merged[-1][3] == bucket and merged[-1][4] == eff_corr:
             prev = merged[-1]
-            merged[-1] = (prev[0], e, w, bucket, corr)
+            merged[-1] = (prev[0], e, w, bucket, eff_corr)
         else:
-            merged.append((s, e, w, bucket, corr))
+            merged.append((s, e, w, bucket, eff_corr))
 
     ids: List[int] = []
     labels: List[int] = []
     weights: List[float] = []
     seg_names: List[str] = []
+    corr_flags: List[int] = []
 
-    for s, e, w, bucket, _ in merged:
+    for s, e, w, bucket, is_corr in merged:
         chunk = text[s:e]
         if not chunk:
             continue
@@ -1142,11 +1191,15 @@ def tokenize_weighted_spans_no_bos(
             labels.extend(piece_ids)
             weights.extend([float(w)] * len(piece_ids))
             seg_names.extend([bucket] * len(piece_ids))
+            corr_flags.extend([1 if is_corr else 0] * len(piece_ids))
         else:
             labels.extend([-100] * len(piece_ids))
             weights.extend([0.0] * len(piece_ids))
             seg_names.extend(["context"] * len(piece_ids))
+            corr_flags.extend([0] * len(piece_ids))
 
+    if return_corr_mask:
+        return ids, labels, weights, seg_names, corr_flags
     return ids, labels, weights, seg_names
 
 
@@ -1202,6 +1255,7 @@ def build_weighted_sliding_windows(
     body_weights: Sequence[float],
     body_segments: Sequence[str],
     *,
+    body_corr_mask: Optional[Sequence[int]] = None,
     bos_id: int,
     max_seq_len: int,
     overlap_tokens: int = 256,
@@ -1212,6 +1266,7 @@ def build_weighted_sliding_windows(
     L = len(body_ids)
     if L == 0:
         return []
+    b_corr = list(body_corr_mask) if body_corr_mask is not None else [0] * L
     cap = max_seq_len - 1
     overlap = max(0, min(int(overlap_tokens), cap - 1))
     windows: List[Dict[str, Any]] = []
@@ -1225,6 +1280,7 @@ def build_weighted_sliding_windows(
             w_labels = [-100] + list(body_labels[start:end])
             w_weights = [0.0] + list(body_weights[start:end])
             w_segs = ["context"] + list(body_segments[start:end])
+            w_corr = [0] + list(b_corr[start:end])
         else:
             start = max(0, prev_end - overlap)
             end = min(L, start + cap)
@@ -1233,6 +1289,7 @@ def build_weighted_sliding_windows(
             w_labels = [-100] + ([-100] * prefix_len) + list(body_labels[prev_end:end])
             w_weights = [0.0] + ([0.0] * prefix_len) + list(body_weights[prev_end:end])
             w_segs = ["context"] + (["context"] * prefix_len) + list(body_segments[prev_end:end])
+            w_corr = [0] + ([0] * prefix_len) + list(b_corr[prev_end:end])
 
         # Shift-aligned weight sum (positions 1..L-1 are prediction targets)
         w_sum = sum(w for lbl, w in zip(w_labels[1:], w_weights[1:]) if lbl != -100 and w > 0.0)
@@ -1243,6 +1300,7 @@ def build_weighted_sliding_windows(
                 "labels": w_labels,
                 "weights": w_weights,
                 "segments": w_segs,
+                "corr_mask": w_corr,
                 "n_sup": n_sup,
                 "weight_sum": round(w_sum, 6),
             })
@@ -1388,6 +1446,7 @@ def encode_weighted_record(
     max_seq_len: int = 4096,
     overlap_tokens: int = 256,
     boost_act_critical: bool = False,
+    orthogonal_tags: bool = False,
 ) -> List[Dict[str, Any]]:
     text, wspans = extract_text_and_weighted_spans(record)
     if not text or not wspans:
@@ -1395,12 +1454,19 @@ def encode_weighted_record(
     if boost_act_critical:
         wspans = highlight_act_critical_spans(text, wspans)
     bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
-    b_ids, b_lbl, b_w, b_seg = tokenize_weighted_spans_no_bos(tok, text, wspans)
+    b_ids, b_lbl, b_w, b_seg, b_corr = tokenize_weighted_spans_no_bos(
+        tok,
+        text,
+        wspans,
+        orthogonal_tags=orthogonal_tags,
+        return_corr_mask=True,
+    )
     return build_weighted_sliding_windows(
         b_ids,
         b_lbl,
         b_w,
         b_seg,
+        body_corr_mask=b_corr,
         bos_id=bos_id,
         max_seq_len=max_seq_len,
         overlap_tokens=overlap_tokens,
@@ -1595,16 +1661,372 @@ def rebalance_bucket_weights_torch(
     return w_f * lut[idx], mults
 
 
+class EMALossShareBalancer:
+    """Adaptive EMA CE-loss-share balancer with exact total-weight invariance & corrective CE cap.
+
+    Tracks the raw *unweighted* mean token CE $\\hat{\\ell}_b$ for each primary tag bucket
+    (`think|say|meta|act|eot`) and computes per-bucket multipliers $m_b \\in [m_{\\min}, m_{\\max}]$
+    so expected weighted CE shares match `targets` (default: `act=0.45, meta=0.15, think=0.20,
+    say=0.15, eot=0.05`) while keeping $\\sum_b W_b m_b = \\sum_b W_b$.
+    Also computes a smooth corrective damping multiplier `corr_mult` so corrective tokens never
+    exceed `corrective_max_ce_share` (default `0.25`) of total weighted CE.
+    """
+
+    def __init__(
+        self,
+        targets: Optional[Dict[str, float]] = None,
+        *,
+        ema_decay: float = 0.95,
+        ce_floor: float = 1e-3,
+        mult_min: float = 0.25,
+        mult_max: float = 4.0,
+        corrective_max_ce_share: float = 0.25,
+        corr_mult_min: float = 0.10,
+    ) -> None:
+        raw_t = dict(targets) if targets is not None else dict(EMA_LOSS_TARGET_SHARES)
+        self.targets: Dict[str, float] = {
+            b: max(0.0, float(raw_t.get(b, 0.0))) for b in PRIMARY_TAG_BUCKETS
+        }
+        self.ema_decay = max(0.0, min(0.999, float(ema_decay)))
+        self.ce_floor = max(1e-6, float(ce_floor))
+        self.mult_min = max(1e-4, float(mult_min))
+        self.mult_max = max(self.mult_min, float(mult_max))
+        self.corrective_max_ce_share = max(0.01, min(0.99, float(corrective_max_ce_share)))
+        self.corr_mult_min = max(1e-3, min(1.0, float(corr_mult_min)))
+        self.ema_ce: Dict[str, float] = {}
+        self.ema_corr_ce: Optional[float] = None
+        self.ema_noncorr_ce: Optional[float] = None
+        self.updates: int = 0
+
+    def _ema_step(self, prev: Optional[float], val: float) -> float:
+        v = max(self.ce_floor, float(val))
+        if prev is None or not math.isfinite(prev):
+            return v
+        return self.ema_decay * prev + (1.0 - self.ema_decay) * v
+
+    def update(
+        self,
+        raw_ce_sum_by_bucket: Dict[str, float],
+        tok_count_by_bucket: Dict[str, float],
+        *,
+        corr_raw_ce_sum: float = 0.0,
+        corr_tok_count: float = 0.0,
+        noncorr_raw_ce_sum: float = 0.0,
+        noncorr_tok_count: float = 0.0,
+    ) -> None:
+        for b in PRIMARY_TAG_BUCKETS:
+            cnt = float(tok_count_by_bucket.get(b, 0.0))
+            ce_s = float(raw_ce_sum_by_bucket.get(b, 0.0))
+            if cnt > 0.0 and math.isfinite(ce_s):
+                self.ema_ce[b] = self._ema_step(self.ema_ce.get(b), max(0.0, ce_s) / cnt)
+        if corr_tok_count > 0.0 and math.isfinite(corr_raw_ce_sum):
+            self.ema_corr_ce = self._ema_step(self.ema_corr_ce, max(0.0, corr_raw_ce_sum) / float(corr_tok_count))
+        if noncorr_tok_count > 0.0 and math.isfinite(noncorr_raw_ce_sum):
+            self.ema_noncorr_ce = self._ema_step(
+                self.ema_noncorr_ce, max(0.0, noncorr_raw_ce_sum) / float(noncorr_tok_count)
+            )
+        self.updates += 1
+
+    def compute_multipliers(
+        self,
+        bucket_weights: Dict[str, float],
+        *,
+        corrective_weight_by_bucket: Optional[Dict[str, float]] = None,
+    ) -> Tuple[Dict[str, float], float]:
+        """Return `(bucket_mults, corr_mult)` preserving exact total active weight sum."""
+        present = {
+            b: float(bucket_weights.get(b, 0.0))
+            for b in PRIMARY_TAG_BUCKETS
+            if float(bucket_weights.get(b, 0.0)) > 0.0 and math.isfinite(float(bucket_weights.get(b, 0.0)))
+        }
+        out: Dict[str, float] = {b: 1.0 for b in TRACKED_SEGMENT_BUCKETS}
+        if len(present) <= 1:
+            return out, 1.0
+
+        total_w = sum(present.values())
+        t_sum = sum(self.targets.get(b, 0.0) for b in present)
+        if total_w <= 0.0 or t_sum <= 0.0:
+            return out, 1.0
+
+        raw_desired: Dict[str, float] = {}
+        for b, wb in present.items():
+            t_norm = self.targets.get(b, 0.0) / t_sum
+            l_hat = max(self.ce_floor, self.ema_ce.get(b, 1.0))
+            raw_desired[b] = t_norm / l_hat
+
+        z_des = sum(raw_desired.values())
+        if z_des <= 0.0 or not math.isfinite(z_des):
+            return out, 1.0
+
+        # Waterfilling clip + exact sum-invariance renormalization
+        mults: Dict[str, float] = {
+            b: max(self.mult_min, min(self.mult_max, ((raw_desired[b] / z_des) * total_w) / present[b]))
+            for b in present
+        }
+        for _ in range(6):
+            eff_tot = sum(present[b] * mults[b] for b in present)
+            if eff_tot <= 0.0:
+                break
+            scale = total_w / eff_tot
+            if abs(scale - 1.0) < 1e-9:
+                break
+            free = [
+                b for b in present
+                if (scale > 1.0 and mults[b] < self.mult_max - 1e-12)
+                or (scale < 1.0 and mults[b] > self.mult_min + 1e-12)
+            ]
+            if not free:
+                # Bounds cannot exactly hit total_w; do final exact renorm for invariance
+                for b in present:
+                    mults[b] *= scale
+                break
+            fixed_w = sum(present[b] * mults[b] for b in present if b not in free)
+            free_w = sum(present[b] * mults[b] for b in free)
+            rem = max(0.0, total_w - fixed_w)
+            if free_w <= 0.0:
+                break
+            f_scale = rem / free_w
+            for b in free:
+                mults[b] = max(self.mult_min, min(self.mult_max, mults[b] * f_scale))
+
+        # Final exact sum normalization (guaranteed sum W_b * m_b == total_w)
+        eff_tot = sum(present[b] * mults[b] for b in present)
+        if eff_tot > 0.0 and math.isfinite(eff_tot):
+            fin_scale = total_w / eff_tot
+            for b in present:
+                mults[b] *= fin_scale
+
+        # Smooth per-bucket corrective CE-share damping (immune to cross-bucket CE skew)
+        corr_mult = 1.0
+        if corrective_weight_by_bucket:
+            est_c = 0.0
+            est_n = 0.0
+            for b, wb in present.items():
+                cw = min(wb, max(0.0, float(corrective_weight_by_bucket.get(b, 0.0))))
+                nw = max(0.0, wb - cw)
+                m_b = mults.get(b, 1.0)
+                lb = max(self.ce_floor, self.ema_ce.get(b, 1.0))
+                est_c += cw * m_b * lb
+                est_n += nw * m_b * lb
+            if est_c > 0.0 and est_n > 0.0:
+                est_share = est_c / (est_c + est_n)
+                c_max = self.corrective_max_ce_share
+                if est_share > c_max:
+                    raw_cm = (c_max / (1.0 - c_max)) * (est_n / est_c)
+                    corr_mult = max(self.corr_mult_min, min(1.0, raw_cm))
+
+        for b in present:
+            out[b] = mults[b] if math.isfinite(mults[b]) and mults[b] >= 0.0 else 1.0
+        return out, corr_mult
+
+    def rebalance_pure(
+        self,
+        weights: Sequence[float],
+        segments: Sequence[str],
+        labels: Optional[Sequence[int]] = None,
+        corr_mask: Optional[Sequence[int]] = None,
+    ) -> List[float]:
+        """Apply EMA loss-share multipliers + corrective CE damping with exact total-weight invariance."""
+        n = len(weights)
+        b_totals: Dict[str, float] = {b: 0.0 for b in PRIMARY_TAG_BUCKETS}
+        c_totals: Dict[str, float] = {b: 0.0 for b in PRIMARY_TAG_BUCKETS}
+        buckets: List[str] = []
+        raw_sum = 0.0
+        for i in range(n):
+            w = float(weights[i])
+            lbl = int(labels[i]) if labels is not None else 0
+            is_c = bool(corr_mask[i]) if corr_mask is not None else (segments[i] == "corrective")
+            b = _canonical_bucket(segments[i], False, orthogonal_tags=True)
+            buckets.append(b)
+            if lbl != -100 and w > 0.0 and b in b_totals:
+                b_totals[b] += w
+                raw_sum += w
+                if is_c:
+                    c_totals[b] += w
+        if raw_sum <= 0.0:
+            return [0.0] * n
+        mults, corr_mult = self.compute_multipliers(b_totals, corrective_weight_by_bucket=c_totals)
+        out: List[float] = []
+        eff_sum = 0.0
+        for i in range(n):
+            w = float(weights[i])
+            lbl = int(labels[i]) if labels is not None else 0
+            if lbl == -100 or w <= 0.0:
+                out.append(0.0)
+                continue
+            is_c = bool(corr_mask[i]) if corr_mask is not None else (segments[i] == "corrective")
+            nw = w * mults.get(buckets[i], 1.0) * (corr_mult if is_c else 1.0)
+            out.append(nw)
+            eff_sum += nw
+        if eff_sum > 0.0 and abs(eff_sum - raw_sum) > 1e-12:
+            sc = raw_sum / eff_sum
+            out = [x * sc for x in out]
+        return out
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {
+            "targets": dict(self.targets),
+            "ema_decay": self.ema_decay,
+            "ce_floor": self.ce_floor,
+            "mult_min": self.mult_min,
+            "mult_max": self.mult_max,
+            "corrective_max_ce_share": self.corrective_max_ce_share,
+            "ema_ce": {k: round(v, 6) for k, v in self.ema_ce.items()},
+            "ema_corr_ce": round(self.ema_corr_ce, 6) if self.ema_corr_ce is not None else None,
+            "ema_noncorr_ce": round(self.ema_noncorr_ce, 6) if self.ema_noncorr_ce is not None else None,
+            "updates": self.updates,
+        }
+
+
+class SegmentMetricsAccumulator:
+    """True window/epoch accumulator for weighted loss shares & unweighted per-bucket CE."""
+
+    def __init__(self, buckets: Sequence[str] = TRACKED_SEGMENT_BUCKETS) -> None:
+        self.buckets: Tuple[str, ...] = tuple(buckets)
+        self.reset()
+
+    def reset(self) -> None:
+        self.wce_sum: Dict[str, float] = {b: 0.0 for b in self.buckets}
+        self.w_sum: Dict[str, float] = {b: 0.0 for b in self.buckets}
+        self.raw_ce_sum: Dict[str, float] = {b: 0.0 for b in self.buckets}
+        self.tok_count: Dict[str, float] = {b: 0.0 for b in self.buckets}
+        self.corr_wce_sum: float = 0.0
+        self.corr_raw_ce_sum: float = 0.0
+        self.corr_w_sum: float = 0.0
+        self.corr_tok_count: float = 0.0
+        self.total_wce: float = 0.0
+        self.total_w: float = 0.0
+        self.total_raw_ce: float = 0.0
+        self.total_toks: float = 0.0
+
+    def add(
+        self,
+        *,
+        wce_by_bucket: Dict[str, float],
+        w_by_bucket: Dict[str, float],
+        raw_ce_by_bucket: Optional[Dict[str, float]] = None,
+        tok_by_bucket: Optional[Dict[str, float]] = None,
+        corr_stats: Optional[Dict[str, float]] = None,
+        total_wce: Optional[float] = None,
+        total_w: Optional[float] = None,
+        total_raw_ce: Optional[float] = None,
+        total_toks: Optional[float] = None,
+    ) -> None:
+        for b in self.buckets:
+            self.wce_sum[b] += float(wce_by_bucket.get(b, 0.0))
+            self.w_sum[b] += float(w_by_bucket.get(b, 0.0))
+            if raw_ce_by_bucket is not None:
+                self.raw_ce_sum[b] += float(raw_ce_by_bucket.get(b, 0.0))
+            if tok_by_bucket is not None:
+                self.tok_count[b] += float(tok_by_bucket.get(b, 0.0))
+        if corr_stats is not None:
+            self.corr_wce_sum += float(corr_stats.get("wce_sum", 0.0))
+            self.corr_raw_ce_sum += float(corr_stats.get("raw_ce_sum", 0.0))
+            self.corr_w_sum += float(corr_stats.get("w_sum", 0.0))
+            self.corr_tok_count += float(corr_stats.get("tok_count", 0.0))
+        self.total_wce += float(total_wce) if total_wce is not None else sum(float(wce_by_bucket.get(b, 0.0)) for b in self.buckets)
+        self.total_w += float(total_w) if total_w is not None else sum(float(w_by_bucket.get(b, 0.0)) for b in self.buckets)
+        if total_raw_ce is not None:
+            self.total_raw_ce += float(total_raw_ce)
+        elif raw_ce_by_bucket is not None:
+            self.total_raw_ce += sum(float(raw_ce_by_bucket.get(b, 0.0)) for b in self.buckets)
+        if total_toks is not None:
+            self.total_toks += float(total_toks)
+        elif tok_by_bucket is not None:
+            self.total_toks += sum(float(tok_by_bucket.get(b, 0.0)) for b in self.buckets)
+
+    def loss_shares(self) -> Dict[str, float]:
+        denom = self.total_wce
+        return {
+            b: round(self.wce_sum[b] / denom, 6) if denom > 0.0 else 0.0
+            for b in self.buckets
+        }
+
+    def weight_shares(self) -> Dict[str, float]:
+        denom = self.total_w
+        return {
+            b: round(self.w_sum[b] / denom, 6) if denom > 0.0 else 0.0
+            for b in self.buckets
+        }
+
+    def raw_ce_by_bucket(self) -> Dict[str, float]:
+        return {
+            b: round(self.raw_ce_sum[b] / self.tok_count[b], 6) if self.tok_count[b] > 0.0 else 0.0
+            for b in self.buckets
+        }
+
+    def raw_ce_mean(self) -> float:
+        return round(self.total_raw_ce / self.total_toks, 6) if self.total_toks > 0.0 else 0.0
+
+    def corrective_ce_share(self) -> float:
+        return round(self.corr_wce_sum / self.total_wce, 6) if self.total_wce > 0.0 else 0.0
+
+    def corrective_tok_share(self) -> float:
+        return round(self.corr_tok_count / self.total_toks, 6) if self.total_toks > 0.0 else 0.0
+
+    def noncorr_raw_ce_sum(self) -> float:
+        return max(0.0, self.total_raw_ce - self.corr_raw_ce_sum)
+
+    def noncorr_tok_count(self) -> float:
+        return max(0.0, self.total_toks - self.corr_tok_count)
+
+
+def pure_k3_kl_penalty(
+    pi_lps: Sequence[float],
+    ref_lps: Sequence[float],
+    *,
+    clamp_val: float = 10.0,
+) -> Tuple[float, List[float]]:
+    """Pure-Python Schulman k3 KL estimator: `mean(exp(ref - pi) - (ref - pi) - 1)`.
+
+    Guarantees exact `0.0` loss and `0.0` gradient whenever `pi_lps == ref_lps` (step 0).
+    """
+    n = min(len(pi_lps), len(ref_lps))
+    if n == 0:
+        return 0.0, []
+    c = max(1.0, float(clamp_val))
+    total = 0.0
+    grads: List[float] = []
+    for p, r in zip(pi_lps[:n], ref_lps[:n]):
+        d = float(r) - float(p)
+        if d > c:
+            ex = math.exp(c)
+            total += ex - c - 1.0
+            grads.append(0.0)
+        elif d < -c:
+            ex = math.exp(-c)
+            total += ex + c - 1.0
+            grads.append(0.0)
+        else:
+            ex = math.exp(d)
+            total += ex - d - 1.0
+            grads.append((1.0 - ex) / float(n))
+    return total / float(n), grads
+
+
+def compute_k3_kl_penalty_torch(
+    pi_lps: Any,
+    ref_lps: Any,
+    *,
+    clamp_val: float = 10.0,
+) -> Any:
+    """PyTorch Schulman k3 KL estimator (exact `0.0` at step 0 when `pi_lps == ref_lps`)."""
+    diff = (ref_lps.float() - pi_lps.float()).clamp(-float(clamp_val), float(clamp_val))
+    return (torch.exp(diff) - diff - 1.0).mean()
+
+
 def pure_weighted_ce_loss(
     logits_per_pos: Sequence[Sequence[float]],
     shift_labels: Sequence[int],
     shift_weights: Sequence[float],
     shift_segments: Optional[Sequence[str]] = None,
     *,
+    shift_corr_mask: Optional[Sequence[int]] = None,
     denom: Optional[float] = None,
     loss_balance: str = "token",
     corrective_max_share: float = 0.20,
     act_min_share: float = 0.35,
+    ema_balancer: Optional[EMALossShareBalancer] = None,
 ) -> Dict[str, Any]:
     """Exact pure-Python reference for `L = sum(w_i * CE_i) / sum(w_i)` + per-segment stats.
 
@@ -1613,7 +2035,9 @@ def pure_weighted_ce_loss(
     n = len(shift_labels)
     assert len(logits_per_pos) == n and len(shift_weights) == n
     segs = list(shift_segments) if shift_segments is not None else ["act"] * n
+    corr_flags = list(shift_corr_mask) if shift_corr_mask is not None else [1 if s == "corrective" else 0 for s in segs]
     eff_weights: Sequence[float] = shift_weights
+    ortho = loss_balance == "ema_loss"
     if loss_balance == "bucket":
         eff_weights = rebalance_bucket_weights_pure(
             shift_weights,
@@ -1622,14 +2046,24 @@ def pure_weighted_ce_loss(
             corrective_max_share=corrective_max_share,
             act_min_share=act_min_share,
         )
+    elif loss_balance == "ema_loss":
+        bal = ema_balancer if ema_balancer is not None else EMALossShareBalancer()
+        eff_weights = bal.rebalance_pure(shift_weights, segs, shift_labels, corr_flags)
     elif loss_balance != "token":
-        raise ValueError(f"Unknown loss_balance {loss_balance!r}; expected 'token' or 'bucket'")
+        raise ValueError(f"Unknown loss_balance {loss_balance!r}; expected 'token', 'bucket', or 'ema_loss'")
 
     weighted_ce_sum = 0.0
+    raw_ce_total = 0.0
     total_w = 0.0
     n_sup = 0
     seg_w_ce: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
     seg_w_sum: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    seg_raw_ce: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    seg_tok_cnt: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    corr_wce_sum = 0.0
+    corr_raw_ce_sum = 0.0
+    corr_w_sum = 0.0
+    corr_tok_cnt = 0.0
     dloss_dlogits: List[List[float]] = []
 
     active_total_w = sum(
@@ -1637,7 +2071,7 @@ def pure_weighted_ce_loss(
     )
     divisor = float(denom) if (denom is not None and denom > 0.0) else max(1e-12, active_total_w)
 
-    for logits, lbl, w, seg in zip(logits_per_pos, shift_labels, eff_weights, segs):
+    for logits, lbl, w, seg, is_c in zip(logits_per_pos, shift_labels, eff_weights, segs, corr_flags):
         v = len(logits)
         if int(lbl) == -100 or float(w) <= 0.0:
             dloss_dlogits.append([0.0] * v)
@@ -1649,12 +2083,20 @@ def pure_weighted_ce_loss(
         ce_i = -math.log(max(probs[int(lbl)], 1e-30))
         wf = float(w)
         weighted_ce_sum += wf * ce_i
+        raw_ce_total += ce_i
         total_w += wf
         n_sup += 1
-        b = seg if seg in seg_w_ce else _canonical_bucket(seg)
+        b = _canonical_bucket(seg, False, orthogonal_tags=True) if ortho else (seg if seg in seg_w_ce else _canonical_bucket(seg))
         if b in seg_w_ce:
             seg_w_ce[b] += wf * ce_i
             seg_w_sum[b] += wf
+            seg_raw_ce[b] += ce_i
+            seg_tok_cnt[b] += 1.0
+        if is_c:
+            corr_wce_sum += wf * ce_i
+            corr_raw_ce_sum += ce_i
+            corr_w_sum += wf
+            corr_tok_cnt += 1.0
         scale = wf / divisor
         grad = [scale * (p - (1.0 if j == int(lbl) else 0.0)) for j, p in enumerate(probs)]
         dloss_dlogits.append(grad)
@@ -1671,17 +2113,36 @@ def pure_weighted_ce_loss(
     return {
         "loss": loss,
         "weighted_ce_sum": weighted_ce_sum,
+        "raw_ce_sum": raw_ce_total,
         "weight_sum": total_w,
         "n_sup": n_sup,
         "segment_loss_share": seg_loss_share,
         "segment_weight_share": seg_weight_share,
+        "segment_wce_sum": seg_w_ce,
+        "segment_weight_sum": seg_w_sum,
+        "segment_raw_ce_sum": seg_raw_ce,
+        "segment_tok_count": seg_tok_cnt,
+        "corr_stats": {
+            "wce_sum": corr_wce_sum,
+            "raw_ce_sum": corr_raw_ce_sum,
+            "w_sum": corr_w_sum,
+            "tok_count": corr_tok_cnt,
+        },
         "dloss_dlogits": dloss_dlogits,
     }
 
 
 def resolve_backbone_and_head(model: Any) -> Tuple[Optional[Any], Optional[Any], float]:
-    """Locate causal backbone and lm_head across PEFT / HF / Ministral3 / Qwen3 / custom modules."""
-    inner = model.get_base_model() if hasattr(model, "get_base_model") else model
+    """Locate causal backbone and lm_head across DDP / FSDP / compile / PEFT / HF / custom modules."""
+    inner = _unwrap_model(model)
+    for _ in range(3):
+        if hasattr(inner, "get_base_model"):
+            nxt = inner.get_base_model()
+            if nxt is None or nxt is inner:
+                break
+            inner = _unwrap_model(nxt)
+        else:
+            break
     backbone: Optional[Any] = None
     if hasattr(inner, "model") and inner.model is not None:
         if hasattr(inner.model, "language_model") and inner.model.language_model is not None:
@@ -1822,14 +2283,32 @@ def _accumulate_seg_stats_tensors(
     sc: Any,
     seg_w_ce_t: Any,
     seg_w_sum_t: Any,
+    *,
+    per_tok_ce_det: Optional[Any] = None,
+    seg_raw_ce_t: Optional[Any] = None,
+    seg_tok_cnt_t: Optional[Any] = None,
+    corr_chunk: Optional[Any] = None,
+    corr_stats_t: Optional[Any] = None,
 ) -> None:
-    """Zero-sync accumulation of per-bucket weighted CE and weights into GPU `[num_buckets]` tensors."""
+    """Zero-sync accumulation of per-bucket weighted/unweighted CE, weights & corrective stats."""
     valid = (sc >= 0) & (sc < seg_w_ce_t.shape[0])
     idx = torch.where(valid, sc.long(), torch.zeros_like(sc, dtype=torch.long))
     wce_v = torch.where(valid, per_tok_wce_det.float(), torch.zeros_like(per_tok_wce_det, dtype=torch.float32))
     w_v = torch.where(valid, wc_det.float(), torch.zeros_like(wc_det, dtype=torch.float32))
     seg_w_ce_t.scatter_add_(0, idx, wce_v)
     seg_w_sum_t.scatter_add_(0, idx, w_v)
+    if per_tok_ce_det is not None and seg_raw_ce_t is not None and seg_tok_cnt_t is not None:
+        raw_v = torch.where(valid, per_tok_ce_det.float(), torch.zeros_like(per_tok_ce_det, dtype=torch.float32))
+        cnt_v = valid.float()
+        seg_raw_ce_t.scatter_add_(0, idx, raw_v)
+        seg_tok_cnt_t.scatter_add_(0, idx, cnt_v)
+    if corr_chunk is not None and corr_stats_t is not None:
+        cm = (corr_chunk > 0).float()
+        corr_stats_t[0] += (per_tok_wce_det.float() * cm).sum()
+        if per_tok_ce_det is not None:
+            corr_stats_t[1] += (per_tok_ce_det.float() * cm).sum()
+        corr_stats_t[2] += (wc_det.float() * cm).sum()
+        corr_stats_t[3] += cm.sum()
 
 
 def _chunk_weighted_ce(
@@ -1843,6 +2322,10 @@ def _chunk_weighted_ce(
     seg_chunk: Optional[Any] = None,
     seg_w_ce_t: Optional[Any] = None,
     seg_w_sum_t: Optional[Any] = None,
+    seg_raw_ce_t: Optional[Any] = None,
+    seg_tok_cnt_t: Optional[Any] = None,
+    corr_chunk: Optional[Any] = None,
+    corr_stats_t: Optional[Any] = None,
     stats_slot: Optional[Dict[str, bool]] = None,
 ) -> Any:
     """Single-pass chunked `lm_head` projection + weighted CE + optional zero-sync segment stats.
@@ -1874,6 +2357,11 @@ def _chunk_weighted_ce(
                 seg_chunk,
                 seg_w_ce_t,
                 seg_w_sum_t,
+                per_tok_ce_det=per_tok_ce.detach(),
+                seg_raw_ce_t=seg_raw_ce_t,
+                seg_tok_cnt_t=seg_tok_cnt_t,
+                corr_chunk=corr_chunk,
+                corr_stats_t=corr_stats_t,
             )
         if stats_slot is not None:
             stats_slot["filled"] = True
@@ -1912,6 +2400,7 @@ def compute_weighted_ce_loss(
     token_weights: Any,
     *,
     segment_ids: Optional[Any] = None,
+    corr_mask: Optional[Any] = None,
     position_ids: Optional[Any] = None,
     doc_ids: Optional[Any] = None,
     attention_mask: Optional[Any] = None,
@@ -1957,14 +2446,21 @@ def compute_weighted_ce_loss(
         zero = input_ids.new_tensor(0.0, dtype=torch.float32)
         return zero, {
             "weighted_ce_sum": 0.0,
+            "raw_ce_sum": 0.0,
             "weight_sum": 0.0,
             "n_sup": 0,
             "segment_loss_share": dict(empty_shares),
             "segment_weight_share": dict(empty_shares),
+            "segment_wce_sum": dict(empty_shares),
+            "segment_weight_sum": dict(empty_shares),
+            "segment_raw_ce_sum": dict(empty_shares),
+            "segment_tok_count": dict(empty_shares),
+            "corr_stats": {"wce_sum": 0.0, "raw_ce_sum": 0.0, "w_sum": 0.0, "tok_count": 0.0},
             "fused_ce_used": "none",
         }
 
     seg_sup = segment_ids[:, 1:][sup_mask] if segment_ids is not None else None
+    corr_sup = corr_mask[:, 1:][sup_mask] if corr_mask is not None else None
     w_sup = shift_weights[sup_mask]
     if loss_balance == "bucket" and seg_sup is not None:
         w_sup, _ = rebalance_bucket_weights_torch(
@@ -1973,8 +2469,8 @@ def compute_weighted_ce_loss(
             corrective_max_share=corrective_max_share,
             act_min_share=act_min_share,
         )
-    elif loss_balance not in ("token", "bucket"):
-        raise ValueError(f"Unknown loss_balance {loss_balance!r}; expected 'token' or 'bucket'")
+    elif loss_balance not in ("token", "bucket", "ema_loss"):
+        raise ValueError(f"Unknown loss_balance {loss_balance!r}; expected 'token', 'bucket', or 'ema_loss'")
 
     local_weight_sum = float(w_sup.sum().detach().item())
     divisor = float(denom) if (denom is not None and denom > 0.0) else max(1e-12, local_weight_sum)
@@ -1982,6 +2478,9 @@ def compute_weighted_ce_loss(
     backbone, lm_head, scale = resolve_backbone_and_head(model)
     seg_w_ce_t = torch.zeros((len(SEG_NAME_TO_ID),), dtype=torch.float32, device=input_ids.device)
     seg_w_sum_t = torch.zeros((len(SEG_NAME_TO_ID),), dtype=torch.float32, device=input_ids.device)
+    seg_raw_ce_t = torch.zeros((len(SEG_NAME_TO_ID),), dtype=torch.float32, device=input_ids.device)
+    seg_tok_cnt_t = torch.zeros((len(SEG_NAME_TO_ID),), dtype=torch.float32, device=input_ids.device)
+    corr_stats_t = torch.zeros((4,), dtype=torch.float32, device=input_ids.device)
 
     eff_attn_mask = attention_mask
     use_fa_varlen = False
@@ -2005,18 +2504,33 @@ def compute_weighted_ce_loss(
                 m_dtype = torch.float32
             eff_attn_mask = build_packed_block_causal_mask(doc_ids, dtype=m_dtype)
 
-    def _finalize_shares(wce_total: float) -> Tuple[Dict[str, float], Dict[str, float]]:
+    def _finalize_stats(wce_total: float) -> Dict[str, Any]:
         ce_cpu = seg_w_ce_t.detach().cpu().tolist()
         ws_cpu = seg_w_sum_t.detach().cpu().tolist()
-        loss_sh = {
-            k: round(float(ce_cpu[SEG_NAME_TO_ID[k]]) / wce_total, 6) if wce_total > 0.0 else 0.0
-            for k in TRACKED_SEGMENT_BUCKETS
+        raw_cpu = seg_raw_ce_t.detach().cpu().tolist()
+        cnt_cpu = seg_tok_cnt_t.detach().cpu().tolist()
+        cs_cpu = corr_stats_t.detach().cpu().tolist()
+        return {
+            "segment_loss_share": {
+                k: round(float(ce_cpu[SEG_NAME_TO_ID[k]]) / wce_total, 6) if wce_total > 0.0 else 0.0
+                for k in TRACKED_SEGMENT_BUCKETS
+            },
+            "segment_weight_share": {
+                k: round(float(ws_cpu[SEG_NAME_TO_ID[k]]) / local_weight_sum, 6) if local_weight_sum > 0.0 else 0.0
+                for k in TRACKED_SEGMENT_BUCKETS
+            },
+            "segment_wce_sum": {k: float(ce_cpu[SEG_NAME_TO_ID[k]]) for k in TRACKED_SEGMENT_BUCKETS},
+            "segment_weight_sum": {k: float(ws_cpu[SEG_NAME_TO_ID[k]]) for k in TRACKED_SEGMENT_BUCKETS},
+            "segment_raw_ce_sum": {k: float(raw_cpu[SEG_NAME_TO_ID[k]]) for k in TRACKED_SEGMENT_BUCKETS},
+            "segment_tok_count": {k: float(cnt_cpu[SEG_NAME_TO_ID[k]]) for k in TRACKED_SEGMENT_BUCKETS},
+            "raw_ce_sum": float(sum(raw_cpu)),
+            "corr_stats": {
+                "wce_sum": float(cs_cpu[0]),
+                "raw_ce_sum": float(cs_cpu[1]),
+                "w_sum": float(cs_cpu[2]),
+                "tok_count": float(cs_cpu[3]),
+            },
         }
-        w_sh = {
-            k: round(float(ws_cpu[SEG_NAME_TO_ID[k]]) / local_weight_sum, 6) if local_weight_sum > 0.0 else 0.0
-            for k in TRACKED_SEGMENT_BUCKETS
-        }
-        return loss_sh, w_sh
 
     if backbone is not None and lm_head is not None and hasattr(lm_head, "weight"):
         bb_kw: Dict[str, Any] = {
@@ -2051,6 +2565,7 @@ def compute_weighted_ce_loss(
             yc = y_sup[start : start + step]
             wc = w_sup[start : start + step]
             sc = seg_sup[start : start + step] if seg_sup is not None else None
+            cc = corr_sup[start : start + step] if corr_sup is not None else None
 
             if ce_backend == "liger" and liger_fn is not None:
                 try:
@@ -2063,7 +2578,16 @@ def compute_weighted_ce_loss(
                     if sc is not None:
                         with torch.no_grad():
                             _accumulate_seg_stats_tensors(
-                                per_tok_wce.detach(), wc.detach().float(), sc, seg_w_ce_t, seg_w_sum_t
+                                per_tok_wce.detach(),
+                                wc.detach().float(),
+                                sc,
+                                seg_w_ce_t,
+                                seg_w_sum_t,
+                                per_tok_ce_det=per_tok_ce.detach(),
+                                seg_raw_ce_t=seg_raw_ce_t,
+                                seg_tok_cnt_t=seg_tok_cnt_t,
+                                corr_chunk=cc,
+                                corr_stats_t=corr_stats_t,
                             )
                     ce_w_sum = per_tok_wce.sum()
                 except Exception as exc:
@@ -2078,8 +2602,11 @@ def compute_weighted_ce_loss(
                 if use_ckpt and torch_checkpoint is not None:
                     slot: Dict[str, bool] = {}
                     ce_w_sum = torch_checkpoint(
-                        lambda h_, y_, w_, wt_, b_, s_, sc_=sc, swce_=seg_w_ce_t, sws_=seg_w_sum_t, sl_=slot: _chunk_weighted_ce(
-                            h_, y_, w_, wt_, b_, s_, seg_chunk=sc_, seg_w_ce_t=swce_, seg_w_sum_t=sws_, stats_slot=sl_
+                        lambda h_, y_, w_, wt_, b_, s_, sc_=sc, cc_=cc, swce_=seg_w_ce_t, sws_=seg_w_sum_t, srce_=seg_raw_ce_t, stc_=seg_tok_cnt_t, cst_=corr_stats_t, sl_=slot: _chunk_weighted_ce(
+                            h_, y_, w_, wt_, b_, s_,
+                            seg_chunk=sc_, seg_w_ce_t=swce_, seg_w_sum_t=sws_,
+                            seg_raw_ce_t=srce_, seg_tok_cnt_t=stc_,
+                            corr_chunk=cc_, corr_stats_t=cst_, stats_slot=sl_,
                         ),
                         hc,
                         yc,
@@ -2100,19 +2627,22 @@ def compute_weighted_ce_loss(
                         seg_chunk=sc,
                         seg_w_ce_t=seg_w_ce_t,
                         seg_w_sum_t=seg_w_sum_t,
+                        seg_raw_ce_t=seg_raw_ce_t,
+                        seg_tok_cnt_t=seg_tok_cnt_t,
+                        corr_chunk=cc,
+                        corr_stats_t=corr_stats_t,
                     )
             weighted_ce_total += float(ce_w_sum.detach().item())
             scaled_loss = scaled_loss + (ce_w_sum / divisor)
 
-        seg_loss_share, seg_weight_share = _finalize_shares(weighted_ce_total)
-        return scaled_loss, {
+        stats = _finalize_stats(weighted_ce_total)
+        stats.update({
             "weighted_ce_sum": weighted_ce_total,
             "weight_sum": local_weight_sum,
             "n_sup": n_sup,
-            "segment_loss_share": seg_loss_share,
-            "segment_weight_share": seg_weight_share,
             "fused_ce_used": fused_used,
-        }
+        })
+        return scaled_loss, stats
 
     # Generic fallback for arbitrary nn.Module models returning logits
     mod_kw: Dict[str, Any] = {"input_ids": input_ids}
@@ -2134,18 +2664,26 @@ def compute_weighted_ce_loss(
     if seg_sup is not None:
         with torch.no_grad():
             _accumulate_seg_stats_tensors(
-                per_tok_wce.detach(), w_sup.detach().float(), seg_sup, seg_w_ce_t, seg_w_sum_t
+                per_tok_wce.detach(),
+                w_sup.detach().float(),
+                seg_sup,
+                seg_w_ce_t,
+                seg_w_sum_t,
+                per_tok_ce_det=per_tok_ce.detach(),
+                seg_raw_ce_t=seg_raw_ce_t,
+                seg_tok_cnt_t=seg_tok_cnt_t,
+                corr_chunk=corr_sup,
+                corr_stats_t=corr_stats_t,
             )
 
-    seg_loss_share, seg_weight_share = _finalize_shares(weighted_ce_total)
-    return weighted_ce_sum / divisor, {
+    stats = _finalize_stats(weighted_ce_total)
+    stats.update({
         "weighted_ce_sum": weighted_ce_total,
         "weight_sum": local_weight_sum,
         "n_sup": n_sup,
-        "segment_loss_share": seg_loss_share,
-        "segment_weight_share": seg_weight_share,
         "fused_ce_used": "full_logits",
-    }
+    })
+    return weighted_ce_sum / divisor, stats
 
 
 def assert_zero_context_gradient_torch(
@@ -2972,10 +3510,10 @@ def run_milestone_eval(
 
 EXPORT_QUANT_SPECS: Tuple[Dict[str, Any], ...] = (
     {"label": "Q8_0", "quant_type": "Q8_0", "use_imatrix": False, "io_q6k": False},
+    {"label": "Q6_K", "quant_type": "Q6_K", "use_imatrix": True, "io_q6k": False},
     {"label": "Q5_K_M", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": False},
-    {"label": "Q5_K_M_io6", "quant_type": "Q5_K_M", "use_imatrix": True, "io_q6k": True},
-    {"label": "Q4_K_M_io6", "quant_type": "Q4_K_M", "use_imatrix": True, "io_q6k": True},
     {"label": "Q4_K_M", "quant_type": "Q4_K_M", "use_imatrix": True, "io_q6k": False},
+    {"label": "IQ4_XS", "quant_type": "IQ4_XS", "use_imatrix": True, "io_q6k": False},
 )
 
 
@@ -3015,10 +3553,10 @@ def verify_export_suite(
     *,
     min_bytes: int = 16,
 ) -> Dict[str, Any]:
-    """Verify all 4 required OMEGA v7 GGUFs (`Q8_0`, `Q5_K_M`, `Q5_K_M_io6`, `Q4_K_M`) & size ordering."""
+    """Verify OMEGA v7/v9 GGUFs (`Q8_0`, `Q5_K_M`, `Q4_K_M`, plus optional `Q6_K`, `IQ4_XS`, `*_io6`) & size ordering."""
     results: Dict[str, Any] = {}
     all_ok = True
-    for label in ("Q8_0", "Q5_K_M", "Q5_K_M_io6", "Q4_K_M"):
+    for label in ("Q8_0", "Q5_K_M", "Q4_K_M"):
         p = gguf_map.get(label)
         if p is None:
             results[label] = {"ok": False, "reason": "missing_label"}
@@ -3028,7 +3566,7 @@ def verify_export_suite(
         results[label] = chk
         if not chk["ok"]:
             all_ok = False
-    for extra_label in ("Q4_K_M_io6",):
+    for extra_label in ("Q6_K", "IQ4_XS", "Q5_K_M_io6", "Q4_K_M_io6"):
         if extra_label in gguf_map:
             chk = verify_gguf_file(Path(gguf_map[extra_label]), min_bytes=min_bytes)
             results[extra_label] = chk
@@ -3039,9 +3577,14 @@ def verify_export_suite(
     if all_ok:
         s_q4 = results["Q4_K_M"]["bytes"]
         s_q5 = results["Q5_K_M"]["bytes"]
-        s_q5_io6 = results["Q5_K_M_io6"]["bytes"]
         s_q8 = results["Q8_0"]["bytes"]
-        ordering_ok = (s_q4 < s_q5 <= s_q5_io6 < s_q8)
+        ordering_ok = (s_q4 < s_q5 < s_q8)
+        if ordering_ok and "IQ4_XS" in results:
+            ordering_ok = results["IQ4_XS"]["bytes"] < s_q4
+        if ordering_ok and "Q6_K" in results:
+            ordering_ok = s_q5 < results["Q6_K"]["bytes"] < s_q8
+        if ordering_ok and "Q5_K_M_io6" in results:
+            ordering_ok = s_q5 <= results["Q5_K_M_io6"]["bytes"] < s_q8
         if not ordering_ok:
             all_ok = False
 
@@ -3262,7 +3805,11 @@ def _pad_to_8(n: int) -> int:
     return ((n + 7) // 8) * 8
 
 
-def _chunk_bucket_weight_totals(chunk: Dict[str, Any]) -> Dict[str, float]:
+def _chunk_bucket_weight_totals(
+    chunk: Dict[str, Any],
+    *,
+    orthogonal_tags: bool = False,
+) -> Dict[str, float]:
     """Compute shift-aligned per-bucket active weight totals for a chunk or packed row."""
     totals = {b: 0.0 for b in TRACKED_SEGMENT_BUCKETS}
     labels = chunk.get("labels", ())
@@ -3270,7 +3817,27 @@ def _chunk_bucket_weight_totals(chunk: Dict[str, Any]) -> Dict[str, float]:
     segs = chunk.get("segments", ())
     for lbl, w, seg in zip(labels[1:], weights[1:], segs[1:]):
         if int(lbl) != -100 and float(w) > 0.0:
-            b = seg if seg in totals else _canonical_bucket(seg)
+            if orthogonal_tags:
+                b = _canonical_bucket(seg, False, orthogonal_tags=True)
+            else:
+                b = seg if seg in totals else _canonical_bucket(seg)
+            if b in totals:
+                totals[b] += float(w)
+    return totals
+
+
+def _chunk_corr_bucket_weight_totals(chunk: Dict[str, Any]) -> Dict[str, float]:
+    """Compute shift-aligned corrective-only per-primary-bucket active weight totals."""
+    totals = {b: 0.0 for b in PRIMARY_TAG_BUCKETS}
+    labels = chunk.get("labels", ())
+    weights = chunk.get("weights", ())
+    segs = chunk.get("segments", ())
+    corr = chunk.get("corr_mask")
+    if not corr:
+        return totals
+    for lbl, w, seg, is_c in zip(labels[1:], weights[1:], segs[1:], corr[1:]):
+        if int(lbl) != -100 and float(w) > 0.0 and int(is_c) > 0:
+            b = _canonical_bucket(seg, False, orthogonal_tags=True)
             if b in totals:
                 totals[b] += float(w)
     return totals
@@ -3335,6 +3902,7 @@ def pack_weighted_chunks(
         p_lbl: List[int] = []
         p_wts: List[float] = []
         p_seg: List[str] = []
+        p_corr: List[int] = []
         p_pos: List[int] = []
         p_doc: List[int] = []
         cu: List[int] = [0]
@@ -3345,15 +3913,20 @@ def pack_weighted_chunks(
             c_wts = [float(x) for x in ch["weights"]]
             c_seg = list(ch["segments"])
             n = len(c_ids)
+            c_corr = list(ch.get("corr_mask") or ([0] * n))
+            if len(c_corr) != n:
+                c_corr = (c_corr + [0] * n)[:n]
             if doc_idx > 0 and n > 0:
                 # Guarantee zero cross-doc causal shift target prediction at document boundary
                 c_lbl[0] = -100
                 c_wts[0] = 0.0
                 c_seg[0] = "context"
+                c_corr[0] = 0
             p_ids.extend(c_ids)
             p_lbl.extend(c_lbl)
             p_wts.extend(c_wts)
             p_seg.extend(c_seg)
+            p_corr.extend(c_corr)
             p_pos.extend(range(n))
             p_doc.extend([doc_idx] * n)
             cu.append(cu[-1] + n)
@@ -3367,6 +3940,7 @@ def pack_weighted_chunks(
             p_lbl.extend([-100] * pad_n)
             p_wts.extend([0.0] * pad_n)
             p_seg.extend(["context"] * pad_n)
+            p_corr.extend([0] * pad_n)
             p_pos.extend([0] * pad_n)
             p_doc.extend([-1] * pad_n)
 
@@ -3378,6 +3952,7 @@ def pack_weighted_chunks(
                 "labels": p_lbl,
                 "weights": p_wts,
                 "segments": p_seg,
+                "corr_mask": p_corr,
                 "position_ids": p_pos,
                 "doc_ids": p_doc,
                 "cu_seqlens": cu,
@@ -3390,6 +3965,25 @@ def pack_weighted_chunks(
     return packed_rows
 
 
+def collate_corr_mask(
+    chunks: Sequence[Dict[str, Any]],
+    batch_indices: Sequence[int],
+    max_len: int,
+    device: Any,
+) -> Any:
+    """Build padded `[B, max_len]` uint8 corrective mask aligned with `collate_*_batch`."""
+    bsz = len(batch_indices)
+    cm = torch.zeros((bsz, int(max_len)), dtype=torch.uint8)
+    for row, idx in enumerate(batch_indices):
+        c = chunks[idx]
+        c_corr = c.get("corr_mask")
+        if c_corr:
+            n = min(int(max_len), len(c_corr))
+            cm[row, :n] = torch.tensor(c_corr[:n], dtype=torch.uint8)
+    nb = getattr(device, "type", "cpu") == "cuda"
+    return cm.to(device, non_blocking=nb)
+
+
 def collate_packed_batch(
     packed_rows: Sequence[Dict[str, Any]],
     batch_indices: Sequence[int],
@@ -3397,6 +3991,8 @@ def collate_packed_batch(
     device: Any,
     *,
     bucket_multipliers: Optional[Dict[str, float]] = None,
+    corr_mult: float = 1.0,
+    weight_global_scale: float = 1.0,
 ) -> Tuple[Any, Any, Any, Any, Any, Any, Any, int, int, float]:
     """Collate packed rows into padded tensors including `position_ids`, `doc_ids`, and `cu_seqlens`.
 
@@ -3422,11 +4018,18 @@ def collate_packed_batch(
         lab[row, :n] = torch.tensor(r["labels"], dtype=torch.long)
         r_wts = r["weights"]
         r_segs = r["segments"]
-        if bucket_multipliers:
+        if bucket_multipliers or corr_mult != 1.0 or weight_global_scale != 1.0:
+            r_corr = r.get("corr_mask") or [0] * n
+            bm = bucket_multipliers or {}
+            cm_f = float(corr_mult)
+            gs_f = float(weight_global_scale)
             scaled_w = [
-                float(w) * float(bucket_multipliers.get(s if s in bucket_multipliers else _canonical_bucket(s), 1.0))
+                float(w)
+                * float(bm.get(s if s in bm else _canonical_bucket(s), 1.0))
+                * (cm_f if int(is_c) > 0 else 1.0)
+                * gs_f
                 if (int(l) != -100 and float(w) > 0.0) else 0.0
-                for l, w, s in zip(r["labels"], r_wts, r_segs)
+                for l, w, s, is_c in zip(r["labels"], r_wts, r_segs, r_corr)
             ]
             wts[row, :n] = torch.tensor(scaled_w, dtype=torch.float32)
             w_sum += sum(scaled_w[1:])
@@ -3473,7 +4076,14 @@ def make_token_budget_batches(
     out: List[List[int]] = []
     ps = max(1, int(pool_size))
     for p in range(0, len(idx), ps):
-        pool = sorted(idx[p : p + ps], key=lambda i: len(chunks[i]["ids"]))
+        pool_raw = idx[p : p + ps]
+        # Only length-sort when lengths actually vary significantly; otherwise keep shuffled
+        # order so equal-length packed rows don't cluster by family/density inside micro-batches.
+        lens = [len(chunks[i]["ids"]) for i in pool_raw]
+        if shuffle and lens and (max(lens) - min(lens) <= 64):
+            pool = pool_raw
+        else:
+            pool = sorted(pool_raw, key=lambda i: len(chunks[i]["ids"]))
         cur: List[int] = []
         cur_max = 0
         for i in pool:
@@ -3489,6 +4099,9 @@ def make_token_budget_batches(
         if cur:
             out.append(cur)
     if shuffle:
+        # Deterministically shuffle BOTH item order within each micro-batch and batch order
+        for batch in out:
+            rng.shuffle(batch)
         rng.shuffle(out)
     return out
 
@@ -3500,6 +4113,8 @@ def collate_weighted_batch(
     device: Any,
     *,
     bucket_multipliers: Optional[Dict[str, float]] = None,
+    corr_mult: float = 1.0,
+    weight_global_scale: float = 1.0,
 ) -> Tuple[Any, Any, Any, Any, int, float]:
     """Right-pad weighted micro-batch to multiple of 8.
 
@@ -3520,11 +4135,18 @@ def collate_weighted_batch(
         lab[row, :n] = torch.tensor(c["labels"], dtype=torch.long)
         c_wts = c["weights"]
         c_segs = c["segments"]
-        if bucket_multipliers:
+        if bucket_multipliers or corr_mult != 1.0 or weight_global_scale != 1.0:
+            c_corr = c.get("corr_mask") or [0] * n
+            bm = bucket_multipliers or {}
+            cm_f = float(corr_mult)
+            gs_f = float(weight_global_scale)
             scaled_w = [
-                float(w) * float(bucket_multipliers.get(s if s in bucket_multipliers else _canonical_bucket(s), 1.0))
+                float(w)
+                * float(bm.get(s if s in bm else _canonical_bucket(s), 1.0))
+                * (cm_f if int(is_c) > 0 else 1.0)
+                * gs_f
                 if (int(l) != -100 and float(w) > 0.0) else 0.0
-                for l, w, s in zip(c["labels"], c_wts, c_segs)
+                for l, w, s, is_c in zip(c["labels"], c_wts, c_segs, c_corr)
             ]
             wts[row, :n] = torch.tensor(scaled_w, dtype=torch.float32)
             w_sum += sum(scaled_w[1:])
@@ -4215,6 +4837,149 @@ def merge_adapter_clean(
 # 10. Core Training Loops (Smoke, Midtrain, 3-Stage SFT, DPO/SimPO, Dr.GRPO)
 # =============================================================================
 
+def _collect_chunk_kl_positions(
+    chunk: Dict[str, Any],
+    *,
+    prefer_tags: Tuple[str, ...] = ("act", "meta"),
+) -> List[int]:
+    """Return shift-aligned input positions predicting supervised tokens (preferring `act`/`meta`)."""
+    labels = chunk.get("labels", ())
+    weights = chunk.get("weights", ())
+    segs = chunk.get("segments", ())
+    preferred: List[int] = []
+    fallback: List[int] = []
+    for t in range(max(0, len(labels) - 1)):
+        if int(labels[t + 1]) != -100 and float(weights[t + 1]) > 0.0:
+            fallback.append(t)
+            b = _canonical_bucket(segs[t + 1] if t + 1 < len(segs) else "", False, orthogonal_tags=True)
+            if b in prefer_tags:
+                preferred.append(t)
+    return preferred if preferred else fallback
+
+
+def _chunk_selected_token_lps(
+    model: Any,
+    chunk: Dict[str, Any],
+    pos_idxs: Sequence[int],
+    device: Any,
+    *,
+    chunk_size: int = 512,
+    sdpa_backends: Sequence[str] = (),
+) -> Any:
+    """Compute logprobs at exact input positions `pos_idxs` predicting `ids[t+1]` using chunked `lm_head`."""
+    ids = chunk["ids"]
+    inp = torch.tensor([ids], dtype=torch.long, device=device)
+    pt = torch.tensor(list(pos_idxs), dtype=torch.long, device=device)
+    targets = torch.tensor([int(ids[t + 1]) for t in pos_idxs], dtype=torch.long, device=device)
+    extra_kw: Dict[str, Any] = {}
+    if chunk.get("position_ids") is not None:
+        extra_kw["position_ids"] = torch.tensor([chunk["position_ids"]], dtype=torch.long, device=device)
+    if chunk.get("doc_ids") is not None:
+        doc_t = torch.tensor([chunk["doc_ids"]], dtype=torch.long, device=device)
+        m_dtype = torch.get_autocast_gpu_dtype() if (device.type == "cuda" and torch.is_autocast_enabled() and hasattr(torch, "get_autocast_gpu_dtype")) else torch.float32
+        extra_kw["attention_mask"] = build_packed_block_causal_mask(doc_t, dtype=m_dtype)
+
+    backbone, lm_head, scale = resolve_backbone_and_head(model)
+    if backbone is not None and lm_head is not None and callable(lm_head):
+        bb_kw = {"input_ids": inp, "use_cache": False, **extra_kw}
+        if "attention_mask" not in bb_kw:
+            bb_kw["attention_mask"] = None
+        with _sdpa_context(device, sdpa_backends):
+            out = _call_mod_compat(backbone, bb_kw)
+        hidden = out.last_hidden_state if hasattr(out, "last_hidden_state") else out[0]
+        h_sel = hidden[0, pt, :]
+        return _project_hidden_to_token_lps(lm_head, h_sel, targets, scale=scale, chunk_size=chunk_size)
+
+    mod_kw = {"input_ids": inp, **extra_kw}
+    with _sdpa_context(device, sdpa_backends):
+        out = _call_mod_compat(model, mod_kw)
+    logits = (out.logits if hasattr(out, "logits") else out)[0, pt, :].float()
+    if scale != 1.0:
+        logits = logits * scale
+    return -F.cross_entropy(logits, targets, reduction="none")
+
+
+def _eval_unweighted_val_chunks(
+    model: Any,
+    val_chunks: Sequence[Dict[str, Any]],
+    pad_id: int,
+    device: Any,
+    strategy: GPUStrategy,
+    *,
+    fused_ce: str = "chunked",
+    orthogonal_tags: bool = False,
+) -> Dict[str, Any]:
+    """Evaluate unweighted per-bucket & overall raw CE on held-out `val_chunks`."""
+    was_training = bool(getattr(model, "training", False))
+    if hasattr(model, "eval"):
+        model.eval()
+    acc = SegmentMetricsAccumulator()
+    use_amp = device.type == "cuda" and strategy.precision in ("fp16", "bf16")
+    try:
+        with torch.no_grad():
+            for ch in val_chunks:
+                raw_w = [1.0 if (int(l) != -100 and float(w) > 0.0) else 0.0 for l, w in zip(ch["labels"], ch["weights"])]
+                eval_ch = dict(ch)
+                eval_ch["weights"] = raw_w
+                eval_ch["weight_sum"] = float(sum(raw_w[1:]))
+                if eval_ch["weight_sum"] <= 0.0:
+                    continue
+                if orthogonal_tags:
+                    eval_ch["segments"] = [
+                        _canonical_bucket(s, False, orthogonal_tags=True) if float(w) > 0.0 else "context"
+                        for s, w in zip(ch["segments"], raw_w)
+                    ]
+                inp, lab, wts, sids, _, _ = collate_weighted_batch([eval_ch], [0], pad_id, device)
+                cm = collate_corr_mask([eval_ch], [0], int(inp.shape[1]), device)
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with amp_ctx:
+                    _, info = compute_weighted_ce_loss(
+                        model,
+                        inp,
+                        lab,
+                        wts,
+                        segment_ids=sids,
+                        corr_mask=cm,
+                        chunk_size=strategy.ce_chunk_size,
+                        sdpa_backends=strategy.sdpa_backends,
+                        fused_ce=fused_ce,
+                        loss_balance="token",
+                    )
+                if info["n_sup"] > 0:
+                    acc.add(
+                        wce_by_bucket=info["segment_wce_sum"],
+                        w_by_bucket=info["segment_weight_sum"],
+                        raw_ce_by_bucket=info["segment_raw_ce_sum"],
+                        tok_by_bucket=info["segment_tok_count"],
+                        corr_stats=info["corr_stats"],
+                        total_wce=info["weighted_ce_sum"],
+                        total_w=info["weight_sum"],
+                        total_raw_ce=info["raw_ce_sum"],
+                        total_toks=float(info["n_sup"]),
+                    )
+    finally:
+        if was_training and hasattr(model, "train"):
+            model.train()
+    return {
+        "val_raw_ce": acc.raw_ce_mean(),
+        "val_ce_by_bucket": acc.raw_ce_by_bucket(),
+        "val_n_sup": int(round(acc.total_toks)),
+        "val_corr_ce_share": acc.corrective_ce_share(),
+    }
+
+
+def _all_reduce_trainable_grads_avg(trainable_params: Sequence[Any], world_size: int) -> None:
+    """Explicitly average gradients across DDP ranks when bypassed forward skipped DDP reducer."""
+    ws = max(1, int(world_size))
+    if ws <= 1 or not (dist.is_available() and dist.is_initialized()):
+        return
+    for p in trainable_params:
+        if p.grad is None:
+            continue
+        dist.all_reduce(p.grad, op=dist.ReduceOp.SUM)
+        p.grad.div_(float(ws))
+
+
 def run_weighted_sft_loop(
     model: Any,
     tok: Any,
@@ -4236,8 +5001,15 @@ def run_weighted_sft_loop(
     fused_ce: str = "chunked",
     loss_balance: str = "token",
     corrective_max_share: float = 0.20,
+    corrective_max_ce_share: float = 0.25,
     act_min_share: float = 0.35,
     act_loss_mult: float = 1.0,
+    orthogonal_tags: bool = False,
+    ema_targets: Optional[Dict[str, float]] = None,
+    sft_kl_beta: float = 0.0,
+    sft_kl_max_chunks: int = 256,
+    val_chunks: Optional[Sequence[Dict[str, Any]]] = None,
+    eval_every_steps: int = 0,
     lr_schedule: str = "cosine",
     wsd_decay_ratio: float = 0.15,
     save_stable_ckpt: bool = False,
@@ -4246,11 +5018,19 @@ def run_weighted_sft_loop(
     """Run DDP/FSDP-aware differential weighted CE training with atomic checkpoints & segment logging."""
     if not train_chunks:
         raise ValueError(f"Empty train_chunks for stage {stage_name!r}")
-    if loss_balance not in ("token", "bucket"):
-        raise ValueError(f"Unsupported loss_balance {loss_balance!r}; expected token|bucket")
+    if loss_balance not in ("token", "bucket", "ema_loss"):
+        raise ValueError(f"Unsupported loss_balance {loss_balance!r}; expected token|bucket|ema_loss")
     dctx = dctx or DistContext()
     device = next(model.parameters()).device
     pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+    use_ortho = bool(orthogonal_tags or loss_balance == "ema_loss")
+
+    if loss_balance == "ema_loss" and act_loss_mult != 1.0 and dctx.is_main:
+        print(
+            f"[{stage_name}] note: ignoring post-hoc act_loss_mult={act_loss_mult} under loss_balance='ema_loss' "
+            "(target shares & sum-invariance are enforced automatically)",
+            flush=True,
+        )
 
     if torch_compile:
         model = _maybe_torch_compile(model, enabled=True)
@@ -4307,14 +5087,83 @@ def run_weighted_sft_loop(
         dist_barrier(dctx)
 
     chunk_b_totals: Optional[List[Dict[str, float]]] = None
-    if loss_balance == "bucket":
-        chunk_b_totals = [_chunk_bucket_weight_totals(ch) for ch in active_chunks]
+    chunk_c_totals: Optional[List[Dict[str, float]]] = None
+    ema_balancer: Optional[EMALossShareBalancer] = None
+    if loss_balance in ("bucket", "ema_loss"):
+        chunk_b_totals = [_chunk_bucket_weight_totals(ch, orthogonal_tags=use_ortho) for ch in active_chunks]
+    if loss_balance == "ema_loss":
+        chunk_c_totals = [_chunk_corr_bucket_weight_totals(ch) for ch in active_chunks]
+        ema_balancer = EMALossShareBalancer(
+            targets=ema_targets,
+            corrective_max_ce_share=corrective_max_ce_share,
+        )
+
+    # Optional CPU-cached incumbent ref logprobs for `--sft-kl-beta > 0` (step-0 KL == 0.0!)
+    kl_beta = max(0.0, float(sft_kl_beta))
+    kl_cache: List[Tuple[int, List[int], List[float]]] = []
+    kl_history: List[float] = []
+    kl_step0: float = 0.0
+    if kl_beta > 0.0:
+        was_training = bool(getattr(model, "training", False))
+        if hasattr(model, "eval"):
+            model.eval()
+        kl_candidates = list(range(len(active_chunks)))
+        kl_cap = max(1, min(int(sft_kl_max_chunks), len(kl_candidates)))
+        # Prioritize chunks containing act/meta tokens
+        kl_candidates.sort(
+            key=lambda ci: len(_collect_chunk_kl_positions(active_chunks[ci])),
+            reverse=True,
+        )
+        kl_selected = kl_candidates[:kl_cap]
+        with torch.no_grad():
+            for ci in kl_selected:
+                pos_idxs = _collect_chunk_kl_positions(active_chunks[ci])
+                if not pos_idxs:
+                    continue
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with amp_ctx:
+                    ref_lps_t = _chunk_selected_token_lps(
+                        model,
+                        active_chunks[ci],
+                        pos_idxs,
+                        device,
+                        chunk_size=strategy.ce_chunk_size,
+                        sdpa_backends=strategy.sdpa_backends,
+                    )
+                kl_cache.append((ci, pos_idxs, [float(x) for x in ref_lps_t.detach().cpu().tolist()]))
+            if kl_cache:
+                ci0, p0, r0 = kl_cache[0]
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with amp_ctx:
+                    pi0 = _chunk_selected_token_lps(
+                        model,
+                        active_chunks[ci0],
+                        p0,
+                        device,
+                        chunk_size=strategy.ce_chunk_size,
+                        sdpa_backends=strategy.sdpa_backends,
+                    )
+                r0_t = torch.tensor(r0, dtype=torch.float32, device=device)
+                kl_step0 = float(compute_k3_kl_penalty_torch(pi0, r0_t).detach().item())
+        if was_training and hasattr(model, "train"):
+            model.train()
+        if dctx.is_main:
+            print(
+                f"[{stage_name}] sft_kl_beta={kl_beta} cached_ref_chunks={len(kl_cache)} step0_kl={kl_step0:.8f}",
+                flush=True,
+            )
 
     t_start = time.monotonic()
     last_save_t = t_start
     losses: List[float] = []
-    last_seg_shares: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    epoch_acc = SegmentMetricsAccumulator()
+    last_win_shares: Dict[str, float] = {k: 0.0 for k in TRACKED_SEGMENT_BUCKETS}
+    val_history: List[Dict[str, Any]] = []
     last_fused_used = fused_ce
+    is_ddp = hasattr(nn, "parallel") and isinstance(model, nn.parallel.DistributedDataParallel)
+    # Chunked/Liger CE bypasses DDP.forward(), so we sync grads explicitly via all_reduce
+    bb_chk, lm_chk, _ = resolve_backbone_and_head(model)
+    ddp_explicit_sync = is_ddp and (bb_chk is not None and lm_chk is not None and hasattr(lm_chk, "weight"))
 
     model.train()
     for ep in range(start_epoch, max(1, int(epochs))):
@@ -4330,36 +5179,58 @@ def run_weighted_sft_loop(
             cur += len(win)
 
             win_mults: Optional[Dict[str, float]] = None
-            if loss_balance == "bucket" and chunk_b_totals is not None:
+            win_corr_mult: float = 1.0
+            win_global_scale: float = 1.0
+            if loss_balance in ("bucket", "ema_loss") and chunk_b_totals is not None:
                 win_b_totals = {b: 0.0 for b in TRACKED_SEGMENT_BUCKETS}
+                win_c_totals = {b: 0.0 for b in PRIMARY_TAG_BUCKETS}
                 for b in win:
                     for i in b:
                         bt = chunk_b_totals[i]
                         for bname in TRACKED_SEGMENT_BUCKETS:
                             win_b_totals[bname] += bt[bname]
+                        if chunk_c_totals is not None:
+                            ct = chunk_c_totals[i]
+                            for bname in PRIMARY_TAG_BUCKETS:
+                                win_c_totals[bname] += ct[bname]
                 if dctx.is_distributed and dist.is_available() and dist.is_initialized():
-                    vec = torch.tensor(
-                        [win_b_totals[bname] for bname in TRACKED_SEGMENT_BUCKETS],
-                        dtype=torch.float64,
-                        device=device,
-                    )
+                    vec_vals = [win_b_totals[bname] for bname in TRACKED_SEGMENT_BUCKETS]
+                    if chunk_c_totals is not None:
+                        vec_vals.extend(win_c_totals[bname] for bname in PRIMARY_TAG_BUCKETS)
+                    vec = torch.tensor(vec_vals, dtype=torch.float64, device=device)
                     dist.all_reduce(vec, op=dist.ReduceOp.SUM)
                     vals = vec.cpu().tolist()
-                    win_b_totals = {bname: float(v) for bname, v in zip(TRACKED_SEGMENT_BUCKETS, vals)}
-                win_mults = compute_bucket_weight_multipliers(
-                    win_b_totals,
-                    corrective_max_share=corrective_max_share,
-                    act_min_share=act_min_share,
-                )
-                if act_loss_mult > 0.0 and act_loss_mult != 1.0:
-                    win_mults["act"] = float(win_mults.get("act", 1.0)) * float(act_loss_mult)
-                local_w_sum = sum(
-                    win_b_totals[bname] * win_mults[bname] for bname in TRACKED_SEGMENT_BUCKETS
-                )
-                if dctx.is_distributed and dist.is_available() and dist.is_initialized():
-                    global_w_sum = local_w_sum
+                    n_tb = len(TRACKED_SEGMENT_BUCKETS)
+                    win_b_totals = {bname: float(v) for bname, v in zip(TRACKED_SEGMENT_BUCKETS, vals[:n_tb])}
+                    if chunk_c_totals is not None:
+                        win_c_totals = {bname: float(v) for bname, v in zip(PRIMARY_TAG_BUCKETS, vals[n_tb:])}
+
+                if loss_balance == "ema_loss" and ema_balancer is not None:
+                    raw_win_total = sum(win_b_totals[bname] for bname in PRIMARY_TAG_BUCKETS)
+                    win_mults, win_corr_mult = ema_balancer.compute_multipliers(
+                        win_b_totals,
+                        corrective_weight_by_bucket=win_c_totals,
+                    )
+                    eff_win_total = 0.0
+                    for bname in PRIMARY_TAG_BUCKETS:
+                        m_b = win_mults[bname]
+                        cw = win_c_totals[bname]
+                        nw = max(0.0, win_b_totals[bname] - cw)
+                        eff_win_total += nw * m_b + cw * m_b * win_corr_mult
+                    if eff_win_total > 0.0 and raw_win_total > 0.0:
+                        win_global_scale = raw_win_total / eff_win_total
+                    global_w_sum = raw_win_total
                 else:
-                    global_w_sum = local_w_sum
+                    win_mults = compute_bucket_weight_multipliers(
+                        win_b_totals,
+                        corrective_max_share=corrective_max_share,
+                        act_min_share=act_min_share,
+                    )
+                    if act_loss_mult > 0.0 and act_loss_mult != 1.0:
+                        win_mults["act"] = float(win_mults.get("act", 1.0)) * float(act_loss_mult)
+                    global_w_sum = sum(
+                        win_b_totals[bname] * win_mults[bname] for bname in TRACKED_SEGMENT_BUCKETS
+                    )
             else:
                 local_w_sum = sum(float(active_chunks[i]["weight_sum"]) for b in win for i in b)
                 if dctx.is_distributed and dist.is_available() and dist.is_initialized():
@@ -4377,15 +5248,23 @@ def run_weighted_sft_loop(
             win_w = 0.0
             win_real = 0
             win_sup = 0
+            win_acc = SegmentMetricsAccumulator()
 
-            is_ddp = isinstance(model, nn.parallel.DistributedDataParallel)
             for mb_i, b in enumerate(win):
-                sync_ctx = model.no_sync() if (is_ddp and mb_i < len(win) - 1) else nullcontext()
+                use_no_sync = is_ddp and (ddp_explicit_sync or mb_i < len(win) - 1)
+                sync_ctx = model.no_sync() if use_no_sync else nullcontext()
                 amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
                 if is_packed:
                     inp, lab, wts, sids, pos_ids, doc_ids, cu_seq, max_sl, n_real, _ = collate_packed_batch(
-                        active_chunks, b, pad_id, device, bucket_multipliers=win_mults
+                        active_chunks,
+                        b,
+                        pad_id,
+                        device,
+                        bucket_multipliers=win_mults,
+                        corr_mult=win_corr_mult,
+                        weight_global_scale=win_global_scale,
                     )
+                    cm = collate_corr_mask(active_chunks, b, int(inp.shape[1]), device)
                     ce_kw: Dict[str, Any] = {
                         "position_ids": pos_ids,
                         "doc_ids": doc_ids,
@@ -4394,8 +5273,15 @@ def run_weighted_sft_loop(
                     }
                 else:
                     inp, lab, wts, sids, n_real, _ = collate_weighted_batch(
-                        active_chunks, b, pad_id, device, bucket_multipliers=win_mults
+                        active_chunks,
+                        b,
+                        pad_id,
+                        device,
+                        bucket_multipliers=win_mults,
+                        corr_mult=win_corr_mult,
+                        weight_global_scale=win_global_scale,
                     )
+                    cm = collate_corr_mask(active_chunks, b, int(inp.shape[1]), device)
                     ce_kw = {}
                 with sync_ctx, amp_ctx:
                     loss_t, info = compute_weighted_ce_loss(
@@ -4404,6 +5290,7 @@ def run_weighted_sft_loop(
                         lab,
                         wts,
                         segment_ids=sids,
+                        corr_mask=cm,
                         chunk_size=strategy.ce_chunk_size,
                         denom=mb_denom,
                         sdpa_backends=strategy.sdpa_backends,
@@ -4420,11 +5307,111 @@ def run_weighted_sft_loop(
                     win_w += float(info["weight_sum"])
                     win_real += n_real
                     win_sup += int(info["n_sup"])
-                    last_seg_shares = dict(info["segment_loss_share"])
+                    win_acc.add(
+                        wce_by_bucket=info["segment_wce_sum"],
+                        w_by_bucket=info["segment_weight_sum"],
+                        raw_ce_by_bucket=info["segment_raw_ce_sum"],
+                        tok_by_bucket=info["segment_tok_count"],
+                        corr_stats=info["corr_stats"],
+                        total_wce=info["weighted_ce_sum"],
+                        total_w=info["weight_sum"],
+                        total_raw_ce=info["raw_ce_sum"],
+                        total_toks=float(info["n_sup"]),
+                    )
                     last_fused_used = str(info.get("fused_ce_used", fused_ce))
+
+            # Optional KL-to-incumbent penalty on 1 CPU-cached replay chunk per step
+            if kl_beta > 0.0 and kl_cache:
+                ci_k, pos_k, ref_k = kl_cache[opt_step % len(kl_cache)]
+                sync_ctx_k = model.no_sync() if (is_ddp and ddp_explicit_sync) else nullcontext()
+                amp_ctx_k = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with sync_ctx_k, amp_ctx_k:
+                    pi_k = _chunk_selected_token_lps(
+                        model,
+                        active_chunks[ci_k],
+                        pos_k,
+                        device,
+                        chunk_size=strategy.ce_chunk_size,
+                        sdpa_backends=strategy.sdpa_backends,
+                    )
+                    ref_k_t = torch.tensor(ref_k, dtype=torch.float32, device=device)
+                    kl_t = compute_k3_kl_penalty_torch(pi_k, ref_k_t)
+                    kl_scaled = (kl_beta / float(max(1, dctx.world_size))) * kl_t
+                if scaler is not None and scaler.is_enabled():
+                    scaler.scale(kl_scaled).backward()
+                else:
+                    kl_scaled.backward()
+                kl_history.append(float(kl_t.detach().item()))
 
             if win_w <= 0.0:
                 continue
+
+            if ddp_explicit_sync:
+                _all_reduce_trainable_grads_avg(trainable_params, dctx.world_size)
+
+            # All-reduce true window stats across DDP ranks so EMA balancer & logs reflect global window
+            win_wce_b = dict(win_acc.wce_sum)
+            win_w_b = dict(win_acc.w_sum)
+            win_raw_b = dict(win_acc.raw_ce_sum)
+            win_tok_b = dict(win_acc.tok_count)
+            win_corr_d = {
+                "wce_sum": win_acc.corr_wce_sum,
+                "raw_ce_sum": win_acc.corr_raw_ce_sum,
+                "w_sum": win_acc.corr_w_sum,
+                "tok_count": win_acc.corr_tok_count,
+            }
+            if dctx.is_distributed and dist.is_available() and dist.is_initialized():
+                tb = TRACKED_SEGMENT_BUCKETS
+                pack = (
+                    [win_wce_b[k] for k in tb]
+                    + [win_w_b[k] for k in tb]
+                    + [win_raw_b[k] for k in tb]
+                    + [win_tok_b[k] for k in tb]
+                    + [win_corr_d["wce_sum"], win_corr_d["raw_ce_sum"], win_corr_d["w_sum"], win_corr_d["tok_count"]]
+                )
+                pt_vec = torch.tensor(pack, dtype=torch.float64, device=device)
+                dist.all_reduce(pt_vec, op=dist.ReduceOp.SUM)
+                pv = pt_vec.cpu().tolist()
+                nt = len(tb)
+                win_wce_b = {k: float(v) for k, v in zip(tb, pv[0:nt])}
+                win_w_b = {k: float(v) for k, v in zip(tb, pv[nt : 2 * nt])}
+                win_raw_b = {k: float(v) for k, v in zip(tb, pv[2 * nt : 3 * nt])}
+                win_tok_b = {k: float(v) for k, v in zip(tb, pv[3 * nt : 4 * nt])}
+                win_corr_d = {
+                    "wce_sum": float(pv[4 * nt]),
+                    "raw_ce_sum": float(pv[4 * nt + 1]),
+                    "w_sum": float(pv[4 * nt + 2]),
+                    "tok_count": float(pv[4 * nt + 3]),
+                }
+                win_acc_global = SegmentMetricsAccumulator()
+                win_acc_global.add(
+                    wce_by_bucket=win_wce_b,
+                    w_by_bucket=win_w_b,
+                    raw_ce_by_bucket=win_raw_b,
+                    tok_by_bucket=win_tok_b,
+                    corr_stats=win_corr_d,
+                )
+            else:
+                win_acc_global = win_acc
+
+            epoch_acc.add(
+                wce_by_bucket=win_wce_b,
+                w_by_bucket=win_w_b,
+                raw_ce_by_bucket=win_raw_b,
+                tok_by_bucket=win_tok_b,
+                corr_stats=win_corr_d,
+            )
+            last_win_shares = win_acc_global.loss_shares()
+            if ema_balancer is not None:
+                ema_balancer.update(
+                    win_raw_b,
+                    win_tok_b,
+                    corr_raw_ce_sum=win_corr_d["raw_ce_sum"],
+                    corr_tok_count=win_corr_d["tok_count"],
+                    noncorr_raw_ce_sum=win_acc_global.noncorr_raw_ce_sum(),
+                    noncorr_tok_count=win_acc_global.noncorr_tok_count(),
+                )
+
             if scaler is not None and scaler.is_enabled():
                 scale_before = scaler.get_scale()
                 scaler.unscale_(optimizer)
@@ -4444,6 +5431,24 @@ def run_weighted_sft_loop(
             seen_sup_tokens += win_sup * dctx.world_size
             step_loss = win_wce / max(1e-12, win_w)
             losses.append(step_loss)
+
+            if eval_every_steps > 0 and val_chunks and (opt_step % eval_every_steps == 0) and dctx.is_main:
+                v_ev = _eval_unweighted_val_chunks(
+                    model,
+                    val_chunks,
+                    pad_id,
+                    device,
+                    strategy,
+                    fused_ce=fused_ce,
+                    orthogonal_tags=use_ortho,
+                )
+                v_ev["opt_step"] = opt_step
+                val_history.append(v_ev)
+                print(
+                    f"[{stage_name}] val@{opt_step}: raw_ce={v_ev['val_raw_ce']:.4f} "
+                    f"corr_share={v_ev['val_corr_ce_share']:.3f} by_bucket={v_ev['val_ce_by_bucket']}",
+                    flush=True,
+                )
 
             # Save clean WSD stable-plateau snapshot right before the decay branch begins
             if (
@@ -4471,7 +5476,8 @@ def run_weighted_sft_loop(
                             "seen_tokens": seen_tokens,
                             "seen_sup_tokens": seen_sup_tokens,
                             "last_loss": round(step_loss, 6),
-                            "segment_loss_share": last_seg_shares,
+                            "segment_loss_share": epoch_acc.loss_shares(),
+                            "raw_ce_by_bucket": epoch_acc.raw_ce_by_bucket(),
                         },
                         py_rng,
                     )
@@ -4500,7 +5506,8 @@ def run_weighted_sft_loop(
                             "seen_tokens": seen_tokens,
                             "seen_sup_tokens": seen_sup_tokens,
                             "last_loss": round(step_loss, 6),
-                            "segment_loss_share": last_seg_shares,
+                            "segment_loss_share": epoch_acc.loss_shares(),
+                            "raw_ce_by_bucket": epoch_acc.raw_ce_by_bucket(),
                         },
                         py_rng,
                     )
@@ -4510,6 +5517,10 @@ def run_weighted_sft_loop(
     elapsed_s = max(1e-6, time.monotonic() - t_start)
     tok_per_s = seen_tokens / elapsed_s
     sup_tok_per_s = seen_sup_tokens / elapsed_s
+    epoch_loss_shares = epoch_acc.loss_shares()
+    epoch_weight_shares = epoch_acc.weight_shares()
+    epoch_raw_ce_b = epoch_acc.raw_ce_by_bucket()
+    epoch_raw_ce_mean = epoch_acc.raw_ce_mean()
     if dctx.is_main:
         save_atomic_checkpoint(
             ckpt_dir,
@@ -4525,7 +5536,8 @@ def run_weighted_sft_loop(
                 "seen_tokens": seen_tokens,
                 "seen_sup_tokens": seen_sup_tokens,
                 "final_loss": round(losses[-1], 6) if losses else 0.0,
-                "segment_loss_share": last_seg_shares,
+                "segment_loss_share": epoch_loss_shares,
+                "raw_ce_by_bucket": epoch_raw_ce_b,
                 "tok_per_s": round(tok_per_s, 2),
             },
             py_rng,
@@ -4537,7 +5549,7 @@ def run_weighted_sft_loop(
             _safe_save_tokenizer(tok, out_dir / "latest")
     dist_barrier(dctx)
 
-    report = {
+    report: Dict[str, Any] = {
         "stage": stage_name,
         "opt_steps": opt_step,
         "seen_tokens": seen_tokens,
@@ -4547,13 +5559,30 @@ def run_weighted_sft_loop(
         "tok_per_s": round(tok_per_s, 2),
         "sup_tok_per_s": round(sup_tok_per_s, 2),
         "elapsed_s": round(elapsed_s, 2),
-        "segment_loss_share": last_seg_shares,
+        "segment_loss_share": epoch_loss_shares,
+        "segment_weight_share": epoch_weight_shares,
+        "last_window_segment_loss_share": last_win_shares,
+        "raw_ce_by_bucket": epoch_raw_ce_b,
+        "raw_ce_mean": epoch_raw_ce_mean,
+        "corrective_ce_share": epoch_acc.corrective_ce_share(),
+        "corrective_tok_share": epoch_acc.corrective_tok_share(),
+        "orthogonal_tags": use_ortho,
         "pack_sequences": is_packed,
         "packed_rows": len(active_chunks) if is_packed else 0,
         "loss_balance": loss_balance,
         "lr_schedule": lr_schedule,
         "fused_ce_used": last_fused_used,
     }
+    if ema_balancer is not None:
+        report["ema_balancer_state"] = ema_balancer.state_dict()
+    if kl_beta > 0.0:
+        report["sft_kl_beta"] = kl_beta
+        report["sft_kl_step0"] = round(kl_step0, 8)
+        report["sft_kl_mean"] = round(statistics.mean(kl_history), 6) if kl_history else 0.0
+        report["sft_kl_max"] = round(max(kl_history), 6) if kl_history else 0.0
+        report["sft_kl_cached_chunks"] = len(kl_cache)
+    if val_history:
+        report["val_history"] = val_history
     if save_stable_ckpt and lr_schedule == "wsd" and stable_saved:
         report["stable_plateau_dir"] = str(stable_ckpt_dir)
     return report
@@ -4740,6 +5769,8 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             assert_sft_record_clean(r)
         verify_weighted_span_token_parity(tok, recs, sample_size=32, strict=False)
         seq_cap = min(strategy.max_seq_len, int(st["max_seq_len"]))
+        loss_bal = str(getattr(args, "loss_balance", "token"))
+        use_ortho = bool(getattr(args, "orthogonal_corrective", False) or loss_bal == "ema_loss")
         chunks: List[Dict[str, Any]] = []
         boost_act = bool(getattr(args, "boost_act_critical", False))
         for r in recs:
@@ -4749,8 +5780,25 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                     r,
                     max_seq_len=seq_cap,
                     boost_act_critical=boost_act,
+                    orthogonal_tags=use_ortho,
                 )
             )
+        val_chunks: Optional[List[Dict[str, Any]]] = None
+        val_data_p = str(getattr(args, "val_data", "") or "").strip()
+        eval_every = int(getattr(args, "eval_every_steps", 0) or 0)
+        if eval_every > 0 and val_data_p:
+            val_recs = load_jsonl(Path(val_data_p))
+            val_chunks = []
+            for vr in val_recs:
+                val_chunks.extend(
+                    encode_weighted_record(
+                        tok,
+                        vr,
+                        max_seq_len=seq_cap,
+                        boost_act_critical=False,
+                        orthogonal_tags=use_ortho,
+                    )
+                )
         res = run_weighted_sft_loop(
             model,
             tok,
@@ -4768,10 +5816,16 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             pack_sequences=bool(getattr(args, "pack_sequences", False)),
             pack_max_seq_len=seq_cap,
             fused_ce=str(getattr(args, "fused_ce", "auto")),
-            loss_balance=str(getattr(args, "loss_balance", "token")),
+            loss_balance=loss_bal,
             corrective_max_share=float(getattr(args, "corrective_max_share", 0.20)),
+            corrective_max_ce_share=float(getattr(args, "corrective_max_ce_share", 0.25)),
             act_min_share=float(getattr(args, "act_min_share", 0.35)),
             act_loss_mult=float(getattr(args, "act_loss_mult", 1.0)),
+            orthogonal_tags=use_ortho,
+            sft_kl_beta=float(getattr(args, "sft_kl_beta", 0.0)),
+            sft_kl_max_chunks=int(getattr(args, "sft_kl_max_chunks", 256)),
+            val_chunks=val_chunks,
+            eval_every_steps=eval_every,
             lr_schedule=str(getattr(args, "lr_schedule", "cosine")),
             wsd_decay_ratio=float(getattr(args, "wsd_decay_ratio", 0.15)),
             save_stable_ckpt=bool(getattr(args, "save_stable_ckpt", False)),
@@ -5062,10 +6116,31 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
         flush=True,
     )
 
-    # Pass 1: Precompute frozen SFT reference logprobs (batched, length-sorted for <5% padding)
+    # Pass 1: Optional deterministic val split + Precompute frozen SFT reference logprobs
+    val_frac = float(getattr(args, "dpo_val_frac", 0.10) or 0.0)
+    use_dpo_loss = str(getattr(args, "dpo_loss", "") or ("simpo" if args.simpo else "dpo")).lower().strip()
+    from omega_v7.v9_dpo_ops import (
+        PrefEarlyStopMonitor,
+        compute_pref_loss_v9,
+    )
+    use_v9_pref = use_dpo_loss in ("rpo", "ipo", "cdpo") or (
+        float(getattr(args, "dpo_len_norm_alpha", 0.0) or 0.0) > 0.0
+    ) or (float(getattr(args, "dpo_max_steps", 0) or 0) > 0) or (val_frac > 0.0)
+    len_norm_alpha = float(getattr(args, "dpo_len_norm_alpha", 1.0 if use_v9_pref and use_dpo_loss != "dpo" else 0.0))
+    nll_alpha_arg = getattr(args, "dpo_nll_alpha", None)
+    label_smoothing = float(getattr(args, "dpo_label_smoothing", 0.1))
+    simpo_beta = float(getattr(args, "simpo_beta", 2.0))
+    simpo_gamma = float(getattr(args, "simpo_gamma", 0.5))
+    dpo_stop_acc = float(getattr(args, "dpo_stop_acc", 0.88))
+    dpo_stop_train_acc = float(getattr(args, "dpo_stop_train_acc", 0.90))
+    dpo_stop_kl = float(getattr(args, "dpo_stop_kl", 0.06))
+    dpo_max_steps = int(getattr(args, "dpo_max_steps", 0) or 0)
+    dpo_log_every = max(1, int(getattr(args, "dpo_log_every", 10) or 10))
+    use_simpo = bool(args.simpo) or (use_dpo_loss == "simpo")
+
     ref_c = [0.0] * len(tokenized_pairs)
     ref_r = [0.0] * len(tokenized_pairs)
-    if not args.simpo and tokenized_pairs:
+    if not use_simpo and tokenized_pairs:
         t_ref = time.monotonic()
         order = sorted(range(len(tokenized_pairs)), key=lambda i: max(len(tokenized_pairs[i][0]), len(tokenized_pairs[i][1])))
         model.eval()
@@ -5091,10 +6166,20 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                     eta = (len(order) - done_ref) / max(1e-3, rate)
                     print(f"[dpo-ref] {done_ref}/{len(order)} ({rate:.1f} pairs/s, ETA {eta:.0f}s)", flush=True)
 
-    cached_pairs: List[Tuple[List[int], List[int], int, float, float]] = [
+    all_cached_pairs: List[Tuple[List[int], List[int], int, float, float]] = [
         (c_full, r_full, p_len, ref_c[i], ref_r[i])
         for i, (c_full, r_full, p_len) in enumerate(tokenized_pairs)
     ]
+    val_pairs: List[Tuple[List[int], List[int], int, float, float]] = []
+    cached_pairs = all_cached_pairs
+    if val_frac > 0.0 and len(all_cached_pairs) >= 20:
+        rng_val = random.Random(202609)
+        idxs_all = list(range(len(all_cached_pairs)))
+        rng_val.shuffle(idxs_all)
+        n_val = max(4, min(len(all_cached_pairs) // 5, int(round(len(all_cached_pairs) * val_frac))))
+        val_set = set(idxs_all[:n_val])
+        val_pairs = [all_cached_pairs[i] for i in idxs_all[:n_val]]
+        cached_pairs = [p for i, p in enumerate(all_cached_pairs) if i not in val_set]
 
     anchor_chunks: List[Dict[str, Any]] = []
     for ar in anchor_rows:
@@ -5135,6 +6220,9 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     opt.zero_grad(set_to_none=True)
     losses: List[float] = []
     accs: List[float] = []
+    kls_dpo: List[float] = []
+    margins_dpo: List[float] = []
+    chosen_kls_dpo: List[float] = []
     anchor_steps = 0
     seen_pairs = 0
     accum_pairs = 0
@@ -5142,8 +6230,49 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     total_opt_steps = max(1, math.ceil(total_train_pairs / float(grad_accum)))
     t_train = time.monotonic()
     beta_val = float(args.dpo_beta)
-    use_simpo = bool(args.simpo)
     fused_ce_arg = str(getattr(args, "fused_ce", "chunked"))
+    monitor = PrefEarlyStopMonitor(
+        stop_val_acc=dpo_stop_acc,
+        stop_train_acc=dpo_stop_train_acc,
+        stop_kl=dpo_stop_kl,
+        max_steps=(dpo_max_steps if dpo_max_steps > 0 else total_opt_steps + 1),
+    )
+    stopped_reason = ""
+    best_saved = False
+
+    def _eval_dpo_val() -> Tuple[Optional[float], Optional[float], Optional[float]]:
+        if not val_pairs:
+            return None, None, None
+        model.eval()
+        v_losses: List[float] = []
+        v_accs: List[float] = []
+        v_kls: List[float] = []
+        with torch.no_grad():
+            for vs in range(0, len(val_pairs), batch_pairs):
+                vmb = val_pairs[vs : vs + batch_pairs]
+                vseqs = [x[0] for x in vmb] + [x[1] for x in vmb]
+                vplens = [x[2] for x in vmb] + [x[2] for x in vmb]
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with amp_ctx:
+                    vsums, vcnts = _batched_completion_lp_stats(model, vseqs, vplens, pad_id, device)
+                vh = len(vmb)
+                vrc = torch.tensor([x[3] for x in vmb], device=device, dtype=torch.float32)
+                vrr = torch.tensor([x[4] for x in vmb], device=device, dtype=torch.float32)
+                vl, vm = compute_pref_loss_v9(
+                    vsums[:vh], vsums[vh:], vrc, vrr, vcnts[:vh], vcnts[vh:],
+                    mode=use_dpo_loss, beta=beta_val, len_norm_alpha=len_norm_alpha,
+                    nll_alpha=nll_alpha_arg, label_smoothing=label_smoothing,
+                    simpo_beta=simpo_beta, simpo_gamma=simpo_gamma,
+                )
+                v_losses.extend(vl.detach().cpu().tolist())
+                v_accs.extend([float(vm["pref_acc"])] * vh)
+                v_kls.extend([float(vm["abs_kl_est"])] * vh)
+        model.train()
+        return (
+            statistics.mean(v_losses) if v_losses else None,
+            statistics.mean(v_accs) if v_accs else None,
+            statistics.mean(v_kls) if v_kls else None,
+        )
 
     for mb_idx, mb in enumerate(microbatches):
         seqs = [x[0] for x in mb] + [x[1] for x in mb]
@@ -5154,30 +6283,48 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
         half = len(mb)
         pi_c_sum = sums[:half]
         pi_r_sum = sums[half:]
-        if use_simpo:
+        rc_t = torch.tensor([x[3] for x in mb], device=device, dtype=torch.float32)
+        rr_t = torch.tensor([x[4] for x in mb], device=device, dtype=torch.float32)
+        if use_v9_pref:
+            vec_losses, p_metrics = compute_pref_loss_v9(
+                pi_c_sum, pi_r_sum, rc_t, rr_t,
+                counts[:half], counts[half:],
+                mode=use_dpo_loss,
+                beta=beta_val,
+                len_norm_alpha=len_norm_alpha,
+                nll_alpha=nll_alpha_arg,
+                label_smoothing=label_smoothing,
+                simpo_beta=simpo_beta,
+                simpo_gamma=simpo_gamma,
+            )
+            acc_val = float(p_metrics.get("pref_acc", 0.0))
+            accs.extend([acc_val] * half)
+            kls_dpo.extend([float(p_metrics.get("abs_kl_est", 0.0))] * half)
+            margins_dpo.extend([float(p_metrics.get("mean_margin", 0.0))] * half)
+            chosen_kls_dpo.extend([float(p_metrics.get("chosen_kl", 0.0))] * half)
+        elif use_simpo:
             c_mean = pi_c_sum / counts[:half].clamp(min=1.0)
             r_mean = pi_r_sum / counts[half:].clamp(min=1.0)
-            margins = 2.0 * (c_mean - r_mean) - 0.5
+            margins = simpo_beta * (c_mean - r_mean) - simpo_gamma
             vec_losses = -F.logsigmoid(margins)
             vec_accs = (c_mean.detach() > r_mean.detach()).float()
+            accs.extend(vec_accs.cpu().tolist())
         else:
-            rc_t = torch.tensor([x[3] for x in mb], device=device, dtype=torch.float32)
-            rr_t = torch.tensor([x[4] for x in mb], device=device, dtype=torch.float32)
             margins = beta_val * ((pi_c_sum - rc_t) - (pi_r_sum - rr_t))
             vec_losses = -F.logsigmoid(margins)
             vec_accs = (margins.detach() > 0.0).float()
+            accs.extend(vec_accs.cpu().tolist())
 
         mb_loss_sum = vec_losses.sum()
         (mb_loss_sum / float(grad_accum)).backward()
         losses.extend(vec_losses.detach().cpu().tolist())
-        accs.extend(vec_accs.cpu().tolist())
 
         prev_seen = seen_pairs
         seen_pairs += half
         accum_pairs += half
 
-        # Preserve 10% SFT anchor interleaving (1 anchor per 10 pairs crossed)
-        if anchor_chunks:
+        # Preserve SFT anchor interleaving (1 anchor per 10 pairs crossed; skip extra when RPO chosen-NLL already active)
+        if anchor_chunks and use_dpo_loss != "rpo":
             n_anc = (seen_pairs // 10) - (prev_seen // 10)
             for _ in range(n_anc):
                 ach = anchor_chunks[anchor_steps % len(anchor_chunks)]
@@ -5194,17 +6341,40 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             opt.zero_grad(set_to_none=True)
             accum_pairs = 0
             opt_steps += 1
-            if opt_steps == 1 or opt_steps % 100 == 0 or mb_idx == len(microbatches) - 1:
+            if opt_steps == 1 or opt_steps % dpo_log_every == 0 or mb_idx == len(microbatches) - 1:
                 dt = max(1e-3, time.monotonic() - t_train)
                 rate = seen_pairs / dt
                 eta = (total_train_pairs - seen_pairs) / max(1e-3, rate)
-                recent_loss = statistics.mean(losses[-min(len(losses), 800) :])
-                recent_acc = statistics.mean(accs[-min(len(accs), 800) :])
+                recent_loss = statistics.mean(losses[-min(len(losses), 256) :])
+                recent_acc = statistics.mean(accs[-min(len(accs), 256) :])
+                recent_kl = statistics.mean(kls_dpo[-min(len(kls_dpo), 256) :]) if kls_dpo else 0.0
+                recent_margin = statistics.mean(margins_dpo[-min(len(margins_dpo), 256) :]) if margins_dpo else 0.0
+                recent_ckl = statistics.mean(chosen_kls_dpo[-min(len(chosen_kls_dpo), 256) :]) if chosen_kls_dpo else 0.0
+                v_loss, v_acc, v_kl = _eval_dpo_val() if (use_v9_pref and val_pairs and (opt_steps % dpo_log_every == 0 or mb_idx == len(microbatches) - 1)) else (None, None, None)
+                v_str = f" val_loss={v_loss:.4f} val_acc={v_acc:.3f} val_kl={v_kl:.4f}" if v_loss is not None else ""
                 print(
-                    f"[dpo] step {opt_steps}/{total_opt_steps} pairs={seen_pairs}/{total_train_pairs} "
-                    f"loss={recent_loss:.4f} acc={recent_acc:.3f} ({rate:.1f} pairs/s, ETA {eta:.0f}s)",
+                    f"[dpo:{use_dpo_loss}] step {opt_steps}/{total_opt_steps} pairs={seen_pairs}/{total_train_pairs} "
+                    f"loss={recent_loss:.4f} acc={recent_acc:.3f} kl={recent_kl:.4f}{v_str} ({rate:.1f} pairs/s, ETA {eta:.0f}s)",
                     flush=True,
                 )
+                if use_v9_pref and opt_steps > 1:
+                    decision = monitor.update(
+                        opt_steps,
+                        train_loss=recent_loss, train_pref_acc=recent_acc,
+                        abs_kl_est=recent_kl, val_loss=v_loss,
+                        val_pref_acc=v_acc, val_kl=v_kl,
+                        mean_margin=recent_margin, chosen_kl=recent_ckl,
+                    )
+                    if decision.get("save_best") and dctx.is_main:
+                        raw_b = _unwrap_model(model)
+                        if hasattr(raw_b, "save_pretrained"):
+                            raw_b.save_pretrained(str(out_dir / "best"))
+                            _safe_save_tokenizer(tok, out_dir / "best")
+                            best_saved = True
+                    if decision.get("should_stop"):
+                        stopped_reason = str(decision.get("stop_reason") or "early_stop")
+                        print(f"[dpo-stop] step={opt_steps} reason={stopped_reason}", flush=True)
+                        break
 
     elapsed_s = time.monotonic() - t0
     if dctx.is_main:
@@ -5214,37 +6384,100 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             _safe_save_tokenizer(tok, out_dir / "latest")
         report = {
             "phase": "dpo",
-            "mode": "simpo" if args.simpo else "dpo",
+            "mode": use_dpo_loss,
+            "len_norm_alpha": len_norm_alpha,
             "pairs": len(cached_pairs),
+            "val_pairs": len(val_pairs),
             "total_train_pairs": total_train_pairs,
             "dpo_epochs": dpo_epochs,
             "opt_steps": opt_steps,
+            "stopped_reason": stopped_reason or "completed",
+            "best_saved": best_saved,
+            "best_step": monitor.best_step,
+            "best_val_loss": round(monitor.best_val_loss, 6) if monitor.best_val_loss is not None else None,
             "batch_pairs": batch_pairs,
             "ref_batch_pairs": ref_batch_pairs,
             "gc_disabled": gc_disabled,
             "anchor_batches": anchor_steps,
             "mean_loss": round(statistics.mean(losses), 6) if losses else 0.0,
             "mean_pref_acc": round(statistics.mean(accs), 4) if accs else 0.0,
+            "final_abs_kl_est": round(statistics.mean(kls_dpo[-min(len(kls_dpo), 128):]), 6) if kls_dpo else 0.0,
             "elapsed_s": round(elapsed_s, 2),
-            "pairs_per_s": round(total_train_pairs / max(1e-3, elapsed_s), 2),
+            "pairs_per_s": round(seen_pairs / max(1e-3, elapsed_s), 2),
         }
         _atomic_write_json(out_dir / "dpo_report.json", report)
         return report
     return {"phase": "dpo", "rank": dctx.rank}
 
 
+def extract_rl_rollout_turns(
+    grp: Dict[str, Any],
+    ro: Dict[str, Any],
+    tok: Any,
+    bos_id: int,
+    *,
+    use_pytorch_old_lps: bool = False,
+) -> List[Dict[str, Any]]:
+    """Expand an RL rollout into per-turn `(seq, prompt_len, sampler_lps, turn_reward)` items.
+
+    Uses Pillar 8's interleaved `ro["turns"]` schema whenever present so `<obs>/<res>` tokens
+    stay strictly in the unmasked prompt and ONLY assistant completion tokens enter policy loss/KL.
+    Falls back seamlessly to legacy single-sequence `(grp["prompt"], ro["completion"])`.
+    """
+    raw_turns = ro.get("turns")
+    out: List[Dict[str, Any]] = []
+    if isinstance(raw_turns, list) and raw_turns:
+        for t in raw_turns:
+            if not isinstance(t, dict):
+                continue
+            comp = str(t.get("completion", ""))
+            if not comp:
+                continue
+            t_prompt = str(t.get("prompt", grp.get("prompt", "")))
+            p_ids = [bos_id] + list(tok.encode(t_prompt, add_special_tokens=False))
+            c_ids = list(t.get("token_ids") or tok.encode(comp, add_special_tokens=False))
+            if not c_ids:
+                continue
+            raw_lps = t.get("sampler_logprobs")
+            s_lps = None if use_pytorch_old_lps else ([float(x) for x in raw_lps] if raw_lps else None)
+            out.append({
+                "seq": p_ids + c_ids,
+                "prompt_len": len(p_ids),
+                "sampler_logprobs": s_lps,
+                "turn_reward": float(t.get("turn_reward", 0.0) or 0.0),
+                "interleaved": True,
+            })
+        if out:
+            return out
+
+    p_ids = [bos_id] + list(tok.encode(str(grp.get("prompt", "")), add_special_tokens=False))
+    c_ids = list(ro.get("token_ids") or tok.encode(str(ro.get("completion", "")), add_special_tokens=False))
+    raw_lps = ro.get("sampler_logprobs")
+    s_lps = None if use_pytorch_old_lps else ([float(x) for x in raw_lps] if raw_lps else None)
+    return [{
+        "seq": p_ids + c_ids,
+        "prompt_len": len(p_ids),
+        "sampler_logprobs": s_lps,
+        "turn_reward": float(ro.get("reward", 0.0) or 0.0),
+        "interleaved": False,
+    }]
+
+
 def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
-    """H36–H58 (+ optional R3 H72–H120): Logprob-Parity-Verified Dr.GRPO with zero-leak RL seeds."""
+    """H36–H58 (+ v9 interleaved multi-turn Dr.GRPO): Logprob-Parity-Verified Dr.GRPO with zero-leak RL seeds."""
     out_dir = Path(args.work_dir) / "rl"
     out_dir.mkdir(parents=True, exist_ok=True)
     groups = load_jsonl(Path(args.rl_groups)) if args.rl_groups else []
 
-    # 1. Hard zero-leak verification of EVERY RL group seed & player
+    # 1. Hard zero-leak verification of EVERY RL group seed, player & turn
     for grp in groups:
         seed = int(grp["seed"])
         assert_rl_seed_clean(seed, player=grp.get("player"), text=str(grp.get("prompt", "")))
         for ro in grp.get("rollouts", []):
             assert_rl_seed_clean(seed, text=str(ro.get("completion", "")))
+            for t in (ro.get("turns") or []):
+                if isinstance(t, dict):
+                    assert_rl_seed_clean(seed, text=str(t.get("prompt", "")) + "\n" + str(t.get("completion", "")))
 
     init_lora = Path(args.init_lora) if args.init_lora else (Path(args.work_dir) / "dpo" / "latest")
     if not init_lora.is_dir():
@@ -5263,20 +6496,21 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
     rl_batch_size = max(1, req_rl_bs if req_rl_bs > 0 else (16 if auto_big_gpu else 4))
     use_amp = device.type == "cuda" and strategy.precision in ("fp16", "bf16")
 
-    # 2. Pre-update 128-rollout logprob parity check (`p99 |delta_logp| < 0.02 nat/tok`), batched
+    # 2. Pre-update 128-turn logprob parity check (`p99 |delta_logp| < 0.02 nat/tok`), batched
     parity_items: List[Tuple[List[int], int, List[float]]] = []
     for grp in groups:
         if len(parity_items) >= 128:
             break
-        p_ids = [bos_id] + tok.encode(str(grp["prompt"]), add_special_tokens=False)
         for ro in grp.get("rollouts", []):
             if len(parity_items) >= 128:
                 break
-            s_lps = ro.get("sampler_logprobs")
-            if not s_lps:
-                continue
-            c_ids = ro.get("token_ids") or tok.encode(str(ro["completion"]), add_special_tokens=False)
-            parity_items.append((p_ids + list(c_ids), len(p_ids), [float(x) for x in s_lps]))
+            for turn in extract_rl_rollout_turns(grp, ro, tok, bos_id, use_pytorch_old_lps=False):
+                if len(parity_items) >= 128:
+                    break
+                s_lps = turn["sampler_logprobs"]
+                if not s_lps:
+                    continue
+                parity_items.append((turn["seq"], turn["prompt_len"], s_lps))
 
     sampler_lps_all: List[float] = []
     policy_lps_all: List[float] = []
@@ -5314,10 +6548,12 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         use_pytorch_old_lps = True
         rl_mode_label = "dr_grpo_recomputed_old_lps"
 
-    # 3. Pre-tokenize active (non-constant) groups & precompute ref_lps / old_lps in batched mode
-    active_groups: List[Tuple[int, List[float], List[Tuple[List[int], int, Optional[List[float]]]]]] = []
-    flat_items: List[Tuple[int, int, List[int], int]] = []
+    # 3. Pre-tokenize active (non-constant) groups with interleaved per-turn masking
+    active_groups: List[Tuple[int, int, List[float], List[Tuple[int, List[int], int, Optional[List[float]], float]]]] = []
+    flat_items: List[Tuple[int, int, int, List[int], int]] = []
     const_groups = 0
+    interleaved_turn_count = 0
+    legacy_turn_count = 0
     for g_idx, grp in enumerate(groups):
         rollouts = grp.get("rollouts", [])
         rewards = [float(r["reward"]) for r in rollouts]
@@ -5325,68 +6561,76 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         if is_const:
             const_groups += 1
             continue
-        p_ids = [bos_id] + tok.encode(str(grp["prompt"]), add_special_tokens=False)
-        ro_entries: List[Tuple[List[int], int, Optional[List[float]]]] = []
+        turn_entries: List[Tuple[int, List[int], int, Optional[List[float]], float]] = []
         ag_idx = len(active_groups)
         for r_idx, ro in enumerate(rollouts):
-            c_ids = ro.get("token_ids") or tok.encode(str(ro["completion"]), add_special_tokens=False)
-            seq = p_ids + list(c_ids)
-            s_lps = None if use_pytorch_old_lps else ([float(x) for x in ro["sampler_logprobs"]] if ro.get("sampler_logprobs") else None)
-            ro_entries.append((seq, len(p_ids), s_lps))
-            flat_items.append((ag_idx, r_idx, seq, len(p_ids)))
-        active_groups.append((g_idx, advs, ro_entries))
+            expanded = extract_rl_rollout_turns(grp, ro, tok, bos_id, use_pytorch_old_lps=use_pytorch_old_lps)
+            for t_idx, turn in enumerate(expanded):
+                if turn["interleaved"]:
+                    interleaved_turn_count += 1
+                else:
+                    legacy_turn_count += 1
+                turn_entries.append((r_idx, turn["seq"], turn["prompt_len"], turn["sampler_logprobs"], float(turn["turn_reward"])))
+                flat_items.append((ag_idx, r_idx, t_idx, turn["seq"], turn["prompt_len"]))
+        active_groups.append((g_idx, len(rollouts), advs, turn_entries))
 
     rl_ref_mode = str(getattr(args, "rl_ref_mode", "init_lora") or "init_lora")
-    ref_cache: Dict[Tuple[int, int], List[float]] = {}
-    old_cache: Dict[Tuple[int, int], List[float]] = {}
+    ref_cache: Dict[Tuple[int, int, int], List[float]] = {}
+    old_cache: Dict[Tuple[int, int, int], List[float]] = {}
     if flat_items:
-        order = sorted(range(len(flat_items)), key=lambda i: len(flat_items[i][2]))
-        need_old = [i for i in order if active_groups[flat_items[i][0]][2][flat_items[i][1]][2] is None]
+        model.eval()
+        order = sorted(range(len(flat_items)), key=lambda i: len(flat_items[i][3]))
+        item_s_lps: Dict[Tuple[int, int, int], Optional[List[float]]] = {}
+        for ag_i, (_, _, _, t_entries) in enumerate(active_groups):
+            t_counter: Dict[int, int] = {}
+            for r_i, _, _, s_lps, _ in t_entries:
+                t_i = t_counter.get(r_i, 0)
+                t_counter[r_i] = t_i + 1
+                item_s_lps[(ag_i, r_i, t_i)] = s_lps
+        need_old = [i for i in order if item_s_lps.get((flat_items[i][0], flat_items[i][1], flat_items[i][2])) is None]
         with torch.no_grad():
             if need_old:
                 for start in range(0, len(need_old), rl_batch_size):
                     idxs = need_old[start : start + rl_batch_size]
-                    seqs = [flat_items[i][2] for i in idxs]
-                    plens = [flat_items[i][3] for i in idxs]
+                    seqs = [flat_items[i][3] for i in idxs]
+                    plens = [flat_items[i][4] for i in idxs]
                     amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
                     with amp_ctx:
                         per_seq, _ = _batched_completion_token_lps(model, seqs, plens, pad_id, device)
                     for i, t_lp in zip(idxs, per_seq):
-                        ag_i, r_i, _, _ = flat_items[i]
-                        old_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
+                        ag_i, r_i, t_i, _, _ = flat_items[i]
+                        old_cache[(ag_i, r_i, t_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
             if rl_ref_mode == "init_lora":
-                # Keep the active init_lora adapter (e.g. dpo_v82) as pi_ref so step-0 KL == 0!
-                # Reuse old_cache when all active items were just evaluated on the exact same weights.
-                need_ref = [i for i in order if (flat_items[i][0], flat_items[i][1]) not in old_cache]
+                # Keep active init_lora adapter as pi_ref so step-0 KL == 0!
+                need_ref = [i for i in order if (flat_items[i][0], flat_items[i][1], flat_items[i][2]) not in old_cache]
                 for i in order:
-                    key = (flat_items[i][0], flat_items[i][1])
+                    key = (flat_items[i][0], flat_items[i][1], flat_items[i][2])
                     if key in old_cache:
                         ref_cache[key] = old_cache[key]
                 for start in range(0, len(need_ref), rl_batch_size):
                     idxs = need_ref[start : start + rl_batch_size]
-                    seqs = [flat_items[i][2] for i in idxs]
-                    plens = [flat_items[i][3] for i in idxs]
+                    seqs = [flat_items[i][3] for i in idxs]
+                    plens = [flat_items[i][4] for i in idxs]
                     amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
                     with amp_ctx:
                         per_seq, _ = _batched_completion_token_lps(model, seqs, plens, pad_id, device)
                     for i, t_lp in zip(idxs, per_seq):
-                        ag_i, r_i, _, _ = flat_items[i]
-                        ref_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
+                        ag_i, r_i, t_i, _, _ = flat_items[i]
+                        ref_cache[(ag_i, r_i, t_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
             elif hasattr(model, "disable_adapter"):
-                # Legacy option: raw base model reference (NOT recommended after SFT/DPO).
                 with model.disable_adapter():
                     for start in range(0, len(order), rl_batch_size):
                         idxs = order[start : start + rl_batch_size]
-                        seqs = [flat_items[i][2] for i in idxs]
-                        plens = [flat_items[i][3] for i in idxs]
+                        seqs = [flat_items[i][3] for i in idxs]
+                        plens = [flat_items[i][4] for i in idxs]
                         amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
                         with amp_ctx:
                             per_seq, _ = _batched_completion_token_lps(model, seqs, plens, pad_id, device)
                         for i, t_lp in zip(idxs, per_seq):
-                            ag_i, r_i, _, _ = flat_items[i]
-                            ref_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
+                            ag_i, r_i, t_i, _, _ = flat_items[i]
+                            ref_cache[(ag_i, r_i, t_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
 
-    # 4. Dr.GRPO updates with batched policy forward, fixed-length norm `G * L_fix`, 10% SFT anchor & real KL rollback
+    # 4. Dr.GRPO updates with batched per-turn policy forward, fixed-length norm `G * L_fix`, 10% SFT anchor & KL rollback
     safety = RLSafetyMonitor(initial_lr=float(args.rl_lr or strategy.rl_lr))
     trainable_named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
     trainable = [p for _, p in trainable_named]
@@ -5412,37 +6656,49 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
     beta_kl = float(args.rl_beta_kl)
     clip_eps = 0.2
     fused_ce_arg = str(getattr(args, "fused_ce", "chunked"))
+    prm_w = float(getattr(args, "rl_turn_prm_weight", 0.0) or 0.0)
     print(
         f"[rl] start ref_mode={rl_ref_mode} active_groups={len(active_groups)} const_dropped={const_groups} "
-        f"lr={safety.lr:.2e} beta_kl={beta_kl} rl_bs={rl_batch_size} mode={rl_mode_label}",
+        f"interleaved_turns={interleaved_turn_count} legacy_turns={legacy_turn_count} "
+        f"lr={safety.lr:.2e} beta_kl={beta_kl} rl_bs={rl_batch_size} prm_w={prm_w} mode={rl_mode_label}",
         flush=True,
     )
 
     model.train()
-    for ag_idx, (g_idx, advs, ro_entries) in enumerate(active_groups):
+    for ag_idx, (g_idx, g_size, advs, turn_entries) in enumerate(active_groups):
         opt.zero_grad(set_to_none=True)
         grp_kls: List[float] = []
-        g_size = len(ro_entries)
-        for start in range(0, g_size, rl_batch_size):
-            r_idxs = list(range(start, min(g_size, start + rl_batch_size)))
-            seqs = [ro_entries[ri][0] for ri in r_idxs]
-            plens = [ro_entries[ri][1] for ri in r_idxs]
+        # Precompute per-turn index inside each rollout `(ag_idx, r_idx, t_idx)`
+        t_counter: Dict[int, int] = {}
+        keyed_turns: List[Tuple[int, int, List[int], int, Optional[List[float]], float]] = []
+        for r_i, seq, plen, s_lps, t_rew in turn_entries:
+            t_i = t_counter.get(r_i, 0)
+            t_counter[r_i] = t_i + 1
+            keyed_turns.append((r_i, t_i, seq, plen, s_lps, t_rew))
+        t_rews = [x[5] for x in keyed_turns]
+        t_mean = statistics.mean(t_rews) if (prm_w > 0.0 and len(t_rews) >= 2) else 0.0
+
+        for start in range(0, len(keyed_turns), rl_batch_size):
+            chunk = keyed_turns[start : start + rl_batch_size]
+            seqs = [x[2] for x in chunk]
+            plens = [x[3] for x in chunk]
             amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
             with amp_ctx:
                 pi_seq_lps, _ = _batched_completion_token_lps(model, seqs, plens, pad_id, device)
             mb_loss = torch.zeros((), device=device, dtype=torch.float32)
-            for ri, pi_lps in zip(r_idxs, pi_seq_lps):
-                s_lps = ro_entries[ri][2]
-                old_list = s_lps if s_lps is not None else old_cache[(ag_idx, ri)]
-                ref_list = ref_cache.get((ag_idx, ri), old_list)
+            for (r_i, t_i, _, _, s_lps, t_rew), pi_lps in zip(chunk, pi_seq_lps):
+                key = (ag_idx, r_i, t_i)
+                old_list = s_lps if s_lps is not None else old_cache[key]
+                ref_list = ref_cache.get(key, old_list)
                 old_lps = torch.tensor(old_list, dtype=torch.float32, device=device)
                 ref_lps = torch.tensor(ref_list, dtype=torch.float32, device=device)
                 n_t = min(int(pi_lps.numel()), int(old_lps.numel()), int(ref_lps.numel()))
+                eff_adv = float(advs[r_i]) + (prm_w * (float(t_rew) - t_mean) if prm_w > 0.0 else 0.0)
                 loss_i, kl_i, _ = compute_dr_grpo_rollout_loss_torch(
                     pi_lps[:n_t],
                     old_lps[:n_t],
                     ref_lps[:n_t],
-                    advs[ri],
+                    eff_adv,
                     group_size=g_size,
                     l_fix=l_fix,
                     clip_eps=clip_eps,
@@ -5453,8 +6709,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             if mb_loss.requires_grad:
                 mb_loss.backward()
 
-        # 10% SFT anchor step
-        if anchor_chunks and ((g_idx + 1) % 10 == 0):
+        # 10% SFT anchor step (uses updated_groups, NOT pre-filter g_idx!)
+        if anchor_chunks and ((updated_groups + 1) % 10 == 0):
             ach = anchor_chunks[updated_groups % len(anchor_chunks)]
             ainp, alab, awts, _, _, _ = collate_weighted_batch([ach], [0], pad_id, device)
             amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -5493,6 +6749,9 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             "parity": parity,
             "total_groups": len(groups),
             "updated_groups": updated_groups,
+            "interleaved_turns": interleaved_turn_count,
+            "legacy_turns": legacy_turn_count,
+            "prm_weight": prm_w,
             "constant_group_rate": round(const_rate, 4),
             "rl_batch_size": rl_batch_size,
             "step0_kl": round(kls[0], 6) if kls else 0.0,
@@ -5588,10 +6847,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     # Throughput / Objective / Schedule upgrades
     p.add_argument("--fused-ce", default="auto", choices=("auto", "liger", "chunked"), help="Fused linear CE backend (falls back to single-pass chunked CE)")
     p.add_argument("--pack-sequences", action="store_true", help="Pack multiple chunks into rows with position_ids reset & block-causal masking")
-    p.add_argument("--loss-balance", default="token", choices=("token", "bucket"), help="Token-level or bucket-balanced loss weighting")
+    p.add_argument("--loss-balance", default="token", choices=("token", "bucket", "ema_loss"), help="Token-level, bucket-balanced, or adaptive EMA CE-loss-share weighting")
     p.add_argument("--corrective-max-share", type=float, default=0.20, help="Max bucket share allowed for corrective tokens when --loss-balance=bucket")
+    p.add_argument("--corrective-max-ce-share", type=float, default=0.25, help="Max weighted CE share allowed for corrective tokens when --loss-balance=ema_loss")
+    p.add_argument("--orthogonal-corrective", action="store_true", help="Keep corrective turns inside their primary tag bucket (act/think/meta/say/eot) via separate corr_mask")
     p.add_argument("--act-min-share", type=float, default=0.35, help="Target minimum bucket share for <act> tokens when --loss-balance=bucket")
     p.add_argument("--act-loss-mult", type=float, default=1.0, help="Direct extra CE weight multiplier for <act> tokens (compensates low DSL CE vs think/say)")
+    p.add_argument("--sft-kl-beta", type=float, default=0.0, help="Optional k3 KL-to-incumbent penalty weight during continual SFT (0=disabled, CPU-cached ref lps)")
+    p.add_argument("--sft-kl-max-chunks", type=int, default=256, help="Max replay chunks cached on CPU for --sft-kl-beta")
+    p.add_argument("--eval-every-steps", type=int, default=0, help="Run unweighted val CE evaluation every N opt steps (0=disabled)")
+    p.add_argument("--val-data", default="", help="Optional held-out JSONL for --eval-every-steps")
     p.add_argument("--boost-act-critical", action="store_true", help="Boost verb/item/block/blueprint/n=K/ref/@/expect: tokens inside <act>")
     p.add_argument("--lr-schedule", default="cosine", choices=("cosine", "wsd"), help="LR schedule: cosine or WSD (Warmup-Stable-Decay)")
     p.add_argument("--wsd-decay-ratio", type=float, default=0.15, help="Final decay fraction of total steps when --lr-schedule=wsd")
@@ -5623,12 +6888,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpo-max-pairs", type=int, default=0, help="0=all pairs, else deterministic subsample")
     p.add_argument("--dpo-epochs", type=float, default=1.0, help="DPO epochs (supports fractional e.g. 0.5 for anti-saturation)")
     p.add_argument("--dpo-anchor-weight", type=float, default=0.10, help="SFT anchor CE weight mixed into DPO updates")
+    p.add_argument("--dpo-loss", default="", choices=("", "dpo", "rpo", "ipo", "simpo", "cdpo"), help="v9 preference objective (empty=legacy dpo/simpo)")
+    p.add_argument("--dpo-len-norm-alpha", type=float, default=0.0, help="Length normalization exponent alpha (1.0 recommended for v9 RPO/IPO)")
+    p.add_argument("--dpo-nll-alpha", type=float, default=None, help="RPO chosen-NLL weight (None -> 0.5 for rpo, 0.0 otherwise)")
+    p.add_argument("--dpo-label-smoothing", type=float, default=0.1, help="cDPO label smoothing epsilon")
+    p.add_argument("--simpo-beta", type=float, default=2.0, help="SimPO beta")
+    p.add_argument("--simpo-gamma", type=float, default=0.5, help="SimPO target margin gamma")
+    p.add_argument("--dpo-val-frac", type=float, default=0.0, help="Held-out val fraction for anti-saturation early stop (0.10 recommended in v9)")
+    p.add_argument("--dpo-log-every", type=int, default=10, help="Log/eval interval in opt steps for v9 DPO")
+    p.add_argument("--dpo-stop-acc", type=float, default=0.88, help="Val pref_acc early-stop ceiling")
+    p.add_argument("--dpo-stop-train-acc", type=float, default=0.90, help="Train pref_acc early-stop ceiling")
+    p.add_argument("--dpo-stop-kl", type=float, default=0.06, help="KL early-stop ceiling")
+    p.add_argument("--dpo-max-steps", type=int, default=0, help="Hard cap on DPO opt steps (0=no cap; 150 recommended in v9)")
     p.add_argument("--simpo", action="store_true", help="Enable optional SimPO ablation during DPO phase")
     p.add_argument("--rl-lr", type=float, default=0.0)
     p.add_argument("--rl-beta-kl", type=float, default=0.02)
     p.add_argument("--rl-l-fix", type=int, default=288)
     p.add_argument("--rl-batch-size", type=int, default=0, help="0=auto (16 on >=40GB GPU else 4)")
     p.add_argument("--rl-ref-mode", default="init_lora", choices=("init_lora", "base"), help="Reference policy for KL in Dr.GRPO (init_lora prevents KL blow-up after SFT/DPO)")
+    p.add_argument("--rl-turn-prm-weight", type=float, default=0.0, help="Optional turn-level PRM advantage blend weight when interleaved turns carry turn_reward")
 
     # Model soup merging controls
     p.add_argument("--merge-models", default="", help="Comma-separated paths of LoRA adapters or full HF checkpoints to merge")
