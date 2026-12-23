@@ -1327,6 +1327,16 @@ def build_artifacts_from_groups(
         validate_rl_seed(scenario.seed, player=scenario.player, text=scenario.prompt)
         if not rollouts:
             continue
+        clean_rollouts: List[RolloutResult] = []
+        for r in rollouts:
+            try:
+                validate_rl_seed(scenario.seed, text=r.completion)
+                clean_rollouts.append(r)
+            except ValueError as exc:
+                print(f"[rollout-drop] {scenario.scenario_id}: {exc}", file=sys.stderr, flush=True)
+        rollouts = clean_rollouts
+        if not rollouts:
+            continue
         rewards = [float(r.reward) for r in rollouts]
         all_rewards.extend(rewards)
         fam_total[scenario.family] += len(rollouts)
@@ -1336,7 +1346,6 @@ def build_artifacts_from_groups(
             for fk, fv in r.flags.items():
                 if fv:
                     flag_counts[fk] += 1
-            validate_rl_seed(scenario.seed, text=r.completion)
 
         _, is_const = compute_dr_grpo_advantages(rewards, min_spread=min_reward_spread)
         if is_const:
@@ -1474,16 +1483,31 @@ def run_rollouts(
         return s_idx, res
 
     n_workers = max(1, min(int(workers), len(tasks)))
+    failed_rollouts = 0
+    error_samples: List[str] = []
     if dry_run or n_workers == 1:
         for pair in tasks:
-            s_idx, res = _exec(pair)
-            results_by_s[s_idx].append(res)
+            try:
+                s_idx, res = _exec(pair)
+                results_by_s[s_idx].append(res)
+            except Exception as exc:
+                failed_rollouts += 1
+                if len(error_samples) < 5:
+                    error_samples.append(f"s={pair[0]},r={pair[1]}: {type(exc).__name__}: {exc}")
+                print(f"[rollout-err] s={pair[0]} r={pair[1]}: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
     else:
         with ThreadPoolExecutor(max_workers=n_workers) as pool:
-            futs = [pool.submit(_exec, pair) for pair in tasks]
+            futs = {pool.submit(_exec, pair): pair for pair in tasks}
             for fut in as_completed(futs):
-                s_idx, res = fut.result()
-                results_by_s[s_idx].append(res)
+                pair = futs[fut]
+                try:
+                    s_idx, res = fut.result()
+                    results_by_s[s_idx].append(res)
+                except Exception as exc:
+                    failed_rollouts += 1
+                    if len(error_samples) < 5:
+                        error_samples.append(f"s={pair[0]},r={pair[1]}: {type(exc).__name__}: {exc}")
+                    print(f"[rollout-err] s={pair[0]} r={pair[1]}: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
 
     grouped = [(scenarios[i], results_by_s[i]) for i in range(len(scenarios))]
     rl_groups, on_policy_dpo, rft_sft, report = build_artifacts_from_groups(grouped)
@@ -1491,6 +1515,8 @@ def run_rollouts(
     report["dry_run"] = bool(dry_run)
     report["group_size"] = int(group_size)
     report["workers"] = n_workers
+    report["failed_rollouts"] = failed_rollouts
+    report["error_samples"] = error_samples
 
     if out_dir is not None:
         out_path = Path(out_dir)
