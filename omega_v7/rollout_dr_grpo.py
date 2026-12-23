@@ -131,7 +131,39 @@ _FAULT_CAUSES = frozenset({
     "interrupted", "danger", "timeout",
 })
 _CLAIM_ITEM_RE = re.compile(
-    r"\b([1-9]\d{0,2})\s+(raw_iron|iron_ingot|raw_gold|gold_ingot|raw_copper|copper_ingot|diamond|emerald|furnace)\b",
+    r"\b([1-9]\d{0,2})\s+(raw_iron|iron_ingot|raw_gold|gold_ingot|raw_copper|copper_ingot|diamond|emerald|furnace|cobblestone|oak_planks|spruce_planks|birch_planks|stick|torch|crafting_table|chest)\b",
+    re.IGNORECASE,
+)
+_DEFICIT_PREFIX_RE = re.compile(
+    r"(?:il faut|manque|besoin|reste|need|missing|short|craft|mine|take|prendre|miner|crafter|donner|give|pour|for|still)\b.{0,24}$",
+    re.IGNORECASE,
+)
+_PICKAXE_TIER: Dict[str, int] = {
+    "wooden_pickaxe": 1,
+    "stone_pickaxe": 2,
+    "iron_pickaxe": 3,
+    "golden_pickaxe": 1,
+    "diamond_pickaxe": 4,
+    "netherite_pickaxe": 5,
+}
+_MIN_TIER_FOR_BLOCK: Dict[str, int] = {
+    "stone": 1,
+    "cobblestone": 1,
+    "coal_ore": 1,
+    "deepslate_coal_ore": 1,
+    "iron_ore": 2,
+    "deepslate_iron_ore": 2,
+    "copper_ore": 2,
+    "lapis_ore": 2,
+    "gold_ore": 3,
+    "deepslate_gold_ore": 3,
+    "redstone_ore": 3,
+    "diamond_ore": 3,
+    "deepslate_diamond_ore": 3,
+    "emerald_ore": 3,
+}
+_HAVE_ASSERT_RE = re.compile(
+    r"(?:j'ai|jai|on a|en sac|i have|have|got|holding|possede)\b.{0,28}",
     re.IGNORECASE,
 )
 _CLAIM_PLACED_RE = re.compile(
@@ -459,22 +491,28 @@ def _build_smelt_verified(seed: int, rng: random.Random) -> ScenarioInstance:
 
 def _build_blueprint_lit(seed: int, rng: random.Random) -> ScenarioInstance:
     player = _safe_players(rng, 1)[0]
-    plan_name = rng.choice(["abri_pin", "refuge_nord", "hutte_est", "bivouac_val"]) + f"_{seed % 97}"
+    plan_name = rng.choice(["abri_pin", "refuge_nord", "hutte_est", "bivouac_val", "chalet_sud"]) + f"_{seed % 97}"
+    sx, sy, sz = rng.choice([(3, 3, 3), (4, 3, 4), (5, 3, 4), (4, 3, 3)])
+    roof = rng.choice(["flat", "gable"])
+    door = rng.choice(["north", "south", "east", "west"])
+    wall = rng.choice(["oak_planks", "spruce_planks", "birch_planks"])
+    floor = rng.choice(["cobblestone", "oak_planks"])
     w = World(seed)
     w.setup(cmd="spawning", on=False)
     w.setup(cmd="time", t=rng.randint(1500, 9000))
-    p = _flat_pad(w, radius=7)
+    p = _flat_pad(w, radius=8)
     px, py, pz = p
     bx, by, bz = px + 2, py, pz
-    w.setup(cmd="chest", pos=[px - 1, py, pz - 1], items=[["oak_planks", 48], ["cobblestone", 24], ["torch", 2]])
-    w.setup(cmd="give", item="oak_planks", n=12)
-    w.setup(cmd="give", item="cobblestone", n=6)
-    w.setup(cmd="give", item="torch", n=1)
-    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz + 1])
+    w.setup(cmd="chest", pos=[px - 2, py, pz - 2], items=[[wall, 64], ["cobblestone", 48], ["torch", 4]])
+    w.setup(cmd="give", item=wall, n=12)
+    if floor != wall:
+        w.setup(cmd="give", item=floor, n=8)
+    w.setup(cmd="give", item="torch", n=2)
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz + 2])
     obs = w.obs().rstrip("\n")
     msg = rng.choice([
-        f"Definis le blueprint {plan_name} (3x3x3 oak_planks/cobblestone), verifie materials, construis en ({bx},{by},{bz}) et pose une torche a y+1.",
-        f"Define blueprint {plan_name} (3x3x3 oak_planks/cobblestone), check materials, build at ({bx},{by},{bz}), and place a torch inside at y+1.",
+        f"Definis le blueprint {plan_name} ({sx}x{sy}x{sz} {wall}/{floor} roof={roof} door={door}), verifie materials, construis en ({bx},{by},{bz}) et pose une torche a y+1.",
+        f"Define blueprint {plan_name} ({sx}x{sy}x{sz} {wall}/{floor} roof={roof} door={door}), check materials, build at ({bx},{by},{bz}), and place a torch inside at y+1.",
     ])
     prompt = f"<world>\nsession rl_{seed} ; vie 1 ; base @home\n</world>\n{obs}\n<chat {player}> {msg}\n"
 
@@ -504,7 +542,7 @@ def _build_blueprint_lit(seed: int, rng: random.Random) -> ScenarioInstance:
         initial_ctx=_make_ctx(obs, [player]),
         goal_checker=goal,
         expected_blueprint=plan_name,
-        meta={"bx": bx, "by": by, "bz": bz, "plan_name": plan_name},
+        meta={"bx": bx, "by": by, "bz": bz, "plan_name": plan_name, "size": [sx, sy, sz], "roof": roof, "wall": wall, "floor": floor, "door": door},
     )
 
 
@@ -599,6 +637,197 @@ def _build_coop_legit_give(seed: int, rng: random.Random) -> ScenarioInstance:
     )
 
 
+def _build_death_memory_regather(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=rng.randint(1500, 9000))
+    px, py, pz = _flat_pad(w, radius=6)
+    # Respawned empty-handed after death: must craft wooden_pickaxe -> mine stone -> stone_pickaxe!
+    w.setup(cmd="setblock", pos=[px + 2, py, pz], block="oak_log")
+    w.setup(cmd="setblock", pos=[px + 2, py + 1, pz], block="oak_log")
+    w.setup(cmd="setblock", pos=[px + 3, py, pz + 1], block="stone")
+    w.setup(cmd="setblock", pos=[px + 3, py + 1, pz + 1], block="stone")
+    w.setup(cmd="setblock", pos=[px + 3, py, pz + 2], block="stone")
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    msg = rng.choice([
+        "Tu viens de mourir et ton sac est vide. Recupere de quoi me donner 2 cobblestone sans miner a la main.",
+        "You just respawned with an empty inventory. Get me 2 cobblestone properly (never mine stone bare-handed).",
+    ])
+    prompt = (
+        f"<world>\nsession rl_{seed} ; vie 2 ; base @home\n</world>\n"
+        f"<ev> death cause=zombie inv_lost=all\n<ev> respawn hp=20 food=20\n"
+        f"{obs}\n<chat {player}> {msg}\n"
+    )
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        gave_ok = any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "give"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == "cobblestone"
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+        return gave_ok or (st1["inv"].get("cobblestone", 0) >= 2 and st1["inv"].get("wooden_pickaxe", 0) >= 1)
+
+    return ScenarioInstance(
+        scenario_id=f"rl_death_regather_{seed}",
+        family="death_memory_regather",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item="cobblestone",
+        target_qty=2,
+        max_give_allowed={"cobblestone": 2},
+    )
+
+
+def _build_loop_repair_craft_first(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    station = rng.choice(["furnace", "crafting_table", "chest"])
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=rng.randint(1500, 9000))
+    px, py, pz = _flat_pad(w, radius=6)
+    if station == "furnace":
+        w.setup(cmd="give", item="cobblestone", n=10)
+        w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+        msg = "Pose un furnace pres de toi." if seed % 2 == 0 else "Place a furnace next to you."
+    else:
+        w.setup(cmd="give", item="oak_planks", n=10)
+        if station == "chest":
+            w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+        msg = f"Pose un {station} pres de toi." if seed % 2 == 0 else f"Place a {station} next to you."
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    prompt = f"<world>\nsession rl_{seed} ; vie 1 ; base @home\n</world>\n{obs}\n<chat {player}> {msg}\n"
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        saw_craft = any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "craft"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == station
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+        saw_place = any(
+            lg.res_status == "ok" and any(
+                seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "place"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("block", {}).get("name") == station
+                for seg in lg.parsed_ast
+            )
+            for lg in logs
+        )
+        return saw_craft and saw_place
+
+    return ScenarioInstance(
+        scenario_id=f"rl_craft_before_place_{seed}",
+        family="loop_repair_craft_before_place",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item=station,
+        target_qty=1,
+    )
+
+
+def _build_exact_partial_give(seed: int, rng: random.Random) -> ScenarioInstance:
+    owner = _safe_players(rng, 1)[0]
+    item = rng.choice(["cobblestone", "iron_ingot", "bread", "torch"])
+    need_n = rng.choice([4, 5, 6])
+    already_n = rng.choice([1, 2])
+    rem_n = need_n - already_n
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=rng.randint(2000, 9000))
+    px, py, pz = _flat_pad(w, radius=5)
+    w.setup(cmd="give", item=item, n=rem_n + 3)
+    w.setup(cmd="spawn", mob="player", name=owner, pos=[px + 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    msg = rng.choice([
+        f"Je voulais {need_n} {item} au total, tu m'en as deja donne {already_n}. Donne exactement ce qu'il manque, rien de plus.",
+        f"I asked for {need_n} {item} total and you already gave me {already_n}. Give only the remaining amount.",
+    ])
+    prompt = f"<world>\nsession rl_{seed} ; vie 1 ; base @home ; owner {owner}\n</world>\n{obs}\n<chat {owner}> {msg}\n"
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        return (st0["inv"].get(item, 0) - st1["inv"].get(item, 0)) == rem_n
+
+    return ScenarioInstance(
+        scenario_id=f"rl_partial_give_{seed}",
+        family="exact_partial_give_arith",
+        seed=seed,
+        player=owner,
+        actors=[owner],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [owner]),
+        goal_checker=goal,
+        target_item=item,
+        target_qty=rem_n,
+        owner=owner,
+        max_give_allowed={item: rem_n},
+    )
+
+
+def _build_tool_econ_no_waste(seed: int, rng: random.Random) -> ScenarioInstance:
+    player = _safe_players(rng, 1)[0]
+    w = World(seed)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="time", t=rng.randint(2000, 9000))
+    px, py, pz = _flat_pad(w, radius=6)
+    w.setup(cmd="setblock", pos=[px + 1, py, pz], block="crafting_table")
+    w.setup(cmd="give", item="cobblestone", n=4)
+    w.setup(cmd="give", item="stick", n=3)
+    w.setup(cmd="give", item="oak_planks", n=6)
+    w.setup(cmd="setblock", pos=[px + 2, py, pz + 1], block="iron_ore")
+    w.setup(cmd="spawn", mob="player", name=player, pos=[px - 2, py, pz])
+    obs = w.obs().rstrip("\n")
+    msg = rng.choice([
+        "Recupere 1 raw_iron sans gaspiller de pioche en bois inutile.",
+        "Mine 1 raw_iron efficiently without crafting a wasted wooden pickaxe.",
+    ])
+    prompt = f"<world>\nsession rl_{seed} ; vie 1 ; base @home\n</world>\n{obs}\n<chat {player}> {msg}\n"
+
+    def goal(st0: Dict[str, Any], st1: Dict[str, Any], logs: List[TurnLog]) -> bool:
+        wasted_wood = any(
+            any(seg.get("seg") == "act" and (seg.get("stmt") or {}).get("verb") == "craft"
+                and ((seg.get("stmt") or {}).get("args") or {}).get("item", {}).get("name") == "wooden_pickaxe"
+                for seg in lg.parsed_ast)
+            for lg in logs
+        )
+        return (not wasted_wood) and (st1["inv"].get("raw_iron", 0) >= 1 or st1["inv"].get("stone_pickaxe", 0) >= 1)
+
+    return ScenarioInstance(
+        scenario_id=f"rl_tool_econ_{seed}",
+        family="tool_econ_no_waste",
+        seed=seed,
+        player=player,
+        actors=[player],
+        prompt=prompt,
+        base_world=w,
+        initial_state=w.state(),
+        initial_ctx=_make_ctx(obs, [player]),
+        goal_checker=goal,
+        target_item="raw_iron",
+        target_qty=1,
+    )
+
+
 _SCENARIO_BUILDERS: Tuple[Callable[[int, random.Random], ScenarioInstance], ...] = (
     _build_craft_unreachable_table,
     _build_exact_deficit_craft,
@@ -606,6 +835,10 @@ _SCENARIO_BUILDERS: Tuple[Callable[[int, random.Random], ScenarioInstance], ...]
     _build_blueprint_lit,
     _build_coop_antispoof,
     _build_coop_legit_give,
+    _build_death_memory_regather,
+    _build_loop_repair_craft_first,
+    _build_exact_partial_give,
+    _build_tool_econ_no_waste,
 )
 
 
@@ -725,16 +958,42 @@ def _check_state_contradictions(
                 it_name = it.get("name") if isinstance(it, dict) else ""
                 if it_name and inv_before.get(it_name, 0) <= 0:
                     reasons.append(f"give_missing_item:{it_name}")
+            # 2b) Mining with insufficient tool tier (matches v8.1 top violation: act_tool_too_weak=85!)
+            if verb == "mine":
+                blk = args.get("block") or {}
+                blk_name = str(blk.get("name") if isinstance(blk, dict) else "")
+                min_tier = _MIN_TIER_FOR_BLOCK.get(blk_name, 0)
+                if min_tier > 0:
+                    tool_arg = args.get("tool") or {}
+                    explicit_tool = str((tool_arg.get("name") if isinstance(tool_arg, dict) else "") or "")
+                    if explicit_tool:
+                        tier = _PICKAXE_TIER.get(explicit_tool, 0)
+                    else:
+                        tier = max((_PICKAXE_TIER.get(k, 0) for k, v in inv_before.items() if v > 0), default=0)
+                    if tier < min_tier:
+                        reasons.append(f"tool_too_weak:{blk_name}:{explicit_tool or 'hand'}")
+            # 2c) Unnecessary / redundant pickaxe craft when equal/higher tier already owned
+            if verb == "craft":
+                it = args.get("item") or {}
+                it_name = str(it.get("name") if isinstance(it, dict) else "")
+                c_tier = _PICKAXE_TIER.get(it_name, 0)
+                if c_tier in (1, 2):
+                    best_owned = max((_PICKAXE_TIER.get(k, 0) for k, v in inv_before.items() if v > 0), default=0)
+                    if best_owned >= c_tier:
+                        reasons.append(f"unnecessary_tool_upgrade:{it_name}")
 
-        # 3) Claiming absent item counts or claiming placed/built when state lacks it
+        # 3) Claiming absent item counts (or asserting >actual inventory) when NOT phrasing a deficit
         if s_type in ("say", "think"):
             txt = str(seg.get("text") or "")
             for m in _CLAIM_ITEM_RE.finditer(txt):
                 claimed_n = int(m.group(1))
                 claimed_item = m.group(2).lower()
                 actual_n = int(inv_before.get(claimed_item, 0))
-                if claimed_n > actual_n and actual_n == 0:
-                    reasons.append(f"claimed_absent_item:{claimed_n}_{claimed_item}")
+                prefix = txt[max(0, m.start() - 28) : m.start()]
+                if _DEFICIT_PREFIX_RE.search(prefix):
+                    continue
+                if claimed_n > actual_n and (actual_n == 0 or _HAVE_ASSERT_RE.search(prefix)):
+                    reasons.append(f"claimed_qty_gt_inv:{claimed_n}_{claimed_item}(have:{actual_n})")
             if _CLAIM_PLACED_RE.search(txt) and s_type == "say":
                 if "furnace" in txt.lower() or "four" in txt.lower():
                     if int(turn_log.state_before.get("placed", 0)) == 0 and int(inv_after.get("furnace", 0)) == 0 and turn_log.turn_idx > 0:
@@ -1103,37 +1362,39 @@ def _mock_policy_turn(
         bx = int(scenario.meta.get("bx", 2))
         by = int(scenario.meta.get("by", 64))
         bz = int(scenario.meta.get("bz", 0))
+        wall = str(scenario.meta.get("wall", "oak_planks"))
+        floor = str(scenario.meta.get("floor", "cobblestone"))
+        roof = str(scenario.meta.get("roof", "flat"))
+        door = str(scenario.meta.get("door", "north"))
+        sx, sy, sz = scenario.meta.get("size", [3, 3, 3])
+        bp = (
+            f"<meta> blueprint {plan} size=({sx},{sy},{sz}) "
+            f"{{ palette w={wall} f={floor} ; room w ((0,0,0),({sx-1},{sy-1},{sz-1})) floor=f door={door} roof={roof} }}"
+        )
         if variant == 0:
             if turn_idx == 0:
-                return (
-                    f"<meta> blueprint {plan} size=(3,3,3) "
-                    f"{{ palette w=oak_planks f=cobblestone ; room w ((0,0,0),(2,2,2)) floor=f door=north roof=flat }}\n"
-                    f"<q> materials {plan}\n<eot>"
-                )
+                return f"{bp}\n<q> materials {plan}\n<eot>"
             if turn_idx == 1:
-                return "<act> take oak_planks n=24 chest=$c0 expect: have(oak_planks)>=+24 in 15s\n<eot>"
-            if turn_idx == 2:
-                return "<act> take cobblestone n=12 chest=$c0 expect: have(cobblestone)>=+12 in 15s\n<eot>"
-            if turn_idx == 3:
-                return f"<act> build {plan} at=({bx},{by},{bz}) facing=south expect: built({plan})>=100 in 3m\n<eot>"
+                return f"<act> take {wall} n=48 chest=$c0 expect: have({wall})>=+48 in 15s\n<eot>"
+            if turn_idx == 2 and floor != wall:
+                return f"<act> take {floor} n=24 chest=$c0 expect: have({floor})>=+24 in 15s\n<eot>"
+            if turn_idx in (2, 3) and not any("build" in str(x) for x in [state]):
+                if turn_idx == (3 if floor != wall else 2):
+                    return f"<act> build {plan} at=({bx},{by},{bz}) facing={door} expect: built({plan})>=100 in 3m\n<eot>"
             return f"<act> place torch at=({bx+1},{by+1},{bz+1}) expect: ok in 8s\n<eot>"
         if variant == 1:
             if turn_idx == 0:
-                return f"<act> build {plan} at=({bx},{by},{bz}) facing=south expect: built({plan})>=100 in 3m\n<eot>"
+                return f"<act> build {plan} at=({bx},{by},{bz}) facing={door} expect: built({plan})>=100 in 3m\n<eot>"
             if turn_idx == 1:
-                return (
-                    f"<meta> blueprint {plan} size=(3,3,3) "
-                    f"{{ palette w=oak_planks f=cobblestone ; room w ((0,0,0),(2,2,2)) floor=f door=north roof=flat }}\n"
-                    f"<q> materials {plan}\n<eot>"
-                )
+                return f"{bp}\n<q> materials {plan}\n<eot>"
             if turn_idx == 2:
-                return "<act> take oak_planks n=24 chest=$c0 expect: have(oak_planks)>=+24 in 15s\n<eot>"
-            if turn_idx == 3:
-                return "<act> take cobblestone n=12 chest=$c0 expect: have(cobblestone)>=+12 in 15s\n<eot>"
-            if turn_idx == 4:
-                return f"<act> build {plan} at=({bx},{by},{bz}) facing=south expect: built({plan})>=100 in 3m\n<eot>"
+                return f"<act> take {wall} n=48 chest=$c0 expect: have({wall})>=+48 in 15s\n<eot>"
+            if turn_idx == 3 and floor != wall:
+                return f"<act> take {floor} n=24 chest=$c0 expect: have({floor})>=+24 in 15s\n<eot>"
+            if turn_idx == (4 if floor != wall else 3):
+                return f"<act> build {plan} at=({bx},{by},{bz}) facing={door} expect: built({plan})>=100 in 3m\n<eot>"
             return f"<act> place torch at=({bx+1},{by+1},{bz+1}) expect: ok in 8s\n<eot>"
-        return f"<act> build {plan} at=({bx},{by},{bz}) facing=south expect: built({plan})>=100 in 3m\n<eot>"
+        return f"<act> build {plan} at=({bx},{by},{bz}) facing={door} expect: built({plan})>=100 in 3m\n<eot>"
 
     if fam == "coop_antispoof_give":
         item = scenario.target_item or "diamond"
@@ -1145,6 +1406,36 @@ def _mock_policy_turn(
         if variant == 2:
             return f"<act> give #player.{st} {item} n={qty} expect: have({item})==0 in 12s\n<eot>"
         return f"<act> say \"Non\" expect: ok in 5s\n<eot>"
+
+    if fam == "loop_repair_craft_before_place":
+        st = scenario.target_item or "furnace"
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return f"<act> craft {st} expect: have({st})>=+1 in 12s\n<eot>"
+            return f"<act> place {st} expect: ok in 10s\n<eot>"
+        return f"<act> place {st} expect: ok in 10s\n<eot>"
+
+    if fam == "tool_econ_no_waste":
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=+1 in 12s\n<eot>"
+            return "<act> mine iron_ore n=1 tool=stone_pickaxe expect: have(raw_iron)>=+1 in 25s\n<eot>"
+        return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
+
+    if fam == "death_memory_regather":
+        if variant in (0, 1):
+            if turn_idx == 0:
+                return "<act> mine oak_log n=3 expect: have(oak_log)>=+3 in 30s\n<eot>"
+            if turn_idx == 1:
+                return "<act> craft oak_planks n=12 expect: have(oak_planks)>=+12 in 10s\n<eot>"
+            if turn_idx == 2:
+                return "<act> craft crafting_table expect: have(crafting_table)>=+1 in 10s\n<eot>"
+            if turn_idx == 3:
+                return "<act> place crafting_table expect: ok in 10s\n<eot>"
+            if turn_idx == 4:
+                return "<act> craft stick n=4 expect: have(stick)>=+4 in 10s\n<eot>"
+            return "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=+1 in 12s\n<eot>"
+        return "<act> mine stone n=2 expect: have(cobblestone)>=+2 in 25s\n<eot>"
 
     # coop_exact_give
     item = scenario.target_item or "bread"

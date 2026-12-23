@@ -5185,7 +5185,7 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                 with amp_ctx:
                     aloss, ainfo = compute_weighted_ce_loss(model, ainp, alab, awts, fused_ce=fused_ce_arg)
                 if ainfo["n_sup"] > 0:
-                    (0.10 * aloss / float(grad_accum)).backward()
+                    (float(getattr(args, "dpo_anchor_weight", 0.10)) * aloss / float(grad_accum)).backward()
                     anchor_steps += 1
 
         if accum_pairs >= grad_accum or mb_idx == len(microbatches) - 1:
@@ -5336,6 +5336,7 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             flat_items.append((ag_idx, r_idx, seq, len(p_ids)))
         active_groups.append((g_idx, advs, ro_entries))
 
+    rl_ref_mode = str(getattr(args, "rl_ref_mode", "init_lora") or "init_lora")
     ref_cache: Dict[Tuple[int, int], List[float]] = {}
     old_cache: Dict[Tuple[int, int], List[float]] = {}
     if flat_items:
@@ -5353,8 +5354,26 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
                     for i, t_lp in zip(idxs, per_seq):
                         ag_i, r_i, _, _ = flat_items[i]
                         old_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
-            # Enter `disable_adapter()` ONCE across all active rollouts instead of per rollout!
-            if hasattr(model, "disable_adapter"):
+            if rl_ref_mode == "init_lora":
+                # Keep the active init_lora adapter (e.g. dpo_v82) as pi_ref so step-0 KL == 0!
+                # Reuse old_cache when all active items were just evaluated on the exact same weights.
+                need_ref = [i for i in order if (flat_items[i][0], flat_items[i][1]) not in old_cache]
+                for i in order:
+                    key = (flat_items[i][0], flat_items[i][1])
+                    if key in old_cache:
+                        ref_cache[key] = old_cache[key]
+                for start in range(0, len(need_ref), rl_batch_size):
+                    idxs = need_ref[start : start + rl_batch_size]
+                    seqs = [flat_items[i][2] for i in idxs]
+                    plens = [flat_items[i][3] for i in idxs]
+                    amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                    with amp_ctx:
+                        per_seq, _ = _batched_completion_token_lps(model, seqs, plens, pad_id, device)
+                    for i, t_lp in zip(idxs, per_seq):
+                        ag_i, r_i, _, _ = flat_items[i]
+                        ref_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
+            elif hasattr(model, "disable_adapter"):
+                # Legacy option: raw base model reference (NOT recommended after SFT/DPO).
                 with model.disable_adapter():
                     for start in range(0, len(order), rl_batch_size):
                         idxs = order[start : start + rl_batch_size]
@@ -5367,21 +5386,37 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
                             ag_i, r_i, _, _ = flat_items[i]
                             ref_cache[(ag_i, r_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
 
-    # 4. Dr.GRPO updates with batched policy forward, fixed-length norm `G * L_fix`, 10% SFT anchor & KL monitor
+    # 4. Dr.GRPO updates with batched policy forward, fixed-length norm `G * L_fix`, 10% SFT anchor & real KL rollback
     safety = RLSafetyMonitor(initial_lr=float(args.rl_lr or strategy.rl_lr))
-    trainable = [p for p in model.parameters() if p.requires_grad]
+    trainable_named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    trainable = [p for _, p in trainable_named]
     opt = _build_optimizer(trainable, lr=safety.lr, optimizer_name=strategy.optimizer_name, device=device, weight_decay=0.01)
     anchor_rows = load_jsonl(Path(args.anchor_data), limit=max(64, len(groups))) if args.anchor_data else []
     anchor_chunks: List[Dict[str, Any]] = []
     for ar in anchor_rows:
         anchor_chunks.extend(encode_weighted_record(tok, ar, max_seq_len=min(2048, strategy.max_seq_len)))
 
+    def _snapshot_trainable() -> Dict[str, Any]:
+        return {n: p.detach().to("cpu", copy=True) for n, p in trainable_named}
+
+    def _restore_trainable(snap: Dict[str, Any]) -> None:
+        with torch.no_grad():
+            for n, p in trainable_named:
+                if n in snap:
+                    p.copy_(snap[n].to(device=p.device, dtype=p.dtype))
+
+    last_safe_snap = _snapshot_trainable()
     updated_groups = 0
     kls: List[float] = []
     l_fix = int(args.rl_l_fix)
     beta_kl = float(args.rl_beta_kl)
     clip_eps = 0.2
     fused_ce_arg = str(getattr(args, "fused_ce", "chunked"))
+    print(
+        f"[rl] start ref_mode={rl_ref_mode} active_groups={len(active_groups)} const_dropped={const_groups} "
+        f"lr={safety.lr:.2e} beta_kl={beta_kl} rl_bs={rl_batch_size} mode={rl_mode_label}",
+        flush=True,
+    )
 
     model.train()
     for ag_idx, (g_idx, advs, ro_entries) in enumerate(active_groups):
@@ -5437,8 +5472,13 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         kls.append(mean_kl)
         kl_ev = safety.record_kl(mean_kl)
         if kl_ev["rollback"]:
+            print(f"[rl-rollback] grp={updated_groups} kl={mean_kl:.4f} -> restore last safe snapshot, lr={safety.lr:.2e}", flush=True)
+            _restore_trainable(last_safe_snap)
+            opt.state.clear()
             for pg in opt.param_groups:
                 pg["lr"] = safety.lr
+        elif mean_kl <= safety.kl_threshold:
+            last_safe_snap = _snapshot_trainable()
 
     if dctx.is_main:
         raw = _unwrap_model(model)
@@ -5449,11 +5489,15 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         report = {
             "phase": "rl",
             "mode": rl_mode_label,
+            "ref_mode": rl_ref_mode,
             "parity": parity,
             "total_groups": len(groups),
             "updated_groups": updated_groups,
             "constant_group_rate": round(const_rate, 4),
             "rl_batch_size": rl_batch_size,
+            "step0_kl": round(kls[0], 6) if kls else 0.0,
+            "p50_kl": round(statistics.median(kls), 6) if kls else 0.0,
+            "max_kl": round(max(kls), 6) if kls else 0.0,
             "mean_kl": round(statistics.mean(kls), 6) if kls else 0.0,
             "rollbacks": safety.rollbacks,
             "final_lr": safety.lr,
@@ -5578,11 +5622,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpo-ref-batch-pairs", type=int, default=0, help="0=auto (32 on >=40GB GPU else 1)")
     p.add_argument("--dpo-max-pairs", type=int, default=0, help="0=all pairs, else deterministic subsample")
     p.add_argument("--dpo-epochs", type=float, default=1.0, help="DPO epochs (supports fractional e.g. 0.5 for anti-saturation)")
+    p.add_argument("--dpo-anchor-weight", type=float, default=0.10, help="SFT anchor CE weight mixed into DPO updates")
     p.add_argument("--simpo", action="store_true", help="Enable optional SimPO ablation during DPO phase")
     p.add_argument("--rl-lr", type=float, default=0.0)
     p.add_argument("--rl-beta-kl", type=float, default=0.02)
     p.add_argument("--rl-l-fix", type=int, default=288)
     p.add_argument("--rl-batch-size", type=int, default=0, help="0=auto (16 on >=40GB GPU else 4)")
+    p.add_argument("--rl-ref-mode", default="init_lora", choices=("init_lora", "base"), help="Reference policy for KL in Dr.GRPO (init_lora prevents KL blow-up after SFT/DPO)")
 
     # Model soup merging controls
     p.add_argument("--merge-models", default="", help="Comma-separated paths of LoRA adapters or full HF checkpoints to merge")
