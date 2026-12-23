@@ -189,6 +189,10 @@ class FrictionWorldWrapper:
     def raw_world(self) -> Any:
         return self._world
 
+    def __getattr__(self, name: str) -> Any:
+        # Delegate simulator internals (e.g. `.sim` accessed by frozen bench_omega evaluators)
+        return getattr(self._world, name)
+
     @property
     def table_coords(self) -> Tuple[int, int, int]:
         return (self._table_coords[0], self._table_coords[1], self._table_coords[2])

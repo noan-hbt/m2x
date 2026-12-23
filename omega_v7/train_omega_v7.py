@@ -4071,7 +4071,10 @@ def merge_model_soup(
             ref_cfg = cfgs[0]
             for idx, cfg in enumerate(cfgs[1:], start=1):
                 for key in ("r", "lora_alpha", "target_modules"):
-                    if cfg.get(key) != ref_cfg.get(key):
+                    v_cur, v_ref = cfg.get(key), ref_cfg.get(key)
+                    if key == "target_modules" and isinstance(v_cur, (list, tuple, set)) and isinstance(v_ref, (list, tuple, set)):
+                        v_cur, v_ref = sorted(str(x) for x in v_cur), sorted(str(x) for x in v_ref)
+                    if v_cur != v_ref:
                         raise ValueError(
                             f"Incompatible LoRA adapter config key {key!r} at {paths[idx]}: "
                             f"{cfg.get(key)!r} != {ref_cfg.get(key)!r}"
@@ -4234,6 +4237,7 @@ def run_weighted_sft_loop(
     loss_balance: str = "token",
     corrective_max_share: float = 0.20,
     act_min_share: float = 0.35,
+    act_loss_mult: float = 1.0,
     lr_schedule: str = "cosine",
     wsd_decay_ratio: float = 0.15,
     save_stable_ckpt: bool = False,
@@ -4347,6 +4351,8 @@ def run_weighted_sft_loop(
                     corrective_max_share=corrective_max_share,
                     act_min_share=act_min_share,
                 )
+                if act_loss_mult > 0.0 and act_loss_mult != 1.0:
+                    win_mults["act"] = float(win_mults.get("act", 1.0)) * float(act_loss_mult)
                 local_w_sum = sum(
                     win_b_totals[bname] * win_mults[bname] for bname in TRACKED_SEGMENT_BUCKETS
                 )
@@ -4765,6 +4771,7 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             loss_balance=str(getattr(args, "loss_balance", "token")),
             corrective_max_share=float(getattr(args, "corrective_max_share", 0.20)),
             act_min_share=float(getattr(args, "act_min_share", 0.35)),
+            act_loss_mult=float(getattr(args, "act_loss_mult", 1.0)),
             lr_schedule=str(getattr(args, "lr_schedule", "cosine")),
             wsd_decay_ratio=float(getattr(args, "wsd_decay_ratio", 0.15)),
             save_stable_ckpt=bool(getattr(args, "save_stable_ckpt", False)),
@@ -5007,11 +5014,14 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
 
     grad_accum = max(1, int(args.dpo_grad_accum))
-    auto_big_gpu = torch.cuda.is_available() and float(getattr(strategy, "vram_gb_per_gpu", 0.0)) >= 40.0
+    vram_gb = float(getattr(strategy, "vram_gb_per_gpu", 0.0))
+    auto_big_gpu = torch.cuda.is_available() and vram_gb >= 40.0
     req_batch_pairs = int(getattr(args, "dpo_batch_pairs", 0) or 0)
     req_ref_pairs = int(getattr(args, "dpo_ref_batch_pairs", 0) or 0)
-    batch_pairs = req_batch_pairs if req_batch_pairs > 0 else (min(8, grad_accum) if auto_big_gpu else 1)
-    ref_batch_pairs = req_ref_pairs if req_ref_pairs > 0 else (32 if auto_big_gpu else 1)
+    default_bp = (4 if vram_gb >= 100.0 else 2) if auto_big_gpu else 1
+    default_rbp = (32 if vram_gb >= 100.0 else 16) if auto_big_gpu else 1
+    batch_pairs = req_batch_pairs if req_batch_pairs > 0 else default_bp
+    ref_batch_pairs = req_ref_pairs if req_ref_pairs > 0 else default_rbp
     dpo_epochs = float(getattr(args, "dpo_epochs", 1.0) or 1.0)
     if dpo_epochs <= 0.0:
         raise ValueError(f"--dpo-epochs must be > 0, got {dpo_epochs}")
@@ -5291,16 +5301,18 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         p99_threshold=0.02,
         min_tokens=1 if sampler_lps_all else 0,
     )
+    use_pytorch_old_lps = False
+    rl_mode_label = "dr_grpo"
     if sampler_lps_all and not parity["ok"]:
-        report = {
-            "phase": "rl",
-            "mode": "fallback_rft_dpo",
-            "reason": f"logprob_parity_failed_p99={parity['p99_abs_delta']}>=0.02",
-            "parity": parity,
-        }
-        if dctx.is_main:
-            _atomic_write_json(out_dir / "rl_report.json", report)
-        return report
+        # Quantized GGUF rollouts (e.g. Q8_0) naturally diverge from bf16 PyTorch by >0.02 nat/tok;
+        # recompute exact bf16 old_lps instead of silently discarding all mixed groups!
+        print(
+            f"[rl] parity p99={parity['p99_abs_delta']:.4f} >= 0.02 (likely Q8_0 sampler vs bf16); "
+            "recomputing exact bf16 old_lps for Dr.GRPO updates",
+            flush=True,
+        )
+        use_pytorch_old_lps = True
+        rl_mode_label = "dr_grpo_recomputed_old_lps"
 
     # 3. Pre-tokenize active (non-constant) groups & precompute ref_lps / old_lps in batched mode
     active_groups: List[Tuple[int, List[float], List[Tuple[List[int], int, Optional[List[float]]]]]] = []
@@ -5319,7 +5331,7 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         for r_idx, ro in enumerate(rollouts):
             c_ids = ro.get("token_ids") or tok.encode(str(ro["completion"]), add_special_tokens=False)
             seq = p_ids + list(c_ids)
-            s_lps = [float(x) for x in ro["sampler_logprobs"]] if ro.get("sampler_logprobs") else None
+            s_lps = None if use_pytorch_old_lps else ([float(x) for x in ro["sampler_logprobs"]] if ro.get("sampler_logprobs") else None)
             ro_entries.append((seq, len(p_ids), s_lps))
             flat_items.append((ag_idx, r_idx, seq, len(p_ids)))
         active_groups.append((g_idx, advs, ro_entries))
@@ -5436,7 +5448,7 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         const_rate = const_groups / float(max(1, len(groups)))
         report = {
             "phase": "rl",
-            "mode": "dr_grpo",
+            "mode": rl_mode_label,
             "parity": parity,
             "total_groups": len(groups),
             "updated_groups": updated_groups,
@@ -5535,6 +5547,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--loss-balance", default="token", choices=("token", "bucket"), help="Token-level or bucket-balanced loss weighting")
     p.add_argument("--corrective-max-share", type=float, default=0.20, help="Max bucket share allowed for corrective tokens when --loss-balance=bucket")
     p.add_argument("--act-min-share", type=float, default=0.35, help="Target minimum bucket share for <act> tokens when --loss-balance=bucket")
+    p.add_argument("--act-loss-mult", type=float, default=1.0, help="Direct extra CE weight multiplier for <act> tokens (compensates low DSL CE vs think/say)")
     p.add_argument("--boost-act-critical", action="store_true", help="Boost verb/item/block/blueprint/n=K/ref/@/expect: tokens inside <act>")
     p.add_argument("--lr-schedule", default="cosine", choices=("cosine", "wsd"), help="LR schedule: cosine or WSD (Warmup-Stable-Decay)")
     p.add_argument("--wsd-decay-ratio", type=float, default=0.15, help="Final decay fraction of total steps when --lr-schedule=wsd")
