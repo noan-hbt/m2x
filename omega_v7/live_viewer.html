@@ -103,6 +103,20 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
 #chatMsg { flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 6px 9px; font: inherit; font-size: 12.5px; }
 #chatForm button { background: var(--act); color: #04131c; border: 0; border-radius: 6px; padding: 6px 11px; font-weight: 700; cursor: pointer; }
 #chatNote { font-size: 11px; color: var(--warn); padding: 0 10px 6px; display: none; }
+#cmdPanel { border-top: 1px solid var(--line); background: var(--panel); padding: 7px 10px; display: none; }
+#cmdPanel.open { display: block; }
+#cmdPanel .cgTitle { font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--dim); margin: 5px 0 4px; }
+#cmdPanel .cgRow { display: flex; flex-wrap: wrap; gap: 4px; }
+#cmdPanel .cbtn {
+  background: var(--panel2); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 5px; padding: 3px 7px; font: inherit; font-size: 11.5px; cursor: pointer;
+}
+#cmdPanel .cbtn:hover { border-color: var(--act); color: var(--act); }
+#cmdPanel .cbtn.danger:hover { border-color: var(--bad); color: var(--bad); }
+#cmdMcForm { display: flex; gap: 5px; margin-top: 6px; }
+#cmdMcInput { flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); border-radius: 5px; padding: 4px 7px; font: inherit; font-size: 12px; }
+#cmdStatus { font-size: 11px; color: var(--ok); margin-top: 4px; min-height: 14px; }
+#cmdStatus.err { color: var(--warn); }
 @media (max-width: 960px) { main { grid-template-columns: 1fr; grid-template-rows: 54% 46%; } #side { border-left: 0; border-top: 1px solid var(--line); } #hudMap { display: none; } }
 </style>
 </head>
@@ -115,6 +129,7 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
     <button type="button" id="btnRad">Radar</button>
     <button type="button" id="btnFollow" class="active" title="La caméra suit Maax automatiquement">Suivre</button>
     <button type="button" id="btnCenter" title="Recentrer la caméra sur Maax">Centrer</button>
+    <button type="button" id="btnCmds" title="Afficher le panel de commandes (tunnel local)">Commandes</button>
   </div>
   <span class="pill">Modèle <b id="pModel">v7.2 Q8_0</b></span>
   <span class="pill">Ctx <b id="pCtx">0 / 16384</b></span>
@@ -174,6 +189,38 @@ details pre { margin: 4px 0 0; white-space: pre-wrap; max-height: 180px; overflo
       <div id="invRow"></div>
     </div>
     <div id="feed"></div>
+    <div id="cmdPanel">
+      <div class="cgTitle">Contrôle Maax (local)</div>
+      <div class="cgRow">
+        <button type="button" class="cbtn danger" data-act="stop">⏹ Stop action</button>
+        <button type="button" class="cbtn" data-act="unstuck">⤴ Débloquer / Sauter</button>
+      </div>
+      <div class="cgTitle">Ordres rapides</div>
+      <div class="cgRow">
+        <button type="button" class="cbtn" data-order="viens me rejoindre">Viens ici</button>
+        <button type="button" class="cbtn" data-order="arrete et attends moi">Attends</button>
+        <button type="button" class="cbtn" data-order="rentre a @home">Rentre @home</button>
+        <button type="button" class="cbtn" data-order="mine 6 oak_log">Bois</button>
+        <button type="button" class="cbtn" data-order="mine du charbon">Charbon</button>
+        <button type="button" class="cbtn" data-order="mine du fer">Fer</button>
+        <button type="button" class="cbtn" data-order="fais fondre le raw_iron avec des planches">Cuire fer</button>
+      </div>
+      <div class="cgTitle">Serveur Minecraft (OP)</div>
+      <div class="cgRow">
+        <button type="button" class="cbtn" data-mc="time set day">☀️ Jour</button>
+        <button type="button" class="cbtn" data-mc="time set night">🌙 Nuit</button>
+        <button type="button" class="cbtn" data-mc="weather clear">🌤 Soleil</button>
+        <button type="button" class="cbtn" data-mc="effect give Maax minecraft:instant_health 1 5">❤ Soigner</button>
+        <button type="button" class="cbtn" data-mc="tp Maax ZeiK_0">📍 TP → Moi</button>
+        <button type="button" class="cbtn" data-mc="give Maax minecraft:torch 16">🔦 16 Torches</button>
+        <button type="button" class="cbtn" data-mc="give Maax minecraft:coal 16">⬛ 16 Charbon</button>
+      </div>
+      <form id="cmdMcForm">
+        <input id="cmdMcInput" class="mono" placeholder="/commande serveur (ex: give Maax bread 8)">
+        <button type="submit" class="cbtn">Run</button>
+      </form>
+      <div id="cmdStatus"></div>
+    </div>
     <div id="chatNote"></div>
     <form id="chatForm">
       <input id="chatUser" value="ZeiK_0" title="Pseudo joueur">
@@ -236,6 +283,46 @@ btnCenter.onclick = () => {
   postMc({ m2x: 'recenter' });
 };
 mcFrame.addEventListener('load', () => postMc({ m2x: 'follow', on: followOn }));
+
+const btnCmds = document.getElementById('btnCmds');
+const cmdPanel = document.getElementById('cmdPanel');
+const cmdStatus = document.getElementById('cmdStatus');
+btnCmds.onclick = () => {
+  const open = cmdPanel.classList.toggle('open');
+  btnCmds.classList.toggle('active', open);
+};
+async function sendCmd(payload) {
+  cmdStatus.className = '';
+  cmdStatus.textContent = 'Envoi...';
+  try {
+    const r = await fetch('/cmd', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...payload, user: document.getElementById('chatUser').value.trim() || 'ZeiK_0' }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) {
+      cmdStatus.className = 'err';
+      cmdStatus.textContent = '⚠ ' + (j.error || `HTTP ${r.status}`);
+    } else {
+      cmdStatus.textContent = '✓ ' + (j.msg || 'ok');
+    }
+  } catch (e) {
+    cmdStatus.className = 'err';
+    cmdStatus.textContent = '⚠ erreur réseau';
+  }
+}
+cmdPanel.querySelectorAll('[data-act]').forEach(b => b.onclick = () => sendCmd({ action: b.dataset.act }));
+cmdPanel.querySelectorAll('[data-order]').forEach(b => b.onclick = () => sendCmd({ action: 'order', msg: b.dataset.order }));
+cmdPanel.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => sendCmd({ action: 'mc', cmd: b.dataset.mc }));
+document.getElementById('cmdMcForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = document.getElementById('cmdMcInput');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  inp.value = '';
+  sendCmd({ action: 'mc', cmd });
+});
 
 const BLOCK_COLORS = {
   grass_block: '#5e9b47', dirt: '#8b6240', stone: '#878b91', cobblestone: '#767a80',

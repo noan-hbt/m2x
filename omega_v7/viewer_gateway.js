@@ -235,16 +235,16 @@ function createServer (isPublic) {
     if (u.startsWith('/ev')) {
       return proxyHttp(req, res, DASH_PORT, u)
     }
-    if (u.startsWith('/chat') && req.method === 'POST') {
+    if ((u.startsWith('/chat') || u.startsWith('/cmd')) && req.method === 'POST') {
       if (isPublic) {
         const k = String(req.headers['x-chat-key'] || '').trim()
         if (!chatKey || k !== chatKey) {
           res.writeHead(403, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ ok: false, error: 'lien public en lecture seule (utilise le tunnel local pour parler à Maax)' }))
+          res.end(JSON.stringify({ ok: false, error: 'lien public en lecture seule (utilise le tunnel local 127.0.0.1:8766)' }))
           return
         }
       }
-      return proxyHttp(req, res, TAP_PORT, '/say')
+      return proxyHttp(req, res, TAP_PORT, u.startsWith('/cmd') ? '/cmd' : '/say')
     }
     res.writeHead(404, { 'content-type': 'text/plain' })
     res.end('not found')

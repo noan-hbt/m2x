@@ -367,6 +367,50 @@ function startTapServer () {
       res.setHeader('cache-control', 'no-store')
       res.json(buildSnapshot(req.query && req.query.voxels === '1'))
     })
+    app.post('/cmd', express.json({ limit: '4kb' }), (req, res) => {
+      try {
+        const j = req.body || {}
+        const action = String(j.action || '')
+        const who = String(j.user || 'ZeiK_0').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'ZeiK_0'
+        if (action === 'stop') {
+          try {
+            ex.chatFlag = true
+            bot.pathfinder.stop()
+            bot.pathfinder.setGoal(null)
+            bot.clearControlStates()
+          } catch {}
+          return res.json({ ok: true, msg: 'action stoppée' })
+        }
+        if (action === 'unstuck') {
+          try {
+            bot.pathfinder.stop()
+            bot.setControlState('jump', true)
+            bot.setControlState('forward', true)
+            setTimeout(() => {
+              try { bot.setControlState('jump', false); bot.setControlState('forward', false) } catch {}
+            }, 650)
+          } catch {}
+          return res.json({ ok: true, msg: 'saut de déblocage envoyé' })
+        }
+        if (action === 'order') {
+          const msg = String(j.msg || '').replace(/\s+/g, ' ').trim().slice(0, 220)
+          if (!msg) return res.status(400).json({ ok: false, error: 'empty' })
+          ex.heard.push(`<chat ${who}> ${msg}`)
+          if (ex.chatHalt && !ex.idle) ex.chatFlag = true
+          try { bot.chat(`[cmd] <${who}> ${msg}`) } catch {}
+          return res.json({ ok: true, msg: `ordre envoyé : ${msg}` })
+        }
+        if (action === 'mc') {
+          const cmd = String(j.cmd || '').replace(/^\/+/, '').replace(/[\r\n]/g, ' ').trim().slice(0, 200)
+          if (!cmd) return res.status(400).json({ ok: false, error: 'commande vide' })
+          bot.chat('/' + cmd)
+          return res.json({ ok: true, msg: `/${cmd}` })
+        }
+        return res.status(400).json({ ok: false, error: 'action inconnue' })
+      } catch (e) {
+        return res.status(400).json({ ok: false, error: String(e.message || e) })
+      }
+    })
     app.post('/say', express.json({ limit: '4kb' }), (req, res) => {
       try {
         const j = req.body || {}
