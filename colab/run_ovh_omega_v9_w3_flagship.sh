@@ -251,7 +251,7 @@ if ! command -v cargo >/dev/null 2>&1 && [ -x "${WORKSPACE}/rustup-init" ]; then
 fi
 [ ! -x "${WORKSPACE}/venv/bin/python" ] && python3 -m venv --system-site-packages "${WORKSPACE}/venv"
 PY="${WORKSPACE}/venv/bin/python"
-TORCHRUN="${WORKSPACE}/venv/bin/torchrun"
+TORCHRUN="$(command -v torchrun || echo "${WORKSPACE}/venv/bin/torchrun")"
 export PYTHONPATH="${ROOT}:${ROOT}/sim:${ROOT}/dsl:${PYTHONPATH:-}"
 
 "${PY}" -m pip install -q uv
@@ -285,7 +285,7 @@ log "=== [0/7] Witness Gates (bench_omega_v3 160/160 + bench_omega_v4 80/80) ===
 "${PY}" -u "${ROOT}/bench_omega_v3/run_omega_v3_sim.py" --families all --reps 1 --witness --pilot omega \
   --out-json "${WORK_DIR}/v3_witness.json" --out-md "${WORK_DIR}/v3_witness.md" >/dev/null
 "${PY}" -u "${ROOT}/bench_omega_v4/run_omega_v4_sim.py" --witness \
-  --out-json "${WORK_DIR}/v4_witness.json" --out-md "${WORK_DIR}/v4_witness.md" >/dev/null
+  --out "${WORK_DIR}/v4_witness.json" >/dev/null
 log "[gate] Witness checks passed"
 
 if [ ! -x "${LLAMA_CPP}/build/bin/llama-server" ]; then
@@ -366,18 +366,12 @@ run_evals() {
     --out-json "${BENCH_DIR}/${name}_v3.json" --out-md "${BENCH_DIR}/${name}_v3.md" >"${BENCH_DIR}/${name}_v3.log" 2>&1 || log "[v3-warn] ${name}"
   upload_s3_file "${BENCH_DIR}/${name}_v3.json" "bench/${name}_v3.json"
   upload_s3_file "${BENCH_DIR}/${name}_v3.md" "bench/${name}_v3.md"
-  "${PY}" -u "${ROOT}/bench_omega_v4/run_omega_v4_sim.py" \
-    --gguf "${name}=${q8}" --model-name "${name}" \
-    --llama-server "${LLAMA_CPP}/build/bin/llama-server" \
-    --workers "${workers}" --reps "${V4_REPS}" --temp 0.0 --port 8094 \
-    --out-json "${BENCH_DIR}/${name}_v4.json" --out-md "${BENCH_DIR}/${name}_v4.md" >"${BENCH_DIR}/${name}_v4.log" 2>&1 || log "[v4-warn] ${name}"
-  upload_s3_file "${BENCH_DIR}/${name}_v4.json" "bench/${name}_v4.json"
-  upload_s3_file "${BENCH_DIR}/${name}_v4.md" "bench/${name}_v4.md"
+  # Note: bench_omega_v4/run_omega_v4_sim.py is witness-only (gated in [0/7]).
 }
 
 # 1. SFT v9 W3+W4 (ema_loss + orthogonal_corrective + NEFTune + easy_to_hard + optional QAT)
 log "=== [1/7] SFT v9 W3+W4 (mode=${MODE}, lr=${SFT_LR}, neftune=${NEFTUNE_ALPHA}, curriculum=${SFT_CURRICULUM}, qat=${QAT_MODE}) ==="
-SFT_CMD=("${PY}")
+SFT_CMD=("${PY}" -u)
 [ "${NGPUS}" -gt 1 ] && SFT_CMD=("${TORCHRUN}" --standalone --nproc_per_node="${NGPUS}")
 
 SFT_BASE_MODEL="${BASE_TEXT_MODEL}"
@@ -408,7 +402,7 @@ else
     SFT_MODE_ARGS+=(--init-lora "${WORKSPACE}/dpo_v81_lora")
 fi
 
-"${SFT_CMD[@]}" -u "${TRAINER}" --phase sft \
+"${SFT_CMD[@]}" "${TRAINER}" --phase sft \
   --backbone "${BACKBONE}" --model "${SFT_BASE_MODEL}" \
   --work-dir "${WORK_DIR}/sft_v9_w3" \
   "${SFT_MODE_ARGS[@]}" \
@@ -581,10 +575,10 @@ if [ -d "${R1_DIR}" ] && [ -d "${R2_DIR}" ]; then
     for mth in delta_linear ties dare; do
       OUT_HF="${WORK_DIR}/merged/merge_${mth}_hf"
       "${PY}" -u "${ROOT}/omega_v7/v9_delta_merge.py" \
-        --base-hf "${SFT_BASE_MODEL}" \
-        --adapters "${PREF_DIR},${R1_DIR},${R2_DIR}" \
+        --base-model "${SFT_BASE_MODEL}" \
+        --loras "${PREF_DIR},${R1_DIR},${R2_DIR}" \
         --weights "0.30,0.35,0.35" --method "${mth}" --density 0.6 \
-        --out-hf "${OUT_HF}" 2>&1 | tee -a "${PIPELINE_LOG}" || true
+        --out-dir "${OUT_HF}" 2>&1 | tee -a "${PIPELINE_LOG}" || true
       if [ -f "${OUT_HF}/config.json" ]; then
         hf_to_q8 "merge_${mth}" "${OUT_HF}"
         run_evals "merge_${mth}" "${WORK_DIR}/merged/merge_${mth}-Q8_0.gguf" "${BENCH_DIR}/dpo_v81_v3.json"
