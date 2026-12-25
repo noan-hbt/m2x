@@ -116,19 +116,19 @@ case "${MODE}" in
     NGPUS="${NGPUS:-1}"
     SFT_LR="${SFT_LR:-2e-5}"
     SFT_KL_BETA="${SFT_KL_BETA:-0.03}"
-    MB_TOK="${MB_TOK:-4096}"
+    MB_TOK="${MB_TOK:-8192}"
     ;;
   h200_lora128)
     NGPUS="${NGPUS:-4}"
     SFT_LR="${SFT_LR:-4e-5}"
     SFT_KL_BETA="${SFT_KL_BETA:-0.03}"
-    MB_TOK="${MB_TOK:-8192}"
+    MB_TOK="${MB_TOK:-16384}"
     ;;
   h200_fullft)
     NGPUS="${NGPUS:-4}"
     SFT_LR="${SFT_LR:-1.2e-5}"
     SFT_KL_BETA="${SFT_KL_BETA:-0.0}"
-    MB_TOK="${MB_TOK:-8192}"
+    MB_TOK="${MB_TOK:-16384}"
     ;;
   *)
     echo "ERROR: Invalid --mode ${MODE} (expected h100_lora|h200_lora128|h200_fullft)" >&2
@@ -206,11 +206,17 @@ arc.unlink(missing_ok=True)
 
 v9_dir = ws / "runs" / "omega_v9_w3" / "v9_data"
 v9_dir.mkdir(parents=True, exist_ok=True)
-for fn in ("v9_w3_sft_train.jsonl", "v9_sft_val.jsonl", "v9_w3_dpo_pool.jsonl", "v9_anchor.jsonl"):
+for fn in ("v9_w3_sft_train.jsonl", "v9_w3_sft_val.jsonl", "v9_w3_dpo_pool.jsonl", "v9_w3_anchor.jsonl"):
     dl_retry(f"{launch_pfx}/v9_data/{fn}", v9_dir / fn)
 
-# Prefer imatrix_2048 if present, fall back to imatrix_1024
-for im_fn in ("imatrix_calibration_v9_2048.txt", "imatrix_calibration_v9_1024.txt"):
+# Optional KTO pool
+try:
+    dl_retry(f"{launch_pfx}/v9_data/v9_w3_kto_pool.jsonl", v9_dir / "v9_w3_kto_pool.jsonl", tries=2)
+except Exception:
+    pass
+
+# Prefer W3 2048-seq imatrix, fall back to W1 1024-seq
+for im_fn in ("imatrix_calibration_v9_w3_full.txt", "imatrix_calibration_v9_2048.txt", "imatrix_calibration_v9_1024.txt"):
     try:
         dl_retry(f"{launch_pfx}/v9_data/{im_fn}", v9_dir / im_fn, tries=2)
         print(f"[s3-dl] imatrix={im_fn}", flush=True)
@@ -283,8 +289,11 @@ if [ ! -f "${BASE_TEXT_MODEL}/config.json" ]; then
   fi
 fi
 
-IMAT_TXT="${V9_DATA}/imatrix_calibration_v9_2048.txt"
+IMAT_TXT="${V9_DATA}/imatrix_calibration_v9_w3_full.txt"
 IMAT_CHUNKS=2048
+if [ ! -s "${IMAT_TXT}" ]; then
+  IMAT_TXT="${V9_DATA}/imatrix_calibration_v9_2048.txt"
+fi
 if [ ! -s "${IMAT_TXT}" ]; then
   IMAT_TXT="${V9_DATA}/imatrix_calibration_v9_1024.txt"
   IMAT_CHUNKS=1024
@@ -312,7 +321,9 @@ hf_to_q8() {
   mkdir -p "${WORK_DIR}/merged"
   if [ -f "${src_dir}/adapter_config.json" ]; then
     local m_hf="${WORK_DIR}/merged/${name}_hf"
-    "${PY}" -u - "${BASE_TEXT_MODEL}" "${src_dir}" "${m_hf}" "${BACKBONE}" <<'PYEOF'
+    local merge_base="${SFT_BASE_MODEL}"
+    [ "${name}" = "dpo_v81" ] && merge_base="${BASE_TEXT_MODEL}"
+    "${PY}" -u - "${merge_base}" "${src_dir}" "${m_hf}" "${BACKBONE}" <<'PYEOF'
 import os, pathlib, sys
 sys.path.insert(0, os.path.join(os.environ["WORKSPACE"], "m2x"))
 import omega_v7.train_omega_v7 as om
@@ -349,15 +360,32 @@ run_evals() {
   upload_s3_file "${BENCH_DIR}/${name}_v4.md" "bench/${name}_v4.md"
 }
 
-# 1. SFT v9 W3 (ema_loss + orthogonal_corrective + NEFTune + easy_to_hard + optional QAT)
-log "=== [1/7] SFT v9 W3 (mode=${MODE}, lr=${SFT_LR}, neftune=${NEFTUNE_ALPHA}, curriculum=${SFT_CURRICULUM}, qat=${QAT_MODE}) ==="
+# 1. SFT v9 W3+W4 (ema_loss + orthogonal_corrective + NEFTune + easy_to_hard + optional QAT)
+log "=== [1/7] SFT v9 W3+W4 (mode=${MODE}, lr=${SFT_LR}, neftune=${NEFTUNE_ALPHA}, curriculum=${SFT_CURRICULUM}, qat=${QAT_MODE}) ==="
 SFT_CMD=("${PY}")
 [ "${NGPUS}" -gt 1 ] && SFT_CMD=("${TORCHRUN}" --standalone --nproc_per_node="${NGPUS}")
 
+SFT_BASE_MODEL="${BASE_TEXT_MODEL}"
 SFT_MODE_ARGS=()
 if [ "${MODE}" = "h200_fullft" ]; then
   SFT_MODE_ARGS+=(--full-weight)
 elif [ "${MODE}" = "h200_lora128" ]; then
+  # Merge incumbent dpo_v81 (45.46% bench_v3!) into base so r=128 trains ON TOP of dpo_v81
+  # AND model.disable_adapter() anchors KL directly to dpo_v81!
+  if [ -f "${WORKSPACE}/dpo_v81_lora/adapter_config.json" ] && [ "${BACKBONE}" = "ministral-3-3b" ]; then
+    DPO81_HF="${WORKSPACE}/models/dpo_v81_merged_hf"
+    if [ ! -f "${DPO81_HF}/config.json" ]; then
+      log "[init] Merging dpo_v81 LoRA -> ${DPO81_HF} as continual base for r=128..."
+      "${PY}" -u - "${BASE_TEXT_MODEL}" "${WORKSPACE}/dpo_v81_lora" "${DPO81_HF}" "${BACKBONE}" <<'PYEOF'
+import os, pathlib, sys
+sys.path.insert(0, os.path.join(os.environ["WORKSPACE"], "m2x"))
+import omega_v7.train_omega_v7 as om
+st = om.detect_gpu_strategy(override="auto", backbone=sys.argv[4])
+om.merge_adapter_clean(sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]), st)
+PYEOF
+    fi
+    SFT_BASE_MODEL="${DPO81_HF}"
+  fi
   SFT_MODE_ARGS+=(--lora-only --lora-r 128 --lora-alpha 256)
 else
   SFT_MODE_ARGS+=(--lora-only)
@@ -366,13 +394,13 @@ else
 fi
 
 "${SFT_CMD[@]}" -u "${TRAINER}" --phase sft \
-  --backbone "${BACKBONE}" --model "${BASE_TEXT_MODEL}" \
+  --backbone "${BACKBONE}" --model "${SFT_BASE_MODEL}" \
   --work-dir "${WORK_DIR}/sft_v9_w3" \
   "${SFT_MODE_ARGS[@]}" \
   --stages stage3_live_living_mind \
   --stage3-data "${V9_DATA}/v9_w3_sft_train.jsonl" \
-  --train "${V9_DATA}/v9_anchor.jsonl" \
-  --val-data "${V9_DATA}/v9_sft_val.jsonl" --eval-every-steps 25 \
+  --train "${V9_DATA}/v9_w3_anchor.jsonl" \
+  --val-data "${V9_DATA}/v9_w3_sft_val.jsonl" --eval-every-steps 25 \
   --sft-lr "${SFT_LR}" \
   --no-gc --pack-sequences --fused-ce auto \
   --micro-batch-tokens "${MB_TOK}" --max-seq-len "${MAX_SEQ_LEN}" \
@@ -394,29 +422,42 @@ fi
 hf_to_q8 "sft_v9_w3" "${SFT_MODEL_DIR}"
 run_evals "sft_v9_w3" "${WORK_DIR}/merged/sft_v9_w3-Q8_0.gguf" "${BENCH_DIR}/dpo_v81_v3.json"
 
-# 2. Preference Sweep: rpo_v2 vs orpo (ref-free!) vs ipo with --dpo-adaptive-beta
-log "=== [2/7] Preference Sweep (rpo_v2 vs orpo vs ipo, adaptive_beta=ON) ==="
-PREF_BASE_ARG=(--model "${BASE_TEXT_MODEL}")
+# 2. Preference Sweep: rpo_v2 vs orpo (ref-free!) vs ipo with --dpo-adaptive-beta (parallel across GPUs on 4xH200!)
+log "=== [2/7] Preference Sweep (rpo_v2 vs orpo vs ipo, adaptive_beta=ON, ngpus=${NGPUS}) ==="
+PREF_BASE_ARG=(--model "${SFT_BASE_MODEL}")
 PREF_INIT_ARG=()
 if [ -f "${SFT_MODEL_DIR}/adapter_config.json" ]; then
   PREF_INIT_ARG+=(--init-lora "${SFT_MODEL_DIR}")
 else
   PREF_BASE_ARG=(--model "${SFT_MODEL_DIR}")
 fi
-for loss_m in rpo_v2 orpo ipo; do
-  "${PY}" -u "${TRAINER}" --phase dpo \
+run_one_pref() {
+  local loss_m="$1" gpu_idx="$2"
+  CUDA_VISIBLE_DEVICES="${gpu_idx}" "${PY}" -u "${TRAINER}" --phase dpo \
     --backbone "${BACKBONE}" "${PREF_BASE_ARG[@]}" \
     --work-dir "${WORK_DIR}/${loss_m}_w3" \
     "${PREF_INIT_ARG[@]}" \
     --dpo-data "${V9_DATA}/v9_w3_dpo_pool.jsonl" \
-    --anchor-data "${V9_DATA}/v9_anchor.jsonl" \
+    --anchor-data "${V9_DATA}/v9_w3_anchor.jsonl" \
     --dpo-loss "${loss_m}" --dpo-adaptive-beta --dpo-beta "${DPO_BETA}" \
     --dpo-len-norm-alpha 1.0 --orpo-lambda "${ORPO_LAMBDA}" \
     --qat-mode "${QAT_MODE}" --qat-start-frac "${QAT_START_FRAC}" \
     --dpo-lr "${DPO_LR}" --dpo-epochs 1.0 --dpo-val-frac 0.10 --dpo-log-every 10 \
     --dpo-stop-acc 0.88 --dpo-stop-train-acc 0.90 --dpo-stop-kl 0.06 --dpo-max-steps "${DPO_MAX_STEPS}" \
     --dpo-grad-accum 16 --dpo-batch-pairs 2 --dpo-ref-batch-pairs 16 \
-    2>&1 | tee -a "${PIPELINE_LOG}"
+    2>&1 | tee -a "${PIPELINE_LOG}.${loss_m}"
+}
+if [ "${NGPUS}" -ge 3 ]; then
+  run_one_pref "rpo_v2" 0 & p0=$!
+  run_one_pref "orpo"   1 & p1=$!
+  run_one_pref "ipo"    2 & p2=$!
+  wait "${p0}" "${p1}" "${p2}"
+else
+  run_one_pref "rpo_v2" 0
+  run_one_pref "orpo"   0
+  run_one_pref "ipo"    0
+fi
+for loss_m in rpo_v2 orpo ipo; do
   BEST_DIR="${WORK_DIR}/${loss_m}_w3/dpo/best"
   [ -d "${BEST_DIR}" ] || BEST_DIR="${WORK_DIR}/${loss_m}_w3/dpo/latest"
   upload_s3_file "${WORK_DIR}/${loss_m}_w3/dpo/dpo_report.json" "${loss_m}_w3/dpo_report.json"
@@ -488,7 +529,7 @@ run_rl_round() {
     upload_s3_file "${ro}/w2_prm_rft_report.json" "rollouts_${rnd}/w2_prm_rft_report.json" || true
 
     local rl_init_arg=()
-    local rl_base_arg=(--model "${BASE_TEXT_MODEL}")
+    local rl_base_arg=(--model "${SFT_BASE_MODEL}")
     if [ -f "${init_dir}/adapter_config.json" ]; then
       rl_init_arg+=(--init-lora "${init_dir}")
     else
@@ -497,9 +538,9 @@ run_rl_round() {
     "${PY}" -u "${TRAINER}" --phase rl \
       --backbone "${BACKBONE}" "${rl_base_arg[@]}" \
       --work-dir "${WORK_DIR}/rl_w3_${rnd}" "${rl_init_arg[@]}" \
-      --rl-groups "${ro}/rl_groups.jsonl" --anchor-data "${V9_DATA}/v9_anchor.jsonl" \
+      --rl-groups "${ro}/rl_groups.jsonl" --anchor-data "${V9_DATA}/v9_w3_anchor.jsonl" \
       --rl-ref-mode init_lora --rl-lr "${lr}" --rl-beta-kl "${init_beta_kl}" \
-      --rl-kl-pid --rl-target-kl "${RL_TARGET_KL}" --rl-batch-size 4 \
+      --rl-kl-pid --rl-target-kl "${RL_TARGET_KL}" --rl-turn-prm-weight 0.15 --rl-batch-size 4 \
       2>&1 | tee -a "${PIPELINE_LOG}" || true
     upload_s3_file "${WORK_DIR}/rl_w3_${rnd}/rl/rl_report.json" "rl_w3_${rnd}/rl_report.json" || true
     if [ -d "${WORK_DIR}/rl_w3_${rnd}/rl/latest" ]; then
@@ -525,7 +566,7 @@ if [ -d "${R1_DIR}" ] && [ -d "${R2_DIR}" ]; then
     for mth in delta_linear ties dare; do
       OUT_HF="${WORK_DIR}/merged/merge_${mth}_hf"
       "${PY}" -u "${ROOT}/omega_v7/v9_delta_merge.py" \
-        --base-hf "${BASE_TEXT_MODEL}" \
+        --base-hf "${SFT_BASE_MODEL}" \
         --adapters "${PREF_DIR},${R1_DIR},${R2_DIR}" \
         --weights "0.30,0.35,0.35" --method "${mth}" --density 0.6 \
         --out-hf "${OUT_HF}" 2>&1 | tee -a "${PIPELINE_LOG}" || true
@@ -590,6 +631,18 @@ for q in Q8_0 Q6_K Q5_K_M Q4_K_M; do
   upload_s3_file "${OUT_G}" "models/$(basename "${OUT_G}")"
   upload_s3_file "${OUT_G}.sha256" "models/$(basename "${OUT_G}").sha256"
 done
+# Also export P9 mixed-precision Q4_K_M + sensitive down_proj/o_proj/token_embd/output in Q6_K!
+MIX_Q="${MODELS_DIR}/${MODEL_PREFIX}-Q4_K_M_sens_Q6K.gguf"
+"${LLAMA_CPP}/build/bin/llama-quantize" --imatrix "${IMAT}" \
+  --tensor-type "token_embd=q6_K" --tensor-type "output=q6_K" \
+  --tensor-type "ffn_down=q6_K" --tensor-type "attn_output=q6_K" \
+  "${F16}" "${MIX_Q}" Q4_K_M || log "[quant-warn] mixed tensor-type fallback skipped"
+if [ -s "${MIX_Q}" ]; then
+  sha256sum "${MIX_Q}" > "${MIX_Q}.sha256"
+  upload_s3_file "${MIX_Q}" "models/$(basename "${MIX_Q}")"
+  upload_s3_file "${MIX_Q}.sha256" "models/$(basename "${MIX_Q}").sha256"
+  run_evals "${WINNER}_Q4KM_sens_Q6K" "${MIX_Q}" "${BENCH_DIR}/dpo_v81_v3.json"
+fi
 rm -f "${F16}"
 
 run_evals "${WINNER}_Q4_K_M_im${IMAT_CHUNKS}" "${MODELS_DIR}/${MODEL_PREFIX}-Q4_K_M.gguf" "${BENCH_DIR}/dpo_v81_v3.json"

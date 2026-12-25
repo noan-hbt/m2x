@@ -81,7 +81,7 @@ def test_w3_20_family_bank_60_of_60_witnesses() -> None:
 def test_w3_adversarial_prm_fuzzer_30_exploits() -> None:
     rep = w3.run_adversarial_prm_fuzzer()
     assert rep["total_exploits"] == 30
-    assert rep["caught"] >= 27, f"Regression: caught dropped to {rep['caught']}/30"
+    assert rep["caught"] == 30, f"Expected 30/30 caught, slipped: {rep['slipped_exploits']}"
     # Verify every key anti-hack exploit is strictly caught
     by_id = {r["exploit_id"]: r for r in rep["results"]}
     for must_catch in (
