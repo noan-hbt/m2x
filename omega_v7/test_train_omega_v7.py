@@ -1776,6 +1776,97 @@ class TestPillar6SFTDynamics(unittest.TestCase):
         self.assertAlmostEqual(args.neftune_alpha, 5.0)
         self.assertEqual(args.sft_curriculum, "easy_to_hard")
 
+    def test_w3_pref_dispatch_qat_config_and_rl_pid_wiring(self) -> None:
+        from omega_v7.v9_w2_pref_ops import pure_orpo_loss, pure_rpo_v2_loss
+        from omega_v7.v9_w2_prm_and_rft import AdaptiveKLPID
+
+        # 1. CLI flags for Wave 2/3 preference, QAT-LoRA & RL KL PID
+        for mode in ("rpo_v2", "kto", "orpo", "rpo", "ipo", "dpo", "simpo", "cdpo"):
+            a = om.build_arg_parser().parse_args([
+                "--phase", "dpo",
+                "--dpo-loss", mode,
+                "--dpo-adaptive-beta",
+                "--kto-data", "kto.jsonl",
+                "--orpo-lambda", "0.40",
+                "--kto-lambda-d", "1.0",
+                "--kto-lambda-u", "1.33",
+                "--qat-mode", "q4_k",
+                "--qat-start-frac", "0.20",
+                "--rl-kl-pid",
+                "--rl-target-kl", "0.025",
+            ])
+            self.assertEqual(a.dpo_loss, mode)
+            self.assertTrue(a.dpo_adaptive_beta)
+            self.assertEqual(a.kto_data, "kto.jsonl")
+            self.assertAlmostEqual(a.orpo_lambda, 0.40)
+            self.assertEqual(a.qat_mode, "q4_k")
+            self.assertAlmostEqual(a.qat_start_frac, 0.20)
+            self.assertTrue(a.rl_kl_pid)
+            self.assertAlmostEqual(a.rl_target_kl, 0.025)
+
+        # 2. Wave-2 paired preference dispatch matches pure scalar references
+        vl_rpo, m_rpo = om.compute_pref_loss_w2_dispatch(
+            [-10.0], [-15.0], [-12.0], [-14.0], [20.0], [20.0],
+            mode="rpo_v2", beta=0.10, len_norm_alpha=1.0, nll_alpha=0.50,
+        )
+        ref_rpo = pure_rpo_v2_loss(-10.0, -15.0, -12.0, -14.0, 20.0, 20.0, beta=0.10, len_norm_alpha=1.0, nll_alpha=0.50)
+        self.assertAlmostEqual(vl_rpo[0], ref_rpo["loss"], places=9)
+        self.assertAlmostEqual(m_rpo["mean_margin"], ref_rpo["margin"], places=9)
+
+        vl_orpo, m_orpo = om.compute_pref_loss_w2_dispatch(
+            [-10.0], [-15.0], [0.0], [0.0], [20.0], [20.0],
+            mode="orpo", orpo_lambda=0.50,
+        )
+        ref_orpo = pure_orpo_loss(-10.0, -15.0, 20.0, 20.0, lambda_or=0.50)
+        self.assertAlmostEqual(vl_orpo[0], ref_orpo["loss"], places=9)
+        self.assertAlmostEqual(m_orpo["mean_margin"], ref_orpo["log_or"], places=9)
+
+        with self.assertRaises(ValueError):
+            om.compute_pref_loss_w2_dispatch([0.0], [0.0], [0.0], [0.0], [1.0], [1.0], mode="unknown")
+
+        # 3. QAT-LoRA validation, zero-overhead none, smooth ramp & clean restore
+        self.assertEqual(om.validate_qat_config("none", 0.20), ("none", 0.20))
+        self.assertEqual(om.validate_qat_config("Q4_K", 0.25), ("q4_k", 0.25))
+        self.assertEqual(om.validate_qat_config("q5_k", 0.0), ("q5_k", 0.0))
+        with self.assertRaises(ValueError):
+            om.validate_qat_config("int2", 0.2)
+        with self.assertRaises(ValueError):
+            om.validate_qat_config("q4_k", 1.0)
+        self.assertIsNone(om.install_qat_lora_hooks(None, "none"))
+
+        class DummyLayer:
+            def __init__(self) -> None:
+                self.orig = lambda x: x
+
+            def forward(self, x):
+                return self.orig(x)
+
+        dl = DummyLayer()
+        saved_fwd = dl.forward
+        dl.forward = lambda x: x + 1
+        qh = om.QATScheduleHandle([(dl, saved_fwd)], {"alpha": 0.0}, "q4_k", 0.20, ramp_frac=0.50)
+        self.assertEqual(qh.set_progress(10, 100), 0.0)
+        self.assertGreater(qh.set_progress(45, 100), 0.0)
+        self.assertEqual(qh.set_progress(95, 100), 1.0)
+        qh.remove()
+        self.assertTrue(qh.removed)
+        self.assertIs(dl.forward, saved_fwd)
+
+        # 4. AdaptiveKLPID responds monotonically and respects bounds
+        pid = AdaptiveKLPID(target_kl=0.025, beta_kl=0.03)
+        b_hi = pid.update(0.06)
+        self.assertGreater(b_hi, 0.03)
+        pid_low = AdaptiveKLPID(target_kl=0.025, beta_kl=0.03)
+        b_lo = pid_low.update(0.005)
+        self.assertLess(b_lo, 0.03)
+        self.assertEqual(pid.to_dict()["step_count"], 1)
+
+        # 5. Source contract check: ORPO skips ref pass & RL saves kl_pid_state
+        src = Path(om.__file__).read_text(encoding="utf-8")
+        self.assertIn('is_ref_free = use_simpo or (use_dpo_loss == "orpo")', src)
+        self.assertIn("if not is_ref_free and tokenized_pairs:", src)
+        self.assertIn('report["kl_pid_state"] = kl_pid.to_dict()', src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

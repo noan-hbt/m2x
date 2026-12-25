@@ -35,9 +35,9 @@ class TestBenchOmegaV4(unittest.TestCase):
             self.assertNotIn(nm, SAFE_TRAIN_PLAYERS)
         verify_v4_namespace_disjoint()
 
-    def test_64_scenarios_balanced_and_disjoint(self) -> None:
+    def test_80_scenarios_balanced_and_disjoint(self) -> None:
         scs = build_v4_scenarios()
-        self.assertEqual(len(scs), 64)
+        self.assertEqual(len(scs), 80)
         fams = {f: sum(1 for s in scs if s.family == f) for f in V4_FAMILIES}
         self.assertEqual(fams, {f: 8 for f in V4_FAMILIES})
 
@@ -53,7 +53,7 @@ class TestBenchOmegaV4(unittest.TestCase):
     def test_witness_100_percent(self) -> None:
         rep = run_suite(witness=True)
         print(json.dumps({k: v for k, v in rep.items() if k != "results"}, indent=2, ensure_ascii=False))
-        self.assertEqual(rep["passed"], 64, f"Witness failures: {rep['failures']}")
+        self.assertEqual(rep["passed"], 80, f"Witness failures: {rep['failures']}")
         self.assertEqual(rep["pass_rate_pct"], 100.0)
 
 

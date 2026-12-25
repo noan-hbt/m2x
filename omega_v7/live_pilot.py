@@ -35,6 +35,62 @@ from cognitive_pilot import (  # noqa: E402
     TURN_MAX_TOKENS,
 )
 
+try:
+    from live_pilot_guardrail import LivePilotGuardrail  # noqa: E402
+except Exception:  # pragma: no cover - graceful fallback if module unavailable
+    LivePilotGuardrail = None  # type: ignore[assignment,misc]
+
+
+class GuardrailTelemetry:
+    """Lightweight telemetry tracker for pre-exec guardrail blocks & p95 latency."""
+
+    def __init__(self) -> None:
+        self.blocks: int = 0
+        self.by_reason: dict[str, int] = {}
+        self.latencies_ms: list[float] = []
+
+    def record(self, decision: object) -> None:
+        elapsed = float(getattr(decision, "elapsed_ms", 0.0) or 0.0)
+        self.latencies_ms.append(elapsed)
+        if not getattr(decision, "allowed", True):
+            self.blocks += 1
+            reason = str(getattr(decision, "primary_reason", "unknown") or "unknown")
+            self.by_reason[reason] = self.by_reason.get(reason, 0) + 1
+
+    def p95_ms(self) -> float:
+        if not self.latencies_ms:
+            return 0.0
+        ordered = sorted(self.latencies_ms)
+        idx = min(len(ordered) - 1, max(0, int(round(0.95 * (len(ordered) - 1)))))
+        return round(ordered[idx], 4)
+
+    def snapshot(self) -> dict[str, object]:
+        return {
+            "guardrail_blocks": self.blocks,
+            "guardrail_by_reason": dict(self.by_reason),
+            "guardrail_latency_ms_p95": self.p95_ms(),
+        }
+
+
+def apply_live_guardrail(
+    guardrail: object | None,
+    lines: list[str],
+    world_state: dict[str, object],
+    *,
+    telemetry: GuardrailTelemetry | None = None,
+    order_id: str = "default",
+) -> tuple[bool, str]:
+    """Check a proposed turn with `LivePilotGuardrail` and record telemetry.
+
+    Returns `(allowed, synthetic_feedback)`. Never raises if `guardrail` is None.
+    """
+    if guardrail is None:
+        return True, ""
+    decision = guardrail.check_turn(lines, world_state, order_id=order_id)  # type: ignore[attr-defined]
+    if telemetry is not None:
+        telemetry.record(decision)
+    return bool(decision.allowed), str(decision.feedback or "")
+
 
 _MUTATING_ACT_RE = re.compile(r"\b(?:mine|craft|smelt|blast|smoke|place)\b")
 _ITEM_DELTA_SEG_RE = re.compile(r"^[+-][a-z_][a-z0-9_]*\s+\d+")
@@ -162,6 +218,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--temp", type=float, default=0.0, help="sampling temperature (0 = greedy)")
     ap.add_argument("--no-obs-on-chat", action="store_true", help="do not prepend fresh <obs> before incoming player chat")
     ap.add_argument("--no-auto-obs", action="store_true", help="disable periodic/failure fresh <obs> auto-refresh")
+    ap.add_argument("--no-guardrail", action="store_true", help="disable pre-exec deterministic live_pilot_guardrail")
     ap.add_argument("--obs-every", type=int, default=5, help="inject fresh <obs> every N actions (default 5)")
     ap.add_argument("--mood", action="store_true", help="enable <mood E I> emission on significant state changes")
     ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
@@ -243,6 +300,11 @@ def main(argv: list[str] | None = None) -> int:
         show_state()
 
     # Initial reconstructed <world> + fresh <obs>
+    guardrail = None if (args.no_guardrail or LivePilotGuardrail is None) else LivePilotGuardrail()
+    guardrail_telemetry = GuardrailTelemetry()
+    if guardrail is not None:
+        setattr(ep, "guardrail", guardrail)
+        setattr(ep, "guardrail_telemetry", guardrail_telemetry)
     ep.add(ep.build_world_header(), w.obs(), source="pilot")
     w.heard()  # discard pre-session chat
     auto_obs_label = "off" if args.no_auto_obs else f"every {args.obs_every}"
@@ -364,17 +426,21 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         m = ep.summary()
         m.pop("trace", None)
+        g_stats = guardrail_telemetry.snapshot()
         print(
             f"tours {m['turns']}, actions {m['acts']} (ok {m['act_ok']}), invalides {m['invalid']}, "
             f"compactions {m['compactions']}, boucles {m['loop_blocks']}, "
+            f"guardrail_blocks {g_stats['guardrail_blocks']} (p95 {g_stats['guardrail_latency_ms_p95']}ms), "
             f"messages {len(m['says'])}, ms med {m['ms_med']}",
             flush=True,
         )
         if args.journal:
             jpath = Path(args.journal)
             jpath.parent.mkdir(parents=True, exist_ok=True)
+            rec = ep.export_training_record()
+            rec["guardrail_telemetry"] = g_stats
             jpath.write_text(
-                json.dumps(ep.export_training_record(), indent=2, ensure_ascii=False),
+                json.dumps(rec, indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
             print(f"journal : {jpath}", flush=True)

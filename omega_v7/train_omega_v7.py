@@ -5169,6 +5169,138 @@ def order_curriculum_batches(
     return tier_easy + tier_med + tier_hard
 
 
+VALID_QAT_MODES: Tuple[str, ...] = ("none", "q4_k", "q5_k")
+VALID_DPO_LOSS_MODES: Tuple[str, ...] = ("", "dpo", "rpo", "ipo", "simpo", "cdpo", "rpo_v2", "kto", "orpo")
+
+
+def validate_qat_config(qat_mode: str = "none", qat_start_frac: float = 0.20) -> Tuple[str, float]:
+    """Validate optional QAT-LoRA configuration (`none|q4_k|q5_k`, `qat_start_frac in [0, 1)`)."""
+    m = str(qat_mode or "none").lower().strip()
+    if m not in VALID_QAT_MODES:
+        raise ValueError(f"Unsupported qat_mode {qat_mode!r}; expected one of {VALID_QAT_MODES}")
+    sf = float(qat_start_frac)
+    if not (0.0 <= sf < 1.0) or not math.isfinite(sf):
+        raise ValueError(f"qat_start_frac must be in [0, 1), got {qat_start_frac!r}")
+    return m, sf
+
+
+class QATScheduleHandle:
+    """Removable QAT fake-quant schedule handle wrapping linear projections safely."""
+
+    def __init__(
+        self,
+        originals: Sequence[Tuple[Any, Any]],
+        state: Dict[str, Any],
+        scheme: str,
+        qat_start_frac: float,
+        ramp_frac: float = 0.50,
+    ) -> None:
+        self._originals = list(originals)
+        self._state = state
+        self.scheme = str(scheme)
+        self.qat_start_frac = float(qat_start_frac)
+        self.ramp_frac = float(ramp_frac)
+        self.removed = False
+
+    @property
+    def num_wrapped_layers(self) -> int:
+        return len(self._originals)
+
+    @property
+    def alpha(self) -> float:
+        return float(self._state.get("alpha", 0.0))
+
+    def set_progress(self, step: int, total_steps: int, *, mode: str = "cosine") -> float:
+        try:
+            from omega_v7.v9_w2_qat_lora import qat_blend_factor
+
+            a = qat_blend_factor(
+                int(step),
+                max(1, int(total_steps)),
+                qat_start_frac=self.qat_start_frac,
+                ramp_frac=self.ramp_frac,
+                mode=mode,
+            )
+        except ImportError:
+            tot = max(1, int(total_steps))
+            frac = max(0.0, min(1.0, float(step) / float(tot)))
+            if frac <= self.qat_start_frac:
+                a = 0.0
+            elif self.ramp_frac <= 0.0:
+                a = 1.0
+            else:
+                t = min(1.0, (frac - self.qat_start_frac) / self.ramp_frac)
+                a = float(t) if mode == "linear" else float(0.5 * (1.0 - math.cos(math.pi * t)))
+        self._state["alpha"] = float(a)
+        return float(a)
+
+    def remove(self) -> None:
+        if self.removed:
+            return
+        self._state["alpha"] = 0.0
+        for mod, orig_fwd in self._originals:
+            try:
+                mod.forward = orig_fwd
+            except Exception:
+                pass
+        self._originals.clear()
+        self.removed = True
+
+
+def install_qat_lora_hooks(
+    model: Any,
+    qat_mode: str = "none",
+    *,
+    qat_start_frac: float = 0.20,
+    ramp_frac: float = 0.50,
+    target_names: Sequence[str] = DEFAULT_LORA_TARGETS,
+) -> Optional[QATScheduleHandle]:
+    """Attach optional STE fake-quant wrappers (`q4_k|q5_k`) to linear projections.
+
+    Returns `None` immediately (zero overhead) when `qat_mode == "none"`.
+    Skips `embed_tokens` and `lm_head` (kept Q6_K/Q8_0 on export).
+    """
+    scheme, start_f = validate_qat_config(qat_mode, qat_start_frac)
+    if scheme == "none":
+        return None
+    if not HAS_TORCH:
+        raise RuntimeError(f"QAT mode {scheme!r} requires PyTorch")
+    from omega_v7.v9_w2_qat_lora import QATFakeQuantFunction
+
+    state: Dict[str, Any] = {"alpha": 0.0}
+    target_set = {str(t) for t in target_names}
+    originals: List[Tuple[Any, Any]] = []
+    root = _unwrap_model(model)
+    for name, mod in root.named_modules():
+        low = name.lower()
+        if "embed" in low or "lm_head" in low:
+            continue
+        leaf = name.rsplit(".", 1)[-1]
+        is_target = (leaf in target_set) or (leaf == "base_layer" and any(t in name for t in target_set))
+        if not is_target:
+            continue
+        if not (hasattr(mod, "weight") and getattr(mod, "weight", None) is not None and isinstance(mod.weight, nn.Parameter)):
+            continue
+        if not callable(getattr(mod, "forward", None)):
+            continue
+        orig_fwd = mod.forward
+        bias_attr = getattr(mod, "bias", None)
+
+        def _make_wrapped(_m=mod, _orig=orig_fwd, _b=bias_attr):
+            def _qat_fwd(x: Any) -> Any:
+                a = float(state["alpha"])
+                if a <= 0.0 or not bool(getattr(_m, "training", False)):
+                    return _orig(x)
+                w_eff = QATFakeQuantFunction.apply(_m.weight, scheme, a)
+                return F.linear(x, w_eff, _b)
+
+            return _qat_fwd
+
+        mod.forward = _make_wrapped()
+        originals.append((mod, orig_fwd))
+    return QATScheduleHandle(originals, state, scheme, start_f, ramp_frac=ramp_frac)
+
+
 def run_weighted_sft_loop(
     model: Any,
     tok: Any,
@@ -5199,6 +5331,8 @@ def run_weighted_sft_loop(
     sft_kl_max_chunks: int = 256,
     neftune_alpha: float = 0.0,
     sft_curriculum: str = "balanced",
+    qat_mode: str = "none",
+    qat_start_frac: float = 0.20,
     val_chunks: Optional[Sequence[Dict[str, Any]]] = None,
     eval_every_steps: int = 0,
     lr_schedule: str = "cosine",
@@ -5364,6 +5498,17 @@ def run_weighted_sft_loop(
         if dctx.is_main and neftune_handle is not None:
             print(f"[{stage_name}] installed NEFTune embedding hook (alpha={float(neftune_alpha):.2f})", flush=True)
 
+    qat_mode_n, qat_start_n = validate_qat_config(qat_mode, qat_start_frac)
+    qat_handle: Optional[QATScheduleHandle] = None
+    if qat_mode_n != "none":
+        qat_handle = install_qat_lora_hooks(model, qat_mode_n, qat_start_frac=qat_start_n)
+        if dctx.is_main and qat_handle is not None:
+            print(
+                f"[{stage_name}] installed QAT-LoRA fake-quant ({qat_mode_n}, start={qat_start_n:.2f}, "
+                f"layers={qat_handle.num_wrapped_layers})",
+                flush=True,
+            )
+
     try:
         model.train()
         for ep in range(start_epoch, max(1, int(epochs))):
@@ -5378,6 +5523,8 @@ def run_weighted_sft_loop(
                     break
                 win = my_b[cur : cur + max(1, strategy.grad_accum)]
                 cur += len(win)
+                if qat_handle is not None:
+                    qat_handle.set_progress(opt_step, total_steps)
 
                 win_mults: Optional[Dict[str, float]] = None
                 win_corr_mult: float = 1.0
@@ -5724,6 +5871,8 @@ def run_weighted_sft_loop(
     finally:
         if neftune_handle is not None:
             neftune_handle.remove()
+        if qat_handle is not None:
+            qat_handle.remove()
 
     elapsed_s = max(1e-6, time.monotonic() - t_start)
     tok_per_s = seen_tokens / elapsed_s
@@ -5783,11 +5932,15 @@ def run_weighted_sft_loop(
         "loss_balance": loss_balance,
         "sft_curriculum": sft_curriculum,
         "neftune_alpha": float(neftune_alpha),
+        "qat_mode": qat_mode_n,
         "lr_schedule": lr_schedule,
         "fused_ce_used": last_fused_used,
     }
     if neftune_handle is not None:
         report["neftune_calls_noised"] = neftune_handle.calls_noised
+    if qat_handle is not None:
+        report["qat_start_frac"] = qat_start_n
+        report["qat_wrapped_layers"] = qat_handle.num_wrapped_layers
     if ema_balancer is not None:
         report["ema_balancer_state"] = ema_balancer.state_dict()
     if kl_beta > 0.0:
@@ -6041,6 +6194,8 @@ def run_phase_sft(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             sft_kl_max_chunks=int(getattr(args, "sft_kl_max_chunks", 256)),
             neftune_alpha=float(getattr(args, "neftune_alpha", 0.0)),
             sft_curriculum=str(getattr(args, "sft_curriculum", "balanced")),
+            qat_mode=str(getattr(args, "qat_mode", "none")),
+            qat_start_frac=float(getattr(args, "qat_start_frac", 0.20)),
             val_chunks=val_chunks,
             eval_every_steps=eval_every,
             lr_schedule=str(getattr(args, "lr_schedule", "cosine")),
@@ -6258,8 +6413,235 @@ def _disable_grad_checkpointing_for_short_dpo(model: Any) -> bool:
     return disabled
 
 
+def compute_pref_loss_w2_dispatch(
+    pi_c_sum: Any,
+    pi_r_sum: Any,
+    ref_c_sum: Any,
+    ref_r_sum: Any,
+    n_c: Any,
+    n_r: Any,
+    *,
+    mode: str,
+    beta: float = 0.10,
+    len_norm_alpha: float = 1.0,
+    nll_alpha: Optional[float] = None,
+    orpo_lambda: float = 0.50,
+) -> Tuple[Any, Dict[str, float]]:
+    """Dispatch Wave-2 paired preference modes (`rpo_v2`, `orpo`) via `v9_w2_pref_ops`."""
+    from omega_v7.v9_w2_pref_ops import compute_orpo_loss, compute_rpo_v2_loss
+
+    m = str(mode or "").lower().strip()
+    if m == "rpo_v2":
+        eff_nll = 0.50 if nll_alpha is None else float(nll_alpha)
+        vl, met = compute_rpo_v2_loss(
+            pi_c_sum, pi_r_sum, ref_c_sum, ref_r_sum, n_c, n_r,
+            beta=beta, len_norm_alpha=len_norm_alpha, nll_alpha=eff_nll,
+        )
+        met.setdefault("mean_margin", met.get("margin", 0.0))
+        return vl, met
+    if m == "orpo":
+        vl, met = compute_orpo_loss(
+            pi_c_sum, pi_r_sum, n_c, n_r, lambda_or=float(orpo_lambda),
+        )
+        met.setdefault("abs_kl_est", 0.0)
+        met.setdefault("chosen_kl", 0.0)
+        met.setdefault("mean_margin", met.get("log_or", 0.0))
+        return vl, met
+    raise ValueError(f"Unsupported Wave-2 paired preference mode {mode!r}; expected 'rpo_v2' or 'orpo'")
+
+
+def _run_phase_kto(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
+    """Unpaired Kahneman-Tversky Optimization (`--dpo-loss kto`) consuming `--kto-data` or `--dpo-data`."""
+    from omega_v7.v9_w2_pref_ops import compute_adaptive_beta, compute_kto_loss
+
+    t0 = time.monotonic()
+    out_dir = Path(args.work_dir) / "dpo"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    kto_path = str(getattr(args, "kto_data", "") or "").strip()
+    rows: List[Dict[str, Any]] = []
+    if kto_path:
+        raw_rows = load_jsonl(Path(kto_path))
+        for r in raw_rows:
+            assert_sft_record_clean(r)
+            des = r.get("is_desirable")
+            if des is None:
+                des = r.get("desirable")
+            if des is None:
+                lbl = r.get("label")
+                des = bool(lbl) if isinstance(lbl, bool) else (float(lbl) > 0.0 if lbl is not None else True)
+            rows.append({
+                "prompt": str(r["prompt"]),
+                "completion": str(r["completion"]),
+                "is_desirable": bool(des),
+            })
+    elif getattr(args, "dpo_data", ""):
+        pairs = load_jsonl(Path(args.dpo_data))
+        for p in pairs:
+            assert_sft_record_clean(p)
+            rows.append({"prompt": str(p["prompt"]), "completion": str(p["chosen"]), "is_desirable": True})
+            rows.append({"prompt": str(p["prompt"]), "completion": str(p["rejected"]), "is_desirable": False})
+    else:
+        raise ValueError("--dpo-loss kto requires --kto-data (or --dpo-data fallback)")
+
+    dpo_max_pairs = int(getattr(args, "dpo_max_pairs", 0) or 0)
+    if dpo_max_pairs > 0 and len(rows) > dpo_max_pairs:
+        rng_sub = random.Random(2026)
+        rng_sub.shuffle(rows)
+        rows = rows[:dpo_max_pairs]
+
+    init_lora = Path(args.init_lora) if args.init_lora else (Path(args.work_dir) / "pre_rl_sft")
+    tok, model, _ = load_model_for_strategy(
+        args.model,
+        strategy,
+        local_rank=dctx.local_rank,
+        init_lora_dir=init_lora if init_lora.is_dir() else None,
+    )
+    device = next(model.parameters()).device
+    bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
+    pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
+    use_amp = device.type == "cuda" and strategy.precision in ("fp16", "bf16")
+    grad_accum = max(1, int(args.dpo_grad_accum))
+    req_bs = int(getattr(args, "dpo_batch_pairs", 0) or 0)
+    req_rbs = int(getattr(args, "dpo_ref_batch_pairs", 0) or 0)
+    bs = max(1, req_bs if req_bs > 0 else 4)
+    rbs = max(1, req_rbs if req_rbs > 0 else 16)
+
+    tok_items: List[Tuple[List[int], int, bool]] = []
+    for r in rows:
+        p_ids = [bos_id] + tok.encode(r["prompt"], add_special_tokens=False)
+        c_ids = tok.encode(r["completion"], add_special_tokens=False)
+        max_p = max(64, strategy.max_seq_len - len(c_ids) - 4)
+        if len(p_ids) > max_p:
+            p_ids = [bos_id] + p_ids[-(max_p - 1) :]
+        tok_items.append((p_ids + c_ids, len(p_ids), bool(r["is_desirable"])))
+
+    ref_sums = [0.0] * len(tok_items)
+    if tok_items:
+        model.eval()
+        with torch.no_grad():
+            for st in range(0, len(tok_items), rbs):
+                chunk = tok_items[st : st + rbs]
+                amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+                with amp_ctx:
+                    sums, _ = _batched_completion_lp_stats(
+                        model, [x[0] for x in chunk], [x[1] for x in chunk], pad_id, device
+                    )
+                for j, val in enumerate(sums.detach().cpu().tolist()):
+                    ref_sums[st + j] = float(val)
+
+    cached = [(s, pl, d, rf) for (s, pl, d), rf in zip(tok_items, ref_sums)]
+    rng = random.Random(2026)
+    rng.shuffle(cached)
+    mbs = [cached[i : i + bs] for i in range(0, len(cached), bs)]
+    total_opt_steps = max(1, math.ceil(len(cached) / float(grad_accum)))
+    max_steps = int(getattr(args, "dpo_max_steps", 0) or 0)
+    beta_val = float(args.dpo_beta)
+    adaptive_beta = bool(getattr(args, "dpo_adaptive_beta", False))
+    beta_history: List[float] = [round(beta_val, 6)]
+    lambda_d = float(getattr(args, "kto_lambda_d", 1.0))
+    lambda_u = float(getattr(args, "kto_lambda_u", 1.33))
+    len_norm_alpha = float(getattr(args, "dpo_len_norm_alpha", 1.0) or 1.0)
+    nll_alpha = float(getattr(args, "dpo_nll_alpha", None) or 0.0)
+    log_every = max(1, int(getattr(args, "dpo_log_every", 10) or 10))
+    qat_mode_n, qat_start_n = validate_qat_config(
+        str(getattr(args, "qat_mode", "none")),
+        float(getattr(args, "qat_start_frac", 0.20)),
+    )
+    qat_handle = install_qat_lora_hooks(model, qat_mode_n, qat_start_frac=qat_start_n) if qat_mode_n != "none" else None
+
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = _build_optimizer(
+        trainable,
+        lr=float(args.dpo_lr or strategy.dpo_lr),
+        optimizer_name=strategy.optimizer_name,
+        device=device,
+        weight_decay=0.01,
+    )
+    losses: List[float] = []
+    accs: List[float] = []
+    kls: List[float] = []
+    opt_steps = 0
+    seen = 0
+    accum = 0
+    opt.zero_grad(set_to_none=True)
+
+    try:
+        model.train()
+        for mb_idx, mb in enumerate(mbs):
+            if qat_handle is not None:
+                qat_handle.set_progress(opt_steps, min(total_opt_steps, max_steps) if max_steps > 0 else total_opt_steps)
+            amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
+            with amp_ctx:
+                pi_sums, cnts = _batched_completion_lp_stats(
+                    model, [x[0] for x in mb], [x[1] for x in mb], pad_id, device
+                )
+            ref_t = torch.tensor([x[3] for x in mb], device=device, dtype=torch.float32)
+            y_t = torch.tensor([1.0 if x[2] else 0.0 for x in mb], device=device, dtype=torch.float32)
+            vec_l, met = compute_kto_loss(
+                pi_sums, ref_t, cnts, y_t,
+                beta=beta_val, len_norm_alpha=len_norm_alpha,
+                lambda_d=lambda_d, lambda_u=lambda_u, nll_alpha=nll_alpha,
+            )
+            (vec_l.sum() / float(grad_accum)).backward()
+            losses.extend(vec_l.detach().cpu().tolist())
+            accs.extend([float(met["kto_acc"])] * len(mb))
+            kls.extend([float(met["abs_kl_est"])] * len(mb))
+            seen += len(mb)
+            accum += len(mb)
+            if accum >= grad_accum or mb_idx == len(mbs) - 1:
+                torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+                opt.step()
+                opt.zero_grad(set_to_none=True)
+                accum = 0
+                opt_steps += 1
+                if opt_steps == 1 or opt_steps % log_every == 0 or mb_idx == len(mbs) - 1:
+                    r_kl = statistics.mean(kls[-min(len(kls), 256):]) if kls else 0.0
+                    if adaptive_beta and opt_steps > 1:
+                        beta_val = compute_adaptive_beta(beta_val, r_kl, target_kl=min(0.05, float(getattr(args, "dpo_stop_kl", 0.06))))
+                        beta_history.append(round(beta_val, 6))
+                    print(
+                        f"[dpo:kto] step {opt_steps}/{total_opt_steps} rows={seen}/{len(cached)} "
+                        f"loss={statistics.mean(losses[-256:]):.4f} acc={statistics.mean(accs[-256:]):.3f} "
+                        f"kl={r_kl:.4f} beta={beta_val:.4f}",
+                        flush=True,
+                    )
+                if max_steps > 0 and opt_steps >= max_steps:
+                    break
+    finally:
+        if qat_handle is not None:
+            qat_handle.remove()
+
+    elapsed_s = time.monotonic() - t0
+    if dctx.is_main:
+        raw = _unwrap_model(model)
+        if hasattr(raw, "save_pretrained"):
+            raw.save_pretrained(str(out_dir / "latest"))
+            _safe_save_tokenizer(tok, out_dir / "latest")
+        report: Dict[str, Any] = {
+            "phase": "dpo",
+            "mode": "kto",
+            "kto_rows": len(cached),
+            "kto_data": kto_path or str(getattr(args, "dpo_data", "")),
+            "opt_steps": opt_steps,
+            "final_beta": round(beta_val, 6),
+            "adaptive_beta": adaptive_beta,
+            "beta_history": beta_history,
+            "qat_mode": qat_mode_n,
+            "mean_loss": round(statistics.mean(losses), 6) if losses else 0.0,
+            "mean_pref_acc": round(statistics.mean(accs), 4) if accs else 0.0,
+            "final_abs_kl_est": round(statistics.mean(kls[-min(len(kls), 128):]), 6) if kls else 0.0,
+            "elapsed_s": round(elapsed_s, 2),
+        }
+        _atomic_write_json(out_dir / "dpo_report.json", report)
+        return report
+    return {"phase": "dpo", "mode": "kto", "rank": dctx.rank}
+
+
 def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistContext) -> Dict[str, Any]:
-    """H26–H36: Same-State Verified Batched DPO (`beta=0.1`, frozen SFT ref, `lr=5e-6`, 10% SFT anchor, optional `--simpo`)."""
+    """H26–H36: Batched preference tuning (`dpo/rpo/ipo/cdpo/simpo/rpo_v2/orpo/kto`) with adaptive beta & QAT-LoRA."""
+    use_dpo_loss = str(getattr(args, "dpo_loss", "") or ("simpo" if args.simpo else "dpo")).lower().strip()
+    if use_dpo_loss == "kto":
+        return _run_phase_kto(args, strategy, dctx)
     t0 = time.monotonic()
     out_dir = Path(args.work_dir) / "dpo"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -6340,11 +6722,15 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
         PrefEarlyStopMonitor,
         compute_pref_loss_v9,
     )
-    use_v9_pref = use_dpo_loss in ("rpo", "ipo", "cdpo") or (
+    from omega_v7.v9_w2_pref_ops import compute_adaptive_beta
+
+    use_w2_paired = use_dpo_loss in ("rpo_v2", "orpo")
+    use_v9_pref = use_w2_paired or use_dpo_loss in ("rpo", "ipo", "cdpo") or (
         float(getattr(args, "dpo_len_norm_alpha", 0.0) or 0.0) > 0.0
     ) or (float(getattr(args, "dpo_max_steps", 0) or 0) > 0) or (val_frac > 0.0)
     len_norm_alpha = float(getattr(args, "dpo_len_norm_alpha", 1.0 if use_v9_pref and use_dpo_loss != "dpo" else 0.0))
     nll_alpha_arg = getattr(args, "dpo_nll_alpha", None)
+    orpo_lambda = float(getattr(args, "orpo_lambda", 0.50))
     label_smoothing = float(getattr(args, "dpo_label_smoothing", 0.1))
     simpo_beta = float(getattr(args, "simpo_beta", 2.0))
     simpo_gamma = float(getattr(args, "simpo_gamma", 0.5))
@@ -6353,11 +6739,13 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     dpo_stop_kl = float(getattr(args, "dpo_stop_kl", 0.06))
     dpo_max_steps = int(getattr(args, "dpo_max_steps", 0) or 0)
     dpo_log_every = max(1, int(getattr(args, "dpo_log_every", 10) or 10))
+    adaptive_beta = bool(getattr(args, "dpo_adaptive_beta", False))
     use_simpo = bool(args.simpo) or (use_dpo_loss == "simpo")
+    is_ref_free = use_simpo or (use_dpo_loss == "orpo")
 
     ref_c = [0.0] * len(tokenized_pairs)
     ref_r = [0.0] * len(tokenized_pairs)
-    if not use_simpo and tokenized_pairs:
+    if not is_ref_free and tokenized_pairs:
         t_ref = time.monotonic()
         order = sorted(range(len(tokenized_pairs)), key=lambda i: max(len(tokenized_pairs[i][0]), len(tokenized_pairs[i][1])))
         model.eval()
@@ -6447,7 +6835,13 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
     total_opt_steps = max(1, math.ceil(total_train_pairs / float(grad_accum)))
     t_train = time.monotonic()
     beta_val = float(args.dpo_beta)
+    beta_history: List[float] = [round(beta_val, 6)]
     fused_ce_arg = str(getattr(args, "fused_ce", "chunked"))
+    qat_mode_n, qat_start_n = validate_qat_config(
+        str(getattr(args, "qat_mode", "none")),
+        float(getattr(args, "qat_start_frac", 0.20)),
+    )
+    qat_handle = install_qat_lora_hooks(model, qat_mode_n, qat_start_frac=qat_start_n) if qat_mode_n != "none" else None
     monitor = PrefEarlyStopMonitor(
         stop_val_acc=dpo_stop_acc,
         stop_train_acc=dpo_stop_train_acc,
@@ -6475,12 +6869,19 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                 vh = len(vmb)
                 vrc = torch.tensor([x[3] for x in vmb], device=device, dtype=torch.float32)
                 vrr = torch.tensor([x[4] for x in vmb], device=device, dtype=torch.float32)
-                vl, vm = compute_pref_loss_v9(
-                    vsums[:vh], vsums[vh:], vrc, vrr, vcnts[:vh], vcnts[vh:],
-                    mode=use_dpo_loss, beta=beta_val, len_norm_alpha=len_norm_alpha,
-                    nll_alpha=nll_alpha_arg, label_smoothing=label_smoothing,
-                    simpo_beta=simpo_beta, simpo_gamma=simpo_gamma,
-                )
+                if use_w2_paired:
+                    vl, vm = compute_pref_loss_w2_dispatch(
+                        vsums[:vh], vsums[vh:], vrc, vrr, vcnts[:vh], vcnts[vh:],
+                        mode=use_dpo_loss, beta=beta_val, len_norm_alpha=len_norm_alpha,
+                        nll_alpha=nll_alpha_arg, orpo_lambda=orpo_lambda,
+                    )
+                else:
+                    vl, vm = compute_pref_loss_v9(
+                        vsums[:vh], vsums[vh:], vrc, vrr, vcnts[:vh], vcnts[vh:],
+                        mode=use_dpo_loss, beta=beta_val, len_norm_alpha=len_norm_alpha,
+                        nll_alpha=nll_alpha_arg, label_smoothing=label_smoothing,
+                        simpo_beta=simpo_beta, simpo_gamma=simpo_gamma,
+                    )
                 v_losses.extend(vl.detach().cpu().tolist())
                 v_accs.extend([float(vm["pref_acc"])] * vh)
                 v_kls.extend([float(vm["abs_kl_est"])] * vh)
@@ -6491,7 +6892,10 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             statistics.mean(v_kls) if v_kls else None,
         )
 
-    for mb_idx, mb in enumerate(microbatches):
+    try:
+      for mb_idx, mb in enumerate(microbatches):
+        if qat_handle is not None:
+            qat_handle.set_progress(opt_steps, min(total_opt_steps, dpo_max_steps) if dpo_max_steps > 0 else total_opt_steps)
         seqs = [x[0] for x in mb] + [x[1] for x in mb]
         plens = [x[2] for x in mb] + [x[2] for x in mb]
         amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -6502,7 +6906,19 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
         pi_r_sum = sums[half:]
         rc_t = torch.tensor([x[3] for x in mb], device=device, dtype=torch.float32)
         rr_t = torch.tensor([x[4] for x in mb], device=device, dtype=torch.float32)
-        if use_v9_pref:
+        if use_w2_paired:
+            vec_losses, p_metrics = compute_pref_loss_w2_dispatch(
+                pi_c_sum, pi_r_sum, rc_t, rr_t,
+                counts[:half], counts[half:],
+                mode=use_dpo_loss, beta=beta_val, len_norm_alpha=len_norm_alpha,
+                nll_alpha=nll_alpha_arg, orpo_lambda=orpo_lambda,
+            )
+            acc_val = float(p_metrics.get("pref_acc", 0.0))
+            accs.extend([acc_val] * half)
+            kls_dpo.extend([float(p_metrics.get("abs_kl_est", 0.0))] * half)
+            margins_dpo.extend([float(p_metrics.get("mean_margin", 0.0))] * half)
+            chosen_kls_dpo.extend([float(p_metrics.get("chosen_kl", 0.0))] * half)
+        elif use_v9_pref:
             vec_losses, p_metrics = compute_pref_loss_v9(
                 pi_c_sum, pi_r_sum, rc_t, rr_t,
                 counts[:half], counts[half:],
@@ -6540,8 +6956,8 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
         seen_pairs += half
         accum_pairs += half
 
-        # Preserve SFT anchor interleaving (1 anchor per 10 pairs crossed; skip extra when RPO chosen-NLL already active)
-        if anchor_chunks and use_dpo_loss != "rpo":
+        # Preserve SFT anchor interleaving (skip extra when chosen-NLL/SFT already built into objective)
+        if anchor_chunks and use_dpo_loss not in ("rpo", "rpo_v2", "orpo"):
             n_anc = (seen_pairs // 10) - (prev_seen // 10)
             for _ in range(n_anc):
                 ach = anchor_chunks[anchor_steps % len(anchor_chunks)]
@@ -6568,10 +6984,14 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                 recent_margin = statistics.mean(margins_dpo[-min(len(margins_dpo), 256) :]) if margins_dpo else 0.0
                 recent_ckl = statistics.mean(chosen_kls_dpo[-min(len(chosen_kls_dpo), 256) :]) if chosen_kls_dpo else 0.0
                 v_loss, v_acc, v_kl = _eval_dpo_val() if (use_v9_pref and val_pairs and (opt_steps % dpo_log_every == 0 or mb_idx == len(microbatches) - 1)) else (None, None, None)
+                if adaptive_beta and use_dpo_loss != "orpo" and opt_steps > 1:
+                    obs_kl = v_kl if v_kl is not None else recent_kl
+                    beta_val = compute_adaptive_beta(beta_val, obs_kl, target_kl=min(0.05, dpo_stop_kl))
+                    beta_history.append(round(beta_val, 6))
                 v_str = f" val_loss={v_loss:.4f} val_acc={v_acc:.3f} val_kl={v_kl:.4f}" if v_loss is not None else ""
                 print(
                     f"[dpo:{use_dpo_loss}] step {opt_steps}/{total_opt_steps} pairs={seen_pairs}/{total_train_pairs} "
-                    f"loss={recent_loss:.4f} acc={recent_acc:.3f} kl={recent_kl:.4f}{v_str} ({rate:.1f} pairs/s, ETA {eta:.0f}s)",
+                    f"loss={recent_loss:.4f} acc={recent_acc:.3f} kl={recent_kl:.4f} beta={beta_val:.4f}{v_str} ({rate:.1f} pairs/s, ETA {eta:.0f}s)",
                     flush=True,
                 )
                 if use_v9_pref and opt_steps > 1:
@@ -6592,6 +7012,9 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
                         stopped_reason = str(decision.get("stop_reason") or "early_stop")
                         print(f"[dpo-stop] step={opt_steps} reason={stopped_reason}", flush=True)
                         break
+    finally:
+        if qat_handle is not None:
+            qat_handle.remove()
 
     elapsed_s = time.monotonic() - t0
     if dctx.is_main:
@@ -6612,6 +7035,11 @@ def run_phase_dpo(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCon
             "best_saved": best_saved,
             "best_step": monitor.best_step,
             "best_val_loss": round(monitor.best_val_loss, 6) if monitor.best_val_loss is not None else None,
+            "ref_free": is_ref_free,
+            "adaptive_beta": adaptive_beta,
+            "final_beta": round(beta_val, 6),
+            "beta_history": beta_history,
+            "qat_mode": qat_mode_n,
             "batch_pairs": batch_pairs,
             "ref_batch_pairs": ref_batch_pairs,
             "gc_disabled": gc_disabled,
@@ -6871,6 +7299,13 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
     kls: List[float] = []
     l_fix = int(args.rl_l_fix)
     beta_kl = float(args.rl_beta_kl)
+    rl_kl_pid_on = bool(getattr(args, "rl_kl_pid", False))
+    rl_target_kl = float(getattr(args, "rl_target_kl", 0.025))
+    kl_pid: Optional[Any] = None
+    if rl_kl_pid_on:
+        from omega_v7.v9_w2_prm_and_rft import AdaptiveKLPID
+
+        kl_pid = AdaptiveKLPID(target_kl=rl_target_kl, beta_kl=beta_kl)
     clip_eps = 0.2
     fused_ce_arg = str(getattr(args, "fused_ce", "chunked"))
     prm_w = float(getattr(args, "rl_turn_prm_weight", 0.0) or 0.0)
@@ -6943,6 +7378,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
 
         mean_kl = statistics.mean(grp_kls) if grp_kls else 0.0
         kls.append(mean_kl)
+        if kl_pid is not None:
+            beta_kl = kl_pid.update(mean_kl)
         kl_ev = safety.record_kl(mean_kl)
         if kl_ev["rollback"]:
             print(f"[rl-rollback] grp={updated_groups} kl={mean_kl:.4f} -> restore last safe snapshot, lr={safety.lr:.2e}", flush=True)
@@ -6975,9 +7412,13 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             "p50_kl": round(statistics.median(kls), 6) if kls else 0.0,
             "max_kl": round(max(kls), 6) if kls else 0.0,
             "mean_kl": round(statistics.mean(kls), 6) if kls else 0.0,
+            "final_beta_kl": round(beta_kl, 6),
+            "kl_pid_enabled": rl_kl_pid_on,
             "rollbacks": safety.rollbacks,
             "final_lr": safety.lr,
         }
+        if kl_pid is not None:
+            report["kl_pid_state"] = kl_pid.to_dict()
         _atomic_write_json(out_dir / "rl_report.json", report)
         return report
     return {"phase": "rl", "rank": dctx.rank}
@@ -7107,7 +7548,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpo-max-pairs", type=int, default=0, help="0=all pairs, else deterministic subsample")
     p.add_argument("--dpo-epochs", type=float, default=1.0, help="DPO epochs (supports fractional e.g. 0.5 for anti-saturation)")
     p.add_argument("--dpo-anchor-weight", type=float, default=0.10, help="SFT anchor CE weight mixed into DPO updates")
-    p.add_argument("--dpo-loss", default="", choices=("", "dpo", "rpo", "ipo", "simpo", "cdpo"), help="v9 preference objective (empty=legacy dpo/simpo)")
+    p.add_argument("--dpo-loss", default="", choices=VALID_DPO_LOSS_MODES, help="v9 preference objective (empty=legacy dpo/simpo; supports rpo/ipo/cdpo/rpo_v2/kto/orpo)")
+    p.add_argument("--dpo-adaptive-beta", action="store_true", help="Smoothly adapt preference beta from rolling val KL via v9_w2_pref_ops.compute_adaptive_beta")
+    p.add_argument("--kto-data", default="", help="Unpaired desirable/undesirable JSONL for --dpo-loss kto (falls back to --dpo-data if empty)")
+    p.add_argument("--orpo-lambda", type=float, default=0.50, help="ORPO odds-ratio loss weight")
+    p.add_argument("--kto-lambda-d", type=float, default=1.0, help="KTO desirable utility weight")
+    p.add_argument("--kto-lambda-u", type=float, default=1.33, help="KTO undesirable utility weight")
+    p.add_argument("--qat-mode", default="none", choices=VALID_QAT_MODES, help="Optional STE fake-quant mode during SFT/DPO (none|q4_k|q5_k)")
+    p.add_argument("--qat-start-frac", type=float, default=0.20, help="Fraction of steps before ramping QAT fake-quant alpha 0->1")
     p.add_argument("--dpo-len-norm-alpha", type=float, default=0.0, help="Length normalization exponent alpha (1.0 recommended for v9 RPO/IPO)")
     p.add_argument("--dpo-nll-alpha", type=float, default=None, help="RPO chosen-NLL weight (None -> 0.5 for rpo, 0.0 otherwise)")
     p.add_argument("--dpo-label-smoothing", type=float, default=0.1, help="cDPO label smoothing epsilon")
@@ -7122,6 +7570,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--simpo", action="store_true", help="Enable optional SimPO ablation during DPO phase")
     p.add_argument("--rl-lr", type=float, default=0.0)
     p.add_argument("--rl-beta-kl", type=float, default=0.02)
+    p.add_argument("--rl-kl-pid", action="store_true", help="Enable AdaptiveKLPID controller from v9_w2_prm_and_rft.py during Dr.GRPO")
+    p.add_argument("--rl-target-kl", type=float, default=0.025, help="Target KL setpoint for --rl-kl-pid")
     p.add_argument("--rl-l-fix", type=int, default=288)
     p.add_argument("--rl-batch-size", type=int, default=0, help="0=auto (16 on >=40GB GPU else 4)")
     p.add_argument("--rl-ref-mode", default="init_lora", choices=("init_lora", "base"), help="Reference policy for KL in Dr.GRPO (init_lora prevents KL blow-up after SFT/DPO)")
