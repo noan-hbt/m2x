@@ -372,7 +372,7 @@ run_evals() {
 # 1. SFT v9 W3+W4 (ema_loss + orthogonal_corrective + NEFTune + easy_to_hard + optional QAT)
 log "=== [1/7] SFT v9 W3+W4 (mode=${MODE}, lr=${SFT_LR}, neftune=${NEFTUNE_ALPHA}, curriculum=${SFT_CURRICULUM}, qat=${QAT_MODE}) ==="
 SFT_CMD=("${PY}" -u)
-[ "${NGPUS}" -gt 1 ] && SFT_CMD=("${TORCHRUN}" --standalone --nproc_per_node="${NGPUS}")
+[ "${NGPUS}" -gt 1 ] && SFT_CMD=("${PY}" -m torch.distributed.run --standalone --nproc_per_node="${NGPUS}")
 
 SFT_BASE_MODEL="${BASE_TEXT_MODEL}"
 SFT_MODE_ARGS=()
