@@ -7299,6 +7299,7 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
     kls: List[float] = []
     l_fix = int(args.rl_l_fix)
     beta_kl = float(args.rl_beta_kl)
+    rl_snap_every = max(1, int(getattr(args, "rl_snap_every", 25) or 25))
     rl_kl_pid_on = bool(getattr(args, "rl_kl_pid", False))
     rl_target_kl = float(getattr(args, "rl_target_kl", 0.025))
     kl_pid: Optional[Any] = None
@@ -7387,8 +7388,14 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             opt.state.clear()
             for pg in opt.param_groups:
                 pg["lr"] = safety.lr
-        elif mean_kl <= safety.kl_threshold:
+        elif mean_kl <= safety.kl_threshold and (updated_groups % rl_snap_every == 0 or updated_groups == len(active_groups)):
             last_safe_snap = _snapshot_trainable()
+        if updated_groups % 10 == 0 or updated_groups == len(active_groups):
+            print(
+                f"[rl] grp={updated_groups}/{len(active_groups)} kl={mean_kl:.5f} beta={beta_kl:.5f} "
+                f"lr={safety.lr:.2e} rollbacks={safety.rollbacks}",
+                flush=True,
+            )
 
     if dctx.is_main:
         raw = _unwrap_model(model)
@@ -7576,6 +7583,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--rl-batch-size", type=int, default=0, help="0=auto (16 on >=40GB GPU else 4)")
     p.add_argument("--rl-ref-mode", default="init_lora", choices=("init_lora", "base"), help="Reference policy for KL in Dr.GRPO (init_lora prevents KL blow-up after SFT/DPO)")
     p.add_argument("--rl-turn-prm-weight", type=float, default=0.0, help="Optional turn-level PRM advantage blend weight when interleaved turns carry turn_reward")
+    p.add_argument("--rl-snap-every", type=int, default=25, help="CPU safe-snapshot interval in RL groups (avoids copying 6.8GB full weights every group)")
 
     # Model soup merging controls
     p.add_argument("--merge-models", default="", help="Comma-separated paths of LoRA adapters or full HF checkpoints to merge")
