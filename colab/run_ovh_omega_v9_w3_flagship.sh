@@ -261,6 +261,21 @@ uv pip install -q -p "${PY}" -c "${WORKSPACE}/pip_constraints.txt" \
   "transformers>=4.51" peft accelerate safetensors sentencepiece protobuf \
   mistral-common huggingface_hub gguf httpx maturin boto3 numpy cmake ninja
 
+if ! command -v node >/dev/null 2>&1; then
+  log "[setup] Installing Node.js v20.18.1..."
+  python3 - <<'PYEOF'
+import os, pathlib, tarfile, urllib.request
+ws = pathlib.Path(os.environ["WORKSPACE"])
+nt = ws / "node.tar.xz"
+urllib.request.urlretrieve("https://nodejs.org/dist/v20.18.1/node-v20.18.1-linux-x64.tar.xz", str(nt))
+with tarfile.open(nt, "r:xz") as tf: tf.extractall(ws / "node_pkg")
+nt.unlink(missing_ok=True)
+PYEOF
+  NODE_DIR="$(find "${WORKSPACE}/node_pkg" -maxdepth 1 -type d -name 'node-*' | head -n 1)"
+  export PATH="${NODE_DIR}/bin:${PATH}"
+fi
+node --version
+
 if ! "${PY}" -c "import m2x_sim" >/dev/null 2>&1; then
   log "[setup] Compiling Rust m2x_sim..."
   (cd "${ROOT}/sim" && maturin build --release -i "${PY}" && "${PY}" -m pip install -q --force-reinstall target/wheels/m2x_sim-*.whl)
