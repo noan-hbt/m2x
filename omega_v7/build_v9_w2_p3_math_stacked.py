@@ -83,7 +83,7 @@ FAM_NEG = "negative_feasibility_honesty"
 
 _PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z_][a-zA-Z0-9_]*\}")
 _RESERVED_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
-assert len(RESERVED_PLAYER_NAMES) == 46, f"Expected 46 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
+assert len(RESERVED_PLAYER_NAMES) == 58, f"Expected 58 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
 
 
 # ---------------------------------------------------------------------------

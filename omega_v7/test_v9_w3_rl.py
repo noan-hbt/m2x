@@ -39,7 +39,7 @@ from omega_v7.decontamination import RESERVED_PLAYER_NAMES  # noqa: E402
 
 
 def test_w3_seed_and_46_reserved_names_guard() -> None:
-    assert len(RESERVED_PLAYER_NAMES) == 46
+    assert len(RESERVED_PLAYER_NAMES) == 58
     w3.assert_w3_rl_seed(730000, player="Noan", text="<obs>\n</obs>")
     w3.assert_w3_rl_seed(749999, player="Hugo", text="<obs>\n</obs>")
     for bad in (729999, 750000, 700400, 660000, 850000, 860000, 870000, 900000):
@@ -61,7 +61,7 @@ def test_w3_20_family_bank_60_of_60_witnesses() -> None:
     )
     assert summary["witness_pass_rate"] == 1.0
     assert summary["seed_range_used"] == [730000, 730059]
-    assert summary["reserved_names_checked"] == 46
+    assert summary["reserved_names_checked"] == 58
     assert summary["zero_leak_verified"] is True
     assert len(records) == 60
 

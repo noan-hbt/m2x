@@ -39,7 +39,7 @@ from omega_v7.decontamination import RESERVED_PLAYER_NAMES, find_reserved_player
 
 
 def test_v92_seed_band_and_46_reserved_names() -> None:
-    assert len(RESERVED_PLAYER_NAMES) == 46
+    assert len(RESERVED_PLAYER_NAMES) == 58
     v92.assert_v92_rl_seed(740000, player="Noan", text="<obs>\n</obs>")
     v92.assert_v92_rl_seed(749999, player="Zoe", text="<obs>\n</obs>")
     for bad in (739999, 750000, 759999, 700400, 660000, 850000, 860000, 870000, 900000):
@@ -73,7 +73,7 @@ def test_v92_120_scenarios_rust_witness_and_zero_leak() -> None:
     assert rep["witness_pass_rate"] == 1.0
     assert rep["witness_prm_crits"] == 0, f"Unexpected PRM crits on clean witnesses: {rep['witness_prm_crits']}"
     assert rep["seed_range_used"] == [740000, 740119]
-    assert rep["reserved_names_checked"] == 46
+    assert rep["reserved_names_checked"] == 58
     assert rep["zero_leak_verified"] is True
     assert len(records) == 120
 

@@ -73,7 +73,7 @@ def _mk_log(
 # ---------------------------------------------------------------------------
 
 def test_w2_seed_band_and_all_46_reserved_names() -> None:
-    assert len(RESERVED_PLAYER_NAMES) == 46
+    assert len(RESERVED_PLAYER_NAMES) == 58
     w2.assert_w2_rl_seed(700400, player="Noan", text="<chat Noan> test")
     w2.assert_w2_rl_seed(729999, player="Alex", text="<obs>\n</obs>")
 
@@ -277,7 +277,7 @@ def test_fault_forking_and_bon_rft_end_to_end(tmp_path: Path) -> None:
     rft_rows, dpo_rows, rep = w2.build_bon_rft_sft(
         groups, best_of_n=8, min_reward=0.85, min_dpo_margin=0.40, max_len_ratio=1.60, build_dpo=True
     )
-    assert rep["reserved_names_checked"] == 46
+    assert rep["reserved_names_checked"] == 58
     assert rep["zero_leak_verified"] is True
     assert len(rft_rows) >= 8
     for r in rft_rows:

@@ -96,7 +96,7 @@ class TestSpecDecodeEstimator(unittest.TestCase):
 class TestWave2IMatrix(unittest.TestCase):
     def test_quotas_sum_to_2048(self) -> None:
         self.assertEqual(sum(im2.BUCKET_QUOTAS.values()), 2048)
-        self.assertEqual(len(RESERVED_PLAYER_NAMES), 46)
+        self.assertEqual(len(RESERVED_PLAYER_NAMES), 58)
 
     def test_dedup_and_zero_leak_870k_and_w2_names(self) -> None:
         with tempfile.TemporaryDirectory() as td:

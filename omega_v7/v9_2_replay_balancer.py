@@ -56,13 +56,13 @@ _FAMILY_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("F13", ("friction", "executor_friction", "server_refused", "no_path", "unreachable", "missing_items", "tool_too_weak", "interrupted", "recovery")),
     ("F12", ("compound", "extreme", "multi_obj", "compound_extreme")),
     ("F11", ("curiosity", "autonomy", "explore", "self_init", "bored", "discover")),
-    ("F07", ("combat", "tactical", "creeper", "zombie", "skeleton", "spider", "mob", "attack", "flee", "shield", "sword", "hp ", "hurt")),
+    ("F07", ("combat", "tactical", "creeper", "zombie", "skeleton", "spider", "mob_fight", "attack", "flee", "shield", "sword", "low_hp", "low-hp", "hp_crit", "twin_hp", "hurt", "hostile")),
     ("F09", ("coop", "multiplayer", "antispoof", "spoof", "stranger", "double_give", "give ", "share", "ally", "trade")),
-    ("F01", ("death", "died", "post_death", "respawn", "regather", "lost_drop", "grave", "vie ")),
+    ("F01", ("death", "died", "post_death", "respawn", "regather", "lost_drop", "grave", "vie_")),
     ("F04", ("forest_build", "blueprint", "build ", "cabin", "shelter", "house", "roof", "wall", "timber", "planks")),
     ("F08", ("compact", "horizon", "long_horizon", "resume", "mem>", "project", "phase", "checkpoint")),
     ("F05", ("loop", "repair", "repeat", "sterile", "pivot", "craft_before_place", "retry")),
-    ("F06", ("arith", "logistics", "reserve", "overgive", "count", "smelt", "furnace", "quota")),
+    ("F06", ("arith", "logistics", "reserve", "overgive", "count", "smelt", "furnace", "quota", "inventory_and_gear")),
     ("F03", ("tool_econ", "tool_upgrade", "pickaxe", "wooden_pick", "stone_pick", "iron_pick", "table_reuse", "redundant_craft")),
     ("F02", ("night", "dark", "torch", "sleep", "bed", "shelter_night")),
     ("F10", ("persona", "empathy", "maax", "cliche", "mood", "emotion", "comfort", "joke")),
@@ -98,6 +98,9 @@ def _extract_record_text(rec: Mapping[str, Any]) -> str:
     return " ".join(parts)
 
 
+_OBS_BOILERPLATE_RE = re.compile(r"body\s+hp\s+\d+/\d+|food\s+\d+/\d+", re.IGNORECASE)
+
+
 def classify_family(rec: Mapping[str, Any]) -> str:
     """Deterministically map an SFT/DPO record to `F01..F13` or `'general'`."""
     for key in ("benchmark_family", "family", "dpo_family", "category", "source"):
@@ -115,7 +118,7 @@ def classify_family(rec: Mapping[str, Any]) -> str:
         if any(kw in meta_blob for kw in kws):
             return fam
 
-    full_low = _extract_record_text(rec).lower()
+    full_low = _OBS_BOILERPLATE_RE.sub("", _extract_record_text(rec)).lower()
     m = _FAMILY_CODE_RE.search(full_low)
     if m:
         return m.group(1).upper()

@@ -138,7 +138,7 @@ class TestW3IMatrix(unittest.TestCase):
     def test_quotas_sum_to_2048_and_no_dead_mem_bucket(self) -> None:
         self.assertEqual(sum(im3.BUCKET_QUOTAS.values()), 2048)
         self.assertNotIn("mem_recall", im3.BUCKET_QUOTAS)
-        self.assertEqual(len(RESERVED_PLAYER_NAMES), 46)
+        self.assertEqual(len(RESERVED_PLAYER_NAMES), 58)
         for key in (
             "meta_memory_project",
             "save_routine",

@@ -56,7 +56,7 @@ from omega_v7.v9_w2_prm_and_rft import DeterministicASTPRM  # noqa: E402
 
 W3_RL_SEED_RANGE: Tuple[int, int] = (730000, 749999)
 _RESERVED_PLAYER_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
-assert len(RESERVED_PLAYER_NAMES) == 46
+assert len(RESERVED_PLAYER_NAMES) == 58
 
 
 def assert_w3_rl_seed(

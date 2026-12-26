@@ -77,7 +77,7 @@ FAM_GUARD = "guardrail_hint_self_correction"
 
 _PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z_][a-zA-Z0-9_]*\}")
 _RESERVED_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
-assert len(RESERVED_PLAYER_NAMES) == 46
+assert len(RESERVED_PLAYER_NAMES) == 58
 
 
 # ---------------------------------------------------------------------------

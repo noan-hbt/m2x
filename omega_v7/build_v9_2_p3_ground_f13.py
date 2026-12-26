@@ -71,7 +71,7 @@ MAX_CORRECTIVE_RATIO = 0.18
 
 _PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z_][a-zA-Z0-9_]*\}")
 _RESERVED_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
-assert len(RESERVED_PLAYER_NAMES) == 46
+assert len(RESERVED_PLAYER_NAMES) == 58
 
 MODE_NAMES: Tuple[str, ...] = (
     "partial_give_ledger",

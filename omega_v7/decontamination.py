@@ -55,6 +55,7 @@ RESERVED_SEED_RANGES: Tuple[Tuple[int, int], ...] = (
     (850000, 859999),          # bench_omega/ (v2 Sim + Live)
     (860000, 869999),          # bench_omega_v3/ (v3 Friction + Groundedness)
     (870000, 879999),          # bench_omega_v4/ (v4 Disjoint Holdout)
+    (880000, 889999),          # bench_omega_v5/ (v5 Counterfactual Holdout)
     (3918172127, 3918172127),  # omega_v7/demo.py
 )
 
@@ -80,6 +81,10 @@ RESERVED_PLAYER_NAMES_BY_SUITE: Dict[str, Tuple[str, ...]] = {
     "bench_omega_v4": (
         "Adrien", "Brune", "Cedric", "Daphne", "Emilien", "Fantine", "Gaspard", "Hortense",
     ),
+    "bench_omega_v5": (
+        "Isaure", "Cyprien", "Maelys", "Titouan", "Zelie", "Wassim",
+        "Perrine", "Ulysse", "Kenza", "Anatole", "Sixtine", "Gwenael",
+    ),
 }
 
 RESERVED_PLAYER_NAMES: Tuple[str, ...] = tuple(
@@ -99,9 +104,9 @@ def _ranges_overlap(a: Tuple[int, int], b: Tuple[int, int]) -> bool:
 
 
 def _verify_registry_invariants() -> None:
-    assert len(RESERVED_PLAYER_NAMES) == 46, f"Expected 46 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
+    assert len(RESERVED_PLAYER_NAMES) == 58, f"Expected 58 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
     lower_reserved = [n.lower() for n in RESERVED_PLAYER_NAMES]
-    assert len(set(lower_reserved)) == 46, "Duplicate reserved player names detected"
+    assert len(set(lower_reserved)) == 58, "Duplicate reserved player names detected"
     lower_safe = {n.lower() for n in SAFE_TRAIN_PLAYERS}
     collision = lower_safe & set(lower_reserved)
     assert not collision, f"Train/bench player collision: {collision}"
@@ -1070,6 +1075,7 @@ class DecontaminationIndex:
         self._index_directory(self.root / "bench_omega", "bench_omega")
         self._index_directory(self.root / "bench_omega_v3", "bench_omega_v3")
         self._index_directory(self.root / "bench_omega_v4", "bench_omega_v4")
+        self._index_directory(self.root / "bench_omega_v5", "bench_omega_v5")
         # 5) omega_v7/demo.py (out-of-corpus demonstration)
         self._index_py_file(self.root / "omega_v7" / "demo.py", "omega_v7/demo.py", curated_orders=False)
         # 6) Any extra benchmark directories provided by caller

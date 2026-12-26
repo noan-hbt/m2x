@@ -60,7 +60,7 @@ def _len_diff_ratio(a: str, b: str) -> float:
 def main() -> int:
     rng = random.Random(20260902)
     idx = DecontaminationIndex(ROOT)
-    assert len(RESERVED_PLAYER_NAMES) == 46, f"Expected 46 banned names, got {len(RESERVED_PLAYER_NAMES)}"
+    assert len(RESERVED_PLAYER_NAMES) == 58, f"Expected 58 banned names, got {len(RESERVED_PLAYER_NAMES)}"
     assert (870000, 879999) in RESERVED_SEED_RANGES, "Missing bench_omega_v4 reserved range"
 
     # Substitute P1's cleaned W1 copy (fixes 216 noisy chat/perspective lines!)

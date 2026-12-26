@@ -175,7 +175,7 @@ def main() -> int:
     t0 = time.time()
     rng = random.Random(20260904)
     idx = DecontaminationIndex(ROOT)
-    assert len(RESERVED_PLAYER_NAMES) == 46
+    assert len(RESERVED_PLAYER_NAMES) == 58
     safe_players = sorted(SAFE_TRAIN_PLAYERS)
 
     sft_rows: List[Dict[str, Any]] = []

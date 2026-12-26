@@ -2304,6 +2304,141 @@ def _write_jsonl(path: Path, rows: Sequence[Dict[str, Any]]) -> None:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def _load_scenario_bank(
+    bank_spec: str,
+    num_prompts: int,
+    *,
+    seed_base: int = 740000,
+    curriculum_weights: Optional[Dict[str, float]] = None,
+) -> List[ScenarioInstance]:
+    """Load real-Rust `ScenarioInstance`s from `v9_3_rl_bank_200` and/or `v9_2_rl_curriculum_bank`.
+
+    Accepts `"v93"`, `"v92"`, `"v93+v92"`, or a path to a `.jsonl` bank file
+    (matching `scenario_id`s to their live Rust `World` + `goal_checker`!).
+    """
+    spec_s = str(bank_spec).strip()
+    spec_low = spec_s.lower()
+    want_ids: Optional[set[str]] = None
+    fallback_jsonl: Optional[Path] = None
+    p = Path(spec_s)
+    if p.is_file() and p.suffix.lower() == ".jsonl":
+        fallback_jsonl = p
+        want_ids = set()
+        for ln in p.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                obj = json.loads(ln)
+                if obj.get("scenario_id"):
+                    want_ids.add(str(obj["scenario_id"]))
+        load_v93 = any(sid.startswith("v93_") for sid in want_ids)
+        load_v92 = any(sid.startswith("v92_") for sid in want_ids)
+    else:
+        load_v93 = "v93" in spec_low or spec_low in ("all", "both")
+        load_v92 = "v92" in spec_low or spec_low in ("all", "both")
+        if not load_v93 and not load_v92:
+            raise ValueError(f"Unknown --scenario-bank spec: {bank_spec!r} (use v93, v92, v93+v92, or a .jsonl path)")
+
+    pool: List[ScenarioInstance] = []
+    if load_v93:
+        import omega_v7.v9_3_rl_bank_200 as b93
+
+        cache93 = ROOT / "data" / "omega_v9_3" / "p8" / "deepseek_phrasings_v93.json"
+        ph93, _ = b93.generate_v93_deepseek_phrasings(cache_path=cache93, use_deepseek=False)
+        cur_seed = 742000
+        for fam, quota in b93.FAMILY_QUOTAS:
+            plist = ph93[fam]
+            for p_idx in range(quota // 2):
+                sa, sb = cur_seed, cur_seed + 1
+                cur_seed += 2
+                for sc in b93._build_pair(
+                    fam, p_idx, sa, sb,
+                    plist[(2 * p_idx) % len(plist)],
+                    plist[(2 * p_idx + 1) % len(plist)],
+                ):
+                    if want_ids is not None and sc.scenario_id not in want_ids:
+                        continue
+                    validate_rl_seed(sc.seed, player=sc.player, text=sc.prompt)
+                    pool.append(ScenarioInstance(
+                        scenario_id=sc.scenario_id,
+                        family=sc.family,
+                        seed=int(sc.seed),
+                        player=sc.player,
+                        actors=list(sc.actors),
+                        prompt=sc.prompt,
+                        base_world=sc.world,
+                        initial_state=dict(sc.initial_state),
+                        initial_ctx=dict(sc.initial_ctx),
+                        goal_checker=sc.goal_checker,
+                        spoof_stranger=sc.spoof_stranger,
+                        max_give_allowed=sc.max_give_allowed,
+                        meta={"cluster_id": sc.cluster_id, "cf_variant": sc.cf_variant, "bank": "v93"},
+                    ))
+
+    if load_v92:
+        import omega_v7.v9_2_rl_curriculum_bank as b92
+
+        cache92 = ROOT / "data" / "omega_v9_2" / "p8" / "deepseek_phrasings.json"
+        ph92, _ = b92.generate_deepseek_phrasings(cache_path=cache92, use_deepseek=False)
+        cur_seed = 740000
+        for fam in b92.TARGET_FAMILIES:
+            plist = ph92[fam]
+            for idx in range(12):
+                s = cur_seed
+                cur_seed += 1
+                rng = random.Random(s * 2654435761 ^ (idx + 1) & 0xFFFFFFFF)
+                sc = b92._build_v92_scenario(fam, idx, s, plist[idx % len(plist)], rng)
+                if want_ids is not None and sc.scenario_id not in want_ids:
+                    continue
+                validate_rl_seed(sc.seed, player=sc.player, text=sc.prompt)
+                pool.append(ScenarioInstance(
+                    scenario_id=sc.scenario_id,
+                    family=sc.family,
+                    seed=int(sc.seed),
+                    player=sc.player,
+                    actors=list(sc.actors),
+                    prompt=sc.prompt,
+                    base_world=sc.world,
+                    initial_state=dict(sc.initial_state),
+                    initial_ctx=dict(sc.initial_ctx),
+                    goal_checker=sc.goal_checker,
+                    meta={"bank": "v92"},
+                ))
+
+    if not pool:
+        if fallback_jsonl is not None:
+            return build_rl_scenarios(num_prompts, seed_base=seed_base, scenarios_jsonl=fallback_jsonl, curriculum_weights=curriculum_weights)
+        raise RuntimeError(f"Scenario bank {bank_spec!r} produced 0 live Rust scenarios")
+
+    # Group counterfactual twins together so slicing keeps A/B pairs intact!
+    clusters: Dict[str, List[ScenarioInstance]] = {}
+    for inst in pool:
+        ck = str(inst.meta.get("cluster_id") or inst.scenario_id)
+        clusters.setdefault(ck, []).append(inst)
+    rng = random.Random(int(seed_base) ^ 0x9E3779B9)
+    keys = sorted(clusters.keys())
+    if curriculum_weights:
+        def _ck_weight(k: str) -> float:
+            fam = clusters[k][0].family
+            return max(0.05, float(curriculum_weights.get(fam, 1.0)))
+        ordered_keys: List[str] = []
+        rem = list(keys)
+        while rem:
+            ws = [_ck_weight(k) for k in rem]
+            pick = rng.choices(rem, weights=ws, k=1)[0]
+            ordered_keys.append(pick)
+            rem.remove(pick)
+    else:
+        ordered_keys = list(keys)
+        rng.shuffle(ordered_keys)
+
+    selected: List[ScenarioInstance] = []
+    target = max(1, int(num_prompts))
+    for k in ordered_keys:
+        if len(selected) >= target:
+            break
+        selected.extend(clusters[k])
+    return selected[:target]
+
+
 def run_rollouts(
     *,
     url: str = "http://127.0.0.1:8090",
@@ -2319,6 +2454,7 @@ def run_rollouts(
     max_tokens: int = 192,
     timeout_s: float = 60.0,
     scenarios_jsonl: Optional[Path] = None,
+    scenario_bank: Optional[str] = None,
     out_dir: Optional[Path] = None,
     dry_run: bool = False,
     hard_curriculum: bool = False,
@@ -2334,13 +2470,21 @@ def run_rollouts(
             curr_weights = dict(st["family_weights"])
         elif st.get("family_ema"):
             curr_weights = compute_curriculum_weights(list(_FAMILY_BUILDERS.keys()), st["family_ema"])
-    scenarios = build_rl_scenarios(
-        num_prompts,
-        seed_base=seed_base,
-        scenarios_jsonl=scenarios_jsonl,
-        hard_curriculum=hard_curriculum,
-        curriculum_weights=curr_weights,
-    )
+    if scenario_bank:
+        scenarios = _load_scenario_bank(
+            scenario_bank,
+            num_prompts,
+            seed_base=seed_base,
+            curriculum_weights=curr_weights,
+        )
+    else:
+        scenarios = build_rl_scenarios(
+            num_prompts,
+            seed_base=seed_base,
+            scenarios_jsonl=scenarios_jsonl,
+            hard_curriculum=hard_curriculum,
+            curriculum_weights=curr_weights,
+        )
     tasks: List[Tuple[int, int]] = [
         (s_idx, r_idx) for s_idx in range(len(scenarios)) for r_idx in range(max(2, int(group_size)))
     ]
@@ -2440,6 +2584,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--max-tokens", type=int, default=192)
     ap.add_argument("--timeout-s", type=float, default=60.0)
     ap.add_argument("--scenarios-jsonl", type=Path, default=None)
+    ap.add_argument("--scenario-bank", type=str, default=None, help="Real-Rust curriculum bank: v93, v92, v93+v92, or path to bank .jsonl")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data" / "omega_v8" / "rl")
     ap.add_argument("--dry-run", action="store_true", help="Use deterministic mock policy (<1s, zero HTTP)")
     ap.add_argument("--hard-curriculum", action="store_true", help="Focus rollouts on hard/high-variance families (F01/F02/F04/F05/F06/F08/F09/F13)")
@@ -2462,6 +2607,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         max_tokens=args.max_tokens,
         timeout_s=args.timeout_s,
         scenarios_jsonl=args.scenarios_jsonl,
+        scenario_bank=args.scenario_bank,
         out_dir=args.out_dir,
         dry_run=args.dry_run,
         hard_curriculum=args.hard_curriculum,

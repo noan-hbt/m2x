@@ -70,7 +70,7 @@ W2_RL_SEED_RANGE: Tuple[int, int] = (700400, 729999)
 # 1. Strict Wave-2 RL Seed & 46-Name Zero-Leak Guard
 # ---------------------------------------------------------------------------
 
-assert len(RESERVED_PLAYER_NAMES) == 46, f"Expected 46 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
+assert len(RESERVED_PLAYER_NAMES) == 58, f"Expected 58 reserved names, got {len(RESERVED_PLAYER_NAMES)}"
 _RESERVED_PLAYER_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
 _SAFE_PLAYER_SET = frozenset(n.lower() for n in SAFE_TRAIN_PLAYERS)
 

@@ -59,7 +59,7 @@ V92_RL_SEED_RANGE: Tuple[int, int] = (740000, 749999)
 DS_MODEL = "opencode-go/deepseek-v4.1-flash-fast"
 DS_RUNNER_DIR = ROOT / "data" / "omega_v9_2" / ".opencode_runner_ds_p8"
 _RESERVED_PLAYER_LOWER = frozenset(n.lower() for n in RESERVED_PLAYER_NAMES)
-assert len(RESERVED_PLAYER_NAMES) == 46
+assert len(RESERVED_PLAYER_NAMES) == 58
 
 # ---------------------------------------------------------------------------
 # 1. Strict Seed & 46-Name Zero-Leak Guard
