@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LiveDiamond v1 leaderboard</title>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7;
+  --axis:#c2c2c2; --border:rgba(11,11,11,.10); --s1:#257de0; --s2:#f47230; --s3:#00b894; --track:#cce3fd;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { color-scheme: dark; --page:#0b0b0b;
+  --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --track:#0e3d7e; } }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --s1:#338ced; --s2:#e76624; --s3:#00a888; --track:#0e3d7e; }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px; background:var(--page); color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1040px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+section, header { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+section { overflow-x:auto; }
+h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 12px; }
+.muted { color:var(--ink2); }
+.hero { display:flex; flex-wrap:wrap; align-items:baseline; gap:18px; margin-top:12px; }
+.hero .total { font-size:56px; font-weight:600; line-height:1; }
+.chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:3px 10px; }
+.dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
+.pillars { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:20px; align-items:center; }
+@media (max-width:760px) { .pillars { grid-template-columns:1fr; } }
+.meter { display:grid; grid-template-columns:200px minmax(0,1fr) 96px; gap:10px; align-items:center; margin:10px 0; }
+.track { height:12px; background:var(--track); border-radius:4px; overflow:hidden; }
+.fill { height:100%; background:var(--s1); border-radius:0 4px 4px 0; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
+.tile { border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+.tile b { display:block; font-size:22px; font-weight:600; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--grid); vertical-align:top; }
+th { color:var(--ink2); font-weight:500; }
+td.num, th.num { text-align:right; }
+.scroll { overflow-x:auto; } .tall { max-height:340px; overflow:auto; }
+svg { display:block; max-width:100%; height:auto; font:12px system-ui,-apple-system,"Segoe UI",sans-serif; }
+svg text { fill:var(--ink); } svg text.muted { fill:var(--ink2); }
+.hit { fill:transparent; cursor:default; outline:none; }
+.hit:hover, .hit:focus { fill:var(--ink); fill-opacity:.05; }
+.mark { cursor:default; outline:none; } .mark:hover circle, .mark:focus circle { stroke:var(--ink); }
+.filters { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:10px; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; margin:6px 0; }
+#tip { position:fixed; display:none; pointer-events:none; z-index:9; max-width:380px; white-space:pre-line;
+  background:var(--surface); color:var(--ink); border:1px solid var(--axis); border-radius:6px; padding:6px 9px;
+  box-shadow:0 4px 14px rgba(0,0,0,.18); font-size:12px; }
+.scroll > svg { min-width:700px; }
+@media (max-width:560px) { body { padding:10px; } section, header { padding:14px; }
+  .meter { grid-template-columns:minmax(0,1fr) 80px; } .meter .track { grid-column:1 / -1; order:3; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>LiveDiamond v1 leaderboard</h1><div class="muted">3 runs</div><div class="legend"></div></header>
+<section><h2>Ranking</h2><div class="scroll"><table><thead><tr><th class="num">#</th><th>Model</th><th class="num">Total</th><th>Grade</th><th class="num">Completion</th><th class="num">Time</th><th class="num">Complexity</th><th class="num">Discipline</th><th class="num">Milestones</th><th class="num">Finished in</th><th class="num">Deaths</th><th>Valid</th></tr></thead><tbody><tr><td class="num">1</td><td>speedrun_pro</td><td class="num"><b>965</b></td><td>S</td><td class="num">450</td><td class="num">241</td><td class="num">180</td><td class="num">94</td><td class="num">7/7</td><td class="num">43:12</td><td class="num">0</td><td>yes</td></tr><tr><td class="num">2</td><td>steady_iron</td><td class="num"><b>521</b></td><td>C</td><td class="num">230</td><td class="num">86</td><td class="num">150</td><td class="num">54</td><td class="num">5/7</td><td class="num">-</td><td class="num">1</td><td>yes</td></tr><tr><td class="num">3</td><td>stalled_novice</td><td class="num"><b>133</b></td><td>F</td><td class="num">50</td><td class="num">6</td><td class="num">77</td><td class="num">0</td><td class="num">2/7</td><td class="num">-</td><td class="num">2</td><td>yes</td></tr></tbody></table></div></section>
+<section><h2>Pillar shares, top 3</h2><div class="legend"><span><span class="dot" style="background:var(--s1)"></span> speedrun_pro</span><span><span class="dot" style="background:var(--s2)"></span> steady_iron</span><span><span class="dot" style="background:var(--s3)"></span> stalled_novice</span></div><div style="max-width:460px"><svg viewBox="0 0 360 270" role="img" aria-label="Share of each score pillar"><polygon points="180.0,112.0 203.0,135.0 180.0,158.0 157.0,135.0" fill="none" stroke="var(--grid)"/><polygon points="180.0,89.0 226.0,135.0 180.0,181.0 134.0,135.0" fill="none" stroke="var(--grid)"/><polygon points="180.0,66.0 249.0,135.0 180.0,204.0 111.0,135.0" fill="none" stroke="var(--grid)"/><polygon points="180.0,43.0 272.0,135.0 180.0,227.0 88.0,135.0" fill="none" stroke="var(--grid)"/><line x1="180.0" y1="135.0" x2="180.0" y2="43.0" stroke="var(--grid)"/><text class="muted" x="180.0" y="32.3" text-anchor="middle">Completion</text><line x1="180.0" y1="135.0" x2="272.0" y2="135.0" stroke="var(--grid)"/><text class="muted" x="286.7" y="139.0" text-anchor="start">Time</text><line x1="180.0" y1="135.0" x2="180.0" y2="227.0" stroke="var(--grid)"/><text class="muted" x="180.0" y="245.7" text-anchor="middle">Complexity</text><line x1="180.0" y1="135.0" x2="88.0" y2="135.0" stroke="var(--grid)"/><text class="muted" x="73.3" y="139.0" text-anchor="end">Discipline</text><polygon points="180.0,43.0 268.7,135.0 180.0,217.8 94.0,135.0" fill="var(--s1)" fill-opacity=".10" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><g class="mark" tabindex="0" data-tip="speedrun_pro
+Completion: 100%"><circle cx="180.0" cy="43.0" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="43.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="speedrun_pro
+Time and split efficiency: 96%"><circle cx="268.7" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="268.7" cy="135.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="speedrun_pro
+Complexity and autonomy: 90%"><circle cx="180.0" cy="217.8" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="217.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="speedrun_pro
+Discipline and reliability: 94%"><circle cx="94.0" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="94.0" cy="135.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/></g><polygon points="180.0,88.0 211.8,135.0 180.0,204.2 129.9,135.0" fill="var(--s2)" fill-opacity=".10" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><g class="mark" tabindex="0" data-tip="steady_iron
+Completion: 51%"><circle cx="180.0" cy="88.0" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="88.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="steady_iron
+Time and split efficiency: 35%"><circle cx="211.8" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="211.8" cy="135.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="steady_iron
+Complexity and autonomy: 75%"><circle cx="180.0" cy="204.2" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="204.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="steady_iron
+Discipline and reliability: 55%"><circle cx="129.9" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="129.9" cy="135.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/></g><polygon points="180.0,124.8 182.2,135.0 180.0,170.5 180.0,135.0" fill="var(--s3)" fill-opacity=".10" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/><g class="mark" tabindex="0" data-tip="stalled_novice
+Completion: 11%"><circle cx="180.0" cy="124.8" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="124.8" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="stalled_novice
+Time and split efficiency: 2%"><circle cx="182.2" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="182.2" cy="135.0" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="stalled_novice
+Complexity and autonomy: 39%"><circle cx="180.0" cy="170.5" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="170.5" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"/></g><g class="mark" tabindex="0" data-tip="stalled_novice
+Discipline and reliability: 0%"><circle cx="180.0" cy="135.0" r="10" fill="transparent" stroke="none"/><circle cx="180.0" cy="135.0" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"/></g></svg></div></section>
+<section><h2>Split times (★ best)</h2><div class="scroll"><table><thead><tr><th>Milestone</th><th class="num">speedrun_pro</th><th class="num">steady_iron</th><th class="num">stalled_novice</th></tr></thead><tbody><tr><td>M1_wood</td><td class="num"><b>★ 01:06</b></td><td class="num">02:12</td><td class="num">03:48</td></tr><tr><td>M2_wood_pick</td><td class="num"><b>★ 02:54</b></td><td class="num">05:45</td><td class="num">12:00</td></tr><tr><td>M3_stone_pick</td><td class="num"><b>★ 06:12</b></td><td class="num">12:12</td><td class="num">-</td></tr><tr><td>M4_iron_smelt</td><td class="num"><b>★ 09:54</b></td><td class="num">19:12</td><td class="num">-</td></tr><tr><td>M5_iron_pick</td><td class="num"><b>★ 14:00</b></td><td class="num">26:48</td><td class="num">-</td></tr><tr><td>M6_deep_diamonds</td><td class="num"><b>★ 28:48</b></td><td class="num">-</td><td class="num">-</td></tr><tr><td>M7_diamond_pickaxe</td><td class="num"><b>★ 43:12</b></td><td class="num">-</td><td class="num">-</td></tr></tbody></table></div></section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  function show(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.style.display = 'block';
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(4, Math.min(x + 14, window.innerWidth - w - 4)) + 'px';
+    tip.style.top = Math.max(4, y + 14 + h > window.innerHeight ? y - h - 10 : y + 14) + 'px';
+  }
+  function hide() { tip.style.display = 'none'; }
+  document.querySelectorAll('[data-tip]').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) { show(el, e.clientX, e.clientY); });
+    el.addEventListener('pointerleave', hide);
+    el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); show(el, r.left, r.bottom); });
+    el.addEventListener('blur', hide);
+  });
+  document.querySelectorAll('input[data-filter]').forEach(function (box) {
+    box.addEventListener('change', function () {
+      var kind = box.getAttribute('data-filter');
+      document.querySelectorAll('[data-kind="' + kind + '"]').forEach(function (el) {
+        el.style.display = box.checked ? '' : 'none';
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

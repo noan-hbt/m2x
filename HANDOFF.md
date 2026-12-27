@@ -1,3 +1,5 @@
+> **Archive historique interne (ère Genesis / v3, déc. 2026).** Pour la documentation à jour (OMEGA v7→v10, M2X-LUMEN, DiamondBench v1 & Frontier Board), voir [`README.md`](README.md) et [`docs/M2X_Chronique_Complete_Projet_2026-12-27.md`](docs/M2X_Chronique_Complete_Projet_2026-12-27.md).
+
 # Handoff — M2X (mis à jour 2026-12-16 — SFT complet Ministral 3 3B : tasks 21/26, diag 45/60, meilleur modèle)
 
 > Source de vérité du projet avec `memory/`. À lire en entier avant de travailler, et **à tenir à jour dans le dépôt**
@@ -7,7 +9,7 @@
 ## ▶ NOUVEAU (2026-12-15, Claude, sur le PC) : reprise de l'entraînement, Colab sans limite
 
 L'utilisateur relance le travail sur le modèle (résultats jugés « très peu prometteurs » : SFT v1 = 20/26 au banc sim
-mais mauvais en vrai jeu) et autorise **autant de Colab que nécessaire** (`memory/colab-unlimited.md`, solde ~389 u).
+mais mauvais en vrai jeu) et autorise **autant de Colab que nécessaire** (`memory/colab-unlimited.md`, quota cloud).
 État trouvé : le mini-SFT K2 du 2026-11-20 n'avait jamais fini (sync arrêtée à l'étape 90, `runs/colab_sync/`),
 Granite/Ling jamais lancés ; les 6 modules `datagen/life_*.py` des agents Codex étaient validés (97-100 % ok) mais
 pas générés en masse ni commités.
@@ -29,8 +31,8 @@ pas générés en masse ni commités.
 5. **Colab peu utilisable** : A100 « Service Unavailable » le soir, H100 refusé ; **un seul GPU à la fois** (une 2e
    session tue la 1re : runs K2 et Granite perdus) et VM L4 tuées au bout de ~40 min même seules (Ministral perdu).
    → `memory/colab-one-gpu.md`. **Ling-3 sur L4 : 30 tok/s** (attention linéaire en repli lent) → abandonné pour l'instant.
-6. **OVH** (accord de l'utilisateur, crédit d'essai 200 €) : instance `m2x-l40s` (l40s-90, GRA11, 1,40 €/h HT, id dans
-   `runs/ovh_instance.txt`), `ssh -i ~/.ssh/ovh_m2x ubuntu@141.94.47.5`, préparée par `colab/ovh_setup.sh` (`/content`
+6. **OVH** (accord de l'utilisateur, crédit cloud) : instance `m2x-l40s` (l40s-90, GRA11, 1,40 €/h HT, id dans
+   `runs/ovh_instance.txt`), `ssh -i <ssh-key> ubuntu@<ovh-vm-ip>`, préparée par `colab/ovh_setup.sh` (`/content`
    + venv = même script que Colab), runs dans tmux. **Détruire l'instance après usage** (API `ovh`, `~/.ovh.conf`).
    L40S : K2 **2 150 tok/s** à 32k×1 (≈ 3× L4, ≈ 0,6× A100). File `/content/queue.sh` : Ministral 3 3B puis Granite.
 7. **Ministral 3** (demandé par l'utilisateur, **3B**, pas le 8B) : `sft/extract_text.py` extrait le LM texte
@@ -100,7 +102,7 @@ pas générés en masse ni commités.
    `tmux new -d -s full "source /content/venv/bin/activate; RUN=full DATA=data/sft/v3c bash colab/mini_one.sh ministral > /content/full.log 2>&1"`.
    À la fin : GGUF `/content/models/full_ministral-Q4_K_M.gguf`, banc + diag `results/*full_ministral*`.
    **Instance OVH détruite le 16/12 vers 10 h 05 (Paris)** après vérification du GGUF copié (sha256 identique) ;
-   coût ~19 € HT (crédit d'essai : OVH le déduit à la facture mensuelle, le solde affiche encore 200 €).
+   coût ~19 € HT (crédit d'essai : OVH le déduit à la facture mensuelle, facturé sur crédit cloud).
 
 ## ▶ NOUVEAU (2026-11-22, Claude, sur le PC) : projet annexe RL sans LLM « pour le fun » (vidéo YouTube)
 
@@ -150,7 +152,7 @@ Demande de l'utilisateur : trouver des MoE plus rapides et meilleurs que K2 (Lar
 Iris Xe : `memory/deploy-targets.md`), tester sur Colab via le **Colab CLI** ; puis **toutes** les méthodes
 d'adaptation, testées vite en petit (plan VALIDÉ : `memory/adaptation-methods.md`, A100 + vast).
 
-**Colab CLI** : `C:\Users\noanh\AppData\Roaming\Python\Python313\Scripts\colab.exe` (pas dans le PATH), en Git Bash
+**Colab CLI** : `<colab-cli>` (pas dans le PATH), en Git Bash
 avec `PYTHONIOENCODING=utf-8 MSYS_NO_PATHCONV=1`. `colab new -s X --gpu A100|L4`, `colab upload -s X local /content/…`,
 `colab exec -s X` lit du **Python sur stdin** (lancer les scripts avec `subprocess.Popen("nohup bash … &")`),
 `colab download -s X /content/log local` (fiable pour suivre un log), `colab stop -s X`, `colab usage`.
@@ -1075,7 +1077,7 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 - Sur vast.ai : serveur dans tmux `mc` (`tmux attach -t mc`), bancs dans tmux `exec`.
 - Bench : `python llm_bench.py --models k2_4b [--suites extra] --tag X` (stdlib seulement ; chemins des modèles en tête du fichier, à adapter).
 - Sous Windows (PC de l'utilisateur) : Java 21 du launcher Microsoft Store, `llama-server.exe` et GGUF dans
-  `C:\Users\noanh\Desktop\Dev\localai` ; ports 25600/25700 = instances MineSim de localai, ne pas y toucher.
+  `<localai-dir>` ; ports 25600/25700 = instances MineSim de localai, ne pas y toucher.
 
 ## Phases suivantes (rappel, `M2X_DESIGN.md` §9)
 2. Moteur de données (connaissances, scénarios procéduraux vérifiés, planificateur exact pour les données, HER, professeurs, auto-amélioration, nuits simulées).
@@ -1115,19 +1117,19 @@ chargée dans llama-server avec K2, surcoût ≈ +1 ms/token.
 ## #16 · 2026-12-16 16:17 — Passation vers Antigravity Ultra (`C:\Users\Public\m2x`)
 
 ### Run EN COURS sur OVH V100S 32 Go (`tmux genesis_v3`, continue en autonomie)
-- **VM OVH active** : `m2x-gen3-v100s` · IP **`91.134.52.18`** · ID **`d47ba356-386f-4595-bcee-83badb6b5fdb`** · `t2-le-45` (`GRA11`, V100S 32 Go HBM2).
-- **Clé SSH** : `C:\Users\noanh\.ssh\ovh_m2x` (user `ubuntu`).
+- **VM OVH active** : `m2x-gen3-v100s` · IP **`<ovh-vm-ip>`** · ID **`<ovh-vm-id>`** · `t2-le-45` (`GRA11`, V100S 32 Go HBM2).
+- **Clé SSH** : `<ssh-key>` (user `ubuntu`).
 - **Dataset** : `data/genesis_v3/train.jsonl` (**5 668 ex.** = **70 % Replay v3c multi-tours** + **30 % Genesis v2 & Frontier**, format natif `<obs>`, `4,75 %` sans `<act>`), `val.jsonl` (`305` ex.).
 - **Trainer** : `sft/train_genesis_v3_fast.py` en **`float16` Tensor Cores natifs** (`1 747 tok/s`, `593 sup_tok/s`, `lr=2.5e-5`, `bs=4×8`, `lora_r=16`, `max_seq_len=1536`).
 - **Avancement à 16:15** : **`36,5 %`** (`step 65/178`, `loss=0.1121`, **ETA ~21 min**, fin estimée **~16:37**).
 - **Actions à faire dès la fin (~16:37–16:40)** :
-  1. Vérifier fin : `ssh -i ~/.ssh/ovh_m2x ubuntu@91.134.52.18 "cat /content/runs/genesis_v3/lora/status.json; ls -lh /content/models/full_ministral_genesis_v3-Q4_K_M.gguf"`
-  2. Rapatrier : `scp -i ~/.ssh/ovh_m2x ubuntu@91.134.52.18:/content/models/full_ministral_genesis_v3-Q4_K_M.gguf models/` (+ `/content/runs/genesis_v3/lora/genesis_v3_report.json`)
+  1. Vérifier fin : `ssh -i <ssh-key> ubuntu@<ovh-vm-ip> "cat /content/runs/genesis_v3/lora/status.json; ls -lh /content/models/full_ministral_genesis_v3-Q4_K_M.gguf"`
+  2. Rapatrier : `scp -i <ssh-key> ubuntu@<ovh-vm-ip>:/content/models/full_ministral_genesis_v3-Q4_K_M.gguf models/` (+ `/content/runs/genesis_v3/lora/genesis_v3_report.json`)
   3. **DÉTRUIRE LA VM OVH IMMÉDIATEMENT** : `sim\.venv\Scripts\python.exe colab/ovh_genesis_runner.py destroy` (vérifier 0 VM active !)
   4. **Benchmarker sur RTX 4070** : `sim\.venv\Scripts\python.exe -u sft/eval_dpo_v2_local.py --gguf models/full_ministral_genesis_v3-Q4_K_M.gguf --tag full_ministral_genesis_v3` (cible à battre : v1 `tasks 21/26`, `reflex 6/8`, `pro 3/5`, `diag 45/60`).
 
 ### État Clouds & Comptes
-- **Colab Ultra (`google-colab-cli`)** : connecté, **`1 000.00 CU`**, **`0.00/hr`**, `0` VM active (sniper `colab/sniper_colab_ultra.py` prêt pour `H100 > A100 > G4`).
+- **Colab Ultra (`google-colab-cli`)** : connecté, **`quota Colab`**, **`0.00/hr`**, `0` VM active (sniper `colab/sniper_colab_ultra.py` prêt pour `H100 > A100 > G4`).
 - **OVH Quotas** : augmentés à **34 vCPU / 430 Go RAM** par région (débloque `l40s-180`, `a100-180`, `h100-380` dès retour en stock).
-- **Vast.ai** : CLI installé (`noanherbeth2@gmail.com`), solde `\$0.18`.
+- **Vast.ai** : CLI installé (`<compte-cloud>`), solde `\$0.18`.
 - **Modèles locaux préservés** : `models/full_ministral-Q4_K_M.gguf` (baseline v1 intacte `21/26`, `45/60`), `models/full_ministral_v2_dpo-Q4_K_M.gguf`, `models/full_ministral_genesis_sft_v1-Q4_K_M.gguf`.

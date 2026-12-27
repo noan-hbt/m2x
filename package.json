@@ -1,14 +1,25 @@
 {
-  "name": "minecraft",
+  "name": "m2x",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "Agent Minecraft 1.21.11 autonome piloté par un LLM 3B, simulateur Rust (<0,5 ms), Dynamic GBNF, Dream-Before-Act et M2X-LUMEN.",
+  "main": "executor/serve.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test:dsl": "node dsl/test_golden.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noan-hbt/m2x.git"
+  },
+  "keywords": [
+    "minecraft",
+    "mineflayer",
+    "llm",
+    "ai-agent",
+    "reinforcement-learning",
+    "rust"
+  ],
+  "author": "Noan Herbeth",
+  "license": "MIT",
   "dependencies": {
     "mineflayer": "^4.39.0",
     "mineflayer-pathfinder": "^2.4.5",

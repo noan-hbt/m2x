@@ -1,6 +1,6 @@
 """M2X GENESIS v5 — 100% Cloud-Autonomous, Zero-Sniping 24h Colab Launcher.
 
-Runs `/home/noan/.local/bin/colab` natively inside WSL2 (`wsl -d Ubuntu-24.04`)
+Runs `$HOME/.local/bin/colab` natively inside WSL2 (`wsl -d Ubuntu-24.04`)
 so SSH, upload, download, and Drive mounting avoid Windows PTY issues.
 
 Core guarantees:
@@ -43,7 +43,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WSL_DISTRO = "Ubuntu-24.04"
-DEFAULT_COLAB_BIN = "/home/noan/.local/bin/colab"
+DEFAULT_COLAB_BIN = os.environ.get("COLAB_BIN", "colab")
 DEFAULT_BUNDLE_PATH = ROOT / "runs" / "m2x_v5_bundle.tar.gz"
 SESSION_STATE_FILE = ROOT / "runs" / "genesis_v5_session.json"
 DRIVE_ROOT = "/content/drive/MyDrive/M2X/genesis_v5"
@@ -143,14 +143,16 @@ def run_wsl_colab(
     interactive: bool = False,
     stdin_text: Optional[str] = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Execute `/home/noan/.local/bin/colab` inside WSL2 natively."""
-    cmd: List[str] = ["wsl", "-d", distro, "--"]
-    if env_extra:
-        cmd.append("env")
-        for k, v in env_extra.items():
-            cmd.append(f"{k}={v}")
-    cmd.append(colab_bin)
-    cmd.extend(colab_args)
+    """Execute `$HOME/.local/bin/colab` inside WSL2 natively."""
+    env_assigns = [f"{k}={v}" for k, v in (env_extra or {}).items()]
+    cmd: List[str] = [
+        "wsl", "-d", distro, "--", "bash", "-lc",
+        'export PATH="$HOME/.local/bin:$PATH"; exec env "$@"',
+        "_",
+        *env_assigns,
+        colab_bin,
+        *colab_args,
+    ]
 
     if interactive:
         return subprocess.run(cmd, timeout=timeout, text=True)

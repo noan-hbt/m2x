@@ -7133,12 +7133,21 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         local_rank=dctx.local_rank,
         init_lora_dir=init_lora if init_lora.is_dir() else None,
     )
+    if strategy.use_grad_checkpointing:
+        gc_enabled_layers = 0
+        for m in model.modules():
+            if hasattr(m, "gradient_checkpointing") and not callable(m.gradient_checkpointing):
+                if getattr(m, "_gradient_checkpointing_func", None) is not None or hasattr(m, "layers"):
+                    m.gradient_checkpointing = True
+                    gc_enabled_layers += 1
+        print(f"[rl] full_gc_enforced layers={gc_enabled_layers}", flush=True)
     device = next(model.parameters()).device
     bos_id = int(tok.bos_token_id) if getattr(tok, "bos_token_id", None) is not None else 1
     pad_id = int(tok.pad_token_id) if getattr(tok, "pad_token_id", None) is not None else 0
     auto_big_gpu = torch.cuda.is_available() and float(getattr(strategy, "vram_gb_per_gpu", 0.0)) >= 40.0
     req_rl_bs = int(getattr(args, "rl_batch_size", 0) or 0)
     rl_batch_size = max(1, req_rl_bs if req_rl_bs > 0 else (16 if auto_big_gpu else 4))
+    no_grad_bs = max(rl_batch_size, 12)
     use_amp = device.type == "cuda" and strategy.precision in ("fp16", "bf16")
 
     # 2. Pre-update 128-turn logprob parity check (`p99 |delta_logp| < 0.02 nat/tok`), batched
@@ -7161,8 +7170,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
     policy_lps_all: List[float] = []
     model.eval()
     with torch.no_grad():
-        for start in range(0, len(parity_items), rl_batch_size):
-            chunk = parity_items[start : start + rl_batch_size]
+        for start in range(0, len(parity_items), no_grad_bs):
+            chunk = parity_items[start : start + no_grad_bs]
             seqs = [x[0] for x in chunk]
             plens = [x[1] for x in chunk]
             amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -7235,8 +7244,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
         need_old = [i for i in order if item_s_lps.get((flat_items[i][0], flat_items[i][1], flat_items[i][2])) is None]
         with torch.no_grad():
             if need_old:
-                for start in range(0, len(need_old), rl_batch_size):
-                    idxs = need_old[start : start + rl_batch_size]
+                for start in range(0, len(need_old), no_grad_bs):
+                    idxs = need_old[start : start + no_grad_bs]
                     seqs = [flat_items[i][3] for i in idxs]
                     plens = [flat_items[i][4] for i in idxs]
                     amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -7252,8 +7261,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
                     key = (flat_items[i][0], flat_items[i][1], flat_items[i][2])
                     if key in old_cache:
                         ref_cache[key] = old_cache[key]
-                for start in range(0, len(need_ref), rl_batch_size):
-                    idxs = need_ref[start : start + rl_batch_size]
+                for start in range(0, len(need_ref), no_grad_bs):
+                    idxs = need_ref[start : start + no_grad_bs]
                     seqs = [flat_items[i][3] for i in idxs]
                     plens = [flat_items[i][4] for i in idxs]
                     amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -7264,8 +7273,8 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
                         ref_cache[(ag_i, r_i, t_i)] = [float(v) for v in t_lp.detach().cpu().tolist()]
             elif hasattr(model, "disable_adapter"):
                 with model.disable_adapter():
-                    for start in range(0, len(order), rl_batch_size):
-                        idxs = order[start : start + rl_batch_size]
+                    for start in range(0, len(order), no_grad_bs):
+                        idxs = order[start : start + no_grad_bs]
                         seqs = [flat_items[i][3] for i in idxs]
                         plens = [flat_items[i][4] for i in idxs]
                         amp_ctx = torch.amp.autocast("cuda", dtype=strategy.torch_dtype, enabled=True) if use_amp else nullcontext()
@@ -7330,6 +7339,7 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
             keyed_turns.append((r_i, t_i, seq, plen, s_lps, t_rew))
         t_rews = [x[5] for x in keyed_turns]
         t_mean = statistics.mean(t_rews) if (prm_w > 0.0 and len(t_rews) >= 2) else 0.0
+        keyed_turns.sort(key=lambda x: len(x[2]))
 
         for start in range(0, len(keyed_turns), rl_batch_size):
             chunk = keyed_turns[start : start + rl_batch_size]
@@ -7390,10 +7400,11 @@ def run_phase_rl(args: argparse.Namespace, strategy: GPUStrategy, dctx: DistCont
                 pg["lr"] = safety.lr
         elif mean_kl <= safety.kl_threshold and (updated_groups % rl_snap_every == 0 or updated_groups == len(active_groups)):
             last_safe_snap = _snapshot_trainable()
-        if updated_groups % 10 == 0 or updated_groups == len(active_groups):
+        if updated_groups == 1 or updated_groups % 10 == 0 or updated_groups == len(active_groups):
+            peak_gb = (torch.cuda.max_memory_allocated() / (1024.0 ** 3)) if torch.cuda.is_available() else 0.0
             print(
                 f"[rl] grp={updated_groups}/{len(active_groups)} kl={mean_kl:.5f} beta={beta_kl:.5f} "
-                f"lr={safety.lr:.2e} rollbacks={safety.rollbacks}",
+                f"lr={safety.lr:.2e} rollbacks={safety.rollbacks} peak_vram_gb={peak_gb:.2f}",
                 flush=True,
             )
 

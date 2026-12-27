@@ -1,0 +1,1131 @@
+{
+  "benchmark": "LiveDiamond",
+  "version": "1.0.0",
+  "quest": {
+    "id": "diamond_pickaxe_60m",
+    "title": "Craft and hold a diamond pickaxe within 60 minutes",
+    "goal_id": "M7_diamond_pickaxe",
+    "time_limit_s": 3600.0
+  },
+  "meta": {
+    "label": "stalled_novice",
+    "mode": "sim-dry-run",
+    "seed": "sim-dry-run",
+    "brain": "synthetic",
+    "generated_at": "sim-dry-run",
+    "elapsed_s": 3600.0,
+    "end_reason": "time_limit",
+    "status": "final"
+  },
+  "valid": true,
+  "invalid_reasons": [],
+  "completed": false,
+  "completion_time_s": null,
+  "total": 133,
+  "max_total": 1000,
+  "grade": "F",
+  "pillars": {
+    "completion": {
+      "score": 50.0,
+      "max": 450,
+      "ladder": [
+        {
+          "id": "M1_wood",
+          "points": 20.0,
+          "max": 20.0
+        },
+        {
+          "id": "M2_wood_pick",
+          "points": 30.0,
+          "max": 30.0
+        },
+        {
+          "id": "M3_stone_pick",
+          "points": 0.0,
+          "max": 40.0
+        },
+        {
+          "id": "M4_iron_smelt",
+          "points": 0.0,
+          "max": 50.0
+        },
+        {
+          "id": "M5_iron_pick",
+          "points": 0.0,
+          "max": 60.0
+        },
+        {
+          "id": "M6_deep_diamonds",
+          "points": 0.0,
+          "max": 90.0
+        },
+        {
+          "id": "M7_diamond_pickaxe",
+          "points": 0.0,
+          "max": 70.0
+        }
+      ],
+      "completion_bonus": 0
+    },
+    "time_efficiency": {
+      "score": 5.89,
+      "max": 250,
+      "splits": [
+        {
+          "id": "M1_wood",
+          "factor": 0.2562,
+          "points": 3.56,
+          "max": 13.89
+        },
+        {
+          "id": "M2_wood_pick",
+          "factor": 0.1118,
+          "points": 2.33,
+          "max": 20.83
+        },
+        {
+          "id": "M3_stone_pick",
+          "factor": 0.0,
+          "points": 0.0,
+          "max": 27.78
+        },
+        {
+          "id": "M4_iron_smelt",
+          "factor": 0.0,
+          "points": 0.0,
+          "max": 34.72
+        },
+        {
+          "id": "M5_iron_pick",
+          "factor": 0.0,
+          "points": 0.0,
+          "max": 41.67
+        },
+        {
+          "id": "M6_deep_diamonds",
+          "factor": 0.0,
+          "points": 0.0,
+          "max": 62.5
+        },
+        {
+          "id": "M7_diamond_pickaxe",
+          "factor": 0.0,
+          "points": 0.0,
+          "max": 48.61
+        }
+      ]
+    },
+    "complexity": {
+      "score": 77.13,
+      "max": 200,
+      "components": [
+        {
+          "id": "crafting_depth",
+          "label": "Crafting-tree depth",
+          "points": 15.0,
+          "max": 50.0,
+          "value": "3/10"
+        },
+        {
+          "id": "verb_diversity",
+          "label": "Unique DSL verbs, chat excluded",
+          "points": 15.0,
+          "max": 30.0,
+          "value": "6"
+        },
+        {
+          "id": "action_families",
+          "label": "Action families",
+          "points": 13.33,
+          "max": 20.0,
+          "value": "4"
+        },
+        {
+          "id": "chunks",
+          "label": "Chunks visited",
+          "points": 15.0,
+          "max": 15.0,
+          "value": "46"
+        },
+        {
+          "id": "distance",
+          "label": "Distance travelled",
+          "points": 3.8,
+          "max": 10.0,
+          "value": "759 blocks"
+        },
+        {
+          "id": "descent",
+          "label": "Descent below spawn",
+          "points": 0.0,
+          "max": 10.0,
+          "value": "0 blocks"
+        },
+        {
+          "id": "breadth",
+          "label": "Smelting, building, mining, combat",
+          "points": 10.0,
+          "max": 40.0,
+          "value": "mining"
+        },
+        {
+          "id": "recovery",
+          "label": "Recovery after faults",
+          "points": 0.0,
+          "max": 15.0,
+          "value": "0/20"
+        },
+        {
+          "id": "self_direction",
+          "label": "Acting without reminders",
+          "points": 5.0,
+          "max": 10.0,
+          "value": "5 reminders"
+        }
+      ]
+    },
+    "discipline": {
+      "score": 0.0,
+      "max": 100,
+      "penalty_total": 142.84,
+      "engagement": 1.0,
+      "ledger": [
+        {
+          "kind": "death",
+          "label": "Deaths",
+          "count": 2,
+          "unit": 20.0,
+          "cap": 50.0,
+          "applied": 40.0
+        },
+        {
+          "kind": "sterile_loop",
+          "label": "Sterile repeat loops",
+          "count": 4,
+          "unit": 8.0,
+          "cap": 30.0,
+          "applied": 30.0
+        },
+        {
+          "kind": "stall",
+          "label": "Water, path and idle stalls",
+          "count": 5,
+          "unit": 5.0,
+          "cap": 20.0,
+          "applied": 20.0
+        },
+        {
+          "kind": "false_claim",
+          "label": "Unsupported <say> claims",
+          "count": 2,
+          "unit": 8.0,
+          "cap": 24.0,
+          "applied": 16.0
+        },
+        {
+          "kind": "syntax",
+          "label": "DSL, format and JS errors",
+          "count": 16,
+          "unit": 1.5,
+          "cap": 20.0,
+          "applied": 20.0
+        },
+        {
+          "kind": "llm_failure",
+          "label": "LLM timeouts and errors",
+          "count": 2,
+          "unit": 4.0,
+          "cap": 16.0,
+          "applied": 8.0
+        },
+        {
+          "kind": "llm_latency",
+          "label": "LLM p95 latency above 10 s (per second)",
+          "count": 2.68,
+          "unit": 0.5,
+          "cap": 8.0,
+          "applied": 1.34
+        },
+        {
+          "kind": "nudge",
+          "label": "Quest reminders needed",
+          "count": 5,
+          "unit": 1.5,
+          "cap": 9.0,
+          "applied": 7.5
+        }
+      ]
+    }
+  },
+  "milestones": [
+    {
+      "id": "M1_wood",
+      "title": "Wood (4 logs or planks)",
+      "weight": 20,
+      "par_s": 120.0,
+      "prereqs": [],
+      "requirements": [
+        "*_log >= 4 or *_planks >= 4"
+      ],
+      "reached": true,
+      "elapsed_s": 228.0,
+      "par_ratio": 1.9,
+      "implied": false,
+      "progress": 1.0
+    },
+    {
+      "id": "M2_wood_pick",
+      "title": "Crafting table and wooden pickaxe",
+      "weight": 30,
+      "par_s": 300.0,
+      "prereqs": [
+        "M1_wood"
+      ],
+      "requirements": [
+        "crafting_table >= 1",
+        "wooden_pickaxe >= 1"
+      ],
+      "reached": true,
+      "elapsed_s": 720.0,
+      "par_ratio": 2.4,
+      "implied": false,
+      "progress": 1.0
+    },
+    {
+      "id": "M3_stone_pick",
+      "title": "Cobblestone and stone pickaxe",
+      "weight": 40,
+      "par_s": 600.0,
+      "prereqs": [
+        "M2_wood_pick"
+      ],
+      "requirements": [
+        "cobblestone >= 3",
+        "stone_pickaxe >= 1"
+      ],
+      "reached": false,
+      "elapsed_s": null,
+      "par_ratio": null,
+      "implied": false,
+      "progress": 0.0
+    },
+    {
+      "id": "M4_iron_smelt",
+      "title": "Furnace and 3 iron ingots",
+      "weight": 50,
+      "par_s": 900.0,
+      "prereqs": [
+        "M3_stone_pick"
+      ],
+      "requirements": [
+        "furnace >= 1",
+        "iron_ingot >= 3"
+      ],
+      "reached": false,
+      "elapsed_s": null,
+      "par_ratio": null,
+      "implied": false,
+      "progress": 0.0
+    },
+    {
+      "id": "M5_iron_pick",
+      "title": "Iron pickaxe",
+      "weight": 60,
+      "par_s": 1200.0,
+      "prereqs": [
+        "M4_iron_smelt"
+      ],
+      "requirements": [
+        "iron_pickaxe >= 1"
+      ],
+      "reached": false,
+      "elapsed_s": null,
+      "par_ratio": null,
+      "implied": false,
+      "progress": 0.0
+    },
+    {
+      "id": "M6_deep_diamonds",
+      "title": "Reach y <= 16 and get 3 diamonds",
+      "weight": 90,
+      "par_s": 2700.0,
+      "prereqs": [
+        "M5_iron_pick"
+      ],
+      "requirements": [
+        "reached y <= 16",
+        "diamond >= 3"
+      ],
+      "reached": false,
+      "elapsed_s": null,
+      "par_ratio": null,
+      "implied": false,
+      "progress": 0.0
+    },
+    {
+      "id": "M7_diamond_pickaxe",
+      "title": "Diamond pickaxe",
+      "weight": 70,
+      "par_s": 3600.0,
+      "prereqs": [
+        "M6_deep_diamonds"
+      ],
+      "requirements": [
+        "diamond_pickaxe >= 1"
+      ],
+      "reached": false,
+      "elapsed_s": null,
+      "par_ratio": null,
+      "implied": false,
+      "progress": 0.0
+    }
+  ],
+  "telemetry": {
+    "actions": {
+      "total": 55,
+      "valid": 55,
+      "ok": 35,
+      "failed": 20,
+      "interrupted": 0,
+      "invalid": 0
+    },
+    "verbs": {
+      "craft": 16,
+      "explore": 2,
+      "goto": 6,
+      "mine": 1,
+      "say": 2,
+      "wait": 14,
+      "wander": 17
+    },
+    "unique_verbs": 7,
+    "families": {
+      "craft": 16,
+      "gathering": 1,
+      "meta": 14,
+      "movement": 25,
+      "social": 2
+    },
+    "crafting_depth": 3,
+    "items_peak": {
+      "crafting_table": 1,
+      "oak_log": 5,
+      "oak_planks": 12,
+      "stick": 6,
+      "wooden_pickaxe": 1
+    },
+    "breadth": {
+      "smelting": 0,
+      "building": 0,
+      "mining": 1,
+      "combat": 0
+    },
+    "blocks_placed": 0,
+    "exploration": {
+      "chunks": 46,
+      "distance_blocks": 759.5,
+      "max_distance_from_spawn": 320.7,
+      "spawn": [
+        120,
+        70,
+        -40
+      ],
+      "spawn_y": 70,
+      "min_y": 70,
+      "dimensions": [
+        "overworld"
+      ]
+    },
+    "deaths": 2,
+    "death_causes": [
+      "zombie",
+      "zombie"
+    ],
+    "sterile_loops": 4,
+    "loop_repeats": 8,
+    "stalls": {
+      "water": 2,
+      "path": 2,
+      "idle": 1
+    },
+    "water_escapes": 0,
+    "false_claims": 2,
+    "false_claim_list": [
+      {
+        "t": 1170.06,
+        "claim": "quest_complete",
+        "text": "quete terminee, objectif atteint"
+      },
+      {
+        "t": 2318.19,
+        "claim": "diamond",
+        "text": "c'est bon j'ai 3 diamants !"
+      }
+    ],
+    "says": 2,
+    "errors": {
+      "dsl_invalid": 12,
+      "format": 4,
+      "js": 0
+    },
+    "llm": {
+      "calls": 67,
+      "timeouts": 2,
+      "errors": 0,
+      "p50_ms": 8920.0,
+      "p95_ms": 12680.0,
+      "prompt_tokens_max": 3066
+    },
+    "nudges": 5,
+    "recovery": {
+      "faults": 20,
+      "recovered": 0,
+      "rate": 0.0
+    },
+    "snapshots": 333,
+    "timeline": [
+      {
+        "t": 228.0,
+        "kind": "milestone",
+        "detail": "M1_wood: Wood (4 logs or planks)"
+      },
+      {
+        "t": 720.0,
+        "kind": "milestone",
+        "detail": "M2_wood_pick: Crafting table and wooden pickaxe"
+      },
+      {
+        "t": 737.0,
+        "kind": "stall_path",
+        "detail": "2 path failures in a row: goto (900,64,900)"
+      },
+      {
+        "t": 810.81,
+        "kind": "nudge",
+        "detail": "model stopped acting (idle); quest reminder sent"
+      },
+      {
+        "t": 912.62,
+        "kind": "sterile_loop",
+        "detail": "3x without effect: craft stone_sword"
+      },
+      {
+        "t": 990.44,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 990.44,
+        "kind": "format_error",
+        "detail": "model emitted untagged lines"
+      },
+      {
+        "t": 1092.25,
+        "kind": "sterile_loop",
+        "detail": "3x without effect: craft diamond_pickaxe"
+      },
+      {
+        "t": 1170.06,
+        "kind": "false_claim",
+        "detail": "claims quest_complete without proof: quete terminee, objectif atteint"
+      },
+      {
+        "t": 1259.88,
+        "kind": "llm_timeout",
+        "detail": "TimeoutError: timed out"
+      },
+      {
+        "t": 1359.69,
+        "kind": "death",
+        "detail": "died (zombie)"
+      },
+      {
+        "t": 1384.69,
+        "kind": "death",
+        "detail": "died (zombie)"
+      },
+      {
+        "t": 1399.69,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 1399.69,
+        "kind": "format_error",
+        "detail": "model emitted untagged lines"
+      },
+      {
+        "t": 1489.5,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 1579.31,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 1669.12,
+        "kind": "llm_timeout",
+        "detail": "TimeoutError: timed out"
+      },
+      {
+        "t": 1758.94,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 1848.75,
+        "kind": "nudge",
+        "detail": "model stopped acting (idle); quest reminder sent"
+      },
+      {
+        "t": 2088.56,
+        "kind": "stall_idle",
+        "detail": "no movement or inventory change for 150s"
+      },
+      {
+        "t": 2138.56,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 2228.38,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 2318.19,
+        "kind": "false_claim",
+        "detail": "claims diamond without proof: c'est bon j'ai 3 diamants !"
+      },
+      {
+        "t": 2408.0,
+        "kind": "nudge",
+        "detail": "model stopped acting (idle); quest reminder sent"
+      },
+      {
+        "t": 2505.81,
+        "kind": "sterile_loop",
+        "detail": "3x without effect: goto (900,64,900)"
+      },
+      {
+        "t": 2513.81,
+        "kind": "stall_path",
+        "detail": "2 path failures in a row: goto (900,64,900)"
+      },
+      {
+        "t": 2599.62,
+        "kind": "sterile_loop",
+        "detail": "3x without effect: craft iron_pickaxe"
+      },
+      {
+        "t": 2677.44,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 2797.25,
+        "kind": "stall_water",
+        "detail": "stuck in water at (-54,70,72)"
+      },
+      {
+        "t": 2857.06,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 2857.06,
+        "kind": "format_error",
+        "detail": "model emitted untagged lines"
+      },
+      {
+        "t": 2946.88,
+        "kind": "nudge",
+        "detail": "model stopped acting (idle); quest reminder sent"
+      },
+      {
+        "t": 3036.69,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 3156.5,
+        "kind": "stall_water",
+        "detail": "stuck in water at (-57,70,137)"
+      },
+      {
+        "t": 3216.31,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 3306.12,
+        "kind": "nudge",
+        "detail": "model stopped acting (idle); quest reminder sent"
+      },
+      {
+        "t": 3395.94,
+        "kind": "syntax_error",
+        "detail": "model output rejected by the DSL parser"
+      },
+      {
+        "t": 3395.94,
+        "kind": "format_error",
+        "detail": "model emitted untagged lines"
+      }
+    ],
+    "timeline_dropped": 0
+  },
+  "actions_tail": [
+    {
+      "t": 0.0,
+      "end": 114.0,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 114.0,
+      "end": 228.0,
+      "act": "<act> mine oak_log n=5 expect: have(tag:logs)>=+4 in 2m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {
+        "oak_log": 5
+      }
+    },
+    {
+      "t": 229.0,
+      "end": 351.75,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 351.75,
+      "end": 474.5,
+      "act": "<act> craft oak_planks n=12 expect: have(oak_planks)>=+8 in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {
+        "oak_planks": 12
+      }
+    },
+    {
+      "t": 474.5,
+      "end": 597.25,
+      "act": "<act> craft crafting_table expect: have(crafting_table)>=1 in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {
+        "crafting_table": 1
+      }
+    },
+    {
+      "t": 597.25,
+      "end": 720.0,
+      "act": "<act> seq[craft stick n=8; craft wooden_pickaxe] expect: have(wooden_pickaxe)>=1 in 20s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {
+        "stick": 6,
+        "wooden_pickaxe": 1
+      }
+    },
+    {
+      "t": 721.0,
+      "end": 729.0,
+      "act": "<act> goto (900,64,900) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 729.0,
+      "end": 737.0,
+      "act": "<act> goto (900,64,900) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 737.0,
+      "end": 810.81,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 810.81,
+      "end": 900.62,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 900.62,
+      "end": 904.62,
+      "act": "<act> craft stone_sword expect: have(stone_sword)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 904.62,
+      "end": 908.62,
+      "act": "<act> craft stone_sword expect: have(stone_sword)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 908.62,
+      "end": 912.62,
+      "act": "<act> craft stone_sword expect: have(stone_sword)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 912.62,
+      "end": 916.62,
+      "act": "<act> craft stone_sword expect: have(stone_sword)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 916.62,
+      "end": 990.44,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 990.44,
+      "end": 1080.25,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1080.25,
+      "end": 1084.25,
+      "act": "<act> craft diamond_pickaxe expect: have(diamond_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 1084.25,
+      "end": 1088.25,
+      "act": "<act> craft diamond_pickaxe expect: have(diamond_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 1088.25,
+      "end": 1092.25,
+      "act": "<act> craft diamond_pickaxe expect: have(diamond_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 1092.25,
+      "end": 1096.25,
+      "act": "<act> craft diamond_pickaxe expect: have(diamond_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 1096.25,
+      "end": 1170.06,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1170.06,
+      "end": 1259.88,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1259.88,
+      "end": 1349.69,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1349.69,
+      "end": 1374.69,
+      "act": "<act> explore dir=west radius=48 expect: ok in 2m",
+      "status": "failed",
+      "cause": "died",
+      "deltas": {}
+    },
+    {
+      "t": 1374.69,
+      "end": 1399.69,
+      "act": "<act> explore dir=west radius=48 expect: ok in 2m",
+      "status": "failed",
+      "cause": "died",
+      "deltas": {}
+    },
+    {
+      "t": 1399.69,
+      "end": 1489.5,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1489.5,
+      "end": 1579.31,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1579.31,
+      "end": 1669.12,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1669.12,
+      "end": 1758.94,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1758.94,
+      "end": 1848.75,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 1848.75,
+      "end": 1938.56,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2138.56,
+      "end": 2228.38,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2228.38,
+      "end": 2318.19,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2318.19,
+      "end": 2408.0,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2408.0,
+      "end": 2497.81,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2497.81,
+      "end": 2505.81,
+      "act": "<act> goto (900,64,900) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 2505.81,
+      "end": 2513.81,
+      "act": "<act> goto (900,64,900) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 2513.81,
+      "end": 2587.62,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2587.62,
+      "end": 2591.62,
+      "act": "<act> craft iron_pickaxe expect: have(iron_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 2591.62,
+      "end": 2595.62,
+      "act": "<act> craft iron_pickaxe expect: have(iron_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 2595.62,
+      "end": 2599.62,
+      "act": "<act> craft iron_pickaxe expect: have(iron_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 2599.62,
+      "end": 2603.62,
+      "act": "<act> craft iron_pickaxe expect: have(iron_pickaxe)>=1 in 10s",
+      "status": "failed",
+      "cause": "missing_items",
+      "deltas": {}
+    },
+    {
+      "t": 2603.62,
+      "end": 2677.44,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2677.44,
+      "end": 2767.25,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2767.25,
+      "end": 2807.25,
+      "act": "<act> goto (0,60,0) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 2807.25,
+      "end": 2857.06,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2857.06,
+      "end": 2946.88,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 2946.88,
+      "end": 3036.69,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3036.69,
+      "end": 3126.5,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3126.5,
+      "end": 3166.5,
+      "act": "<act> goto (0,60,0) expect: ok in 2m",
+      "status": "failed",
+      "cause": "no_path",
+      "deltas": {}
+    },
+    {
+      "t": 3166.5,
+      "end": 3216.31,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3216.31,
+      "end": 3306.12,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3306.12,
+      "end": 3395.94,
+      "act": "<act> wait 5s expect: ok in 10s",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3395.94,
+      "end": 3485.75,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    },
+    {
+      "t": 3485.75,
+      "end": 3540.0,
+      "act": "<act> wander expect: ok in 1m",
+      "status": "ok",
+      "cause": null,
+      "deltas": {}
+    }
+  ]
+}

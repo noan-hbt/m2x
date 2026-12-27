@@ -2,6 +2,8 @@ node_modules/
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+.commandcode/
 sim/target/
 *.pyd
 *.so
@@ -11,8 +13,10 @@ models/
 *.gguf
 *.imatrix
 *.imatrix.gguf
+*.safetensors
 .env
 ovh_creds.txt
+*creds*.json
 runs/
 out/
 
@@ -28,14 +32,31 @@ data/clean_v3/
 data/general/
 data/teacher_v6/
 data/omega_v7/
+data/omega_v9/
+data/omega_v9_2/
+data/omega_v9_3/
+data/omega_v9_w2/
+data/omega_v9_w3/
+data/omega_v9_w4/
+data/omega_v10/
 data/genesis_v5_claude_lang.json
 
 # Live session logs & ephemeral benchmark outputs
 results/live_*.txt
+results/live_*.json
 results/live_guards/
 results/*_streams/
 results/bench_full_ministral_genesis_mega_v4*
 results/bench_ref_check*
 results/comprehensive_full_ministral_genesis_mega_v4*
 results/hard_bench_smoke*
+results/omega_live_*.txt
+results/omega_v3_*
 results/omega_v7_*
+results/omega_v8/
+results/omega_v81/
+results/omega_v82/
+
+# Heavy per-model DiamondBench dumps (keep .md summaries, Frontier Board JSON/MD, and docs/index.html)
+results/diamondbench_v1_history/*_diamond.json
+results/diamondbench_v1_history/*_diamond.html

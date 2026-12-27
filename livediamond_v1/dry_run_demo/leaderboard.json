@@ -1,0 +1,121 @@
+{
+  "benchmark": "LiveDiamond",
+  "version": "1.0.0",
+  "rows": [
+    {
+      "rank": 1,
+      "label": "speedrun_pro",
+      "quest": "diamond_pickaxe_60m",
+      "seed": "sim-dry-run",
+      "total": 965,
+      "grade": "S",
+      "valid": true,
+      "completed": true,
+      "completion_time_s": 2592.0,
+      "milestones_reached": 7,
+      "milestones_total": 7,
+      "pillars": {
+        "completion": 450.0,
+        "time_efficiency": 241.08,
+        "complexity": 180.0,
+        "discipline": 93.5
+      },
+      "deaths": 0,
+      "stalls": 1,
+      "sterile_loops": 0,
+      "false_claims": 0,
+      "splits": {
+        "M1_wood": 66.0,
+        "M2_wood_pick": 174.0,
+        "M3_stone_pick": 372.0,
+        "M4_iron_smelt": 594.0,
+        "M5_iron_pick": 840.0,
+        "M6_deep_diamonds": 1728.0,
+        "M7_diamond_pickaxe": 2592.0
+      }
+    },
+    {
+      "rank": 2,
+      "label": "steady_iron",
+      "quest": "diamond_pickaxe_60m",
+      "seed": "sim-dry-run",
+      "total": 521,
+      "grade": "C",
+      "valid": true,
+      "completed": false,
+      "completion_time_s": null,
+      "milestones_reached": 5,
+      "milestones_total": 7,
+      "pillars": {
+        "completion": 230.0,
+        "time_efficiency": 86.38,
+        "complexity": 150.41,
+        "discipline": 54.5
+      },
+      "deaths": 1,
+      "stalls": 2,
+      "sterile_loops": 1,
+      "false_claims": 0,
+      "splits": {
+        "M1_wood": 132.0,
+        "M2_wood_pick": 345.0,
+        "M3_stone_pick": 732.0,
+        "M4_iron_smelt": 1152.0,
+        "M5_iron_pick": 1608.0,
+        "M6_deep_diamonds": null,
+        "M7_diamond_pickaxe": null
+      }
+    },
+    {
+      "rank": 3,
+      "label": "stalled_novice",
+      "quest": "diamond_pickaxe_60m",
+      "seed": "sim-dry-run",
+      "total": 133,
+      "grade": "F",
+      "valid": true,
+      "completed": false,
+      "completion_time_s": null,
+      "milestones_reached": 2,
+      "milestones_total": 7,
+      "pillars": {
+        "completion": 50.0,
+        "time_efficiency": 5.89,
+        "complexity": 77.13,
+        "discipline": 0.0
+      },
+      "deaths": 2,
+      "stalls": 5,
+      "sterile_loops": 4,
+      "false_claims": 2,
+      "splits": {
+        "M1_wood": 228.0,
+        "M2_wood_pick": 720.0,
+        "M3_stone_pick": null,
+        "M4_iron_smelt": null,
+        "M5_iron_pick": null,
+        "M6_deep_diamonds": null,
+        "M7_diamond_pickaxe": null
+      }
+    }
+  ],
+  "milestones": [
+    "M1_wood",
+    "M2_wood_pick",
+    "M3_stone_pick",
+    "M4_iron_smelt",
+    "M5_iron_pick",
+    "M6_deep_diamonds",
+    "M7_diamond_pickaxe"
+  ],
+  "best_splits": {
+    "M1_wood": 66.0,
+    "M2_wood_pick": 174.0,
+    "M3_stone_pick": 372.0,
+    "M4_iron_smelt": 594.0,
+    "M5_iron_pick": 840.0,
+    "M6_deep_diamonds": 1728.0,
+    "M7_diamond_pickaxe": 2592.0
+  },
+  "warnings": []
+}

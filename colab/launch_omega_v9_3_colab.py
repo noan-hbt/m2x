@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """M2X OMEGA v9.3 — 1-Command Cloud-Autonomous Colab Ultra Launcher (H100 / A100).
 
-Runs `/home/noan/.local/bin/colab` natively inside WSL2 (`wsl -d Ubuntu-24.04`)
+Runs `$HOME/.local/bin/colab` natively inside WSL2 (`wsl -d Ubuntu-24.04`)
 adapted from `colab/launch_genesis_v5_colab.py`.
 
 Core guarantees:
@@ -40,7 +40,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WSL_DISTRO = "Ubuntu-24.04"
-DEFAULT_COLAB_BIN = "/home/noan/.local/bin/colab"
+DEFAULT_COLAB_BIN = os.environ.get("COLAB_BIN", "colab")
 DEFAULT_BUNDLE_PATH = ROOT / "runs" / "m2x_v9_3_bundle.tar.gz"
 SESSION_STATE_FILE = ROOT / "runs" / "omega_v9_3_session.json"
 DRIVE_ROOT = "/content/drive/MyDrive/M2X/omega_v9_3"
@@ -136,13 +136,15 @@ def run_wsl_colab(
     timeout: Optional[int] = None,
     interactive: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    cmd: List[str] = ["wsl", "-d", distro, "--"]
-    if env_extra:
-        cmd.append("env")
-        for k, v in env_extra.items():
-            cmd.append(f"{k}={v}")
-    cmd.append(colab_bin)
-    cmd.extend(colab_args)
+    env_assigns = [f"{k}={v}" for k, v in (env_extra or {}).items()]
+    cmd: List[str] = [
+        "wsl", "-d", distro, "--", "bash", "-lc",
+        'export PATH="$HOME/.local/bin:$PATH"; exec env "$@"',
+        "_",
+        *env_assigns,
+        colab_bin,
+        *colab_args,
+    ]
     if interactive:
         return subprocess.run(cmd, timeout=timeout, text=True)
     return subprocess.run(
