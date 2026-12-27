@@ -8,7 +8,7 @@
 
 ## 1. Pourquoi LUMEN ? Les 4 murs empiriques de notre architecture actuelle
 
-Avant d'inventer quoi que ce soit, nous partons de **4 blocages mesurés directement sur nos modèles M2X** (`Ministral-3-3B` dense, 26 couches, autorégressif) :
+Avant d'inventer quoi que ce soit, nous partons de **4 blocages mesurés directement sur nos modèles M2X `v7 → v10`** (backbone dense `3B`, 26 couches, autorégressif) :
 
 | # | Mur physique mesuré | Preuve empirique M2X | Conséquence pratique |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Avant d'inventer quoi que ce soit, nous partons de **4 blocages mesurés directe
 **Analogie simple** : au lieu d'acheter une voiture 3× plus lourde pour grimper une côte raide, on donne à notre moteur actuel la capacité de **repivoter dans un espace de réflexion interne** 1, 2, 3 ou 4 fois selon la difficulté du tour.
 
 **Comment ça fonctionne concrètement** :
-- On découpe notre backbone `Ministral-3-3B` (après `v10`, `26` couches) en 3 blocs :
+- On découpe notre modèle `M2X v10` (`3B`, `26` couches) en 3 blocs :
   1. **Prelude** (`couches 0..5`) : lit et encode `<world>`, `<obs>`, `<chat>` une seule fois.
   2. **Recurrent Core** (`couches 6..19`, `14` couches) : **exécuté `R` fois en boucle dans l'espace caché continu** (`R ∈ {1, 2, 3, 4}`).
      - À `R = 1` : $6 + 14 + 6 = 26$ couches (strictement identique à `v10`).

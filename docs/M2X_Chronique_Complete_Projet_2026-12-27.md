@@ -2,7 +2,7 @@
 
 > **Date du snapshot** : 27 décembre 2026 (23h59 CET)  
 > **Dépôt** : https://github.com/noan-hbt/m2x  
-> **Objectif** : Agent Minecraft `1.21.11` autonome en temps réel piloté par un LLM compact (`3B`), vérifiable dans un simulateur Rust déterministe et mesuré par des benchmarks anti-overfit.
+> **Objectif** : Modèle maison `3B` qui joue à Minecraft `1.21.11` en temps réel, vérifiable dans son simulateur Rust déterministe et mesuré par des benchmarks anti-overfit.
 
 ---
 
@@ -17,7 +17,7 @@ M2X n'est pas un simple chatbot branché sur Mineflayer : c'est une **pile agent
 | **Exécuteur Live (`executor/`)** | Pont Mineflayer vers un vrai serveur Minecraft | `serve.js` (+ `livediamond_v1/bridge_serve.js` pour télémétrie poussée toutes les 2 s sans bloquer les actions longues), correction pathfinding eau (`liquidCost` + récupération *stuck-in-water*), anti-deadlock `LoopDetector`. |
 | **Visualiseur Web 3D** | Observation live dans le navigateur depuis n'importe où | `prismarine-viewer` embarqué (remapping blockStates `1.21.11 → 1.21.4`, sans `node-canvas`), streaming temps réel **SSE / WebSocket**, surbrillance + suivi caméra de **Maax**, panel de commandes local, URL courte via `sslip.io`. |
 | **Moteur Zéro-Fuite (`omega_v7/decontamination.py`)** | Garde-fou anti-contamination train/bench | `8` plages de seeds réservées + `58` prénoms réservés (`v1..v5` + démo), indexation `DecontaminationIndex`, MinHash 128 permutations, protection des noms vanilla Minecraft. *(Vérifié aussi manuellement à `0` hit sur les `11` nouveaux prénoms et seeds `89xxxx` de `DiamondBench v1` dans le mix `v10`.)* |
-| **Modèle de base** | `mistralai/Ministral-3-3B-Base-2512` (extraction text-only) | `bf16` ≈ `6,8 Go`, `Q8_0` ≈ `3,40 Go`, `Q6_K` ≈ `2,63 Go`, `Q5_K_M` ≈ `2,30 Go`, `Q4_K_M` ≈ `2,00 Go`. |
+| **Poids d'initialisation** | `mistralai/Ministral-3-3B-Base-2512` (extraction text-only) | `bf16` ≈ `6,8 Go`, `Q8_0` ≈ `3,40 Go`, `Q6_K` ≈ `2,63 Go`, `Q5_K_M` ≈ `2,30 Go`, `Q4_K_M` ≈ `2,00 Go`. |
 
 ---
 

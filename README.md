@@ -1,4 +1,4 @@
-<img src="docs/assets/banner.jpg" alt="M2X. Agent Minecraft 1.21.11 autonome piloté par un LLM 3B, un simulateur Rust < 0,5 ms et l'architecture M2X-LUMEN." width="100%">
+<img src="docs/assets/banner.jpg" alt="M2X. Modèle 3B maison qui joue à Minecraft 1.21.11 en temps réel, couplé à un simulateur Rust < 0,5 ms et à l'architecture M2X-LUMEN." width="100%">
 
 <p align="center">
   <a href="#architecture">[architecture]</a>&nbsp;&nbsp;
@@ -13,13 +13,13 @@
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-efe9da?labelColor=000000&logo=python&logoColor=efe9da">
   <img alt="Rust m2x_sim" src="https://img.shields.io/badge/rust-m2x__sim%20%3C0.5ms-efe9da?labelColor=000000&logo=rust&logoColor=efe9da">
   <img alt="Minecraft 1.21.11" src="https://img.shields.io/badge/minecraft-1.21.11-efe9da?labelColor=000000">
-  <img alt="Ministral 3B" src="https://img.shields.io/badge/base-Ministral--3--3B-efe9da?labelColor=000000">
+  <img alt="M2X 3B" src="https://img.shields.io/badge/mod%C3%A8le-M2X%203B-efe9da?labelColor=000000">
   <img alt="M2X-LUMEN" src="https://img.shields.io/badge/M2X--LUMEN-215%2F215%20tests-efe9da?labelColor=000000">
   <a href="https://noan-hbt.github.io/m2x/"><img alt="Frontier Board" src="https://img.shields.io/badge/Frontier%20Board-live-e24a2b?labelColor=000000"></a>
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-efe9da?labelColor=000000"></a>
 </p>
 
-**M2X** (pseudo en jeu : **Maax**) est un agent Minecraft Java `1.21.11` autonome en temps réel piloté par un modèle de langage compact (`Ministral-3-3B`), couplé à un simulateur **Rust** déterministe (`< 0,5 ms/pas`), une grammaire **GBNF dynamique** sensible à l'état et un pipeline complet d'entraînement **SFT → ORPO/DPO → Dr.GRPO → Soups**.
+**M2X** (pseudo en jeu : **Maax**) est un **modèle de langage maison de 3B paramètres** entraîné pour jouer à Minecraft Java `1.21.11` en temps réel (initialisé à partir des poids pré-entraînés `Ministral-3-3B-Base`, puis spécialisé via un pipeline complet **SFT → ORPO/DPO → Dr.GRPO → Soups**), couplé à son simulateur **Rust** déterministe (`< 0,5 ms/pas`), sa grammaire **GBNF dynamique** sensible à l'état et son architecture **M2X-LUMEN**.
 
 Il ne s'agit pas d'un simple wrapper prompt + Mineflayer : tout l'écosystème est conçu pour la **vitesse temps réel**, la **vérifiabilité formelle**, l'**absence de fuite train/bench** et le dépassement des limites classiques des Transformers denses (`M2X-LUMEN`).
 
@@ -40,7 +40,7 @@ Il ne s'agit pas d'un simple wrapper prompt + Mineflayer : tout l'écosystème e
 ```mermaid
 flowchart LR
     W["Monde Minecraft 1.21.11<br/>(Mineflayer / sim Rust)"] --> O["État structuré &lt;world&gt; &lt;obs&gt; &lt;chat&gt;<br/>+ World-State Slots (K=32)"]
-    O --> M["LLM 3B (Ministral-3-3B)<br/>+ Retro-Looped Core / MTP-4"]
+    O --> M["Modèle M2X (3B)<br/>+ Retro-Looped Core / MTP-4"]
     O --> G["Dynamic State-GBNF<br/>(0,016 ms · items/entités réels)"]
     G --> M
     M -->|"K = 4..8 plans candidats"| D["Dream-Before-Act<br/>World.clone() Rust (~0,85–3,2 ms)"]
@@ -96,7 +96,7 @@ Consultez la courbe d'évolution interactive (**IC95, Pareto Score/Taille, Radar
 
 ## M2X-LUMEN
 
-Conçu pour dépasser les **4 murs empiriques** mesurés sur `Ministral-3-3B` dense (profondeur fixe `26` couches, hallucinations d'état `43–68 %`, `no_clean_winner = 104/128` en RL dur, écart de quantification `Q8_0 → Q4_K_M` de `-6,41 pp`) :
+Conçu pour dépasser les **4 murs empiriques** mesurés sur **M2X `v7 → v10`** (backbone dense `3B`, profondeur fixe `26` couches, hallucinations d'état `43–68 %`, `no_clean_winner = 104/128` en RL dur, écart de quantification `Q8_0 → Q4_K_M` de `-6,41 pp`) :
 
 1. **Phase 1 — Test-Time Compute (`0` ré-entraînement, sans PyTorch)** :
    - `lumen/dynamic_gbnf.py` : compile une grammaire GBNF ancrée dans l'état réel (`0,0158 ms` médiane, `189/189` tours témoins `DiamondBench v1` acceptés).

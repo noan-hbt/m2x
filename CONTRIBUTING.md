@@ -1,6 +1,6 @@
 # Contribuer à M2X
 
-Merci de votre intérêt pour **M2X** ! Ce dépôt rassemble un agent Minecraft `1.21.11` autonome piloté par un LLM `3B`, un simulateur Rust déterministe (`sim/`), l'architecture `M2X-LUMEN` (`lumen/`) et une suite complète de benchmarks anti-overfit.
+Merci de votre intérêt pour **M2X** ! Ce dépôt rassemble **M2X**, le modèle `3B` maison entraîné pour jouer à Minecraft `1.21.11` en temps réel, son simulateur Rust déterministe (`sim/`), l'architecture `M2X-LUMEN` (`lumen/`) et une suite complète de benchmarks anti-overfit.
 
 ## Règle d'or : intégrité des benchmarks gelés
 

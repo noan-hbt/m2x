@@ -1,7 +1,7 @@
 {
   "name": "m2x",
   "version": "1.0.0",
-  "description": "Agent Minecraft 1.21.11 autonome piloté par un LLM 3B, simulateur Rust (<0,5 ms), Dynamic GBNF, Dream-Before-Act et M2X-LUMEN.",
+  "description": "M2X — Modèle 3B maison qui joue à Minecraft 1.21.11 en temps réel, avec simulateur Rust (<0,5 ms), Dynamic GBNF, Dream-Before-Act et M2X-LUMEN.",
   "main": "executor/serve.js",
   "scripts": {
     "test:dsl": "node dsl/test_golden.js"
