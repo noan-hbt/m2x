@@ -323,6 +323,8 @@ class CertainState:
         self.inv: Optional[Dict[str, int]] = None
         self.free_slots: Optional[int] = None
         self.refs: Dict[str, int] = {"b": 0, "e": 0, "c": 0}
+        self.blocks: Dict[str, str] = {}
+        self.block_positions: Dict[str, Tuple[int, int, int]] = {}
         self.online_players: List[str] = []
         self.death_history: List[Dict[str, Any]] = []
         self.needs_fresh_obs: bool = False
@@ -346,6 +348,19 @@ class CertainState:
             return (0, 0, 0)
         return (self.pos[0] // 16, self.pos[1] // 8, self.pos[2] // 16)
 
+    def nearby_stations(self, max_dy: int = 5) -> List[str]:
+        """Return station block names seen in the last `<obs>` within `|dy| <= max_dy`."""
+        stations = {"crafting_table", "furnace", "blast_furnace", "smoker", "anvil", "smithing_table"}
+        out: List[str] = []
+        for ref, bname in self.blocks.items():
+            if bname not in stations:
+                continue
+            bpos = self.block_positions.get(ref)
+            if bpos is None or self.pos is None or abs(bpos[1] - self.pos[1]) <= max_dy:
+                if bname not in out:
+                    out.append(bname)
+        return out
+
     def update_online_players(self, players: Iterable[str]) -> None:
         cleaned = sorted({str(p).strip() for p in players if str(p).strip()})
         self.online_players = cleaned
@@ -361,6 +376,8 @@ class CertainState:
         if tick is not None:
             self.tick = int(tick)
         refs = {"b": 0, "e": 0, "c": 0}
+        blocks_map: Dict[str, str] = {}
+        bpos_map: Dict[str, Tuple[int, int, int]] = {}
         seen_inv_line = False
         inv_map: Dict[str, int] = {}
 
@@ -415,13 +432,24 @@ class CertainState:
             else:
                 m_ref = re.match(r"\$([bec])(\d+) (\S+)(?: (\S+))?", line)
                 if m_ref:
-                    refs[m_ref.group(1)] = max(refs[m_ref.group(1)], int(m_ref.group(2)) + 1)
-                    if m_ref.group(3) == "player" and m_ref.group(4):
+                    rkind = m_ref.group(1)
+                    rnum = int(m_ref.group(2))
+                    rname = m_ref.group(3)
+                    refs[rkind] = max(refs[rkind], rnum + 1)
+                    if rkind == "b":
+                        bkey = f"$b{rnum}"
+                        blocks_map[bkey] = rname
+                        m_bpos = re.search(r"\((-?\d+),(-?\d+),(-?\d+)\)", line)
+                        if m_bpos:
+                            bpos_map[bkey] = (int(m_bpos.group(1)), int(m_bpos.group(2)), int(m_bpos.group(3)))
+                    elif rname == "player" and m_ref.group(4):
                         self.observe_player_name(m_ref.group(4))
 
         if seen_inv_line:
             self.inv = inv_map  # {} when `inv -` -> certain zero!
         self.refs = refs
+        self.blocks = blocks_map
+        self.block_positions = bpos_map
         self.needs_fresh_obs = False
         self.rupture_reason = None
 
@@ -945,7 +973,7 @@ def normalize_missing_prereq(res_line: str) -> Tuple[str, List[str]]:
                 relevant_items.append(it)
         prereq = f"{cause}:need {tail}"
     elif note:
-        prereq = f"{cause}:{note[:64]}"
+        prereq = f"{cause}:{note[:160]}"
     else:
         prereq = cause
     return prereq, sorted(set(relevant_items))
@@ -991,8 +1019,14 @@ class LoopDetector:
         state: CertainState,
         goal: str = "default",
         last_obs_summary: str = "",
+        blocks: Optional[Dict[str, str]] = None,
     ) -> Optional[LoopStatus]:
         verb, target_effect = extract_terminal_effect(act_line)
+        bmap = blocks if blocks is not None else getattr(state, "blocks", None)
+        if bmap and ":" in target_effect:
+            eff_verb, eff_tgt = target_effect.split(":", 1)
+            if eff_tgt.startswith("$b") and eff_tgt in bmap:
+                target_effect = f"{eff_verb}:{bmap[eff_tgt]}"
         res_info = self._parse_res_head(res_line)
         status = res_info["status"]
 
@@ -1449,6 +1483,7 @@ class CognitiveEpisode:
 
         self._action_id: int = 0
         self._last_act_line: str = ""
+        self._last_ptok_chars: int = 0
         self._seen_by_model_ids: Set[int] = set()
         self._replayed_death_ids: Set[int] = set()
         self._source_tag: str = "sim" if hasattr(world, "sim") else "live"
@@ -1600,6 +1635,7 @@ class CognitiveEpisode:
                         text,
                         self.state_tracker,
                         goal=goal_label,
+                        blocks=self.state_tracker.blocks,
                     )
                     if lstat is not None and lstat.level == "blocked":
                         self.m["loop_blocks"] += 1
@@ -1711,7 +1747,16 @@ class CognitiveEpisode:
         cur_chars = sum(len(c) for c in self.stream)
         if cur_chars >= int(self.max_chars * self.compact_ratio):
             return "char_budget"
-        cur_tokens = estimate_tokens(self.stream, tokenizer=self.tokenizer)
+        if self.tokenizer is not None:
+            cur_tokens = estimate_tokens(self.stream, tokenizer=self.tokenizer)
+        else:
+            est_dsl = max(estimate_tokens(self.stream), (cur_chars + 1) // 2)
+            ptoks = self.m.get("prompt_tokens") or []
+            if ptoks and ptoks[-1] and self._last_ptok_chars > 0:
+                delta_chars = max(0, cur_chars - self._last_ptok_chars)
+                cur_tokens = max(int(ptoks[-1]) + delta_chars // 2, estimate_tokens(self.stream))
+            else:
+                cur_tokens = est_dsl
         if cur_tokens >= int(self.max_tokens * self.compact_ratio):
             return "token_budget"
         return None
@@ -1924,6 +1969,7 @@ class CognitiveEpisode:
             self.m["ms"].append(t.ms)
             self.m["tokens"].append(t.tokens)
             self.m["prompt_tokens"].append(t.prompt_tokens)
+            self._last_ptok_chars = sum(len(c) for c in self.stream)
             self.think_time(t.ms)
 
             # In-flight staleness guard (Plan §1)
@@ -1963,6 +2009,39 @@ class CognitiveEpisode:
                 if s.startswith("<eot>"):
                     self.add("<eot>", source="model", start_revision=start_rev)
                     break
+                if s.startswith("<act>"):
+                    guardrail = getattr(self, "guardrail", None)
+                    if guardrail is not None:
+                        guardrail_tel = getattr(self, "guardrail_telemetry", None)
+                        active_orders = self.commitments.active(include_proposals=False)
+                        order_id = str(active_orders[0].commitment_id) if active_orders else "default"
+                        ws = {
+                            "inv": dict(self.state_tracker.inv) if self.state_tracker.inv is not None else {},
+                            "blocks": dict(self.state_tracker.blocks),
+                            "nearby_stations": (
+                                self.state_tracker.nearby_stations(max_dy=5)
+                                if self.state_tracker.obs_id > 0
+                                else None
+                            ),
+                            "blocked_effects": sorted(
+                                {b.key.target_effect for b in self.loop_detector.blocked_methods()}
+                            ),
+                        }
+                        decision = guardrail.check_turn([s], ws, order_id=order_id)
+                        if guardrail_tel is not None and hasattr(guardrail_tel, "record"):
+                            guardrail_tel.record(decision)
+                        if not decision.allowed:
+                            self.add(s, source="model", start_revision=start_rev)
+                            self.add("<eot>", source="model", start_revision=start_rev)
+                            self._action_id += 1
+                            self._last_act_line = s
+                            self.m["acts"] += 1
+                            fb = str(decision.feedback or "<res> failed guardrail | hint: adjust action")
+                            if decision.primary_reason == "loop_blocked":
+                                self.m["loop_blocks"] += 1
+                                self.state_tracker.last_failure_summary = fb
+                            self.add(fb, source="pilot")
+                            return "act"
                 self.run_seg(s, ctx, start_revision=start_rev)
                 if s.startswith("<meta>"):
                     ctx = self.ctx()

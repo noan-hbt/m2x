@@ -202,7 +202,7 @@ class Executor {
     const me = bot.entity.position
     const feet = bot.blockAt(me)?.name
     if (feet === 'lava') return 'lava'
-    if (bot.oxygenLevel === 0) return 'drowned'
+    if (this.safeAir() === 0) return 'drowned'
     if (bot.food === 0) return 'starve'
     if ((bot.entity.metadata?.[0] ?? 0) & 1) return 'fire'
     let best = null
@@ -527,6 +527,11 @@ class Executor {
     return this.blockName(m) === 'water' || this.blockName([m[0], m[1] + 1, m[2]]) === 'water'
   }
 
+  safeAir () {
+    if (!this.inWater()) return 20
+    return Math.max(0, Math.min(20, Math.round(this.bot.oxygenLevel ?? 20)))
+  }
+
   // pathfinder.goto capped at `cap` ms, with multi-stage stuck-in-water recovery
   // (swim_up -> forward toward goal -> perpendicular shore escapes +/-90°) and halts checked
   async pathGoto (g, cap, onErr, goalPos = null) {
@@ -545,7 +550,7 @@ class Executor {
         if (!this.inWater()) { lastMoveAt = Date.now(); lastAnchor = p.clone(); waterStage = 0; return }
         const idleMs = Date.now() - lastMoveAt
         const headInWater = this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) === 'water'
-        if ((this.bot.oxygenLevel ?? 20) < 15 || headInWater) {
+        if (this.safeAir() < 15 || headInWater) {
           try { this.bot.setControlState('jump', true) } catch {}
         }
         if (idleMs < 2500) return
@@ -557,13 +562,13 @@ class Executor {
         if (waterStage === 0 && headInWater) {
           waterStage = 1
           lastMoveAt = Date.now()
-          this.log({ water_escape: 'swim_up', me: this.me(), oxygen: this.bot.oxygenLevel ?? 20 })
+          this.log({ water_escape: 'swim_up', me: this.me(), oxygen: this.safeAir() })
           try {
             this.bot.setControlState('jump', true)
             nudgeTimer = setTimeout(() => {
               if (done) return
               try {
-                if ((this.bot.oxygenLevel ?? 20) >= 16 && this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) !== 'water') {
+                if (this.safeAir() >= 16 && this.blockName([this.me()[0], this.me()[1] + 1, this.me()[2]]) !== 'water') {
                   this.bot.setControlState('jump', false)
                 }
               } catch {}
@@ -589,7 +594,7 @@ class Executor {
             nudgeTimer = setTimeout(() => {
               if (done) return
               try {
-                if ((this.bot.oxygenLevel ?? 20) >= 16) this.bot.setControlState('jump', false)
+                if (this.safeAir() >= 16) this.bot.setControlState('jump', false)
                 this.bot.setControlState('forward', false)
               } catch {}
             }, 900)
@@ -610,7 +615,7 @@ class Executor {
       clearTimeout(nudgeTimer)
       try {
         this.bot.setControlState('forward', false)
-        if ((this.bot.oxygenLevel ?? 20) >= 18) this.bot.setControlState('jump', false)
+        if (this.safeAir() >= 18) this.bot.setControlState('jump', false)
       } catch {}
     }
   }
@@ -637,18 +642,37 @@ class Executor {
       for (let k = 0; k < 10; k++) {
         this.check()
         const me = this.bot.entity.position
-        const near = this.drops().filter(e => !skip.has(e.id) && e.position.distanceTo(me) <= r + 0.5).sort((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
+        const near = this.drops().filter(e => !skip.has(e.id) && e.position.distanceTo(me) <= r + 0.5).sort((a, b) => {
+          const aw = want && want.has(this.dropName(a)) ? 0 : 1
+          const bw = want && want.has(this.dropName(b)) ? 0 : 1
+          if (aw !== bw) return aw - bw
+          return a.position.distanceTo(me) - b.position.distanceTo(me)
+        })
         if (process.env.M2X_TRACE) this.log({ pickup: r, me: arr(me), drops: this.drops().map(e => [this.dropName(e), arr(e.position), +e.position.distanceTo(me).toFixed(2), skip.has(e.id)]) })
         if (!near.length) break
         const e = near[0]
-        if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.5) {
+        if (Math.abs(e.velocity?.y ?? 0) > 0.05 || e.position.y > me.y + 1.8) {
           const tries = (highTries.get(e.id) || 0) + 1
           highTries.set(e.id, tries)
           if (tries >= 3) { skip.add(e.id); continue }
           await sleep(300)
           continue
         }
-        try { await this.goto(arr(e.position), 0.5, { allowDigFallback: false }) } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; skip.add(e.id); continue }
+        const d = e.position.distanceTo(me)
+        const isWanted = !!(want && want.has(this.dropName(e)))
+        const canMicroDig = isWanted && d <= 3.5 && Math.abs(e.position.y - me.y) <= 1.8
+        try {
+          if (canMicroDig) {
+            this.mv.canDig = prevDig
+            try {
+              await this.goto(arr(e.position), 1.1, { allowDigFallback: true, digCapMs: 2000 })
+            } finally {
+              this.mv.canDig = false
+            }
+          } else {
+            await this.goto(arr(e.position), 1.1, { allowDigFallback: false })
+          }
+        } catch (x) { if (x instanceof Halt && x.kind !== 'fail') throw x; skip.add(e.id); continue }
         await sleep(250)
         if (!e.isValid || !this.bot.entities[e.id]) collected++
       }
@@ -699,10 +723,12 @@ class Executor {
     const oldExpectWithin = this.activeExpectWithin
     this.activeExpectWithin = expect?.within ?? null
     const hasBuild = s => Boolean(s && ((s.op === 'call' && s.verb === 'build') || (s.op === 'seq' && s.body?.some(hasBuild)) || (s.op === 'if' && (hasBuild(s.then) || hasBuild(s.else))) || (s.op === 'repeat' && hasBuild(s.body))))
+    const hasMineOrChop = s => Boolean(s && ((s.op === 'call' && (s.verb === 'mine' || s.verb === 'chop')) || (s.op === 'seq' && s.body?.some(hasMineOrChop)) || (s.op === 'if' && (hasMineOrChop(s.then) || hasMineOrChop(s.else))) || (s.op === 'repeat' && hasMineOrChop(s.body))))
+    const minDeadlineSec = hasMineOrChop(stmt) ? 35 : 20
     const maxSec = (typeof this.activeExpectWithin === 'number' && Number.isFinite(this.activeExpectWithin) && !hasBuild(stmt))
-      ? Math.max(20, Math.min(300, this.activeExpectWithin + 10))
+      ? Math.max(minDeadlineSec, Math.min(300, this.activeExpectWithin + 10))
       : 20 * 60
-    this.deadline = t0 + maxSec * 20   // enforce expect.within + 10s (clamped 20..300s); vBuild keeps its own deadline
+    this.deadline = t0 + maxSec * 20   // enforce expect.within + 10s (clamped 20/35..300s); vBuild keeps its own deadline
     let r = null
     try { await this.exec(stmt) } catch (e) { r = e }
     this.stopAll()
@@ -1014,15 +1040,39 @@ class Executor {
     if (info && !D.canHarvest(b, tool) && info.drops.length) fail('tool_too_weak', `${b} needs ${info.harvest.slice().sort((p, q) => tier(p) - tier(q))[0]}`)
     if (info && (!info.diggable || info.hardness < 0)) fail('invalid', `${b} is unbreakable`)
     const expectedDrops = (info?.drops ?? []).filter(d => d[1] >= 1 && d[2] > 0).map(d => d[0])
-    // in reach: dig from here like the simulator (the server checks distance, not line of sight)
+    // approach closer (<=2.5m) when feasible to reduce drop_uncollected; fallback to <=4.5m reach
     const eye = this.bot.entity.position.offset(0, this.bot.entity.eyeHeight ?? 1.62, 0)
-    if (eye.distanceTo(v3(q).offset(0.5, 0.5, 0.5)) > 4.5) await this.goto(q, 4.5, { lookAt: true })
+    const dist = eye.distanceTo(v3(q).offset(0.5, 0.5, 0.5))
+    if (dist > 3.2) {
+      try {
+        await this.goto(q, 2.5, { lookAt: true })
+      } catch (e) {
+        if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path' && dist <= 4.5) {
+          // still within server reach; proceed without blocking dig
+        } else if (dist > 4.5) {
+          throw e
+        }
+      }
+    }
     const b2 = this.blockName(q)
     if (b2 !== b) return !D.isAir(b) && D.isAir(b2)
     const dropBefore = new Map(expectedDrops.map(it => [it, this.count1(it)]))
     if (tool) await this.hold(tool)
+    // brief velocity settle (<=400ms) to avoid Digging aborted from moving mid-tick
+    for (let k = 0; k < 8; k++) {
+      const v = this.bot.entity.velocity
+      if (!v || (Math.abs(v.x) < 0.05 && Math.abs(v.z) < 0.05 && this.bot.entity.onGround)) break
+      await sleep(50)
+    }
     const blk = this.bot.blockAt(v3(q))
-    await this.guard(this.bot.dig(blk, true))
+    try {
+      await this.guard(this.bot.dig(blk, true))
+    } catch (digErr) {
+      if (digErr instanceof Halt || !/Digging aborted/i.test(String(digErr?.message || digErr))) throw digErr
+      await sleep(150)
+      const blkRetry = this.bot.blockAt(v3(q))
+      if (blkRetry && !D.isAir(blkRetry.name)) await this.guard(this.bot.dig(blkRetry, true))
+    }
     if (!D.isAir(this.blockName(q)) && this.blockName(q) === b) fail('server_refused', `could not break ${b}`)
     await this.settle()
     if (pickup) {
@@ -1167,22 +1217,36 @@ class Executor {
   async vCollect (a) {
     const ids = new Set(itemIds(a.item))
     const r = nArg(a, 'radius', 16)
+    const wantArr = [...ids]
+    const countTarget = () => ids.size ? wantArr.reduce((s, it) => s + this.count1(it), 0) : this.invItems().reduce((s, it) => s + it.count, 0)
     let n = 0
+    let seenAny = false
     const tried = new Set()
     for (;;) {
       const me = this.bot.entity.position
       const dr = this.drops().filter(e => !tried.has(e.id) && (!ids.size || ids.has(this.dropName(e))) && e.position.distanceTo(me) <= r)
         .sort((p, q) => p.position.distanceTo(me) - q.position.distanceTo(me))[0]
       if (!dr) break
+      seenAny = true
       tried.add(dr.id)
-      await this.goto(arr(dr.position), 1)
-      await this.pickupNear(2)
+      const before = countTarget()
+      try {
+        await this.goto(arr(dr.position), 1)
+      } catch (e) {
+        if (e instanceof Halt && e.kind === 'fail') continue
+        throw e
+      }
+      await this.pickupNear(2.5, { wantItems: wantArr.length ? wantArr : null })
       // items thrown by a player can only be picked up after 2 s: wait on top of it
       for (let k = 0; k < 25 && dr.isValid && this.bot.entities[dr.id] && dr.position.distanceTo(this.bot.entity.position) < 1.5; k++) await this.spend(0.1)
-      n++; this.progress++
+      const after = countTarget()
+      if (!dr.isValid || !this.bot.entities[dr.id] || after > before) {
+        n++; this.progress++
+      }
       if (n > 64) break
     }
-    if (!n) fail('no_target_known', 'no such item on the ground')
+    if (!seenAny) fail('no_target_known', 'no such item on the ground')
+    if (!n) fail('unreachable', 'could not pick up item on the ground')
   }
 
   dirOf (a) { return ({ south: [0, 1], east: [1, 0], west: [-1, 0] })[asName(a.dir)] ?? [0, -1] }
@@ -1393,18 +1457,21 @@ class Executor {
 
   // ------------------------------------------------------------------ crafting
   async station (names) {
-    const f = this.findBlocks(this.me(), names, 24, 1)
-    if (!f.length) fail('missing_tool', `needs a ${names[0]} nearby`)
-    const allowDigFallback = this.sky() && Math.abs(f[0][1] - this.me()[1]) <= 4
-    try {
-      await this.goto(f[0], 3.5, { allowDigFallback, digCapMs: 4000 })
-    } catch (e) {
-      if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path') {
-        fail('no_path', `station ${names[0]} unreachable at (${f[0].join(',')})`)
+    const me = this.me()
+    const f = this.findBlocks(me, names, 24, 8)
+    const cands = !this.sky() ? f.filter(p => Math.abs(p[1] - me[1]) <= 5) : f
+    if (!cands.length) fail('missing_tool', `no reachable ${names[0]} nearby — craft and place ${names[0]} here`)
+    for (const p of cands) {
+      const allowDigFallback = this.sky() && Math.abs(p[1] - me[1]) <= 4
+      try {
+        await this.goto(p, 3.5, { allowDigFallback, digCapMs: 4000 })
+        return p
+      } catch (e) {
+        if (e instanceof Halt && e.kind === 'fail' && e.cause === 'no_path') continue
+        throw e
       }
-      throw e
     }
-    return f[0]
+    fail('missing_tool', `no reachable ${names[0]} nearby — craft and place ${names[0]} here`)
   }
 
   async vCraft (a) {
@@ -1461,8 +1528,11 @@ class Executor {
     const have = this.count1(inp)
     if (!have) fail('missing_items', `need ${inp}`)
     let n = Math.max(Math.min(nArg(a, 'n', have), have), 1)
-    const fuels = a.fuel ? itemIds(a.fuel)
-      : this.invNames().filter(i => D.fuel.has(i) && i !== inp).sort((p, q) => D.fuel.get(q) - D.fuel.get(p))
+    const st = verb === 'blast' ? 'blast_furnace' : verb === 'smoke' ? 'smoker' : 'furnace'
+    const pos = await this.station([st])
+    const allOwnedFuels = this.invNames().filter(i => D.fuel.has(i) && i !== inp).sort((p, q) => D.fuel.get(q) - D.fuel.get(p))
+    let fuels = a.fuel ? itemIds(a.fuel).filter(i => this.count1(i) > 0) : allOwnedFuels
+    if (!fuels.length && a.fuel) fuels = allOwnedFuels
     let need = n
     const burn = []
     for (const f of fuels) {
@@ -1474,8 +1544,6 @@ class Executor {
     }
     if (need > 0 && !burn.length) fail('missing_items', 'need fuel (coal, charcoal, planks...)')
     if (need > 0) n = Math.max(Math.floor(n - need), 0)
-    const st = verb === 'blast' ? 'blast_furnace' : verb === 'smoke' ? 'smoker' : 'furnace'
-    const pos = await this.station([st])
     const furBlk = this.bot.blockAt(v3(pos))
     if (!furBlk) fail('no_target_known', `${st} vanished at (${pos.join(',')})`)
     const fur = await this.guard(this.bot.openFurnace(furBlk))
@@ -2110,7 +2178,7 @@ class Executor {
       case 'sat': return this.bot.foodSaturation
       case 'xp': return this.bot.experience?.points ?? 0
       case 'armor': return this.armorPoints()
-      case 'air': return this.bot.oxygenLevel ?? 20
+      case 'air': return this.safeAir()
       case 'y': return this.me()[1]
       case 'light': return this.light()
       case 'time': return (this.tod() / 1000 + 6) % 24
@@ -2247,7 +2315,8 @@ class Executor {
     const biome = bb?.name || bot.registry.biomes[bb?.id]?.name || '?'
     const out = ['<obs>']
     out.push(`t ${day}d ${hh}:${mm} ${this.isNight() ? 'night' : 'day'}${bot.isRaining ? ' rain' : ''} ; pos (${x},${y},${z}) ${biome} ${this.sky() ? 'sky' : 'no-sky'} ; light ${this.light()}`)
-    const air = (bot.oxygenLevel ?? 20) >= 20 ? 'ok' : `${bot.oxygenLevel}/20`
+    const airVal = this.safeAir()
+    const air = airVal >= 20 ? 'ok' : `${airVal}/20`
     const burning = (bot.entity.metadata?.[0] ?? 0) & 1 ? ' burning' : ''
     out.push(`body hp ${Math.ceil(bot.health)}/20 food ${bot.food}/20 sat ${Math.floor(bot.foodSaturation)} armor ${this.armorPoints()} air ${air}${burning} ; held ${this.heldName() ?? '-'} ; worn ${this.worn().map(w => w ?? '-').join('/')}`)
     const inv = []

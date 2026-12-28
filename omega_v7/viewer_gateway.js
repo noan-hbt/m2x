@@ -98,7 +98,7 @@ async function tickHub () {
   if (!sseClients.size) return
   if (!evInFlight) {
     evInFlight = true
-    fetchJsonLocal(DASH_PORT, `/ev?since=${evSeq}`, 3000)
+    fetchJsonLocal(DASH_PORT, `/ev?since=${evSeq}`, 18000)
       .then(d => {
         const list = Array.isArray(d && d.ev) ? d.ev : []
         if (typeof d.next === 'number' && d.next < evSeq) {

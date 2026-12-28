@@ -368,10 +368,10 @@ def main(argv: list[str] | None = None) -> int:
             if (loop_just_blocked and not heard_now):
                 fails = 0
                 consec_loops += 1
-                ep.compact(reason="loop_break")
-                acts_since_obs = 0
-                show_state()
                 if consec_loops < 3:
+                    ep.compact(reason="loop_break")
+                    acts_since_obs = 0
+                    show_state()
                     temp_boost_turns = 1
                     brain.temp = max(args.temp, 0.80)
                     if dash:
@@ -399,15 +399,17 @@ def main(argv: list[str] | None = None) -> int:
                     )
 
             t0 = time.time()
+            players_online = ep.refresh_online_players()
+            wait_limit = min(args.idle_wake, 8.0) if (r == "idle" and not paused_retry and not players_online) else args.idle_wake
             if dash:
                 dash.push("status", s="idle", text="pause courte" if paused_retry else "attend un message")
             while not pending:
                 time.sleep(0.4)
                 pending.extend(w.heard())
-                if not pending and time.time() - t0 > args.idle_wake:
+                if not pending and time.time() - t0 > wait_limit:
                     ep.curiosity.record_free_time(time.time() - t0)
                     t0 = time.time()
-                    ep.refresh_online_players()
+                    players_online = ep.refresh_online_players()
                     d = w.delta()
                     show_state()
                     if d:
@@ -415,9 +417,14 @@ def main(argv: list[str] | None = None) -> int:
                     elif paused_retry:
                         ep.compact(reason="loop_retry")
                         acts_since_obs = 0
+                        consec_loops = 0
                         temp_boost_turns = 1
                         brain.temp = max(args.temp, 0.90)
                         paused_retry = False
+                        break
+                    elif r == "idle" and not players_online:
+                        ep.add(w.obs(), source="pilot")
+                        acts_since_obs = 0
                         break
     except KeyboardInterrupt:
         print("\narret", flush=True)

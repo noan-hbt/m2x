@@ -157,7 +157,7 @@ function buildSnapshot (includeVoxels = false) {
     hp: Math.ceil(bot.health ?? 20),
     food: Math.ceil(bot.food ?? 20),
     sat: Math.floor(bot.foodSaturation ?? 0),
-    air: Math.ceil(bot.oxygenLevel ?? 20),
+    air: ex.safeAir ? ex.safeAir() : 20,
     day: st.day ?? 1,
     clock: `${hh}:${mm}`,
     night: !!st.night,

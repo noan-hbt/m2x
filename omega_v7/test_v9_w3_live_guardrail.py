@@ -72,6 +72,133 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(fb, "")
 
+    def test_extended_craft_smelt_ref_and_loop_checks(self) -> None:
+        guard = LivePilotGuardrail()
+
+        # craft_invalid (no recipe)
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> craft diamond_ore n=1 expect: have(diamond_ore)>=+1 in 10s", "<eot>"],
+            {"inv": {}},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed craft_invalid | hint: "), fb)
+
+        # craft_missing_items
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> craft oak_planks n=8 expect: have(oak_planks)>=+8 in 10s", "<eot>"],
+            {"inv": {"oak_log": 1}},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed craft_missing_items | hint: "), fb)
+
+        # craft_missing_table (only when nearby_stations explicitly provided)
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> craft stone_pickaxe n=1 expect: have(stone_pickaxe)>=+1 in 10s", "<eot>"],
+            {"inv": {"cobblestone": 3, "stick": 2}, "nearby_stations": []},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed craft_missing_table | hint: "), fb)
+
+        # redundant_tool_craft (already have better pickaxe)
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> craft wooden_pickaxe n=1 expect: have(wooden_pickaxe)>=+1 in 10s", "<eot>"],
+            {"inv": {"iron_pickaxe": 1, "oak_planks": 3, "stick": 2}, "nearby_stations": ["crafting_table"]},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed redundant_tool_craft | hint: "), fb)
+
+        # smelt_missing_furnace
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> smelt raw_iron n=1 expect: have(iron_ingot)>=+1 in 20s", "<eot>"],
+            {"inv": {"raw_iron": 2, "coal": 1}, "nearby_stations": []},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed smelt_missing_furnace | hint: "), fb)
+
+        # smelt_missing_fuel
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> smelt raw_iron n=1 expect: have(iron_ingot)>=+1 in 20s", "<eot>"],
+            {"inv": {"raw_iron": 2}, "nearby_stations": ["furnace"]},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed smelt_missing_fuel | hint: "), fb)
+
+        # $bN resolution -> tool_too_weak
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> mine $b0 expect: ok in 15s", "<eot>"],
+            {"inv": {"wooden_pickaxe": 1}, "blocks": {"$b0": "iron_ore"}},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed tool_too_weak | hint: "), fb)
+
+        # loop_blocked
+        ok, fb = apply_live_guardrail(
+            guard,
+            ["<act> mine $b0 expect: ok in 15s", "<eot>"],
+            {"inv": {"stone_pickaxe": 1}, "blocks": {"$b0": "iron_ore"}, "blocked_effects": ["mine:iron_ore"]},
+        )
+        self.assertFalse(ok)
+        self.assertTrue(fb.startswith("<res> failed loop_blocked | hint: "), fb)
+
+    def test_cognitive_episode_wires_guardrail(self) -> None:
+        from dataclasses import dataclass
+        from omega_v7.cognitive_pilot import CognitiveEpisode
+
+        @dataclass
+        class _DummyTurn:
+            text: str
+            ms: float = 5.0
+            tokens: int = 8
+            prompt_tokens: int = 80
+
+        class _Brain:
+            def turn(self, stream, ctx, mode="any", scenario=None):
+                return _DummyTurn("<act> mine $b0 expect: ok in 15s\n<eot>")
+
+        class _World:
+            def __init__(self):
+                self.did = []
+
+            def obs(self):
+                return (
+                    "<obs>\n"
+                    "t 1d 08:00 day ; pos (0,64,0) plains sky ; light 15\n"
+                    "body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held wooden_pickaxe ; worn -/-/-/-\n"
+                    "inv wooden_pickaxe 1 ; free 35/36\n"
+                    "blocks\n"
+                    "$b0 iron_ore 2m N (0,64,-2)\n"
+                    "entities\n"
+                    "chests\n"
+                    "</obs>"
+                )
+
+            def do(self, line):
+                self.did.append(line)
+                return ["<res> ok 1s"]
+
+            def state(self):
+                return {"t": 100, "pos": [0, 64, 0], "inv": {"wooden_pickaxe": 1}}
+
+        w = _World()
+        ep = CognitiveEpisode(w, _Brain(), session_id="test-guard-wire")
+        tel = GuardrailTelemetry()
+        setattr(ep, "guardrail", LivePilotGuardrail())
+        setattr(ep, "guardrail_telemetry", tel)
+        ep.add(ep.build_world_header(), w.obs())
+
+        res = ep.turn()
+        self.assertEqual(res, "act")
+        self.assertEqual(w.did, [], "Guardrail must block execution before calling world.do()")
+        self.assertTrue(any(l.startswith("<res> failed tool_too_weak") for l in ep.stream))
+        self.assertEqual(tel.snapshot()["guardrail_blocks"], 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
