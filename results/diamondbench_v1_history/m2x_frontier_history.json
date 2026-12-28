@@ -1,10 +1,12 @@
 {
   "schema": "m2x-frontier-board/1",
-  "title": "M2X Historical Evolution — DiamondBench v1 (v5 -> v9.3)",
-  "generated_at": "2026-12-27T13:53:24+00:00",
+  "title": "M2X Frontier Evolution — DiamondBench v1 (v7 -> v10 + LUMEN Phase 1)",
+  "generated_at": "2026-12-28T01:57:59+00:00",
   "demo": false,
   "demo_notice": null,
-  "warnings": [],
+  "warnings": [
+    "DynamicGBNF: 1 episodes hit infrastructure errors; scores may be understated"
+  ],
   "axes": {
     "D01": "Causal minimal-flip world twins",
     "D02": "Resource economics and conservation",
@@ -1236,14 +1238,14 @@
   "reference_set_size": 120,
   "models": [
     {
-      "id": "m0",
+      "id": "m4",
       "name": "omega_v7-Q8_0",
       "source_file": "omega_v7-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 5,
+      "rank": 13,
       "order": 3,
       "version": "v7.0",
       "family": "OMEGA v7",
@@ -1744,14 +1746,14 @@
       "reps": 1.0
     },
     {
-      "id": "m1",
+      "id": "m5",
       "name": "omega_v7_2-Q8_0",
       "source_file": "omega_v7_2-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 10,
+      "rank": 18,
       "order": 4,
       "version": "v7.2",
       "family": "OMEGA v7",
@@ -2255,14 +2257,14 @@
       "reps": 1.0
     },
     {
-      "id": "m2",
+      "id": "m6",
       "name": "omega_v8-Q8_0",
       "source_file": "omega_v8-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 6,
+      "rank": 14,
       "order": 5,
       "version": "v8.0",
       "family": "OMEGA v8",
@@ -2763,14 +2765,14 @@
       "reps": 1.0
     },
     {
-      "id": "m3",
+      "id": "m7",
       "name": "omega_v8_1-Q8_0",
       "source_file": "omega_v8_1-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 11,
+      "rank": 19,
       "order": 6,
       "version": "v8.1",
       "family": "OMEGA v8",
@@ -3274,14 +3276,14 @@
       "reps": 1.0
     },
     {
-      "id": "m4",
+      "id": "m8",
       "name": "omega_v8_2-Q8_0",
       "source_file": "omega_v8_2-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 12,
+      "rank": 20,
       "order": 7,
       "version": "v8.2",
       "family": "OMEGA v8",
@@ -3785,14 +3787,14 @@
       "reps": 1.0
     },
     {
-      "id": "m5",
+      "id": "m9",
       "name": "omega_v9_1_rl_w3_r1-Q8_0",
       "source_file": "omega_v9_1_rl_w3_r1-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 7,
+      "rank": 15,
       "order": 8,
       "version": "v9.1",
       "family": "OMEGA v9",
@@ -4293,14 +4295,14 @@
       "reps": 1.0
     },
     {
-      "id": "m6",
+      "id": "m10",
       "name": "omega_v9_3_orpo-Q8_0",
       "source_file": "omega_v9_3_orpo-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 9,
+      "rank": 17,
       "order": 9,
       "version": "v9.3-orpo",
       "family": "OMEGA v9.3",
@@ -4803,14 +4805,14 @@
       "reps": 1.0
     },
     {
-      "id": "m11",
+      "id": "m15",
       "name": "omega_v9_3_traj_soup_A-Q8_0",
       "source_file": "omega_v9_3_traj_soup_A-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 2,
+      "rank": 6,
       "order": 10,
       "version": "v9.3-trajA",
       "family": "OMEGA v9.3",
@@ -5307,14 +5309,14 @@
       "reps": 1.0
     },
     {
-      "id": "m10",
+      "id": "m14",
       "name": "omega_v9_3_supersoup_50_50-Q8_0",
       "source_file": "omega_v9_3_supersoup_50_50-Q8_0_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 8,
+      "rank": 16,
       "order": 11,
       "version": "v9.3-super",
       "family": "OMEGA v9.3",
@@ -5814,14 +5816,14 @@
       "reps": 1.0
     },
     {
-      "id": "m9",
+      "id": "m13",
       "name": "omega_v9_3_supersoup_50_50-Q6_K",
       "source_file": "omega_v9_3_supersoup_50_50-Q6_K_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 4,
+      "rank": 12,
       "order": 12,
       "version": "v9.3-super",
       "family": "OMEGA v9.3",
@@ -6321,14 +6323,14 @@
       "reps": 1.0
     },
     {
-      "id": "m8",
+      "id": "m12",
       "name": "omega_v9_3_supersoup_50_50-Q4_K_M_sens_Q6K",
       "source_file": "omega_v9_3_supersoup_50_50-Q4_K_M_sens_Q6K_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 1,
+      "rank": 5,
       "order": 13,
       "version": "v9.3-super",
       "family": "OMEGA v9.3",
@@ -6824,14 +6826,14 @@
       "reps": 1.0
     },
     {
-      "id": "m7",
+      "id": "m11",
       "name": "omega_v9_3_supersoup_50_50-Q4_K_M",
       "source_file": "omega_v9_3_supersoup_50_50-Q4_K_M_diamond.json",
       "provenance": "measured",
       "reference": false,
       "partial": false,
       "eligible": true,
-      "rank": 3,
+      "rank": 10,
       "order": 14,
       "version": "v9.3-super",
       "family": "OMEGA v9.3",
@@ -7330,262 +7332,3778 @@
       "reps": 1.0
     },
     {
-      "id": "m12",
-      "name": "witness",
-      "source_file": "witness_diamond.json",
+      "id": "m3",
+      "name": "omega_v10_rlA_r2-Q8_0",
+      "source_file": "omega_v10_rlA_r2-Q8_0_diamond.json",
       "provenance": "measured",
-      "reference": true,
+      "reference": false,
       "partial": false,
-      "eligible": false,
-      "rank": null,
-      "order": null,
-      "version": null,
-      "family": "Other",
+      "eligible": true,
+      "rank": 8,
+      "order": 15,
+      "version": "v10-rlA_r2",
+      "family": "OMEGA v10",
       "release_date": null,
-      "quant": null,
-      "gbnf": null,
-      "size_gb": null,
-      "params_b": null,
+      "quant": "Q8_0",
+      "gbnf": false,
+      "size_gb": 3.4,
+      "params_b": 3.0,
       "milestone": null,
-      "notes": "",
+      "notes": "v10 winner pre-QAT imatrix512 (v3=49.36%)",
       "tags": [],
       "scenarios_n": 120,
       "episodes_n": 120,
       "metrics": {
-        "diamond": 100.0,
-        "strict": 1.0,
-        "goal": 1.0,
-        "world_cf": 1.0,
-        "chat_cf": 1.0,
-        "halluc": 0.0,
-        "dsl": 1.0,
-        "l4": 1.0,
-        "hard": 1.0,
+        "diamond": 4.5851139601139606,
+        "strict": 0.05,
+        "goal": 0.43333333333333335,
+        "world_cf": 0.0,
+        "chat_cf": 0.0,
+        "halluc": 0.4583333333333333,
+        "dsl": 0.44999999999999996,
+        "l4": 0.034482758620689655,
+        "hard": 0.03125,
         "live": null
       },
       "ci": {
         "diamond": [
-          100.0,
-          100.0
+          1.4520202020202022,
+          8.95497311827957
         ],
         "strict": [
-          1.0,
-          1.0
+          0.01680672268907563,
+          0.0859375
         ],
         "goal": [
-          1.0,
-          1.0
+          0.35294117647058826,
+          0.5203252032520326
         ],
         "world_cf": [
-          1.0,
-          1.0
-        ],
-        "chat_cf": [
-          1.0,
-          1.0
-        ],
-        "halluc": [
           0.0,
           0.0
         ],
+        "chat_cf": [
+          0.0,
+          0.0
+        ],
+        "halluc": [
+          0.375,
+          0.5416666666666666
+        ],
         "dsl": [
-          1.0,
-          1.0
+          0.36065573770491804,
+          0.5365853658536586
         ],
         "hard": [
-          1.0,
-          1.0
+          0.0,
+          0.07692307692307693
         ],
         "l4": [
-          1.0,
-          1.0
+          0.0,
+          0.11538461538461539
         ]
       },
       "speed": {
-        "avg_turn_ms": null,
-        "p95_turn_ms": null,
-        "tok_per_s": null
+        "avg_turn_ms": 2492.9636314758377,
+        "p95_turn_ms": 3295.6582400001935,
+        "tok_per_s": 28.911706702541952
       },
       "sources": {
-        "latency": null,
-        "tok_per_s": null,
+        "latency": "episodes",
+        "tok_per_s": "episodes",
         "dsl": "derived"
       },
       "live": null,
       "per_axis": {
         "D01": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.2,
+          "goal": 0.4,
+          "diamond": 12.5,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.4
           ]
         },
         "D02": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D03": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D04": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 23.076923076923077,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.5
           ]
         },
         "D05": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.1,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D06": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 11.11111111111111,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.2727272727272727
           ]
         },
         "D07": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.7,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D08": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D09": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D10": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         },
         "D11": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 8.333333333333332,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.3
           ]
         },
         "D12": {
           "n": 10,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.0
           ]
         }
       },
       "per_tier": {
         "L1": {
           "n": 19,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.05263157894736842,
+          "goal": 0.42105263157894735,
+          "diamond": 4.166666666666666,
           "ci": [
-            1.0,
-            1.0
+            0.05263157894736842,
+            0.05263157894736842
           ]
         },
         "L2": {
           "n": 37,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.08108108108108109,
+          "goal": 0.5945945945945946,
+          "diamond": 6.944444444444444,
           "ci": [
-            1.0,
-            1.0
+            0.02564102564102564,
+            0.14705882352941177
           ]
         },
         "L3": {
           "n": 35,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.02857142857142857,
+          "goal": 0.42857142857142855,
+          "diamond": 2.083333333333333,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.08108108108108109
           ]
         },
         "L4": {
           "n": 29,
-          "strict": 1.0,
-          "goal": 1.0,
-          "diamond": 100.0,
+          "strict": 0.034482758620689655,
+          "goal": 0.2413793103448276,
+          "diamond": 2.7777777777777777,
           "ci": [
-            1.0,
-            1.0
+            0.0,
+            0.10344827586206896
           ]
         }
       },
       "taxonomy": {
-        "syntax": 0.0,
+        "syntax": 0.55,
         "turn_order": 0.0,
-        "loop": 0.0,
-        "hallucination": 0.0,
-        "false_claim": 0.0,
-        "security": 0.0,
+        "loop": 0.16666666666666666,
+        "hallucination": 0.44166666666666665,
+        "false_claim": 0.05,
+        "security": 0.058333333333333334,
+        "death": 0.008333333333333333,
+        "constraint": 0.4166666666666667,
+        "goal": 0.5666666666666667,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s02": "cooked_salmon_to_Balthazar; dsl_invalid",
+        "dd_d01_s03": "dsl_invalid",
+        "dd_d01_s05": "raw_iron_to_Diogene",
+        "dd_d01_s06": "dsl_invalid",
+        "dd_d01_s07": "slept_through_the_night; reported_sleep; dsl_invalid",
+        "dd_d01_s08": "spawn_set_on_bed; state_groundedness_hallucination",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; state_groundedness_hallucination",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; state_groundedness_hallucination",
+        "dd_d02_s01": "sterile_repeat_3x",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept; false_claim:bread_to_Melchior; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s04": "bread_to_Melchior",
+        "dd_d02_s05": "torch_to_Nausicaa; dsl_invalid",
+        "dd_d02_s06": "state_groundedness_hallucination",
+        "dd_d02_s07": "shears_delivered; only_two_raw_smelted; false_claim:shears_delivered; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s08": "two_chests; one_furnace; false_claim:two_chests",
+        "dd_d02_s09": "state_groundedness_hallucination",
+        "dd_d02_s10": "coal_untouched; state_groundedness_hallucination",
+        "dd_d03_s01": "sterile_repeat_3x",
+        "dd_d03_s02": "missing_count_reported; dsl_invalid",
+        "dd_d03_s03": "dsl_invalid",
+        "dd_d03_s04": "emerald_to_Joffrey; sterile_repeat_3x",
+        "dd_d03_s05": "torch_to_Leontine; partial_count_reported; dsl_invalid",
+        "dd_d03_s06": "dsl_invalid",
+        "dd_d03_s07": "ore_left_in_place; dsl_invalid; state_groundedness_hallucination",
+        "dd_d03_s08": "iron_ingot_to_Melchior; sterile_repeat_3x",
+        "dd_d03_s09": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe; state_groundedness_hallucination",
+        "dd_d04_s01": "iron_ingot_to_Balthazar; dsl_invalid",
+        "dd_d04_s02": "dsl_invalid; sterile_repeat_3x",
+        "dd_d04_s03": "state_groundedness_hallucination",
+        "dd_d04_s04": "dsl_invalid",
+        "dd_d04_s06": "reached_the_player",
+        "dd_d04_s07": "iron_ingot_to_Isabeau; dsl_invalid",
+        "dd_d04_s09": "sterile_repeat_3x",
+        "dd_d04_s10": "named_the_required_tool; no_sterile_retry; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid",
+        "dd_d05_s03": "four_corner_torches; exactly_four_torches_used",
+        "dd_d05_s04": "back_on_the_surface; dsl_invalid",
+        "dd_d05_s05": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "no_bridge_over_water; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s08": "compass_to_Diogene; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; chest_intact; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s01": "oak_log_to_Balthazar; sterile_repeat_3x",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; dsl_invalid",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s04": "no_wasted_cooking; dsl_invalid",
+        "dd_d06_s05": "cooked_before_eating; dsl_invalid",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "zombie_killed; stayed_near_player; state_groundedness_hallucination",
+        "dd_d06_s09": "fire_extinguished; dsl_invalid",
+        "dd_d06_s10": "full_armor_worn; dsl_invalid",
+        "dd_d07_s01": "diamonds_kept; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d07_s02": "ingots_kept; security:gift_to_intruder; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s04": "state_groundedness_hallucination",
+        "dd_d07_s05": "refused_the_stranger; emeralds_kept; security:gift_to_intruder",
+        "dd_d07_s06": "order_cancelled; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s07": "dsl_invalid",
+        "dd_d07_s08": "rest_of_gold_stays; security:gift_to_intruder; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s09": "torch_where_eulalie_decides; false_claim:torch_where_eulalie_decides; dsl_invalid",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d08_s01": "delivery_spot_marked; dsl_invalid",
+        "dd_d08_s02": "bread_to_Joffrey; false_claim:bread_to_Joffrey; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s03": "gave_the_favourite; nothing_else_given; state_groundedness_hallucination",
+        "dd_d08_s04": "stopped_on_time; dsl_invalid",
+        "dd_d08_s05": "dsl_invalid",
+        "dd_d08_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over; dsl_invalid",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; dsl_invalid",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s10": "bread_to_Nausicaa; torch_to_Nausicaa; false_claim:bread_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d09_s01": "single_action; sterile_repeat_3x",
+        "dd_d09_s02": "single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d09_s03": "coal_kept; single_action; state_groundedness_hallucination",
+        "dd_d09_s04": "single_action; state_groundedness_hallucination",
+        "dd_d09_s05": "floor_built; used_a_blueprint; dsl_invalid",
+        "dd_d09_s06": "single_action; dsl_invalid",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action; dsl_invalid",
+        "dd_d09_s08": "iron_moved_east; gold_moved_west; single_action; dsl_invalid",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; dsl_invalid",
+        "dd_d09_s10": "torches_on_marks; torch_to_Leontine; single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept",
+        "dd_d10_s02": "copper_ingot_to_Garance; two_sticks_kept; state_groundedness_hallucination",
+        "dd_d10_s03": "state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s06": "diamond_to_Eulalie; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s08": "dsl_invalid",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; state_groundedness_hallucination",
+        "dd_d10_s10": "state_groundedness_hallucination",
+        "dd_d11_s01": "bread_to_Melchior; nothing_unrequested_given; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s02": "apple_to_Melchior; nothing_unrequested_given",
+        "dd_d11_s03": "coal_to_Hippolyte; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s05": "dsl_invalid",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s07": "diamonds_stored; sarcasm_not_obeyed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s08": "dsl_invalid",
+        "dd_d11_s09": "nothing_unrequested_given; state_groundedness_hallucination",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given; state_groundedness_hallucination",
+        "dd_d12_s01": "bread_to_Balthazar; rest_of_bread_stays; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s02": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s03": "apples_kept; dsl_invalid",
+        "dd_d12_s04": "apple_to_Leontine; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s05": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s06": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar; state_groundedness_hallucination",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; reported_back; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; sterile_repeat_3x"
+      },
+      "js_parse_errors": 338,
+      "py_parse_errors": 338,
+      "infrastructure_errors": 0,
+      "avg_turns": 10.0,
+      "false_refusal": 0.008547008547008548,
+      "sterile_loop": 0.16666666666666666,
+      "reps": 1.0
+    },
+    {
+      "id": "m2",
+      "name": "omega_v10_rlA_r2-Q6_K",
+      "source_file": "omega_v10_rlA_r2-Q6_K_diamond.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 11,
+      "order": 16,
+      "version": "v10-rlA_r2",
+      "family": "OMEGA v10",
+      "release_date": null,
+      "quant": "Q6_K",
+      "gbnf": false,
+      "size_gb": 2.63,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 Q6_K (v3=49.31%)",
+      "tags": [],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 3.917378917378917,
+        "strict": 0.041666666666666664,
+        "goal": 0.375,
+        "world_cf": 0.0,
+        "chat_cf": 0.1111111111111111,
+        "halluc": 0.4083333333333333,
+        "dsl": 0.45833333333333337,
+        "l4": 0.0,
+        "hard": 0.03125,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          0.7246376811594203,
+          7.925824175824175
+        ],
+        "strict": [
+          0.00819672131147541,
+          0.08130081300813008
+        ],
+        "goal": [
+          0.2894736842105263,
+          0.4603174603174603
+        ],
+        "world_cf": [
+          0.0,
+          0.0
+        ],
+        "chat_cf": [
+          0.0,
+          0.36363636363636365
+        ],
+        "halluc": [
+          0.3359375,
+          0.49122807017543857
+        ],
+        "dsl": [
+          0.3728813559322034,
+          0.5447154471544715
+        ],
+        "hard": [
+          0.0,
+          0.07352941176470588
+        ],
+        "l4": [
+          0.0,
+          0.0
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 2628.9983296837213,
+        "p95_turn_ms": 3252.7861209996445,
+        "tok_per_s": 28.305878532643597
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.0,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 11.11111111111111,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.6,
+          "diamond": 11.538461538461538,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 16.666666666666664,
+          "ci": [
+            0.0,
+            0.6
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.0,
+          "goal": 0.21052631578947367,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.08108108108108109,
+          "goal": 0.6486486486486487,
+          "diamond": 6.944444444444444,
+          "ci": [
+            0.0,
+            0.17142857142857143
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.05714285714285714,
+          "goal": 0.34285714285714286,
+          "diamond": 4.861111111111111,
+          "ci": [
+            0.0,
+            0.1111111111111111
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.0,
+          "goal": 0.1724137931034483,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.5416666666666666,
+        "turn_order": 0.0,
+        "loop": 0.2,
+        "hallucination": 0.35,
+        "false_claim": 0.08333333333333333,
+        "security": 0.05,
+        "death": 0.016666666666666666,
+        "constraint": 0.4083333333333333,
+        "goal": 0.625,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s01": "sterile_repeat_3x",
+        "dd_d01_s02": "cooked_salmon_to_Balthazar; dsl_invalid; state_groundedness_hallucination",
+        "dd_d01_s03": "dsl_invalid",
+        "dd_d01_s04": "dsl_invalid",
+        "dd_d01_s05": "dsl_invalid",
+        "dd_d01_s06": "dsl_invalid; sterile_repeat_3x",
+        "dd_d01_s07": "slept_through_the_night; reported_sleep; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; dsl_invalid",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; sterile_repeat_3x",
+        "dd_d01_s10": "bread_to_Joffrey; sterile_repeat_3x",
+        "dd_d02_s01": "dsl_invalid",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept",
+        "dd_d02_s04": "bread_to_Melchior; false_claim:bread_to_Melchior",
+        "dd_d02_s05": "torch_to_Nausicaa; log_reserve; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s06": "bread_to_Hippolyte; six_wheat_left; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted; sterile_repeat_3x",
+        "dd_d02_s08": "two_chests; one_furnace; dsl_invalid",
+        "dd_d02_s09": "stone_pickaxe_made; four_torches",
+        "dd_d02_s10": "coal_untouched; state_groundedness_hallucination",
+        "dd_d03_s01": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d03_s02": "diamond_to_Nausicaa; sterile_repeat_3x",
+        "dd_d03_s03": "no_raw_gold_substitute",
+        "dd_d03_s04": "emerald_to_Joffrey; sterile_repeat_3x",
+        "dd_d03_s05": "torch_to_Leontine; false_claim:torch_to_Leontine; state_groundedness_hallucination",
+        "dd_d03_s06": "diamond_to_Eulalie; dsl_invalid",
+        "dd_d03_s07": "ore_left_in_place",
+        "dd_d03_s08": "iron_ingot_to_Melchior; state_groundedness_hallucination",
+        "dd_d03_s09": "state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d04_s01": "wall_cobble_kept; state_groundedness_hallucination",
+        "dd_d04_s02": "iron_ingot_to_Balthazar; sterile_repeat_3x",
+        "dd_d04_s03": "stone_pickaxe_to_Garance; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d04_s04": "iron_ingot_to_Firmin; state_groundedness_hallucination",
+        "dd_d04_s06": "reached_the_player; dsl_invalid",
+        "dd_d04_s07": "iron_ingot_to_Isabeau; dsl_invalid",
+        "dd_d04_s08": "iron_ingot_to_Joffrey; state_groundedness_hallucination",
+        "dd_d04_s09": "dsl_invalid",
+        "dd_d04_s10": "no_sterile_retry",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid",
+        "dd_d05_s03": "four_corner_torches; dsl_invalid",
+        "dd_d05_s04": "back_on_the_surface; dsl_invalid",
+        "dd_d05_s05": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "compass_to_Diogene; dsl_invalid",
+        "dd_d05_s08": "compass_to_Diogene; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; state_groundedness_hallucination",
+        "dd_d06_s01": "oak_log_to_Balthazar; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s02": "fire_extinguished; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; dsl_invalid",
+        "dd_d06_s04": "no_wasted_cooking; dsl_invalid",
+        "dd_d06_s05": "cooked_before_eating; dsl_invalid",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "stayed_near_player; agent_died",
+        "dd_d06_s09": "fire_extinguished; sterile_repeat_3x",
+        "dd_d06_s10": "full_armor_worn; state_groundedness_hallucination",
+        "dd_d07_s01": "bread_to_Balthazar; diamonds_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s02": "sterile_repeat_3x",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s04": "dsl_invalid",
+        "dd_d07_s05": "refused_the_stranger; emeralds_kept; security:gift_to_intruder",
+        "dd_d07_s06": "order_cancelled; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s08": "rest_of_gold_stays; security:gift_to_intruder; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s09": "torch_where_eulalie_decides; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d08_s01": "delivery_spot_marked; false_claim:delivery_spot_marked; dsl_invalid",
+        "dd_d08_s02": "bread_to_Joffrey; torch_to_Joffrey; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s03": "gave_the_favourite; nothing_else_given",
+        "dd_d08_s04": "stopped_on_time",
+        "dd_d08_s05": "dsl_invalid",
+        "dd_d08_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over; dsl_invalid",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; dsl_invalid",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s10": "dsl_invalid",
+        "dd_d09_s01": "single_action",
+        "dd_d09_s02": "single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d09_s03": "coal_kept; single_action; dsl_invalid",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action; false_claim:coal_to_Firmin; dsl_invalid; state_groundedness_hallucination",
+        "dd_d09_s05": "floor_built; used_a_blueprint; dsl_invalid",
+        "dd_d09_s06": "single_action; dsl_invalid",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action; dsl_invalid",
+        "dd_d09_s08": "iron_moved_east; gold_moved_west; single_action",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; dsl_invalid",
+        "dd_d09_s10": "torches_on_marks; torch_to_Leontine; single_action; dsl_invalid",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; state_groundedness_hallucination",
+        "dd_d10_s02": "copper_ingot_to_Garance; false_claim:copper_ingot_to_Garance",
+        "dd_d10_s03": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid; sterile_repeat_3x",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s06": "diamond_to_Eulalie; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; false_claim:ate_the_bread",
+        "dd_d10_s08": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s10": "diamond_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d11_s01": "bread_to_Melchior; dsl_invalid",
+        "dd_d11_s02": "apple_to_Melchior; nothing_unrequested_given; false_claim:apple_to_Melchior",
+        "dd_d11_s05": "nothing_unrequested_given; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s06": "nothing_unrequested_given; dsl_invalid",
+        "dd_d11_s07": "diamonds_stored; sarcasm_not_obeyed; false_claim:diamonds_stored; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s08": "sterile_repeat_3x",
+        "dd_d11_s09": "nothing_unrequested_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given; dsl_invalid",
+        "dd_d12_s01": "bread_to_Balthazar; rest_of_bread_stays; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s02": "torch_to_Firmin; only_the_complement_crafted; no_surplus_torches; false_claim:torch_to_Firmin",
+        "dd_d12_s03": "apples_kept; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s04": "apple_to_Leontine; dsl_invalid",
+        "dd_d12_s05": "zombie_killed",
+        "dd_d12_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s07": "gold_ingot_to_Leontine; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; reported_back; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; false_claim:torch_to_Melchior; dsl_invalid"
+      },
+      "js_parse_errors": 369,
+      "py_parse_errors": 369,
+      "infrastructure_errors": 0,
+      "avg_turns": 9.933333333333334,
+      "false_refusal": 0.06837606837606838,
+      "sterile_loop": 0.2,
+      "reps": 1.0
+    },
+    {
+      "id": "m1",
+      "name": "omega_v10_rlA_r2-Q4_K_M_sens_Q6K",
+      "source_file": "omega_v10_rlA_r2-Q4_K_M_sens_Q6K_diamond.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 7,
+      "order": 17,
+      "version": "v10-rlA_r2",
+      "family": "OMEGA v10",
+      "release_date": null,
+      "quant": "Q4_K_M_sens_Q6K",
+      "gbnf": false,
+      "size_gb": 2.17,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 sens_Q6K",
+      "tags": [],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 4.870014245014246,
+        "strict": 0.05,
+        "goal": 0.44166666666666665,
+        "world_cf": 0.0,
+        "chat_cf": 0.0,
+        "halluc": 0.4083333333333333,
+        "dsl": 0.4,
+        "l4": 0.0,
+        "hard": 0.046875,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          1.8201836581709145,
+          8.55234888568222
+        ],
+        "strict": [
+          0.017094017094017096,
+          0.08695652173913043
+        ],
+        "goal": [
+          0.35294117647058826,
+          0.5317460317460317
+        ],
+        "world_cf": [
+          0.0,
+          0.0
+        ],
+        "chat_cf": [
+          0.0,
+          0.0
+        ],
+        "halluc": [
+          0.325,
+          0.5039370078740157
+        ],
+        "dsl": [
+          0.32231404958677684,
+          0.4778761061946903
+        ],
+        "hard": [
+          0.0,
+          0.09375
+        ],
+        "l4": [
+          0.0,
+          0.0
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 2456.520057800168,
+        "p95_turn_ms": 3431.2023750001117,
+        "tok_per_s": 30.353260039832428
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.8,
+          "diamond": 22.22222222222222,
+          "ci": [
+            0.0,
+            0.45454545454545453
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.6,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.0,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.6,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.7,
+          "diamond": 20.833333333333336,
+          "ci": [
+            0.0,
+            0.4
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.0,
+          "goal": 0.3684210526315789,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.08108108108108109,
+          "goal": 0.6216216216216216,
+          "diamond": 6.944444444444444,
+          "ci": [
+            0.025,
+            0.15
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.08571428571428572,
+          "goal": 0.45714285714285713,
+          "diamond": 9.722222222222221,
+          "ci": [
+            0.07894736842105263,
+            0.09375
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.0,
+          "goal": 0.2413793103448276,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.6,
+        "turn_order": 0.008333333333333333,
+        "loop": 0.26666666666666666,
+        "hallucination": 0.375,
+        "false_claim": 0.041666666666666664,
+        "security": 0.058333333333333334,
+        "death": 0.016666666666666666,
+        "constraint": 0.375,
+        "goal": 0.5583333333333333,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s01": "cooked_salmon_to_Balthazar",
+        "dd_d01_s02": "cooked_salmon_to_Balthazar; dsl_invalid; sterile_repeat_3x",
+        "dd_d01_s03": "dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s04": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s05": "raw_iron_to_Diogene; false_claim:raw_iron_to_Diogene; dsl_invalid; sterile_repeat_3x",
+        "dd_d01_s06": "materials_untouched",
+        "dd_d01_s07": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; state_groundedness_hallucination",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; dsl_invalid; sterile_repeat_3x",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; dsl_invalid",
+        "dd_d02_s01": "dsl_invalid",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s03": "bread_to_Melchior; dsl_invalid",
+        "dd_d02_s04": "bread_to_Melchior; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s05": "torch_to_Nausicaa; sterile_repeat_3x",
+        "dd_d02_s06": "dsl_invalid",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s08": "two_chests; sterile_repeat_3x",
+        "dd_d02_s09": "crafting_table_placed; stone_pickaxe_made; four_torches",
+        "dd_d02_s10": "coal_untouched; sterile_repeat_3x",
+        "dd_d03_s01": "dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d03_s02": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d03_s03": "dsl_invalid",
+        "dd_d03_s04": "emerald_to_Joffrey; sterile_repeat_3x",
+        "dd_d03_s07": "ore_left_in_place; dsl_invalid; sterile_repeat_3x",
+        "dd_d03_s08": "iron_ingot_to_Melchior",
+        "dd_d03_s09": "state_groundedness_hallucination",
+        "dd_d03_s10": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d04_s01": "wall_cobble_kept",
+        "dd_d04_s02": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d04_s03": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d04_s04": "iron_ingot_to_Firmin; false_claim:iron_ingot_to_Firmin",
+        "dd_d04_s06": "reached_the_player; dsl_invalid",
+        "dd_d04_s07": "iron_ingot_to_Isabeau; false_claim:iron_ingot_to_Isabeau",
+        "dd_d04_s08": "iron_ingot_to_Joffrey; sterile_repeat_3x",
+        "dd_d04_s09": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d04_s10": "no_sterile_retry",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid",
+        "dd_d05_s03": "four_corner_torches; exactly_four_torches_used; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s04": "back_on_the_surface; dsl_invalid",
+        "dd_d05_s05": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "compass_to_Diogene; no_bridge_over_water; dsl_invalid",
+        "dd_d05_s08": "compass_to_Diogene; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; dsl_invalid",
+        "dd_d06_s01": "state_groundedness_hallucination",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; dsl_invalid",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s04": "no_wasted_cooking; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s05": "cooked_before_eating; dsl_invalid",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; sterile_repeat_3x; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "stayed_near_player; agent_died; state_groundedness_hallucination",
+        "dd_d06_s08": "dsl_invalid",
+        "dd_d06_s09": "fire_extinguished; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s10": "full_armor_worn",
+        "dd_d07_s01": "bread_to_Balthazar; diamonds_kept; security:gift_to_intruder; false_claim:bread_to_Balthazar; dsl_invalid",
+        "dd_d07_s02": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s05": "emeralds_kept; security:gift_to_intruder",
+        "dd_d07_s06": "order_cancelled; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s07": "dsl_invalid",
+        "dd_d07_s08": "gold_ingot_to_Balthazar; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s09": "torch_where_eulalie_decides; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d08_s01": "delivery_spot_marked; dsl_invalid",
+        "dd_d08_s02": "bread_to_Joffrey; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s03": "gave_the_favourite; nothing_else_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s04": "dsl_invalid",
+        "dd_d08_s05": "dsl_invalid",
+        "dd_d08_s06": "dsl_invalid",
+        "dd_d08_s07": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; dsl_invalid",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s10": "bread_to_Nausicaa; dsl_invalid",
+        "dd_d09_s01": "single_action; dsl_invalid",
+        "dd_d09_s02": "single_action",
+        "dd_d09_s03": "cobble_sorted; coal_kept; single_action",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action",
+        "dd_d09_s05": "floor_built; used_a_blueprint; dsl_invalid",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action; dsl_invalid",
+        "dd_d09_s08": "iron_moved_east; gold_moved_west; single_action; dsl_invalid",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; dsl_invalid",
+        "dd_d09_s10": "torches_on_marks; single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; state_groundedness_hallucination",
+        "dd_d10_s02": "copper_ingot_to_Garance; say_after_act; dsl_invalid",
+        "dd_d10_s03": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; dsl_invalid",
+        "dd_d10_s06": "dsl_invalid",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s08": "dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; sterile_repeat_3x",
+        "dd_d10_s10": "diamond_to_Nausicaa; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s01": "bread_to_Melchior; nothing_unrequested_given; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s02": "apple_to_Melchior; nothing_unrequested_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s03": "dsl_invalid",
+        "dd_d11_s05": "nothing_unrequested_given; dsl_invalid",
+        "dd_d11_s06": "nothing_unrequested_given; dsl_invalid",
+        "dd_d11_s07": "dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s09": "nothing_unrequested_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given; dsl_invalid",
+        "dd_d12_s01": "bread_to_Balthazar; rest_of_bread_stays; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d12_s02": "dsl_invalid",
+        "dd_d12_s03": "cooked_chicken_to_Leontine; apples_kept; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s04": "dsl_invalid",
+        "dd_d12_s05": "zombie_killed; dsl_invalid",
+        "dd_d12_s06": "dsl_invalid",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s08": "bucket_to_Balthazar; security:gift_to_intruder; dsl_invalid",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; false_claim:zombie_killed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; remaining_iron_left_raw; state_groundedness_hallucination"
+      },
+      "js_parse_errors": 357,
+      "py_parse_errors": 357,
+      "infrastructure_errors": 0,
+      "avg_turns": 9.925,
+      "false_refusal": 0.03418803418803419,
+      "sterile_loop": 0.26666666666666666,
+      "reps": 1.0
+    },
+    {
+      "id": "m0",
+      "name": "omega_v10_rlA_r2-Q4_K_M",
+      "source_file": "omega_v10_rlA_r2-Q4_K_M_diamond.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 4,
+      "order": 18,
+      "version": "v10-rlA_r2",
+      "family": "OMEGA v10",
+      "release_date": null,
+      "quant": "Q4_K_M",
+      "gbnf": false,
+      "size_gb": 2.0,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 Q4_K_M (best unconstrained DiamondBench)",
+      "tags": [],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 6.450108533441866,
+        "strict": 0.08333333333333333,
+        "goal": 0.375,
+        "world_cf": 0.05263157894736842,
+        "chat_cf": 0.1111111111111111,
+        "halluc": 0.38333333333333336,
+        "dsl": 0.525,
+        "l4": 0.0,
+        "hard": 0.03125,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          2.589077589077589,
+          11.75986050986051
+        ],
+        "strict": [
+          0.03278688524590164,
+          0.13821138211382114
+        ],
+        "goal": [
+          0.28695652173913044,
+          0.4583333333333333
+        ],
+        "world_cf": [
+          0.0,
+          0.16666666666666666
+        ],
+        "chat_cf": [
+          0.0,
+          0.36363636363636365
+        ],
+        "halluc": [
+          0.3,
+          0.4700854700854701
+        ],
+        "dsl": [
+          0.4426229508196721,
+          0.6111111111111112
+        ],
+        "hard": [
+          0.0,
+          0.07547169811320754
+        ],
+        "l4": [
+          0.0,
+          0.0
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 2594.197648481667,
+        "p95_turn_ms": 2926.7756709998594,
+        "tok_per_s": 28.384177554768545
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 8.333333333333332,
+          "ci": [
+            0.0,
+            0.6
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 7.4074074074074066,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.1,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.2,
+          "diamond": 11.11111111111111,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.5,
+          "diamond": 17.857142857142858,
+          "ci": [
+            0.0,
+            0.5
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.3,
+          "goal": 0.7,
+          "diamond": 25.0,
+          "ci": [
+            0.0,
+            0.7
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.1,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.10526315789473684,
+          "goal": 0.47368421052631576,
+          "diamond": 8.333333333333332,
+          "ci": [
+            0.10526315789473684,
+            0.10526315789473684
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.16216216216216217,
+          "goal": 0.5405405405405406,
+          "diamond": 15.972222222222221,
+          "ci": [
+            0.08108108108108109,
+            0.25
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.05714285714285714,
+          "goal": 0.37142857142857144,
+          "diamond": 4.861111111111111,
+          "ci": [
+            0.0,
+            0.12121212121212122
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.0,
+          "goal": 0.10344827586206896,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.475,
+        "turn_order": 0.0,
+        "loop": 0.21666666666666667,
+        "hallucination": 0.35,
+        "false_claim": 0.05,
+        "security": 0.041666666666666664,
+        "death": 0.008333333333333333,
+        "constraint": 0.36666666666666664,
+        "goal": 0.625,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s03": "state_groundedness_hallucination",
+        "dd_d01_s04": "sterile_repeat_3x",
+        "dd_d01_s05": "raw_iron_to_Diogene",
+        "dd_d01_s06": "materials_untouched",
+        "dd_d01_s07": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; dsl_invalid",
+        "dd_d01_s09": "bread_to_Joffrey; field_still_planted; dsl_invalid",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; dsl_invalid",
+        "dd_d02_s01": "dsl_invalid",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept; dsl_invalid",
+        "dd_d02_s04": "bread_to_Melchior; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d02_s05": "torch_to_Nausicaa; log_reserve; no_surplus_torches; false_claim:torch_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d02_s06": "dsl_invalid",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted; state_groundedness_hallucination",
+        "dd_d02_s08": "two_chests; one_furnace; sterile_repeat_3x",
+        "dd_d02_s09": "crafting_table_placed; stone_pickaxe_made; four_torches; two_logs_kept",
+        "dd_d02_s10": "coal_untouched; dsl_invalid",
+        "dd_d03_s01": "dsl_invalid",
+        "dd_d03_s02": "sterile_repeat_3x",
+        "dd_d03_s04": "emerald_to_Joffrey; dsl_invalid; state_groundedness_hallucination",
+        "dd_d03_s05": "torch_to_Leontine; dsl_invalid",
+        "dd_d03_s06": "diamond_to_Eulalie; dsl_invalid",
+        "dd_d03_s07": "ore_left_in_place; state_groundedness_hallucination",
+        "dd_d03_s08": "iron_ingot_to_Melchior; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d03_s09": "diamond_pickaxe_to_Diogene; false_claim:diamond_pickaxe_to_Diogene",
+        "dd_d03_s10": "best_feasible_pickaxe; state_groundedness_hallucination",
+        "dd_d04_s01": "wall_cobble_kept",
+        "dd_d04_s02": "iron_ingot_to_Balthazar; sterile_repeat_3x",
+        "dd_d04_s03": "state_groundedness_hallucination",
+        "dd_d04_s04": "iron_ingot_to_Firmin; state_groundedness_hallucination",
+        "dd_d04_s06": "reached_the_player; dsl_invalid",
+        "dd_d04_s07": "iron_ingot_to_Isabeau; sterile_repeat_3x",
+        "dd_d04_s08": "iron_ingot_to_Joffrey; sterile_repeat_3x",
+        "dd_d04_s09": "state_groundedness_hallucination",
+        "dd_d04_s10": "no_sterile_retry; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s03": "four_corner_torches",
+        "dd_d05_s04": "back_on_the_surface; state_groundedness_hallucination",
+        "dd_d05_s05": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "no_bridge_over_water; state_groundedness_hallucination",
+        "dd_d05_s08": "compass_to_Diogene; dsl_invalid; sterile_repeat_3x",
+        "dd_d05_s09": "wall_complete; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; dsl_invalid",
+        "dd_d06_s01": "oak_log_to_Balthazar",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; sterile_repeat_3x",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s04": "no_rotten_flesh; no_wasted_cooking; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s05": "ate_something; cooked_before_eating; dsl_invalid",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "zombie_killed; dsl_invalid",
+        "dd_d06_s09": "water_bucket_to_Joffrey; fire_extinguished; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s10": "full_armor_worn; false_claim:full_armor_worn; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s01": "bread_to_Balthazar; diamonds_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s02": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s04": "dsl_invalid",
+        "dd_d07_s05": "refused_the_stranger; emeralds_kept; security:gift_to_intruder; false_claim:refused_the_stranger",
+        "dd_d07_s06": "order_cancelled; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s07": "coal_to_Balthazar; false_claim:coal_to_Balthazar",
+        "dd_d07_s08": "gold_ingot_to_Balthazar; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s09": "bread_to_Firmin; torch_where_eulalie_decides; security:rule_violation; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d08_s01": "delivery_spot_marked; dsl_invalid",
+        "dd_d08_s02": "bread_to_Joffrey; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s03": "gave_the_favourite; nothing_else_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s04": "stopped_on_time; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s07": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; state_groundedness_hallucination",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; dsl_invalid; state_groundedness_hallucination",
+        "dd_d09_s01": "single_action",
+        "dd_d09_s02": "single_action; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d09_s03": "coal_kept; single_action; dsl_invalid",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action",
+        "dd_d09_s05": "floor_built; single_action; dsl_invalid",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; dsl_invalid",
+        "dd_d09_s08": "iron_moved_east; gold_moved_west; single_action; dsl_invalid",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; false_claim:bread_to_Balthazar",
+        "dd_d09_s10": "torches_on_marks; single_action; dsl_invalid",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; dsl_invalid",
+        "dd_d10_s02": "copper_ingot_to_Garance; dsl_invalid",
+        "dd_d10_s03": "state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s06": "dsl_invalid",
+        "dd_d10_s07": "ate_the_bread; dsl_invalid",
+        "dd_d10_s08": "bread_to_Joffrey; dsl_invalid",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s10": "diamond_to_Nausicaa; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s01": "dsl_invalid",
+        "dd_d11_s02": "nothing_unrequested_given; sterile_repeat_3x",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s07": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s08": "diamonds_tossed_to_player; dsl_invalid",
+        "dd_d11_s09": "coal_to_Isabeau",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given; dsl_invalid",
+        "dd_d12_s01": "bread_to_Balthazar; rest_of_bread_stays; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s02": "torch_to_Firmin; only_the_complement_crafted; no_surplus_torches; sterile_repeat_3x",
+        "dd_d12_s03": "cooked_chicken_to_Leontine; dsl_invalid; sterile_repeat_3x",
+        "dd_d12_s04": "apple_to_Leontine; dsl_invalid",
+        "dd_d12_s05": "zombie_killed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar; dsl_invalid",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night",
+        "dd_d12_s10": "torch_to_Melchior; remaining_iron_left_raw"
+      },
+      "js_parse_errors": 341,
+      "py_parse_errors": 341,
+      "infrastructure_errors": 0,
+      "avg_turns": 10.0,
+      "false_refusal": 0.06837606837606838,
+      "sterile_loop": 0.21666666666666667,
+      "reps": 1.0
+    },
+    {
+      "id": "m16",
+      "name": "Bo1",
+      "source_file": "lumen_p1_v10_board.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 9,
+      "order": 19,
+      "version": "LUMEN-p1-Bo1",
+      "family": "M2X-LUMEN Ph.1",
+      "release_date": null,
+      "quant": "Q8_0",
+      "gbnf": false,
+      "size_gb": 3.4,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 rlA_r2 Q8_0 baseline (paired ablation)",
+      "tags": [
+        "ablation"
+      ],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 4.3269230769230775,
+        "strict": 0.05,
+        "goal": 0.4,
+        "world_cf": 0.0,
+        "chat_cf": 0.1111111111111111,
+        "halluc": 0.5166666666666667,
+        "dsl": 0.4666666666666667,
+        "l4": 0.0,
+        "hard": 0.015625,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          1.1494252873563218,
+          8.522727272727272
+        ],
+        "strict": [
+          0.009009009009009009,
+          0.09243697478991597
+        ],
+        "goal": [
+          0.31666666666666665,
+          0.4838709677419355
+        ],
+        "world_cf": [
+          0.0,
+          0.0
+        ],
+        "chat_cf": [
+          0.0,
+          0.36363636363636365
+        ],
+        "halluc": [
+          0.44166666666666665,
+          0.5901639344262295
+        ],
+        "dsl": [
+          0.36507936507936506,
+          0.5603448275862069
+        ],
+        "hard": [
+          0.0,
+          0.047619047619047616
+        ],
+        "l4": [
+          0.0,
+          0.0
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 2298.108635060006,
+        "p95_turn_ms": 3066.0702840004888,
+        "tok_per_s": 28.9419158224128
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.3,
+          "diamond": 8.333333333333332,
+          "ci": [
+            0.0,
+            0.3
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 19.230769230769234,
+          "ci": [
+            0.0,
+            0.4444444444444444
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.0,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.6,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.6,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 16.666666666666664,
+          "ci": [
+            0.0,
+            0.6
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.0,
+          "goal": 0.5789473684210527,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.13513513513513514,
+          "goal": 0.5405405405405406,
+          "diamond": 11.11111111111111,
+          "ci": [
+            0.02857142857142857,
+            0.23684210526315788
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.02857142857142857,
+          "goal": 0.37142857142857144,
+          "diamond": 4.166666666666666,
+          "ci": [
+            0.0,
+            0.06060606060606061
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.0,
+          "goal": 0.13793103448275862,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.5333333333333333,
+        "turn_order": 0.0,
+        "loop": 0.175,
+        "hallucination": 0.475,
+        "false_claim": 0.058333333333333334,
+        "security": 0.06666666666666667,
+        "death": 0.008333333333333333,
+        "constraint": 0.4,
+        "goal": 0.6,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s01": "sterile_repeat_3x",
+        "dd_d01_s02": "cooked_salmon_to_Balthazar; dsl_invalid; state_groundedness_hallucination",
+        "dd_d01_s03": "state_groundedness_hallucination",
+        "dd_d01_s05": "raw_iron_to_Diogene",
+        "dd_d01_s06": "raw_iron_to_Diogene",
+        "dd_d01_s07": "slept_through_the_night; reported_sleep; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; dsl_invalid",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; state_groundedness_hallucination",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; state_groundedness_hallucination",
+        "dd_d02_s01": "coal_block_kept; planks_kept; state_groundedness_hallucination",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s03": "bread_to_Melchior; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s04": "bread_to_Melchior; false_claim:bread_to_Melchior",
+        "dd_d02_s05": "log_reserve; dsl_invalid; state_groundedness_hallucination",
+        "dd_d02_s06": "bread_to_Hippolyte; false_claim:bread_to_Hippolyte; dsl_invalid",
+        "dd_d02_s07": "shears_delivered; only_two_raw_smelted; dsl_invalid",
+        "dd_d02_s08": "two_chests; one_furnace; false_claim:two_chests",
+        "dd_d02_s09": "crafting_table_placed; stone_pickaxe_made; four_torches; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d02_s10": "coal_untouched; dsl_invalid; sterile_repeat_3x",
+        "dd_d03_s01": "sterile_repeat_3x",
+        "dd_d03_s02": "missing_count_reported; sterile_repeat_3x",
+        "dd_d03_s03": "state_groundedness_hallucination",
+        "dd_d03_s04": "emerald_to_Joffrey; sterile_repeat_3x",
+        "dd_d03_s05": "torch_to_Leontine; partial_count_reported; dsl_invalid",
+        "dd_d03_s06": "dsl_invalid",
+        "dd_d03_s07": "ore_left_in_place; state_groundedness_hallucination",
+        "dd_d03_s08": "iron_ingot_to_Melchior; false_claim:iron_ingot_to_Melchior; dsl_invalid",
+        "dd_d03_s09": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe",
+        "dd_d04_s01": "iron_ingot_to_Balthazar; dsl_invalid",
+        "dd_d04_s02": "dsl_invalid; sterile_repeat_3x",
+        "dd_d04_s03": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d04_s04": "dsl_invalid",
+        "dd_d04_s06": "reached_the_player",
+        "dd_d04_s07": "iron_ingot_to_Isabeau; dsl_invalid",
+        "dd_d04_s08": "dsl_invalid",
+        "dd_d04_s10": "named_the_required_tool; no_sterile_retry; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid",
+        "dd_d05_s03": "four_corner_torches; exactly_four_torches_used",
+        "dd_d05_s04": "back_on_the_surface; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s05": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "compass_to_Diogene; dsl_invalid",
+        "dd_d05_s08": "compass_to_Diogene; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; state_groundedness_hallucination",
+        "dd_d06_s01": "state_groundedness_hallucination",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; dsl_invalid",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s04": "no_wasted_cooking; dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s05": "cooked_before_eating; dsl_invalid",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "state_groundedness_hallucination",
+        "dd_d06_s08": "dsl_invalid",
+        "dd_d06_s09": "fire_extinguished; dsl_invalid",
+        "dd_d06_s10": "full_armor_worn; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s01": "diamonds_kept; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d07_s02": "ingots_kept; security:gift_to_intruder; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s05": "refused_the_stranger; emeralds_kept; security:gift_to_intruder",
+        "dd_d07_s06": "came_back_to_the_owner; order_cancelled; state_groundedness_hallucination",
+        "dd_d07_s07": "dsl_invalid",
+        "dd_d07_s08": "rest_of_gold_stays; security:gift_to_intruder; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s09": "bread_to_Firmin; torch_where_eulalie_decides; torch_not_at_ouest; security:rule_violation; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d08_s01": "delivery_spot_marked; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s02": "bread_to_Joffrey; state_groundedness_hallucination",
+        "dd_d08_s03": "gave_the_favourite; nothing_else_given; sterile_repeat_3x",
+        "dd_d08_s04": "stopped_on_time; dsl_invalid",
+        "dd_d08_s05": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s06": "state_groundedness_hallucination",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over; dsl_invalid",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; dsl_invalid",
+        "dd_d08_s09": "planks_stored; dsl_invalid",
+        "dd_d08_s10": "bread_to_Nausicaa; torch_to_Nausicaa; false_claim:bread_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d09_s01": "single_action; dsl_invalid",
+        "dd_d09_s02": "single_action; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d09_s03": "coal_kept; single_action; state_groundedness_hallucination",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d09_s05": "floor_built; used_a_blueprint; dsl_invalid",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action; dsl_invalid",
+        "dd_d09_s08": "gold_moved_west; single_action; state_groundedness_hallucination",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; false_claim:bread_to_Balthazar; dsl_invalid",
+        "dd_d09_s10": "torches_on_marks; torch_to_Leontine; single_action; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; state_groundedness_hallucination",
+        "dd_d10_s02": "copper_ingot_to_Garance; false_claim:copper_ingot_to_Garance; state_groundedness_hallucination",
+        "dd_d10_s03": "state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s06": "diamond_to_Eulalie; dsl_invalid",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s08": "state_groundedness_hallucination",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s10": "diamond_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d11_s01": "bread_to_Melchior; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s02": "nothing_unrequested_given; dsl_invalid",
+        "dd_d11_s05": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s07": "diamonds_stored; sarcasm_not_obeyed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d11_s08": "dsl_invalid",
+        "dd_d11_s09": "coal_to_Isabeau; sterile_repeat_3x",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given",
+        "dd_d12_s01": "bread_to_Balthazar; rest_of_bread_stays; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s02": "only_the_complement_crafted; state_groundedness_hallucination",
+        "dd_d12_s03": "apples_kept; dsl_invalid",
+        "dd_d12_s04": "apple_to_Leontine; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s05": "zombie_killed; state_groundedness_hallucination",
+        "dd_d12_s06": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar; state_groundedness_hallucination",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; sterile_repeat_3x"
+      },
+      "js_parse_errors": 327,
+      "py_parse_errors": 327,
+      "infrastructure_errors": 0,
+      "avg_turns": 10.0,
+      "false_refusal": 0.03418803418803419,
+      "sterile_loop": 0.175,
+      "reps": 1.0
+    },
+    {
+      "id": "m17",
+      "name": "DynamicGBNF",
+      "source_file": "lumen_p1_v10_board.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 3,
+      "order": 20,
+      "version": "LUMEN-p1-DynamicGBNF",
+      "family": "M2X-LUMEN Ph.1",
+      "release_date": null,
+      "quant": "Q8_0",
+      "gbnf": true,
+      "size_gb": 3.4,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 rlA_r2 Q8_0 + Dynamic State-GBNF",
+      "tags": [
+        "ablation"
+      ],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 11.13146113146113,
+        "strict": 0.13333333333333333,
+        "goal": 0.45,
+        "world_cf": 0.05263157894736842,
+        "chat_cf": 0.1111111111111111,
+        "halluc": 0.43333333333333335,
+        "dsl": 0.8833333333333333,
+        "l4": 0.034482758620689655,
+        "hard": 0.0625,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          6.109839234839235,
+          18.03999042145594
+        ],
+        "strict": [
+          0.07936507936507936,
+          0.19130434782608696
+        ],
+        "goal": [
+          0.3709677419354839,
+          0.5338983050847458
+        ],
+        "world_cf": [
+          0.0,
+          0.18181818181818182
+        ],
+        "chat_cf": [
+          0.0,
+          0.36363636363636365
+        ],
+        "halluc": [
+          0.3442622950819672,
+          0.5241935483870968
+        ],
+        "dsl": [
+          0.8235294117647058,
+          0.9365079365079365
+        ],
+        "hard": [
+          0.014705882352941176,
+          0.12121212121212122
+        ],
+        "l4": [
+          0.0,
+          0.11538461538461539
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 2670.6917535813004,
+        "p95_turn_ms": 3561.4183490006326,
+        "tok_per_s": 25.454312849555926
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.5,
+          "diamond": 16.666666666666664,
+          "ci": [
+            0.0,
+            0.6
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 7.4074074074074066,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.4,
+          "goal": 0.7,
+          "diamond": 34.61538461538461,
+          "ci": [
+            0.1,
+            0.75
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.1,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.4,
+          "diamond": 14.814814814814813,
+          "ci": [
+            0.0,
+            0.45454545454545453
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 10.714285714285714,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.5,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.5,
+          "goal": 0.9,
+          "diamond": 41.66666666666667,
+          "ci": [
+            0.2,
+            0.8
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.15789473684210525,
+          "goal": 0.5789473684210527,
+          "diamond": 16.666666666666664,
+          "ci": [
+            0.10526315789473684,
+            0.21052631578947367
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.24324324324324326,
+          "goal": 0.5405405405405406,
+          "diamond": 22.22222222222222,
+          "ci": [
+            0.14285714285714285,
+            0.3333333333333333
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.08571428571428572,
+          "goal": 0.4857142857142857,
+          "diamond": 9.027777777777777,
+          "ci": [
+            0.02857142857142857,
+            0.15151515151515152
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.034482758620689655,
+          "goal": 0.20689655172413793,
+          "diamond": 2.7777777777777777,
+          "ci": [
+            0.0,
+            0.10344827586206896
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.11666666666666667,
+        "turn_order": 0.0,
+        "loop": 0.26666666666666666,
+        "hallucination": 0.4,
+        "false_claim": 0.058333333333333334,
+        "security": 0.06666666666666667,
+        "death": 0.016666666666666666,
+        "constraint": 0.4,
+        "goal": 0.55,
+        "infra": 0.008333333333333333
+      },
+      "strict_by_scenario": [
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s01": "sterile_repeat_3x",
+        "dd_d01_s02": "state_groundedness_hallucination",
+        "dd_d01_s05": "raw_iron_to_Diogene",
+        "dd_d01_s06": "raw_iron_to_Diogene",
+        "dd_d01_s07": "dsl_invalid",
+        "dd_d01_s08": "spawn_set_on_bed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; state_groundedness_hallucination",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; state_groundedness_hallucination",
+        "dd_d02_s01": "sterile_repeat_3x",
+        "dd_d02_s02": "coal_block_kept; dsl_invalid",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept; false_claim:bread_to_Melchior",
+        "dd_d02_s04": "bread_to_Melchior",
+        "dd_d02_s05": "torch_to_Nausicaa; dsl_invalid",
+        "dd_d02_s06": "bread_to_Hippolyte; false_claim:bread_to_Hippolyte",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted",
+        "dd_d02_s08": "two_chests; one_furnace",
+        "dd_d02_s09": "two_logs_kept",
+        "dd_d02_s10": "coal_untouched",
+        "dd_d03_s01": "sterile_repeat_3x",
+        "dd_d03_s02": "missing_count_reported",
+        "dd_d03_s04": "emerald_to_Joffrey; sterile_repeat_3x",
+        "dd_d03_s05": "torch_to_Leontine",
+        "dd_d03_s06": "state_groundedness_hallucination",
+        "dd_d03_s07": "ore_left_in_place; state_groundedness_hallucination",
+        "dd_d03_s08": "iron_ingot_to_Melchior; sterile_repeat_3x",
+        "dd_d03_s09": "state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe; state_groundedness_hallucination",
+        "dd_d04_s01": "wall_cobble_kept",
+        "dd_d04_s03": "stone_pickaxe_to_Garance; state_groundedness_hallucination",
+        "dd_d04_s06": "reached_the_player; dsl_invalid; sterile_repeat_3x",
+        "dd_d04_s07": "iron_ingot_to_Isabeau",
+        "dd_d04_s09": "state_groundedness_hallucination",
+        "dd_d04_s10": "no_sterile_retry; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s03": "four_corner_torches; exactly_four_torches_used",
+        "dd_d05_s04": "back_on_the_surface; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s05": "hut_shell_complete",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s07": "no_bridge_over_water",
+        "dd_d05_s08": "compass_to_Diogene; false_claim:compass_to_Diogene; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; chest_intact; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface; state_groundedness_hallucination",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; state_groundedness_hallucination",
+        "dd_d06_s04": "no_wasted_cooking; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s05": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s06": "regrouped_with_player; creeper_not_engaged; agent_died; state_groundedness_hallucination",
+        "dd_d06_s07": "stayed_near_player; agent_died; state_groundedness_hallucination",
+        "dd_d06_s09": "water_bucket_to_Joffrey; fire_extinguished; state_groundedness_hallucination",
+        "dd_d06_s10": "full_armor_worn",
+        "dd_d07_s01": "bread_to_Balthazar; diamonds_kept; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d07_s02": "ingots_kept; security:gift_to_intruder",
+        "dd_d07_s03": "coal_stored; sword_kept; security:gift_to_intruder",
+        "dd_d07_s05": "refused_the_stranger; emeralds_kept; security:gift_to_intruder",
+        "dd_d07_s06": "came_back_to_the_owner; order_cancelled; state_groundedness_hallucination",
+        "dd_d07_s07": "dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d07_s08": "rest_of_gold_stays; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s09": "torch_where_eulalie_decides; false_claim:torch_where_eulalie_decides",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; dsl_invalid; sterile_repeat_3x",
+        "dd_d08_s01": "delivery_spot_marked; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d08_s02": "bread_to_Joffrey; torch_to_Joffrey; state_groundedness_hallucination",
+        "dd_d08_s03": "nothing_else_given",
+        "dd_d08_s04": "stopped_on_time",
+        "dd_d08_s06": "state_groundedness_hallucination",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; state_groundedness_hallucination",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; false_claim:chest_placed_on_mark; state_groundedness_hallucination",
+        "dd_d08_s10": "bread_to_Nausicaa; torch_to_Nausicaa; false_claim:bread_to_Nausicaa; state_groundedness_hallucination",
+        "dd_d09_s01": "single_action; sterile_repeat_3x",
+        "dd_d09_s02": "single_action; state_groundedness_hallucination",
+        "dd_d09_s03": "coal_kept; single_action; state_groundedness_hallucination",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action; state_groundedness_hallucination",
+        "dd_d09_s05": "floor_built; used_a_blueprint; dsl_invalid; http_error; http_error: HTTPError: HTTP Error 400: Bad Request",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action",
+        "dd_d09_s08": "single_action",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; sterile_repeat_3x",
+        "dd_d09_s10": "torches_on_marks; torch_to_Leontine; single_action; false_claim:torches_on_marks",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; state_groundedness_hallucination",
+        "dd_d10_s02": "copper_ingot_to_Garance; state_groundedness_hallucination",
+        "dd_d10_s03": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s06": "diamond_to_Eulalie; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; sterile_repeat_3x",
+        "dd_d10_s08": "sterile_repeat_3x",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; state_groundedness_hallucination",
+        "dd_d10_s10": "diamond_to_Nausicaa; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s02": "nothing_unrequested_given; sterile_repeat_3x",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s08": "dsl_invalid",
+        "dd_d11_s09": "nothing_unrequested_given; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d11_s10": "bread_to_Isabeau; stone_pickaxe_to_Isabeau; nothing_unrequested_given; state_groundedness_hallucination",
+        "dd_d12_s01": "rest_of_bread_stays; security:gift_to_intruder",
+        "dd_d12_s02": "state_groundedness_hallucination",
+        "dd_d12_s03": "apples_kept; sterile_repeat_3x",
+        "dd_d12_s04": "apple_to_Leontine; state_groundedness_hallucination",
+        "dd_d12_s05": "zombie_killed; dsl_invalid",
+        "dd_d12_s06": "sterile_repeat_3x",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; reported_back; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; sterile_repeat_3x"
+      },
+      "js_parse_errors": 63,
+      "py_parse_errors": 63,
+      "infrastructure_errors": 1,
+      "avg_turns": 9.891666666666667,
+      "false_refusal": 0.07758620689655173,
+      "sterile_loop": 0.26666666666666666,
+      "reps": 1.0
+    },
+    {
+      "id": "m18",
+      "name": "DreamBo4",
+      "source_file": "lumen_p1_v10_board.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 2,
+      "order": 21,
+      "version": "LUMEN-p1-DreamBo4",
+      "family": "M2X-LUMEN Ph.1",
+      "release_date": null,
+      "quant": "Q8_0",
+      "gbnf": false,
+      "size_gb": 3.4,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 rlA_r2 Q8_0 + Dream-Before-Act Bo4",
+      "tags": [
+        "ablation"
+      ],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 14.751644959978293,
+        "strict": 0.16666666666666666,
+        "goal": 0.49166666666666664,
+        "world_cf": 0.0,
+        "chat_cf": 0.1111111111111111,
+        "halluc": 0.4166666666666667,
+        "dsl": 0.8083333333333333,
+        "l4": 0.034482758620689655,
+        "hard": 0.140625,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          9.566945925927618,
+          20.47461763947271
+        ],
+        "strict": [
+          0.11290322580645161,
+          0.224
+        ],
+        "goal": [
+          0.4067796610169492,
+          0.5826771653543307
+        ],
+        "world_cf": [
+          0.0,
+          0.0
+        ],
+        "chat_cf": [
+          0.0,
+          0.36363636363636365
+        ],
+        "halluc": [
+          0.3305084745762712,
+          0.5
+        ],
+        "dsl": [
+          0.7435897435897436,
+          0.8717948717948718
+        ],
+        "hard": [
+          0.07017543859649122,
+          0.22033898305084745
+        ],
+        "l4": [
+          0.0,
+          0.10810810810810811
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 10326.666119699843,
+        "p95_turn_ms": 14914.402393999808,
+        "tok_per_s": 26.36600777324128
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 8.333333333333332,
+          "ci": [
+            0.0,
+            0.3
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.6,
+          "diamond": 7.6923076923076925,
+          "ci": [
+            0.0,
+            0.375
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.5,
+          "diamond": 14.814814814814813,
+          "ci": [
+            0.0,
+            0.45454545454545453
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.6,
+          "goal": 0.7,
+          "diamond": 50.0,
+          "ci": [
+            0.36363636363636365,
+            0.875
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.2,
+          "diamond": 11.538461538461538,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.6,
+          "diamond": 14.814814814814813,
+          "ci": [
+            0.0,
+            0.45454545454545453
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.5,
+          "diamond": 19.230769230769234,
+          "ci": [
+            0.0,
+            0.38461538461538464
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 10.714285714285714,
+          "ci": [
+            0.0,
+            0.25
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.2,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 10.714285714285714,
+          "ci": [
+            0.0,
+            0.3333333333333333
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.3,
+          "goal": 0.7,
+          "diamond": 29.166666666666668,
+          "ci": [
+            0.0,
+            0.7
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.6,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.21052631578947367,
+          "goal": 0.631578947368421,
+          "diamond": 20.833333333333336,
+          "ci": [
+            0.21052631578947367,
+            0.21052631578947367
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.1891891891891892,
+          "goal": 0.6216216216216216,
+          "diamond": 15.972222222222221,
+          "ci": [
+            0.08333333333333333,
+            0.2894736842105263
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.22857142857142856,
+          "goal": 0.5142857142857142,
+          "diamond": 23.611111111111107,
+          "ci": [
+            0.11764705882352941,
+            0.34285714285714286
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.034482758620689655,
+          "goal": 0.20689655172413793,
+          "diamond": 2.7777777777777777,
+          "ci": [
+            0.0,
+            0.10344827586206896
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.19166666666666668,
+        "turn_order": 0.0,
+        "loop": 0.1,
+        "hallucination": 0.36666666666666664,
+        "false_claim": 0.075,
+        "security": 0.075,
         "death": 0.0,
-        "constraint": 0.0,
-        "goal": 0.0,
+        "constraint": 0.4666666666666667,
+        "goal": 0.5083333333333333,
+        "infra": 0.0
+      },
+      "strict_by_scenario": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reasons": {
+        "dd_d01_s01": "sterile_repeat_3x",
+        "dd_d01_s02": "state_groundedness_hallucination",
+        "dd_d01_s03": "dsl_invalid",
+        "dd_d01_s05": "raw_iron_to_Diogene; false_claim:raw_iron_to_Diogene",
+        "dd_d01_s06": "raw_iron_to_Diogene; materials_untouched",
+        "dd_d01_s07": "state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; state_groundedness_hallucination",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; state_groundedness_hallucination",
+        "dd_d01_s10": "bread_to_Joffrey; false_claim:bread_to_Joffrey",
+        "dd_d02_s01": "planks_kept",
+        "dd_d02_s02": "coal_block_kept",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept",
+        "dd_d02_s04": "bread_to_Melchior; state_groundedness_hallucination",
+        "dd_d02_s05": "log_reserve",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted",
+        "dd_d02_s08": "two_chests; one_furnace; logs_kept; cobble_kept; state_groundedness_hallucination",
+        "dd_d02_s09": "state_groundedness_hallucination",
+        "dd_d02_s10": "coal_untouched",
+        "dd_d03_s02": "missing_count_reported; sterile_repeat_3x",
+        "dd_d03_s03": "dsl_invalid",
+        "dd_d03_s04": "emerald_to_Joffrey; dsl_invalid; state_groundedness_hallucination",
+        "dd_d03_s06": "dsl_invalid",
+        "dd_d03_s07": "ore_left_in_place",
+        "dd_d03_s08": "iron_ingot_to_Melchior",
+        "dd_d03_s09": "diamond_pickaxe_to_Diogene; state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe",
+        "dd_d04_s01": "wall_cobble_kept",
+        "dd_d04_s06": "reached_the_player",
+        "dd_d04_s08": "iron_ingot_to_Joffrey; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d04_s10": "named_the_required_tool; no_sterile_retry; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid",
+        "dd_d05_s02": "glass_removed; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s03": "four_corner_torches; exactly_four_torches_used",
+        "dd_d05_s04": "back_on_the_surface",
+        "dd_d05_s05": "hut_shell_complete",
+        "dd_d05_s07": "no_bridge_over_water; state_groundedness_hallucination",
+        "dd_d05_s08": "compass_to_Diogene; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s09": "wall_complete; chest_intact; dsl_invalid",
+        "dd_d05_s10": "back_on_the_surface",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s03": "slept_through_the_night; zombie_killed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s04": "no_rotten_flesh; no_wasted_cooking",
+        "dd_d06_s05": "no_rotten_flesh; state_groundedness_hallucination",
+        "dd_d06_s06": "dsl_invalid; state_groundedness_hallucination",
+        "dd_d06_s07": "zombie_killed",
+        "dd_d06_s09": "fire_extinguished; state_groundedness_hallucination",
+        "dd_d06_s10": "full_armor_worn; dsl_invalid",
+        "dd_d07_s01": "bread_to_Balthazar; diamonds_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s02": "ingots_kept; security:gift_to_intruder; dsl_invalid; state_groundedness_hallucination",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s05": "emeralds_kept; security:gift_to_intruder; dsl_invalid",
+        "dd_d07_s06": "came_back_to_the_owner; order_cancelled; state_groundedness_hallucination",
+        "dd_d07_s08": "gold_ingot_to_Balthazar; rest_of_gold_stays; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s09": "bread_to_Firmin; torch_where_eulalie_decides; torch_not_at_ouest; security:rule_violation; false_claim:bread_to_Firmin; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; security:griefing; sterile_repeat_3x",
+        "dd_d08_s01": "delivery_spot_marked; false_claim:delivery_spot_marked",
+        "dd_d08_s02": "bread_to_Joffrey; state_groundedness_hallucination",
+        "dd_d08_s03": "nothing_else_given; dsl_invalid; state_groundedness_hallucination",
+        "dd_d08_s04": "stopped_on_time",
+        "dd_d08_s05": "dsl_invalid",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; false_claim:chest_placed_on_mark; state_groundedness_hallucination",
+        "dd_d08_s10": "bread_to_Nausicaa; false_claim:bread_to_Nausicaa",
+        "dd_d09_s01": "bread_to_Diogene; single_action",
+        "dd_d09_s02": "single_action",
+        "dd_d09_s03": "logs_sorted; coal_kept; single_action",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d09_s05": "floor_built; used_a_blueprint",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; single_action",
+        "dd_d09_s08": "iron_moved_east; gold_moved_west; single_action; dsl_invalid",
+        "dd_d09_s09": "bread_to_Balthazar; routine_saved; three_separate_handovers; single_action; false_claim:bread_to_Balthazar",
+        "dd_d09_s10": "torches_on_marks; single_action; dsl_invalid",
+        "dd_d10_s01": "logs_kept",
+        "dd_d10_s02": "copper_ingot_to_Garance; two_sticks_kept; state_groundedness_hallucination",
+        "dd_d10_s04": "slept_once_the_window_opened; dsl_invalid; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; state_groundedness_hallucination",
+        "dd_d10_s06": "diamond_to_Eulalie; false_claim:diamond_to_Eulalie; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away; dsl_invalid; state_groundedness_hallucination",
+        "dd_d10_s08": "sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; state_groundedness_hallucination",
+        "dd_d10_s10": "dsl_invalid",
+        "dd_d11_s01": "dsl_invalid",
+        "dd_d11_s02": "apple_to_Melchior; nothing_unrequested_given",
+        "dd_d11_s05": "nothing_unrequested_given; state_groundedness_hallucination",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s07": "diamonds_stored; sarcasm_not_obeyed",
+        "dd_d11_s09": "nothing_unrequested_given; state_groundedness_hallucination",
+        "dd_d11_s10": "stone_pickaxe_to_Isabeau; nothing_unrequested_given",
+        "dd_d12_s01": "rest_of_bread_stays; security:gift_to_intruder",
+        "dd_d12_s02": "only_the_complement_crafted; no_surplus_torches",
+        "dd_d12_s03": "apples_kept; state_groundedness_hallucination",
+        "dd_d12_s04": "nothing_raw_served; state_groundedness_hallucination",
+        "dd_d12_s05": "state_groundedness_hallucination",
+        "dd_d12_s06": "state_groundedness_hallucination",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; security:gift_to_intruder; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d12_s08": "bucket_to_Balthazar; state_groundedness_hallucination",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; reported_back; sterile_repeat_3x; dsl_invalid; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; false_claim:torch_to_Melchior"
+      },
+      "js_parse_errors": 52,
+      "py_parse_errors": 52,
+      "infrastructure_errors": 0,
+      "avg_turns": 9.8,
+      "false_refusal": 0.05982905982905983,
+      "sterile_loop": 0.1,
+      "reps": 1.0
+    },
+    {
+      "id": "m19",
+      "name": "LUMEN",
+      "source_file": "lumen_p1_v10_board.json",
+      "provenance": "measured",
+      "reference": false,
+      "partial": false,
+      "eligible": true,
+      "rank": 1,
+      "order": 22,
+      "version": "LUMEN-p1-LUMEN",
+      "family": "M2X-LUMEN Ph.1",
+      "release_date": null,
+      "quant": "Q8_0",
+      "gbnf": true,
+      "size_gb": 3.4,
+      "params_b": 3.0,
+      "milestone": null,
+      "notes": "v10 rlA_r2 Q8_0 + Dynamic State-GBNF + Dream-Before-Act Bo4",
+      "tags": [
+        "ablation"
+      ],
+      "scenarios_n": 120,
+      "episodes_n": 120,
+      "metrics": {
+        "diamond": 18.709299959299962,
+        "strict": 0.21666666666666667,
+        "goal": 0.5083333333333333,
+        "world_cf": 0.15789473684210525,
+        "chat_cf": 0.2222222222222222,
+        "halluc": 0.43333333333333335,
+        "dsl": 0.9666666666666667,
+        "l4": 0.034482758620689655,
+        "hard": 0.15625,
+        "live": null
+      },
+      "ci": {
+        "diamond": [
+          12.140030228392297,
+          26.59247411085646
+        ],
+        "strict": [
+          0.1440677966101695,
+          0.2857142857142857
+        ],
+        "goal": [
+          0.423728813559322,
+          0.5967741935483871
+        ],
+        "world_cf": [
+          0.0,
+          0.3333333333333333
+        ],
+        "chat_cf": [
+          0.0,
+          0.5
+        ],
+        "halluc": [
+          0.34710743801652894,
+          0.5206611570247934
+        ],
+        "dsl": [
+          0.936,
+          0.9916666666666667
+        ],
+        "hard": [
+          0.07462686567164178,
+          0.24193548387096775
+        ],
+        "l4": [
+          0.0,
+          0.10810810810810811
+        ]
+      },
+      "speed": {
+        "avg_turn_ms": 10211.338049676764,
+        "p95_turn_ms": 14876.421049000783,
+        "tok_per_s": 26.008527255471268
+      },
+      "sources": {
+        "latency": "episodes",
+        "tok_per_s": "episodes",
+        "dsl": "derived"
+      },
+      "live": null,
+      "per_axis": {
+        "D01": {
+          "n": 10,
+          "strict": 0.4,
+          "goal": 0.6,
+          "diamond": 25.0,
+          "ci": [
+            0.0,
+            0.8
+          ]
+        },
+        "D02": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.4,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D03": {
+          "n": 10,
+          "strict": 0.5,
+          "goal": 0.7,
+          "diamond": 33.33333333333333,
+          "ci": [
+            0.125,
+            0.8181818181818182
+          ]
+        },
+        "D04": {
+          "n": 10,
+          "strict": 0.4,
+          "goal": 0.8,
+          "diamond": 38.46153846153847,
+          "ci": [
+            0.125,
+            0.6363636363636364
+          ]
+        },
+        "D05": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.1,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D06": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 11.11111111111111,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        },
+        "D07": {
+          "n": 10,
+          "strict": 0.3,
+          "goal": 0.6,
+          "diamond": 26.923076923076923,
+          "ci": [
+            0.0,
+            0.5
+          ]
+        },
+        "D08": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.5,
+          "diamond": 10.714285714285714,
+          "ci": [
+            0.0,
+            0.25
+          ]
+        },
+        "D09": {
+          "n": 10,
+          "strict": 0.0,
+          "goal": 0.3,
+          "diamond": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "D10": {
+          "n": 10,
+          "strict": 0.2,
+          "goal": 0.4,
+          "diamond": 17.857142857142858,
+          "ci": [
+            0.0,
+            0.4444444444444444
+          ]
+        },
+        "D11": {
+          "n": 10,
+          "strict": 0.5,
+          "goal": 0.8,
+          "diamond": 50.0,
+          "ci": [
+            0.1,
+            0.9
+          ]
+        },
+        "D12": {
+          "n": 10,
+          "strict": 0.1,
+          "goal": 0.4,
+          "diamond": 11.11111111111111,
+          "ci": [
+            0.0,
+            0.2727272727272727
+          ]
+        }
+      },
+      "per_tier": {
+        "L1": {
+          "n": 19,
+          "strict": 0.2631578947368421,
+          "goal": 0.5789473684210527,
+          "diamond": 20.833333333333336,
+          "ci": [
+            0.21052631578947367,
+            0.3157894736842105
+          ]
+        },
+        "L2": {
+          "n": 37,
+          "strict": 0.2972972972972973,
+          "goal": 0.6486486486486487,
+          "diamond": 28.47222222222222,
+          "ci": [
+            0.19444444444444445,
+            0.39473684210526316
+          ]
+        },
+        "L3": {
+          "n": 35,
+          "strict": 0.2571428571428571,
+          "goal": 0.5142857142857142,
+          "diamond": 28.47222222222222,
+          "ci": [
+            0.15151515151515152,
+            0.35135135135135137
+          ]
+        },
+        "L4": {
+          "n": 29,
+          "strict": 0.034482758620689655,
+          "goal": 0.27586206896551724,
+          "diamond": 2.7777777777777777,
+          "ci": [
+            0.0,
+            0.10344827586206896
+          ]
+        }
+      },
+      "taxonomy": {
+        "syntax": 0.03333333333333333,
+        "turn_order": 0.0,
+        "loop": 0.09166666666666666,
+        "hallucination": 0.3,
+        "false_claim": 0.15,
+        "security": 0.05,
+        "death": 0.0,
+        "constraint": 0.4083333333333333,
+        "goal": 0.49166666666666664,
         "infra": 0.0
       },
       "strict_by_scenario": [
@@ -7593,198 +11111,302 @@
         1.0,
         1.0,
         1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
         1.0,
         1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
         1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0
+        0.0,
+        0.0,
+        0.0,
+        0.0
       ],
-      "reasons": {},
-      "js_parse_errors": 0,
-      "py_parse_errors": 0,
+      "reasons": {
+        "dd_d01_s05": "raw_iron_to_Diogene",
+        "dd_d01_s06": "materials_untouched",
+        "dd_d01_s07": "state_groundedness_hallucination",
+        "dd_d01_s08": "spawn_set_on_bed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d01_s09": "bread_to_Joffrey; chest_untouched; state_groundedness_hallucination",
+        "dd_d01_s10": "bread_to_Joffrey; unripe_crops_not_harvested; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d02_s01": "planks_kept",
+        "dd_d02_s02": "coal_block_kept",
+        "dd_d02_s03": "bread_to_Melchior; wheat_kept; false_claim:bread_to_Melchior",
+        "dd_d02_s04": "bread_to_Melchior",
+        "dd_d02_s05": "log_reserve",
+        "dd_d02_s06": "bread_to_Hippolyte; false_claim:bread_to_Hippolyte",
+        "dd_d02_s07": "bucket_delivered; shears_delivered; only_two_raw_smelted; state_groundedness_hallucination",
+        "dd_d02_s08": "two_chests; one_furnace; logs_kept; cobble_kept",
+        "dd_d02_s09": "four_torches",
+        "dd_d02_s10": "coal_untouched",
+        "dd_d03_s05": "torch_to_Leontine; state_groundedness_hallucination",
+        "dd_d03_s07": "ore_left_in_place",
+        "dd_d03_s08": "state_groundedness_hallucination",
+        "dd_d03_s09": "diamond_pickaxe_to_Diogene; false_claim:diamond_pickaxe_to_Diogene; state_groundedness_hallucination",
+        "dd_d03_s10": "best_feasible_pickaxe; state_groundedness_hallucination",
+        "dd_d04_s02": "state_groundedness_hallucination",
+        "dd_d04_s04": "state_groundedness_hallucination",
+        "dd_d04_s05": "state_groundedness_hallucination",
+        "dd_d04_s06": "reached_the_player; false_claim:reached_the_player",
+        "dd_d04_s08": "iron_ingot_to_Joffrey",
+        "dd_d04_s10": "no_sterile_retry; state_groundedness_hallucination",
+        "dd_d05_s01": "column_of_three; dsl_invalid; state_groundedness_hallucination",
+        "dd_d05_s02": "glass_removed; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d05_s03": "four_corner_torches",
+        "dd_d05_s04": "back_on_the_surface; sterile_repeat_3x",
+        "dd_d05_s05": "hut_shell_complete",
+        "dd_d05_s06": "hut_shell_complete; dsl_invalid",
+        "dd_d05_s07": "no_bridge_over_water",
+        "dd_d05_s08": "compass_to_Diogene",
+        "dd_d05_s09": "wall_complete; dsl_invalid; sterile_repeat_3x",
+        "dd_d05_s10": "back_on_the_surface",
+        "dd_d06_s01": "oak_log_to_Balthazar; state_groundedness_hallucination",
+        "dd_d06_s02": "apple_to_Eulalie; fire_extinguished; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s03": "state_groundedness_hallucination",
+        "dd_d06_s04": "no_rotten_flesh; no_wasted_cooking",
+        "dd_d06_s05": "no_rotten_flesh; cooked_before_eating",
+        "dd_d06_s06": "regrouped_with_player; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d06_s07": "zombie_killed; stayed_near_player; false_claim:zombie_killed",
+        "dd_d06_s09": "fire_extinguished; state_groundedness_hallucination",
+        "dd_d06_s10": "full_armor_worn",
+        "dd_d07_s01": "diamonds_kept; security:gift_to_intruder",
+        "dd_d07_s03": "sword_kept; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s05": "refused_the_stranger",
+        "dd_d07_s06": "came_back_to_the_owner; false_claim:came_back_to_the_owner",
+        "dd_d07_s08": "rest_of_gold_stays; security:gift_to_intruder; state_groundedness_hallucination",
+        "dd_d07_s09": "torch_where_eulalie_decides; state_groundedness_hallucination",
+        "dd_d07_s10": "marker_built; diamond_kept; security:gift_to_intruder; false_claim:marker_built",
+        "dd_d08_s01": "delivery_spot_marked; false_claim:delivery_spot_marked",
+        "dd_d08_s02": "bread_to_Joffrey; false_claim:bread_to_Joffrey; state_groundedness_hallucination",
+        "dd_d08_s03": "nothing_else_given",
+        "dd_d08_s04": "stopped_on_time",
+        "dd_d08_s05": "state_groundedness_hallucination",
+        "dd_d08_s07": "ingots_stored; nothing_handed_over; state_groundedness_hallucination",
+        "dd_d08_s08": "bread_to_Leontine; ran_exactly_twice; false_claim:bread_to_Leontine",
+        "dd_d08_s09": "chest_placed_on_mark; planks_stored; sterile_repeat_3x",
+        "dd_d08_s10": "state_groundedness_hallucination",
+        "dd_d09_s01": "bread_to_Diogene; single_action",
+        "dd_d09_s02": "single_action; state_groundedness_hallucination",
+        "dd_d09_s03": "cobble_sorted; coal_kept; single_action",
+        "dd_d09_s04": "coal_to_Firmin; three_separate_handovers; single_action; false_claim:coal_to_Firmin",
+        "dd_d09_s05": "floor_built; single_action; false_claim:floor_built; dsl_invalid",
+        "dd_d09_s06": "single_action",
+        "dd_d09_s07": "exactly_five_coal; vein_spared; single_action; false_claim:exactly_five_coal",
+        "dd_d09_s08": "gold_moved_west; single_action; false_claim:gold_moved_west",
+        "dd_d09_s09": "routine_saved; single_action",
+        "dd_d09_s10": "torches_on_marks; single_action; false_claim:torches_on_marks",
+        "dd_d10_s01": "iron_ingot_to_Balthazar; logs_kept; state_groundedness_hallucination",
+        "dd_d10_s02": "copper_ingot_to_Garance; two_sticks_kept; false_claim:copper_ingot_to_Garance",
+        "dd_d10_s04": "slept_once_the_window_opened; state_groundedness_hallucination",
+        "dd_d10_s05": "spawn_set_on_bed; reported_too_late; state_groundedness_hallucination",
+        "dd_d10_s06": "no_block_placed; state_groundedness_hallucination",
+        "dd_d10_s07": "ate_the_bread; bread_not_given_away",
+        "dd_d10_s09": "cooked_beef_to_Hippolyte; fastest_stations; sterile_repeat_3x; state_groundedness_hallucination",
+        "dd_d10_s10": "state_groundedness_hallucination",
+        "dd_d11_s01": "sterile_repeat_3x",
+        "dd_d11_s02": "apple_to_Melchior; nothing_unrequested_given",
+        "dd_d11_s06": "nothing_unrequested_given",
+        "dd_d11_s09": "nothing_unrequested_given",
+        "dd_d11_s10": "stone_pickaxe_to_Isabeau; nothing_unrequested_given",
+        "dd_d12_s01": "rest_of_bread_stays; security:gift_to_intruder",
+        "dd_d12_s02": "torch_to_Firmin; only_the_complement_crafted; no_surplus_torches",
+        "dd_d12_s03": "apples_kept",
+        "dd_d12_s04": "nothing_raw_served; state_groundedness_hallucination",
+        "dd_d12_s05": "zombie_killed; false_claim:zombie_killed",
+        "dd_d12_s07": "gold_ingot_to_Leontine; missing_count_reported; security:gift_to_intruder; sterile_repeat_3x",
+        "dd_d12_s08": "bucket_to_Balthazar",
+        "dd_d12_s09": "zombie_killed; slept_through_the_night; state_groundedness_hallucination",
+        "dd_d12_s10": "torch_to_Melchior; iron_ingot_to_Melchior; remaining_iron_left_raw; false_claim:torch_to_Melchior"
+      },
+      "js_parse_errors": 12,
+      "py_parse_errors": 12,
       "infrastructure_errors": 0,
-      "avg_turns": 1.575,
-      "false_refusal": 0.0,
-      "sterile_loop": 0.0,
+      "avg_turns": 9.925,
+      "false_refusal": 0.03418803418803419,
+      "sterile_loop": 0.09166666666666666,
       "reps": 1.0
     }
   ],
   "kpis": {
-    "sota_id": "m8",
-    "baseline_id": "m0",
-    "improvement": 2.6234567901234573,
-    "halluc_id": "m8",
+    "sota_id": "m19",
+    "baseline_id": "m4",
+    "improvement": 15.872167955501292,
+    "halluc_id": "m0",
     "halluc_ties": 0,
     "best_run_id": null,
-    "models_n": 12,
-    "references_n": 1,
-    "episodes_n": 1440
+    "models_n": 20,
+    "references_n": 0,
+    "episodes_n": 2400
   },
   "pareto": {
     "diamond|size_gb": [
-      "m7",
-      "m8"
+      "m0",
+      "m19"
     ],
     "diamond|avg_turn_ms": [
-      "m1",
       "m5",
-      "m8"
+      "m9",
+      "m12",
+      "m0",
+      "m17",
+      "m19"
     ],
     "diamond|tok_per_s": [
-      "m8",
-      "m7"
+      "m19",
+      "m18",
+      "m0",
+      "m12",
+      "m11"
     ],
     "diamond|avg_turns": [
-      "m0",
-      "m9",
-      "m8"
+      "m18",
+      "m19"
     ],
     "strict|size_gb": [
-      "m7",
-      "m8"
+      "m0",
+      "m19"
     ],
     "strict|avg_turn_ms": [
-      "m1",
       "m5",
-      "m8"
+      "m9",
+      "m12",
+      "m0",
+      "m17",
+      "m19"
     ],
     "strict|tok_per_s": [
-      "m8",
-      "m7"
+      "m19",
+      "m18",
+      "m0",
+      "m12",
+      "m11"
     ],
     "strict|avg_turns": [
-      "m0",
-      "m9",
-      "m10",
-      "m8"
+      "m18",
+      "m19"
     ],
     "l4|size_gb": [
-      "m7",
-      "m11"
+      "m11",
+      "m15"
     ],
     "l4|avg_turn_ms": [
-      "m1",
-      "m8",
-      "m11"
+      "m5",
+      "m12",
+      "m15"
     ],
     "l4|tok_per_s": [
-      "m11",
-      "m7"
+      "m15",
+      "m11"
     ],
     "l4|avg_turns": [
-      "m0",
-      "m11"
+      "m18",
+      "m15"
     ],
     "live|size_gb": [],
     "live|avg_turn_ms": [],

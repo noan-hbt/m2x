@@ -265,9 +265,17 @@ C'est la synergie ultime entre nos axes 1, 2 et 3 :
 
 ---
 
-## 7. Résultats Empiriques Phase 1 (`omega_v10_rlA_r2-Q8_0`)
+## 7. Résultats Empiriques Phase 1 (`omega_v10_rlA_r2-Q8_0`, `0` ré-entraînement)
 
-> *Section mise à jour automatiquement dès la fin du run Colab `m2x_v10_lumen_p1` (`Bo1` vs `DynamicGBNF` vs `DreamBo4` vs `LUMEN`).*
+| Mode | Diamond (IC95) | Strict % | Goal % | World CF | Chat CF | Halluc % | JS Err | Latence |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Bo1` | `4,3` `[1,1, 8,5]` | `5,0 %` | `40,0 %` | `0,0 %` | `11,1 %` | `51,7 %` | `327` | `2 298 ms` |
+| `DynamicGBNF` | **`11,1`** `[6,1, 18,0]` | **`13,3 %`** | `45,0 %` | `5,3 %` | `11,1 %` | `43,3 %` | **`63`** | `2 671 ms` |
+| `DreamBo4` | **`14,8`** `[9,6, 20,5]` | **`16,7 %`** | `49,2 %` | `0,0 %` | `11,1 %` | **`41,7 %`** | **`52`** | `10 327 ms` |
+| **🥇 `LUMEN`** | **`18,7`** `[12,1, 26,6]` | **`21,7 %`** | **`50,8 %`** | **`15,8 %`** | **`22,2 %`** | `43,3 %` | **`12`** | `10 211 ms` |
+
+- **Gain apparié `LUMEN` vs `Bo1`** (`120` scénarios, bootstrap cluster 95 %) : **`21` victoires / `1` défaite**, **`Δ Diamond = +14,4 [+7,9, +21,8]`** (**`4,35×`**), **`Δ Strict = +16,7 pp [+9,8, +23,8]`** (**`4,34×`**), **`Δ Goal = +10,8 pp`**, **`Δ JS Err = -315` (`-96,3 %`)**.
+- *(Note : `DynamicGBNF` a subi `1/120` erreur d'infrastructure comptée comme échec. `DreamBoK` et `LUMEN` font du lookahead via `World.clone()` dans le simulateur ; pour le live réel, un projecteur d'état `Real.state() → sim.World` est requis.)*
 
 ---
 

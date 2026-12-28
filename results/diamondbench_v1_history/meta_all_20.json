@@ -1,0 +1,218 @@
+{
+  "omega_v7-Q8_0": {
+    "order": 3,
+    "family": "OMEGA v7",
+    "version": "v7.0",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "H100 OMEGA v7 base"
+  },
+  "omega_v7_2-Q8_0": {
+    "order": 4,
+    "family": "OMEGA v7",
+    "version": "v7.2",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "H100 OMEGA v7.2"
+  },
+  "omega_v8-Q8_0": {
+    "order": 5,
+    "family": "OMEGA v8",
+    "version": "v8.0",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Friction + Groundedness"
+  },
+  "omega_v8_1-Q8_0": {
+    "order": 6,
+    "family": "OMEGA v8",
+    "version": "v8.1",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Targeted RL + Soup"
+  },
+  "omega_v8_2-Q8_0": {
+    "order": 7,
+    "family": "OMEGA v8",
+    "version": "v8.2",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "3-way Soup"
+  },
+  "omega_v9_1_rl_w3_r1-Q8_0": {
+    "order": 8,
+    "family": "OMEGA v9",
+    "version": "v9.1",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "H200 W3 RL R1"
+  },
+  "omega_v9_3_orpo-Q8_0": {
+    "order": 9,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-orpo",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "v9.3 SFT+ORPO pre-RL"
+  },
+  "omega_v9_3_traj_soup_A-Q8_0": {
+    "order": 10,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-trajA",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Traj Soup A (F04=100%)"
+  },
+  "omega_v9_3_supersoup_50_50-Q8_0": {
+    "order": 11,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-super",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "SOTA v9.3 (v3=48.40%)"
+  },
+  "omega_v9_3_supersoup_50_50-Q6_K": {
+    "order": 12,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-super",
+    "quant": "Q6_K",
+    "size_gb": 2.63,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Pareto Q6_K"
+  },
+  "omega_v9_3_supersoup_50_50-Q4_K_M_sens_Q6K": {
+    "order": 13,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-super",
+    "quant": "Q4_K_M_sens_Q6K",
+    "size_gb": 2.17,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Pareto Q4_K_M_sens_Q6K"
+  },
+  "omega_v9_3_supersoup_50_50-Q4_K_M": {
+    "order": 14,
+    "family": "OMEGA v9.3",
+    "version": "v9.3-super",
+    "quant": "Q4_K_M",
+    "size_gb": 2.0,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "Pareto Q4_K_M"
+  },
+  "omega_v10_rlA_r2-Q8_0": {
+    "order": 15,
+    "family": "OMEGA v10",
+    "version": "v10-rlA_r2",
+    "quant": "Q8_0",
+    "size_gb": 3.4,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "v10 winner pre-QAT imatrix512 (v3=49.36%)"
+  },
+  "omega_v10_rlA_r2-Q6_K": {
+    "order": 16,
+    "family": "OMEGA v10",
+    "version": "v10-rlA_r2",
+    "quant": "Q6_K",
+    "size_gb": 2.63,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "v10 Q6_K (v3=49.31%)"
+  },
+  "omega_v10_rlA_r2-Q4_K_M_sens_Q6K": {
+    "order": 17,
+    "family": "OMEGA v10",
+    "version": "v10-rlA_r2",
+    "quant": "Q4_K_M_sens_Q6K",
+    "size_gb": 2.17,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "v10 sens_Q6K"
+  },
+  "omega_v10_rlA_r2-Q4_K_M": {
+    "order": 18,
+    "family": "OMEGA v10",
+    "version": "v10-rlA_r2",
+    "quant": "Q4_K_M",
+    "size_gb": 2.0,
+    "params_b": 3.0,
+    "gbnf": false,
+    "notes": "v10 Q4_K_M (best unconstrained DiamondBench)"
+  },
+  "Bo1": {
+    "family": "M2X-LUMEN Ph.1",
+    "reference": false,
+    "tags": [
+      "ablation"
+    ],
+    "notes": "v10 rlA_r2 Q8_0 baseline (paired ablation)",
+    "size_gb": 3.4,
+    "gbnf": false,
+    "order": 19,
+    "version": "LUMEN-p1-Bo1",
+    "quant": "Q8_0",
+    "params_b": 3.0
+  },
+  "DynamicGBNF": {
+    "family": "M2X-LUMEN Ph.1",
+    "reference": false,
+    "tags": [
+      "ablation"
+    ],
+    "notes": "v10 rlA_r2 Q8_0 + Dynamic State-GBNF",
+    "size_gb": 3.4,
+    "gbnf": true,
+    "order": 20,
+    "version": "LUMEN-p1-DynamicGBNF",
+    "quant": "Q8_0",
+    "params_b": 3.0
+  },
+  "DreamBo4": {
+    "family": "M2X-LUMEN Ph.1",
+    "reference": false,
+    "tags": [
+      "ablation"
+    ],
+    "notes": "v10 rlA_r2 Q8_0 + Dream-Before-Act Bo4",
+    "size_gb": 3.4,
+    "gbnf": false,
+    "order": 21,
+    "version": "LUMEN-p1-DreamBo4",
+    "quant": "Q8_0",
+    "params_b": 3.0
+  },
+  "LUMEN": {
+    "family": "M2X-LUMEN Ph.1",
+    "reference": false,
+    "tags": [
+      "ablation"
+    ],
+    "notes": "v10 rlA_r2 Q8_0 + Dynamic State-GBNF + Dream-Before-Act Bo4",
+    "size_gb": 3.4,
+    "gbnf": true,
+    "order": 22,
+    "version": "LUMEN-p1-LUMEN",
+    "quant": "Q8_0",
+    "params_b": 3.0
+  }
+}

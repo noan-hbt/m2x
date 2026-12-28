@@ -60,3 +60,4 @@ results/omega_v82/
 # Heavy per-model DiamondBench dumps (keep .md summaries, Frontier Board JSON/MD, and docs/index.html)
 results/diamondbench_v1_history/*_diamond.json
 results/diamondbench_v1_history/*_diamond.html
+results/diamondbench_v1_history/lumen_p1_v10_*.json

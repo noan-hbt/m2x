@@ -91,7 +91,13 @@ M2X n'est pas un simple chatbot branché sur Mineflayer : c'est une **pile agent
   - `DiamondBench v1` witness probe : **`189 / 189` tours acceptés** par `DynamicGBNF` / `check_turn_against_state` (`0` rejet).
   - `adversarial_fuzz_bank.py` : **`60 / 60` OK**, `0` leak `decontam_69`.
   - Vitesse mesurée : `DynamicGBNF` **`0,0158 ms`** médiane (`0,0051 ms` en cache) ; `DreamBeforeAct` **`0,852 ms`** (`5` candidats) / `3,171 ms` (`8` candidats).
-  - **Phase 1 (`eval_lumen_ablation.py`)** sur `omega_v10_rlA_r2-Q8_0.gguf` : *résultats finaux intégrés dès la fin du run Colab*.
+  - **Phase 1 (`eval_lumen_ablation.py`)** sur `omega_v10_rlA_r2-Q8_0.gguf` (**TERMINÉ, `0` ré-entraînement, `120` scénarios**):
+    - `Bo1` : `Diamond = 4,3`, `Strict = 5,0 %`, `Goal = 40,0 %`, `Halluc = 51,7 %`, `JS err = 327`, `2 298 ms/tour`.
+    - `DynamicGBNF` : **`11,1` (`+6,8`, `11W/1L`)**, **`Strict = 13,3 %` (`+8,3 pp`)**, `Goal = 45,0 %`, `World CF = 5,3 %`, `Halluc = 43,3 %`, `JS err = 63` (`-264`), `2 671 ms/tour` *(1/120 erreur infra)*.
+    - `DreamBo4` : **`14,8` (`+10,4`, `14W/0L`)**, **`Strict = 16,7 %` (`+11,7 pp`)**, **`Goal = 49,2 %`**, `Halluc = 41,7 %`, `JS err = 52` (`-275`), `10 327 ms/tour`.
+    - **🥇 `LUMEN` (`DynamicGBNF + DreamBo4`)** : **`18,7` (`+14,4 [+7,9, +21,8]`, `4,35×`, `21W/1L`)**, **`Strict = 21,7 %` (`4,34×`)**, **`Goal = 50,8 %`**, **`World CF = 15,8 %`**, **`Chat CF = 22,2 %`**, **`JS err = 12` (`-96,3 %`)**, `10 211 ms/tour`.
+  - **Quants `OMEGA v10` sans GBNF sur `DiamondBench v1`** : `Q4_K_M = 6,5 (Strict 8,3 %, Halluc 38,3 %, Chat CF 11,1 %)`, `Q4_K_M_sens_Q6K = 4,9`, `Q8_0 = 4,6`, `Q6_K = 3,9`.
+  - **Frontier Board `20` modèles (`2 400` épisodes)** : **`+15,9 pts`** depuis `omega_v7-Q8_0` (`2,8 → 18,7`), publié sur GitHub Pages (`https://noan-hbt.github.io/m2x/`).
 
 ---
 
