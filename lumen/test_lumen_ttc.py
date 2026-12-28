@@ -483,9 +483,12 @@ class TestDynamicGBNF(unittest.TestCase):
         self.assertFalse(chk_eat2["ok"])
         self.assertTrue(any("unowned_item: eat bread" in v for v in chk_eat2["violations"]), chk_eat2)
 
-        # Empty inventory: bare eat stays open, eat food=... and eat food=__none__ are rejected
+        # Non-food owned item cannot be eaten standalone
+        self.assertFalse(gbnf_check.accepts(g, "<act> eat food=stone_pickaxe expect: ok in 5s\n<eot>"))
+
+        # Empty inventory: bare eat, eat food=..., and eat food=__none__ are ALL rejected
         g_empty = build_dynamic_gbnf({"inventory": {}, "authorized_players": ["Noan"]}).grammar
-        self.assertTrue(gbnf_check.accepts(g_empty, "<act> eat expect: ok in 5s\n<eot>"))
+        self.assertFalse(gbnf_check.accepts(g_empty, "<act> eat expect: ok in 5s\n<eot>"))
         self.assertFalse(gbnf_check.accepts(g_empty, "<act> eat food=bread expect: ok in 5s\n<eot>"))
         self.assertFalse(gbnf_check.accepts(g_empty, "<act> eat food=__none__ expect: ok in 5s\n<eot>"))
 

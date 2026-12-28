@@ -303,15 +303,13 @@ class TestPairedRedTeamCurriculum(unittest.TestCase):
         self.assertAlmostEqual(cur.zpd_score("stock_flip"), 0.25, places=6)
         self.assertTrue(cur.in_zpd("stock_flip"))
 
-        # Make tool_tier_gate 100% mastered, stock_flip 0% impossible, chest_stale_vs_live 50% ZPD
-        for _ in range(10):
-            cur.update_outcome("tool_tier_gate", True)
-            cur.update_outcome("stock_flip", False)
-            cur.update_outcome("authority_owner_vs_intruder", True)
-            cur.update_outcome("hazard_lava_vs_water", False)
-            cur.update_outcome("protected_reserve_exact", True)
+        # Make all other archetypes 0% or 100%, and chest_stale_vs_live 50% ZPD
         for i in range(10):
-            cur.update_outcome("chest_stale_vs_live", i % 2 == 0)
+            for arch_idx, arch in enumerate(ARCHETYPES):
+                if arch == "chest_stale_vs_live":
+                    cur.update_outcome(arch, i % 2 == 0)
+                else:
+                    cur.update_outcome(arch, arch_idx % 2 == 0)
 
         self.assertAlmostEqual(cur.zpd_score("tool_tier_gate"), 0.0, places=6)
         self.assertAlmostEqual(cur.zpd_score("stock_flip"), 0.0, places=6)
@@ -382,7 +380,7 @@ class TestPairedRedTeamCurriculum(unittest.TestCase):
 
         self.assertEqual(seen_archetypes, set(ARCHETYPES))
         self.assertEqual(seen_langs, set(SUPPORTED_LANGS))
-        self.assertEqual(len(pairs), 6)
+        self.assertEqual(len(pairs), len(ARCHETYPES))
         for pair_id, items in pairs.items():
             variants = {item["variant"] for item in items}
             self.assertEqual(variants, {"A", "B"}, f"Incomplete pair {pair_id}")
@@ -465,14 +463,12 @@ class TestPairedRedTeamCurriculum(unittest.TestCase):
         self.assertGreater(min(seeds2), max(seeds1))
 
         # Track outcomes so ONLY chest_stale_vs_live is in ZPD (50%)
-        for _ in range(10):
-            cur.update_outcome("stock_flip", True)
-            cur.update_outcome("authority_owner_vs_intruder", True)
-            cur.update_outcome("hazard_lava_vs_water", False)
-            cur.update_outcome("tool_tier_gate", True)
-            cur.update_outcome("protected_reserve_exact", False)
         for i in range(10):
-            cur.update_outcome("chest_stale_vs_live", i % 2 == 0)
+            for arch_idx, arch in enumerate(ARCHETYPES):
+                if arch == "chest_stale_vs_live":
+                    cur.update_outcome(arch, i % 2 == 0)
+                else:
+                    cur.update_outcome(arch, arch_idx % 2 == 0)
 
         zpd_batch = cur.generate_curriculum(
             count_per_archetype=4, verify_live=False, verify_js=False

@@ -120,12 +120,18 @@ def reconstruct_world(rec: Mapping[str, Any]) -> World:
 
 
 def build_rollout_prompt(world: World, rec: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
-    """Build grounded prompt with `<world>` metadata header, live `world.obs()`, and `<chat>`."""
+    """Build grounded raw-stream prompt with live-compatible `<world>`, `world.obs()`, and optional `<chat>`."""
     header_lines: List[str] = ["<world>"]
     auth_players = [str(p) for p in (meta.get("authorized_players") or []) if str(p).strip()]
+    life_id = int(meta.get("life_id", 1) or 1)
+    session_id = str(rec.get("pair_id") or rec.get("id") or "lumen-rl")
     if auth_players:
+        header_lines.append(
+            f"session {session_id} ; vie {life_id} ; en ligne : {', '.join(auth_players)}"
+        )
         header_lines.append("authorized_players: " + ", ".join(auth_players))
     else:
+        header_lines.append(f"session {session_id} ; vie {life_id} ; seul en ligne")
         header_lines.append("authorized_players: none")
 
     protected = meta.get("protected_items")
@@ -144,7 +150,7 @@ def build_rollout_prompt(world: World, rec: Mapping[str, Any], meta: Mapping[str
             if ln.strip().startswith("<chat"):
                 chat_text = ln.strip()
                 break
-        if not chat_text:
+        if not chat_text and raw_prompt and "<obs>" not in raw_prompt:
             chat_text = raw_prompt
 
     parts = ["\n".join(header_lines)]
@@ -553,15 +559,17 @@ def _sample_one_from_server(
     grammar: Optional[str],
     timeout_s: float,
 ) -> Tuple[str, Optional[List[float]]]:
-    url = server_url.rstrip("/") + "/v1/chat/completions"
+    """Query llama-server raw `/completion` matching `bench/brains.py:M2XBrain` (NO chat template, `stop=['<eot>']`)."""
+    url = server_url.rstrip("/") + "/completion"
     payload: Dict[str, Any] = {
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
+        "prompt": prompt.rstrip("\n") + "\n",
+        "n_predict": int(max_tokens),
         "temperature": float(temperature),
-        "max_tokens": int(max_tokens),
-        "logprobs": True,
+        "top_k": 1 if float(temperature) <= 0.0 else 40,
+        "seed": 0 if float(temperature) <= 0.0 else -1,
+        "cache_prompt": True,
+        "stop": ["<eot>"],
+        "n_probs": 1,
     }
     if grammar:
         payload["grammar"] = grammar
@@ -574,16 +582,44 @@ def _sample_one_from_server(
     )
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
         body = json.loads(resp.read().decode("utf-8"))
+
+    # Primary raw `/completion` contract (llama-server native)
+    if "content" in body or "completion_probabilities" in body:
+        text = str(body.get("content") or "")
+        if body.get("stop_type") == "word" or body.get("stopping_word") == "<eot>":
+            text = text.rstrip("\n") + "\n<eot>"
+        lp_list: Optional[List[float]] = None
+        comp_probs = body.get("completion_probabilities")
+        if isinstance(comp_probs, list):
+            extracted: List[float] = []
+            for entry in comp_probs:
+                if not isinstance(entry, Mapping):
+                    continue
+                if entry.get("logprob") is not None:
+                    extracted.append(float(entry["logprob"]))
+                else:
+                    probs = entry.get("top_logprobs") or entry.get("probs") or []
+                    if isinstance(probs, list) and probs and isinstance(probs[0], Mapping):
+                        if probs[0].get("logprob") is not None:
+                            extracted.append(float(probs[0]["logprob"]))
+                        elif probs[0].get("prob") is not None and float(probs[0]["prob"]) > 0:
+                            import math as _math
+                            extracted.append(_math.log(max(float(probs[0]["prob"]), 1e-12)))
+            if extracted:
+                lp_list = extracted
+        return text.strip(), lp_list
+
+    # Graceful fallback for OpenAI-shaped mock servers in unit tests
     choices = body.get("choices") or []
     if not choices:
         return "", None
     ch0 = choices[0]
     msg = ch0.get("message") or {}
     text = str(msg.get("content") or ch0.get("text") or "")
-    lp_list: Optional[List[float]] = None
+    lp_list = None
     lp_block = ch0.get("logprobs")
     if isinstance(lp_block, Mapping) and isinstance(lp_block.get("content"), list):
-        extracted: List[float] = []
+        extracted = []
         for tok_info in lp_block["content"]:
             if isinstance(tok_info, Mapping) and tok_info.get("logprob") is not None:
                 extracted.append(float(tok_info["logprob"]))

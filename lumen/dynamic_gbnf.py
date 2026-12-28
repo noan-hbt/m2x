@@ -42,6 +42,11 @@ if str(DSL_DIR) not in sys.path:
 import gbnf as _legacy_gbnf  # noqa: E402
 import parse as _dsl_parse  # noqa: E402
 
+try:
+    from lumen.world_state_encoder import FOOD_POINTS as _FOOD_POINTS
+except Exception:
+    _FOOD_POINTS = {}
+
 _ITEM_ID_RE = re.compile(r"^[a-z0-9_]{1,64}$")
 _PLAYER_NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,16}$")
 
@@ -172,19 +177,23 @@ class _StaticGrammarTemplate:
         self.q_verbs: List[str] = [v for v, s in verbs.items() if s["seg"] == "q"]
         self.meta_verbs: List[str] = [v for v, s in verbs.items() if s["seg"] == "meta"]
 
-        # Precompute standalone `call` alternatives (strictly owned-item gated):
-        #   - base_act_rules: all act verbs EXCEPT give/drop/equip (always open!)
-        #   - note `use` stays open with `t-use-item` (owned items | "air" empty hand)
-        #   - note `eat` stays open as bare `eat` via `v-eat-empty` when inventory is empty,
-        #     and `eat food=<owned>` via `v-eat` when inventory is non-empty
+        # Precompute standalone `call` alternatives (strictly owned-item & owned-food gated):
+        #   - base_act_rules: all act verbs EXCEPT give/drop/equip/eat
+        #   - `eat` is strictly gated to `t-owned-food` (`owned_items ∩ FOOD_POINTS`), omitted when no food owned
         self.always_open_act_rules: List[str] = [
-            "v-eat-empty" if v == "eat" else f"v-{v.replace('_', '-')}"
+            f"v-{v.replace('_', '-')}"
             for v in self.act_verbs
-            if v not in ("give", "drop", "equip")
+            if v not in ("give", "drop", "equip", "eat")
         ]
         self.call_all: str = " | ".join(f"v-{v.replace('_', '-')}" for v in self.act_verbs)
         self.call_no_give: str = " | ".join(
             f"v-{v.replace('_', '-')}" for v in self.act_verbs if v != "give"
+        )
+        self.call_no_eat: str = " | ".join(
+            f"v-{v.replace('_', '-')}" for v in self.act_verbs if v != "eat"
+        )
+        self.call_no_give_no_eat: str = " | ".join(
+            f"v-{v.replace('_', '-')}" for v in self.act_verbs if v not in ("give", "eat")
         )
         self.call_empty_inv: str = " | ".join(self.always_open_act_rules)
 
@@ -258,7 +267,7 @@ class _StaticGrammarTemplate:
                 mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
                 mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
             elif v == "eat":
-                ae = _args_expr(spec, extra, arg_overrides={"food": "t-owned-item"})
+                ae = _args_expr(spec, extra, arg_overrides={"food": "t-owned-food"})
                 ae_cmp = _args_expr(spec, extra, arg_overrides={"food": "t-item"})
                 empty_spec = {**spec, "kw": {k: t for k, t in spec["kw"].items() if k != "food"}}
                 ae_empty = _args_expr(empty_spec, extra)
@@ -448,6 +457,8 @@ def _compile_dynamic_cached(
     allowed_key: Tuple[str, ...],
     say_key: Tuple[str, ...],
     refs_key: Optional[Tuple[int, int, int]],
+    blocked_verbs_key: Tuple[str, ...] = (),
+    known_places_key: Optional[Tuple[str, ...]] = None,
 ) -> str:
     """Assemble full GBNF grammar string from precompiled static parts + tiny dynamic block."""
     tpl = _TEMPLATE
@@ -460,15 +471,21 @@ def _compile_dynamic_cached(
         say_rule = 'say ::= ("<say> " | "<say @" [A-Za-z0-9_]{1,16} "> ") line "\\n"'
         player_rule = "player ::= [A-Za-z0-9_]{1,16}"
 
-    # Owned-item & recipient rules
+    # Owned-item, owned-food, & recipient rules (owned_key is already sorted!)
+    owned_foods = tuple(it for it in owned_key if (it in _FOOD_POINTS if _FOOD_POINTS else True))
     if owned_key:
         owned_expr = _alt(owned_key)
         owned_rule = f"t-owned-item ::= {owned_expr}"
         use_rule = 't-use-item ::= t-owned-item | "air"'
     else:
-        # Empty inventory: safe sentinel `"__none__"` + disable standalone give/drop/equip in `call`.
+        # Empty inventory: safe sentinel `"__none__"` + disable standalone give/drop/equip/eat in `call`.
         owned_rule = 't-owned-item ::= "__none__"'
         use_rule = 't-use-item ::= "air"'
+
+    if owned_foods:
+        owned_food_rule = f"t-owned-food ::= {_alt(owned_foods)}"
+    else:
+        owned_food_rule = 't-owned-food ::= "__none__"'
 
     if allowed_key:
         allowed_rule = f"allowed-player ::= {_alt(allowed_key)}"
@@ -479,14 +496,39 @@ def _compile_dynamic_cached(
         recipient_rule = 't-give-recipient ::= "#player.__none__"'
         call_compound_rule = f"call-compound ::= {tpl.call_compound_no_give}"
 
-    # Select standalone `call` branch: omit direct-give if no owned items OR no allowed players;
-    # omit drop/equip if no owned items. Acquisition/movement/crafting verbs stay ALWAYS open.
-    if not owned_key:
-        call_rule = f"call ::= {tpl.call_empty_inv}"
-    elif not allowed_key:
-        call_rule = f"call ::= {tpl.call_no_give}"
+    # Fast O(1) precompiled `call` branch unless custom `blocked_verbs_key` is supplied
+    if not blocked_verbs_key:
+        if not owned_key:
+            call_rule = f"call ::= {tpl.call_empty_inv}"
+        elif not allowed_key and not owned_foods:
+            call_rule = f"call ::= {tpl.call_no_give_no_eat}"
+        elif not allowed_key:
+            call_rule = f"call ::= {tpl.call_no_give}"
+        elif not owned_foods:
+            call_rule = f"call ::= {tpl.call_no_eat}"
+        else:
+            call_rule = f"call ::= {tpl.call_all}"
     else:
-        call_rule = f"call ::= {tpl.call_all}"
+        blocked_set = set(blocked_verbs_key)
+        enabled_verbs = []
+        for v in tpl.act_verbs:
+            if v in blocked_set:
+                continue
+            if v == "give" and (not owned_key or not allowed_key):
+                continue
+            if v in ("drop", "equip") and not owned_key:
+                continue
+            if v == "eat" and not owned_foods:
+                continue
+            enabled_verbs.append(f"v-{v.replace('_', '-')}")
+        if not enabled_verbs:
+            enabled_verbs = ["v-wait"]
+        call_rule = "call ::= " + " | ".join(enabled_verbs)
+
+    static_body = tpl.static_body
+    if known_places_key is not None:
+        place_rule = f't-place ::= "@" {_alt(known_places_key)}' if known_places_key else 't-place ::= "@__none__"'
+        static_body = static_body.replace('t-place ::= "@" name', place_rule, 1)
 
     if refs_key is None:
         ref_block = tpl.default_ref_block
@@ -516,29 +558,41 @@ def _compile_dynamic_cached(
         call_rule,
         call_compound_rule,
         owned_rule,
+        owned_food_rule,
         use_rule,
         allowed_rule,
         recipient_rule,
         player_rule,
     )) + "\n"
 
-    return "".join((tpl.prefix, dyn_block, tpl.static_body, ref_block))
+    return "".join((tpl.prefix, dyn_block, static_body, ref_block))
 
 
 def build_dynamic_gbnf(state_dict: dict) -> DynamicGBNFResult:
     """Compile a state-conditioned M2X DSL v3 turn GBNF in < 0.2 ms.
 
-    Restricts `give`/`drop`/`equip`/`use` item tokens to real `owned_items` and
-    `give` recipients to real `authorized_players` (if marked) or `nearby_players`,
-    while ALWAYS keeping `<say>`, `<q>`, and acquisition/movement/crafting verbs open.
+    Restricts `give`/`drop`/`equip`/`use` item tokens to real `owned_items`,
+    `eat` to real edible `owned_foods` (disabled when empty), `give` recipients
+    to real `authorized_players` (if marked) or `nearby_players`, and optional
+    `blocked_verbs` / `known_places`, while ALWAYS keeping `<say>`, `<q>`, and
+    acquisition/movement verbs open.
     """
     t0 = time.perf_counter()
-    owned_items, allowed_players, say_players, refs_tuple = _extract_state_constraints(state_dict)
+    sd = state_dict or {}
+    owned_items, allowed_players, say_players, refs_tuple = _extract_state_constraints(sd)
+    raw_bv = sd.get("blocked_verbs")
+    blocked_verbs = tuple(sorted({str(v).strip() for v in _as_str_list(raw_bv) if str(v).strip()})) if raw_bv else ()
+    raw_kp = sd.get("known_places")
+    known_places: Optional[Tuple[str, ...]] = None
+    if raw_kp is not None:
+        known_places = tuple(sorted({p for p in _as_str_list(raw_kp) if re.match(r"^[a-z_][a-z0-9_]{0,31}$", p)}))
     grammar = _compile_dynamic_cached(
         tuple(owned_items),
         tuple(allowed_players),
         tuple(say_players),
         refs_tuple,
+        blocked_verbs,
+        known_places,
     )
     build_ms = (time.perf_counter() - t0) * 1000.0
     return DynamicGBNFResult(

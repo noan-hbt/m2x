@@ -38,7 +38,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             telemetry=tel,
         )
         self.assertFalse(ok1)
-        self.assertTrue(fb1.startswith("<res> failed tool_too_weak | hint: "))
+        self.assertTrue(fb1.startswith("<res> failed 0s tool_too_weak | hint: "), fb1)
 
         # 2) Blocked: place_missing_item
         ok2, fb2 = apply_live_guardrail(
@@ -48,7 +48,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             telemetry=tel,
         )
         self.assertFalse(ok2)
-        self.assertTrue(fb2.startswith("<res> failed place_missing_item | hint: "))
+        self.assertTrue(fb2.startswith("<res> failed 0s place_missing_item | hint: "), fb2)
 
         # 3) Allowed: valid craft
         ok3, fb3 = apply_live_guardrail(
@@ -82,7 +82,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {}},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed craft_invalid | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s craft_invalid | hint: "), fb)
 
         # craft_missing_items
         ok, fb = apply_live_guardrail(
@@ -91,7 +91,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"oak_log": 1}},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed craft_missing_items | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s craft_missing_items | hint: "), fb)
 
         # craft_missing_table (only when nearby_stations explicitly provided)
         ok, fb = apply_live_guardrail(
@@ -100,7 +100,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"cobblestone": 3, "stick": 2}, "nearby_stations": []},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed craft_missing_table | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s craft_missing_table | hint: "), fb)
 
         # redundant_tool_craft (already have better pickaxe)
         ok, fb = apply_live_guardrail(
@@ -109,7 +109,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"iron_pickaxe": 1, "oak_planks": 3, "stick": 2}, "nearby_stations": ["crafting_table"]},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed redundant_tool_craft | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s redundant_tool_craft | hint: "), fb)
 
         # smelt_missing_furnace
         ok, fb = apply_live_guardrail(
@@ -118,7 +118,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"raw_iron": 2, "coal": 1}, "nearby_stations": []},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed smelt_missing_furnace | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s smelt_missing_furnace | hint: "), fb)
 
         # smelt_missing_fuel
         ok, fb = apply_live_guardrail(
@@ -127,7 +127,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"raw_iron": 2}, "nearby_stations": ["furnace"]},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed smelt_missing_fuel | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s smelt_missing_fuel | hint: "), fb)
 
         # $bN resolution -> tool_too_weak
         ok, fb = apply_live_guardrail(
@@ -136,16 +136,16 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
             {"inv": {"wooden_pickaxe": 1}, "blocks": {"$b0": "iron_ore"}},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed tool_too_weak | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s tool_too_weak | hint: "), fb)
 
-        # loop_blocked
+        # loop_blocked (non-deterministic verb `mine` blocked when prereqs pass)
         ok, fb = apply_live_guardrail(
             guard,
             ["<act> mine $b0 expect: ok in 15s", "<eot>"],
             {"inv": {"stone_pickaxe": 1}, "blocks": {"$b0": "iron_ore"}, "blocked_effects": ["mine:iron_ore"]},
         )
         self.assertFalse(ok)
-        self.assertTrue(fb.startswith("<res> failed loop_blocked | hint: "), fb)
+        self.assertTrue(fb.startswith("<res> failed 0s loop_blocked | hint: "), fb)
 
     def test_cognitive_episode_wires_guardrail(self) -> None:
         from dataclasses import dataclass
@@ -196,7 +196,7 @@ class TestLivePilotGuardrailIntegration(unittest.TestCase):
         res = ep.turn()
         self.assertEqual(res, "act")
         self.assertEqual(w.did, [], "Guardrail must block execution before calling world.do()")
-        self.assertTrue(any(l.startswith("<res> failed tool_too_weak") for l in ep.stream))
+        self.assertTrue(any(l.startswith("<res> failed 0s tool_too_weak") for l in ep.stream))
         self.assertEqual(tel.snapshot()["guardrail_blocks"], 1)
 
 

@@ -216,6 +216,10 @@ class Real:
         """Probe mode (setup cmd=probe): (tick, line) of the last action's candidate wake-up points."""
         return [tuple(x) for x in self.call("probe_log")["log"]]
 
+    def events(self, timeout=10.0) -> list[str]:
+        """Atomically drain queued `<ev> ...` events (including idle deaths/hurts)."""
+        return list(self.call("events", timeout=timeout).get("events") or [])
+
     def close(self):
         try:
             self.call("quit", timeout=5.0)

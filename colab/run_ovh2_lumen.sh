@@ -48,7 +48,8 @@ export TOKENIZERS_PARALLELISM="false"
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
 
 # ----------------------------- Config & Overrides -----------------------------
-LUMEN_PHASE="${LUMEN_PHASE:-all}"
+# Default to Phase 2 (v11-RL standard GGUF, directly runnable on stock llama.cpp & live MC).
+LUMEN_PHASE="${LUMEN_PHASE:-2}"
 case "${LUMEN_PHASE}" in
   1|2|3|all) ;;
   *)
@@ -1061,6 +1062,18 @@ if [ "${LUMEN_PHASE}" = "3" ] || [ "${LUMEN_PHASE}" = "all" ]; then
       log "FATAL: Phase 3 upcycling produced no checkpoint at ${up_lat} (expected config.json or lumen_adapters.pt)"
       exit 1
     fi
+    # Fail-fast guard: verify WorldStateSlotCrossAttention actually received real state slots!
+    "${PY}" -B - "${up_lat}/train_metrics.json" <<'PYEOF'
+import json, pathlib, sys
+mp = pathlib.Path(sys.argv[1])
+if not mp.is_file():
+    raise SystemExit(f"FATAL: missing {mp}")
+m = json.loads(mp.read_text(encoding="utf-8"))
+bws = int(m.get("batches_with_slots", 0) or 0)
+if bws <= 0:
+    raise SystemExit(f"FATAL: Phase 3 batches_with_slots={bws} — WorldStateSlotCrossAttention was NOT trained!")
+print(json.dumps({"ok": True, "batches_with_slots": bws}))
+PYEOF
     upload_s3_dir "${up_lat}" "lumen_upcycle/latest"
 
     retro_cfg_json="${WORK_DIR}/lumen_upcycle/retro_config.json"
@@ -1114,14 +1127,18 @@ PYEOF
       log "FATAL: neither tokenizer.json nor tekken.json found in ${up_hf_dir}"
       exit 1
     fi
-    export_gguf_5quants_and_manifest "${up_hf_dir}" "${MODEL_PREFIX}_UPCYCLED" "ggml_looped" "models_upcycled" "${up_lat}" "${retro_cfg_json}"
-    upload_s3_file "${MANIFEST_DIR}/${MODEL_PREFIX}_UPCYCLED_lumen_export_manifest.json" "manifests/m2x_lumen_upcycled_manifest.json"
-    if [ ! -s "${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf" ]; then
-      log "FATAL: Phase 3 export did not produce ${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf"
-      exit 1
+    if [ "${M2X_GGML_LOOPED_PATCHED:-0}" = "1" ]; then
+      export_gguf_5quants_and_manifest "${up_hf_dir}" "${MODEL_PREFIX}_UPCYCLED" "ggml_looped" "models_upcycled" "${up_lat}" "${retro_cfg_json}"
+      upload_s3_file "${MANIFEST_DIR}/${MODEL_PREFIX}_UPCYCLED_lumen_export_manifest.json" "manifests/m2x_lumen_upcycled_manifest.json"
+      if [ ! -s "${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf" ]; then
+        log "FATAL: Phase 3 export did not produce ${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf"
+        exit 1
+      fi
+      run_diamondbench_gate "lumen_upcycled_final" "${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf" "${DIAMOND_REPS_FINAL}" 1
+      maybe_build_frontier_board "phase3_upcycle"
+    else
+      log "[phase3:export] SKIPPED stock ggml_looped GGUF export (set M2X_GGML_LOOPED_PATCHED=1 once patched llama.cpp packs lumen_adapters.pt); adapters & retro_config archived in S3."
     fi
-    run_diamondbench_gate "lumen_upcycled_final" "${MODELS_DIR}/${MODEL_PREFIX}_UPCYCLED-Q8_0.gguf" "${DIAMOND_REPS_FINAL}" 1
-    maybe_build_frontier_board "phase3_upcycle"
     mark_sentinel "stage3_phase3_upcycle" "max_loops=4,slots=32,mtp_steps=3,tb=${cur_tb},bs=${cur_bs}"
   fi
 fi

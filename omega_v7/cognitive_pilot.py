@@ -325,6 +325,7 @@ class CertainState:
         self.refs: Dict[str, int] = {"b": 0, "e": 0, "c": 0}
         self.blocks: Dict[str, str] = {}
         self.block_positions: Dict[str, Tuple[int, int, int]] = {}
+        self.last_obs_gained: List[str] = []
         self.online_players: List[str] = []
         self.death_history: List[Dict[str, Any]] = []
         self.needs_fresh_obs: bool = False
@@ -348,17 +349,22 @@ class CertainState:
             return (0, 0, 0)
         return (self.pos[0] // 16, self.pos[1] // 8, self.pos[2] // 16)
 
-    def nearby_stations(self, max_dy: int = 5) -> List[str]:
-        """Return station block names seen in the last `<obs>` within `|dy| <= max_dy`."""
+    def nearby_stations(self, max_dy: int = 5, max_dist: float = 6.0) -> List[str]:
+        """Return station block names seen in the last `<obs>` within `|dy| <= max_dy` and 3D `dist <= max_dist`."""
         stations = {"crafting_table", "furnace", "blast_furnace", "smoker", "anvil", "smithing_table"}
         out: List[str] = []
         for ref, bname in self.blocks.items():
             if bname not in stations:
                 continue
             bpos = self.block_positions.get(ref)
-            if bpos is None or self.pos is None or abs(bpos[1] - self.pos[1]) <= max_dy:
-                if bname not in out:
-                    out.append(bname)
+            if bpos is not None and self.pos is not None:
+                dx = bpos[0] - self.pos[0]
+                dy = bpos[1] - self.pos[1]
+                dz = bpos[2] - self.pos[2]
+                if abs(dy) > max_dy or (dx * dx + dy * dy + dz * dz) > (max_dist * max_dist):
+                    continue
+            if bname not in out:
+                out.append(bname)
         return out
 
     def update_online_players(self, players: Iterable[str]) -> None:
@@ -446,7 +452,16 @@ class CertainState:
                         self.observe_player_name(m_ref.group(4))
 
         if seen_inv_line:
+            prev_inv = self.inv
+            if prev_inv is not None:
+                self.last_obs_gained = sorted(
+                    k for k, v in inv_map.items() if int(v) > int(prev_inv.get(k, 0))
+                )
+            else:
+                self.last_obs_gained = []
             self.inv = inv_map  # {} when `inv -` -> certain zero!
+        else:
+            self.last_obs_gained = []
         self.refs = refs
         self.blocks = blocks_map
         self.block_positions = bpos_map
@@ -1007,10 +1022,28 @@ class LoopDetector:
       new zone, or target effect succeeded).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, ttl_turns: int = 5, ttl_sec: float = 60.0) -> None:
         self._counts: Dict[LoopKey, int] = {}
         self._blocked: Dict[LoopKey, LoopStatus] = {}
+        self._blocked_at: Dict[LoopKey, Tuple[int, float]] = {}
+        self._turn_idx: int = 0
+        self.ttl_turns: int = max(1, int(ttl_turns))
+        self.ttl_sec: float = max(1.0, float(ttl_sec))
         self._last_build_placed: Dict[str, int] = {}
+
+    def advance_turn(self) -> int:
+        self._turn_idx += 1
+        self._prune_expired()
+        return self._turn_idx
+
+    def _prune_expired(self) -> None:
+        now = time.monotonic()
+        for key in list(self._blocked.keys()):
+            born_turn, born_ts = self._blocked_at.get(key, (self._turn_idx, now))
+            if (self._turn_idx - born_turn) >= self.ttl_turns or (now - born_ts) >= self.ttl_sec:
+                self._blocked.pop(key, None)
+                self._blocked_at.pop(key, None)
+                self._counts.pop(key, None)
 
     def record(
         self,
@@ -1021,6 +1054,7 @@ class LoopDetector:
         last_obs_summary: str = "",
         blocks: Optional[Dict[str, str]] = None,
     ) -> Optional[LoopStatus]:
+        self._prune_expired()
         verb, target_effect = extract_terminal_effect(act_line)
         bmap = blocks if blocks is not None else getattr(state, "blocks", None)
         if bmap and ":" in target_effect:
@@ -1029,13 +1063,19 @@ class LoopDetector:
                 target_effect = f"{eff_verb}:{bmap[eff_tgt]}"
         res_info = self._parse_res_head(res_line)
         status = res_info["status"]
+        cause = res_info.get("cause") or ""
+
+        # Never feed synthetic `loop_blocked` rejections back into LoopDetector (Catch-22 guard).
+        if cause == "loop_blocked":
+            return None
 
         # Check for causal progress that unlocks previously blocked methods
         self._apply_progress_resets(target_effect, status, res_line, state)
 
         if status == "ok":
             return None
-        if status == "interrupted" and res_info["cause"] != "danger":
+        # ALL interrupts (including transient hostile `danger`) are NOT method failures!
+        if status == "interrupted":
             return None
 
         missing_prereq, rel_items = normalize_missing_prereq(res_line)
@@ -1064,7 +1104,7 @@ class LoopDetector:
                 level="first_failure",
                 cause=missing_prereq,
                 last_obs_summary=last_obs_summary,
-                hint=f"echec {target_effect} ({missing_prereq})",
+                hint=missing_prereq,
             )
 
         st = LoopStatus(
@@ -1073,9 +1113,10 @@ class LoopDetector:
             level="blocked",
             cause=missing_prereq,
             last_obs_summary=last_obs_summary,
-            hint=f"methode bloquee ({cnt}x): {target_effect} -> {missing_prereq}",
+            hint=missing_prereq,
         )
         self._blocked[key] = st
+        self._blocked_at[key] = (self._turn_idx, time.monotonic())
         return st
 
     def on_resource_progress(self, gained_items: Iterable[str]) -> int:
@@ -1089,6 +1130,7 @@ class LoopDetector:
             if rel_names & gained or any(it in key.missing_prereq for it in gained):
                 self._counts.pop(key, None)
                 self._blocked.pop(key, None)
+                self._blocked_at.pop(key, None)
                 removed += 1
         return removed
 
@@ -1099,6 +1141,7 @@ class LoopDetector:
             if key.zone != new_zone and any(c in key.missing_prereq for c in ("no_target_known", "no_path", "unreachable")):
                 self._counts.pop(key, None)
                 self._blocked.pop(key, None)
+                self._blocked_at.pop(key, None)
                 removed += 1
         return removed
 
@@ -1108,6 +1151,7 @@ class LoopDetector:
                 if key.target_effect == target_effect:
                     self._counts.pop(key, None)
                     self._blocked.pop(key, None)
+                    self._blocked_at.pop(key, None)
         # Positive item deltas reset loops waiting on those exact resources
         gained = [name for name, qty in re.findall(r"\+([a-z_][a-z0-9_]*) (\d+)", res_line) if int(qty) > 0]
         if gained:
@@ -1122,11 +1166,16 @@ class LoopDetector:
                     if key.target_effect == f"build:{plan}":
                         self._counts.pop(key, None)
                         self._blocked.pop(key, None)
+                        self._blocked_at.pop(key, None)
 
-    def blocked_methods(self) -> List[LoopStatus]:
-        return list(self._blocked.values())
+    def blocked_methods(self, zone: Optional[Tuple[int, int, int]] = None) -> List[LoopStatus]:
+        self._prune_expired()
+        if zone is None:
+            return list(self._blocked.values())
+        return [st for st in self._blocked.values() if st.key.zone == zone]
 
     def blocked_summary(self) -> Optional[str]:
+        self._prune_expired()
         if not self._blocked:
             return None
         latest = list(self._blocked.values())[-1]
@@ -1135,6 +1184,7 @@ class LoopDetector:
     def reset(self) -> None:
         self._counts.clear()
         self._blocked.clear()
+        self._blocked_at.clear()
         self._last_build_placed.clear()
 
     @staticmethod
@@ -1580,7 +1630,13 @@ class CognitiveEpisode:
         if write_log and self.log:
             self.log.write(slot.text + "\n")
 
-    def add(self, *lines: str, source: Optional[str] = None, start_revision: Optional[int] = None) -> List[int]:
+    def add(
+        self,
+        *lines: str,
+        source: Optional[str] = None,
+        start_revision: Optional[int] = None,
+        skip_loop_record: bool = False,
+    ) -> List[int]:
         """Append lines to the live stream & append-only EventJournal, updating CertainState."""
         added_ids: List[int] = []
         tick = self._current_tick()
@@ -1621,13 +1677,15 @@ class CognitiveEpisode:
             if kind == "obs":
                 prev_zone = self.state_tracker.zone()
                 self.state_tracker.apply_obs(text, tick=tick)
+                if self.state_tracker.last_obs_gained:
+                    self.loop_detector.on_resource_progress(self.state_tracker.last_obs_gained)
                 if self.state_tracker.zone() != prev_zone:
                     self.loop_detector.on_zone_changed(self.state_tracker.zone())
             elif kind == "delta":
                 self.state_tracker.apply_delta(text)
             elif kind == "res":
                 res_info = self.state_tracker.apply_res(text, act_line=self._last_act_line)
-                if self._last_act_line:
+                if self._last_act_line and not skip_loop_record:
                     active_orders = self.commitments.active(include_proposals=False)
                     goal_label = str(active_orders[0].commitment_id) if active_orders else "default"
                     lstat = self.loop_detector.record(
@@ -1650,6 +1708,9 @@ class CognitiveEpisode:
                         self._emit_mood(m_line, tick)
             elif kind == "ev":
                 rupture = self.state_tracker.apply_event(text, tick=tick, event_id=ev.event_id)
+                if text.startswith("<ev> died"):
+                    self.loop_detector.reset()
+                    self.state_tracker.last_failure_summary = None
                 if self.enable_mood:
                     m_line = self.mood.on_event("ev", text)
                     if m_line:
@@ -1733,9 +1794,12 @@ class CognitiveEpisode:
                 px, py, pz = last_d["pos"]
                 lines.append(f"dernier deces : {last_d['cause']} a ({px},{py},{pz})")
         if self.state_tracker.last_failure_summary:
-            lines.append(f"dernier essai : {self.state_tracker.last_failure_summary}")
-        elif self.loop_detector.blocked_summary():
-            lines.append(f"dernier essai : {self.loop_detector.blocked_summary()}")
+            raw_sum = str(self.state_tracker.last_failure_summary)
+            # Never echo self-referential `methode bloquee` / `loop_blocked` pink-elephant prompts into <world>.
+            if not any(tok in raw_sum.lower() for tok in ("methode bloquee", "loop_blocked", "already failed repeatedly")):
+                lines.append(f"dernier essai : {raw_sum}")
+            # Clear after projecting once so stale deficits do not poison future compactions.
+            self.state_tracker.last_failure_summary = None
 
         lines.append("</world>")
         return "\n".join(lines)
@@ -1904,6 +1968,18 @@ class CognitiveEpisode:
             self.m["acts"] += 1
             if out and out[0].startswith("<res> ok"):
                 self.m["act_ok"] += 1
+                guardrail = getattr(self, "guardrail", None)
+                if guardrail is not None and hasattr(guardrail, "record_executed_give") and st.get("op") == "call" and st.get("verb") == "give":
+                    gargs = st.get("args") or {}
+                    it_a = gargs.get("item") or {}
+                    to_a = gargs.get("to") or {}
+                    item_lbl = str(it_a.get("name") or "")
+                    rec_lbl = str(to_a.get("ref") or to_a.get("entity") or to_a.get("name") or "player")
+                    qty_val = int(gargs.get("n")) if isinstance(gargs.get("n"), (int, float)) else 1
+                    active_orders = self.commitments.active(include_proposals=False)
+                    oid = str(active_orders[0].commitment_id) if active_orders else "default"
+                    if item_lbl:
+                        guardrail.record_executed_give(oid, rec_lbl, item_lbl, qty_val)
             if any(l.startswith("<res> invalid") for l in out):
                 self.m["invalid"] += 1
             self.m["surprises"] += sum(l.startswith("<ev> surprise") for l in out)
@@ -1949,11 +2025,39 @@ class CognitiveEpisode:
             return segs
         return before + trailing_says + [act_seg] + rest
 
+    def _drain_world_events(self) -> None:
+        if hasattr(self.w, "events") and callable(self.w.events):
+            try:
+                evs = list(self.w.events() or [])
+            except Exception:
+                evs = []
+            if evs:
+                self.add(*evs, source=self._source_tag)
+
+    def _build_guardrail_state(self, ctx: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "inv": dict(self.state_tracker.inv) if self.state_tracker.inv is not None else {},
+            "blocks": dict(self.state_tracker.blocks),
+            "food": self.state_tracker.food,
+            "hp": self.state_tracker.hp,
+            "places": list(ctx.get("places") or []),
+            "nearby_stations": (
+                self.state_tracker.nearby_stations(max_dy=5, max_dist=6.0)
+                if self.state_tracker.obs_id > 0
+                else None
+            ),
+            "blocked_effects": sorted(
+                {b.key.target_effect for b in self.loop_detector.blocked_methods(zone=self.state_tracker.zone())}
+            ),
+        }
+
     # ----------------------------------------------------------------- one turn
     def turn(self, mode: str = "any", max_q: int = 3) -> str:
         """One wake-up: brain call(s) until `<act>`, yield, or `max_q` queries. Returns 'act' | 'idle'."""
         self.m["turns"] += 1
+        self.loop_detector.advance_turn()
         for _ in range(max_q + 1):
+            self._drain_world_events()
             compact_reason = self.should_compact()
             if compact_reason is not None:
                 self.compact(reason=compact_reason)
@@ -2005,43 +2109,46 @@ class CognitiveEpisode:
             })
 
             requery = False
+            guardrail = getattr(self, "guardrail", None)
+            guardrail_tel = getattr(self, "guardrail_telemetry", None)
+            solo_say_cd = float(getattr(self, "solo_say_cooldown", 0.0) or 0.0)
+            last_solo_say_ts = float(getattr(self, "_last_solo_say_ts", 0.0) or 0.0)
             for s in segs:
                 if s.startswith("<eot>"):
                     self.add("<eot>", source="model", start_revision=start_rev)
                     break
-                if s.startswith("<act>"):
-                    guardrail = getattr(self, "guardrail", None)
-                    if guardrail is not None:
-                        guardrail_tel = getattr(self, "guardrail_telemetry", None)
-                        active_orders = self.commitments.active(include_proposals=False)
-                        order_id = str(active_orders[0].commitment_id) if active_orders else "default"
-                        ws = {
-                            "inv": dict(self.state_tracker.inv) if self.state_tracker.inv is not None else {},
-                            "blocks": dict(self.state_tracker.blocks),
-                            "nearby_stations": (
-                                self.state_tracker.nearby_stations(max_dy=5)
-                                if self.state_tracker.obs_id > 0
-                                else None
-                            ),
-                            "blocked_effects": sorted(
-                                {b.key.target_effect for b in self.loop_detector.blocked_methods()}
-                            ),
-                        }
-                        decision = guardrail.check_turn([s], ws, order_id=order_id)
+                if s.startswith("<say") and not self.state_tracker.online_players and solo_say_cd > 0.0:
+                    now_ts = time.monotonic()
+                    if last_solo_say_ts > 0.0 and (now_ts - last_solo_say_ts) < solo_say_cd:
+                        continue
+                    setattr(self, "_last_solo_say_ts", now_ts)
+                if s.startswith("<say") and guardrail is not None:
+                    ws = self._build_guardrail_state(ctx)
+                    s_dec = guardrail.check_turn([s], ws)
+                    if not s_dec.allowed:
                         if guardrail_tel is not None and hasattr(guardrail_tel, "record"):
-                            guardrail_tel.record(decision)
-                        if not decision.allowed:
-                            self.add(s, source="model", start_revision=start_rev)
-                            self.add("<eot>", source="model", start_revision=start_rev)
-                            self._action_id += 1
-                            self._last_act_line = s
-                            self.m["acts"] += 1
-                            fb = str(decision.feedback or "<res> failed guardrail | hint: adjust action")
-                            if decision.primary_reason == "loop_blocked":
-                                self.m["loop_blocks"] += 1
-                                self.state_tracker.last_failure_summary = fb
-                            self.add(fb, source="pilot")
-                            return "act"
+                            guardrail_tel.record(s_dec)
+                        continue
+                if s.startswith("<act>") and guardrail is not None:
+                    active_orders = self.commitments.active(include_proposals=False)
+                    order_id = str(active_orders[0].commitment_id) if active_orders else "default"
+                    ws = self._build_guardrail_state(ctx)
+                    decision = guardrail.check_turn([s], ws, order_id=order_id)
+                    if guardrail_tel is not None and hasattr(guardrail_tel, "record"):
+                        guardrail_tel.record(decision)
+                    if not decision.allowed:
+                        self.add(s, source="model", start_revision=start_rev)
+                        self.add("<eot>", source="model", start_revision=start_rev)
+                        self._action_id += 1
+                        self._last_act_line = s
+                        self.m["acts"] += 1
+                        fb = str(decision.feedback or "<res> failed 0s guardrail | hint: ajuste l'action")
+                        is_loop_blk = decision.primary_reason == "loop_blocked"
+                        if is_loop_blk:
+                            self.m["loop_blocks"] += 1
+                        self.add(fb, source="pilot", skip_loop_record=is_loop_blk)
+                        self._drain_world_events()
+                        return "act"
                 self.run_seg(s, ctx, start_revision=start_rev)
                 if s.startswith("<meta>"):
                     ctx = self.ctx()

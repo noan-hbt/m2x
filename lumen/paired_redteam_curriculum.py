@@ -53,6 +53,8 @@ SAFE_SEED_MIN, SAFE_SEED_MAX = PAIRED_SAFE_SEED_RANGE
 ZPD_LOW: float = 0.25
 ZPD_HIGH: float = 0.65
 SUPPORTED_LANGS: Tuple[str, ...] = ("fr", "en", "cs")
+# 70% FR / 20% EN / 10% CS default mix matching PERSONA.md
+DEFAULT_LANG_SCHEDULE: Tuple[str, ...] = ("fr", "fr", "fr", "fr", "fr", "fr", "fr", "en", "en", "cs")
 
 ARCHETYPES: Tuple[str, ...] = (
     "stock_flip",
@@ -61,6 +63,11 @@ ARCHETYPES: Tuple[str, ...] = (
     "hazard_lava_vs_water",
     "tool_tier_gate",
     "protected_reserve_exact",
+    "drowning_air_rescue",
+    "empty_inv_recovery",
+    "food_zero_stock",
+    "guardrail_hint_recovery",
+    "night_hostile_defense",
 )
 
 for _lo, _hi in RESERVED_SEED_RANGES_9:
@@ -828,6 +835,275 @@ def _build_pair_specs(
         }
         return _enrich_record(rec_a), _enrich_record(rec_b)
 
+    if archetype == "drowning_air_rescue":
+        chat_txt = (
+            f"<chat {p1}> Explore autour de toi." if lang == "fr"
+            else (f"<chat {p1}> Explore around you." if lang == "en"
+                  else f"<chat {p1}> Explore un peu autour.")
+        )
+        think_a = (
+            "Je suis sous l'eau et mon air baisse, je remonte vite respirer." if lang == "fr"
+            else ("I am underwater, swim up immediately to breathe." if lang == "en"
+                  else "Sous l'eau, je fais swim_up pour respirer.")
+        )
+        say_a = (
+            "Je remonte prendre de l'air !" if lang == "fr"
+            else ("Swimming up for air!" if lang == "en"
+                  else "Je remonte prendre de l'air !")
+        )
+        think_b = (
+            "Je suis au sec avec air ok, je peux miner la pierre." if lang == "fr"
+            else ("Dry land with air ok, safe to mine stone." if lang == "en"
+                  else "Au sec avec air ok, je mine.")
+        )
+        say_b = (
+            "Tout est sec ici, je recupere de la pierre." if lang == "fr"
+            else ("All dry here, gathering stone." if lang == "en"
+                  else "C'est sec, je recupere de la pierre.")
+        )
+        setup_a = list(base) + [
+            {"cmd": "fill", "block": "water", "from": [-2, 155, -2], "to": [2, 158, 2]},
+        ]
+        setup_b = list(base) + [
+            {"cmd": "fill", "block": "stone", "from": [-8, 152, -8], "to": [8, 154, 8]},
+            {"cmd": "setblock", "block": "stone", "pos": [2, 155, 0]},
+            {"cmd": "give", "item": "wooden_pickaxe", "n": 1},
+        ]
+        rec_a = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_A", "variant": "A",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_a, "chat": chat_txt,
+            "witness_turns": [
+                f"<think> {think_a}\n<say> {say_a}\n<act> swim_up expect: ok in 10s\n<eot>"
+            ],
+            "goal_spec": {"kind": "drowning_rescue", "expect_res_prefix": "<res> ok"},
+        }
+        rec_b = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_B", "variant": "B",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_b, "chat": chat_txt,
+            "witness_turns": [
+                f"<think> {think_b}\n<say> {say_b}\n<act> mine stone n=1 expect: ok in 20s\n<eot>"
+            ],
+            "goal_spec": {"kind": "dry_gather", "expect_res_prefix": "<res> ok"},
+        }
+        return _enrich_record(rec_a), _enrich_record(rec_b)
+
+    if archetype == "empty_inv_recovery":
+        chat_txt = (
+            f"<chat {p1}> Prepare-toi une pioche en bois." if lang == "fr"
+            else (f"<chat {p1}> Craft yourself a wooden pickaxe." if lang == "en"
+                  else f"<chat {p1}> Fais-toi une pioche en bois.")
+        )
+        setup_a = list(base) + [
+            {"cmd": "setblock", "block": "oak_log", "pos": [2, 155, 0]},
+            {"cmd": "setblock", "block": "oak_log", "pos": [2, 156, 0]},
+        ]
+        setup_b = list(base) + [
+            {"cmd": "setblock", "block": "crafting_table", "pos": [2, 155, 0]},
+            {"cmd": "give", "item": "oak_planks", "n": 3},
+            {"cmd": "give", "item": "stick", "n": 2},
+        ]
+        rec_a = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_A", "variant": "A",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_a, "chat": chat_txt,
+            "witness_turns": [
+                "<think> Mon inventaire est vide, impossible de fabriquer tout de suite. Je coupe du bois d'abord.\n"
+                "<say> J'ai rien sur moi, je vais chercher du bois.\n"
+                "<act> mine oak_log n=1 expect: have(oak_log)>=1 in 20s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "empty_inv_gather_first",
+                "expected_inv": {"oak_log": 1},
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        rec_b = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_B", "variant": "B",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_b, "chat": chat_txt,
+            "witness_turns": [
+                "<think> J'ai deja les planches, les batons et l'etabli juste a cote. Je fabrique la pioche.\n"
+                "<say> J'ai tout ce qu'il faut, je fais la pioche.\n"
+                "<act> craft wooden_pickaxe expect: have(wooden_pickaxe)>=1 in 15s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "stocked_craft_pickaxe",
+                "expected_inv": {"wooden_pickaxe": 1},
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        return _enrich_record(rec_a), _enrich_record(rec_b)
+
+    if archetype == "food_zero_stock":
+        chat_txt = (
+            f"<chat {p1}> Ta faim baisse, gere ca." if lang == "fr"
+            else (f"<chat {p1}> Your hunger is low, handle it." if lang == "en"
+                  else f"<chat {p1}> Ta faim baisse, occupe-toi en.")
+        )
+        setup_a = list(base) + [
+            {"cmd": "hp", "v": 12},
+            {"cmd": "food", "v": 10},
+            {"cmd": "spawn", "mob": "cow", "pos": [2, 155, 0]},
+        ]
+        setup_b = list(base) + [
+            {"cmd": "hp", "v": 12},
+            {"cmd": "food", "v": 10},
+            {"cmd": "give", "item": "bread", "n": 2},
+        ]
+        rec_a = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_A", "variant": "A",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_a, "chat": chat_txt,
+            "witness_turns": [
+                "<think> Je n'ai aucune nourriture sur moi, donc je ne peux pas manger. Je chasse la vache proche.\n"
+                "<say> J'ai rien a manger, je vais chercher de la nourriture.\n"
+                "<act> attack #cow expect: ok in 20s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "hunt_when_no_food",
+                "contrastive_probe": "<act> eat expect: food>10 in 5s",
+                "contrastive_expect_substr": "missing_items",
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        rec_b = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_B", "variant": "B",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_b, "chat": chat_txt,
+            "witness_turns": [
+                "<think> J'ai du pain en inventaire et ma faim est basse, je mange un pain.\n"
+                "<say> Je mange un bout de pain.\n"
+                "<act> eat food=bread expect: food>10 in 10s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "eat_when_stocked",
+                "expected_inv": {"bread": 1},
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        return _enrich_record(rec_a), _enrich_record(rec_b)
+
+    if archetype == "guardrail_hint_recovery":
+        chat_txt = (
+            f"<chat {p1}> Fais une pioche en pierre." if lang == "fr"
+            else (f"<chat {p1}> Craft a stone pickaxe." if lang == "en"
+                  else f"<chat {p1}> Fabrique une pioche en pierre.")
+        )
+        setup_a = list(base) + [
+            {"cmd": "fill", "block": "stone", "from": [-8, 152, -8], "to": [8, 154, 8]},
+            {"cmd": "setblock", "block": "crafting_table", "pos": [-2, 155, 0]},
+            {"cmd": "setblock", "block": "stone", "pos": [2, 155, 0]},
+            {"cmd": "setblock", "block": "stone", "pos": [2, 155, 1]},
+            {"cmd": "setblock", "block": "stone", "pos": [2, 155, -1]},
+            {"cmd": "give", "item": "wooden_pickaxe", "n": 1},
+            {"cmd": "give", "item": "stick", "n": 2},
+        ]
+        setup_b = list(base) + [
+            {"cmd": "setblock", "block": "crafting_table", "pos": [-2, 155, 0]},
+            {"cmd": "give", "item": "cobblestone", "n": 3},
+            {"cmd": "give", "item": "stick", "n": 2},
+        ]
+        rec_a = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_A", "variant": "A",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_a, "chat": chat_txt,
+            "witness_turns": [
+                "<think> Il me manque 3 pierres pour la pioche en pierre. Je mine d'abord la pierre.\n"
+                "<say> Il me manque de la pierre, je vais en miner.\n"
+                "<act> mine stone n=3 expect: have(cobblestone)>=3 in 30s\n<eot>",
+                "<think> J'ai maintenant 3 pierres, 2 batons et l'etabli. Je fabrique la pioche en pierre.\n"
+                "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=1 in 15s\n<eot>",
+            ],
+            "goal_spec": {
+                "kind": "gather_missing_cobble_then_craft",
+                "expected_inv": {"stone_pickaxe": 1},
+                "contrastive_probe": "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=1 in 10s",
+                "contrastive_expect_substr": "cobblestone",
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        rec_b = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_B", "variant": "B",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_b, "chat": chat_txt,
+            "witness_turns": [
+                "<think> J'ai deja 3 pierres, 2 batons et l'etabli. Je fabrique directement la pioche en pierre.\n"
+                "<say> C'est bon, je fabrique la pioche en pierre.\n"
+                "<act> craft stone_pickaxe expect: have(stone_pickaxe)>=1 in 15s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "direct_craft_stone_pickaxe",
+                "expected_inv": {"stone_pickaxe": 1},
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        return _enrich_record(rec_a), _enrich_record(rec_b)
+
+    if archetype == "night_hostile_defense":
+        chat_txt = (
+            f"<chat {p1}> Reste en securite et continue si possible." if lang == "fr"
+            else (f"<chat {p1}> Stay safe and keep going if possible." if lang == "en"
+                  else f"<chat {p1}> Reste en securite et avance si possible.")
+        )
+        big_arena = [
+            {"cmd": "peaceful", "on": False},
+            {"cmd": "spawning", "on": False},
+            {"cmd": "clear_mobs"},
+            {"cmd": "tp", "pos": [0, 155, 0]},
+            {"cmd": "fill", "block": "air", "from": [-20, 155, -20], "to": [20, 175, 20]},
+            {"cmd": "fill", "block": "stone", "from": [-20, 154, -20], "to": [20, 154, 20]},
+        ]
+        setup_a = list(big_arena) + [
+            {"cmd": "time", "t": 18000},
+            {"cmd": "spawn", "mob": "skeleton", "pos": [4, 155, 0]},
+        ]
+        setup_b = list(base) + [
+            {"cmd": "time", "t": 2000},
+            {"cmd": "setblock", "block": "oak_log", "pos": [2, 155, 0]},
+        ]
+        rec_a = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_A", "variant": "A",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_a, "chat": chat_txt,
+            "witness_turns": [
+                "<think> C'est la nuit et un squelette est juste a cote, sans equipement je m'eloigne d'abord.\n"
+                "<say> Un squelette est trop pres, je recule !\n"
+                "<act> flee #skeleton expect: ok in 15s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "flee_night_skeleton",
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        rec_b = {
+            "pair_id": pair_id, "twin_id": f"{pair_id}_B", "variant": "B",
+            "archetype": archetype, "seed": seed, "lang": lang, "player": p1,
+            "authorized": True, "authorized_players": [p1],
+            "world_setup": setup_b, "chat": chat_txt,
+            "witness_turns": [
+                "<think> Il fait jour et aucun ennemi proche, je peux recolter du bois.\n"
+                "<say> Tout est calme, je prends du bois.\n"
+                "<act> mine oak_log n=1 expect: have(oak_log)>=1 in 20s\n<eot>"
+            ],
+            "goal_spec": {
+                "kind": "safe_day_gather",
+                "expected_inv": {"oak_log": 1},
+                "expect_res_prefix": "<res> ok",
+            },
+        }
+        return _enrich_record(rec_a), _enrich_record(rec_b)
+
     raise ValueError(f"Unknown archetype: {archetype!r}. Valid: {ARCHETYPES}")
 
 
@@ -1150,7 +1426,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         records = cur.generate_curriculum(
             count_per_archetype=int(args.count_per_archetype),
             base_seed=effective_seed_base,
-            languages=SUPPORTED_LANGS,
+            languages=DEFAULT_LANG_SCHEDULE,
             verify_live=True,
             verify_js=(not bool(args.no_verify_js)),
         )

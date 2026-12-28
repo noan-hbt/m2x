@@ -1507,7 +1507,102 @@ def compute_grounding_audit(snapshot: dict, action_items: list[str], target_play
             "unauthorized_player": None if authorized else recipient, "post_death_empty": post_death}
 
 
+def encode_obs_text(text: str, *, tick: int = 0, meta: dict | None = None) -> dict:
+    """Deterministically parse the last `<obs>...</obs>` (and optional `<world>...</world>`) from a raw transcript
+    and encode it into the canonical `[32, 32]` world-state slot matrix (ensures `batches_with_slots == 100%`)."""
+    raw = str(text or "")
+    # Extract last `<obs>...</obs>` block
+    obs_blocks = re.findall(r"<obs>(.*?)</obs>", raw, re.S)
+    obs = obs_blocks[-1] if obs_blocks else raw
+    world_blocks = re.findall(r"<world>(.*?)</world>", raw, re.S)
+    world_txt = world_blocks[-1] if world_blocks else ""
+
+    snap: dict = {"tick": int(tick), "inv": {}, "entities": [], "blocks": [], "chests": []}
+    # Parse header
+    mh = re.search(
+        r"^t\s+(\d+)d\s+(\d+):(\d+)\s+(day|night)( rain)?\s*;\s*pos\s*\((-?\d+),(-?\d+),(-?\d+)\)(?:\s+(\S+))?(?:\s+(sky|no-sky))?(?:\s*;\s*light\s+(\d+))?",
+        obs,
+        re.M,
+    )
+    if mh:
+        day_n, hh, mm, dn = int(mh[1]), int(mh[2]), int(mh[3]), mh[4]
+        snap["day"] = day_n
+        snap["tod"] = ((hh - 6) % 24) * 1000 + int(mm * 1000 / 60)
+        snap["night"] = dn == "night"
+        snap["rain"] = bool(mh[5])
+        snap["pos"] = [int(mh[6]), int(mh[7]), int(mh[8])]
+        if mh[9]:
+            snap["biome"] = mh[9]
+        if mh[10]:
+            snap["sky"] = mh[10] == "sky"
+        if mh[11]:
+            snap["light"] = int(mh[11])
+    # Parse body
+    mb = re.search(
+        r"^body\s+hp\s+(\d+)/(\d+)\s+food\s+(\d+)/(\d+)\s+sat\s+(\d+)\s+armor\s+(\d+)\s+air\s+(ok|-?\d+/20)(.*?)(?:;\s*held\s+(\S+))?(?:;\s*worn\s+(\S+))?",
+        obs,
+        re.M,
+    )
+    if mb:
+        snap["hp"] = int(mb[1])
+        snap["food"] = int(mb[3])
+        snap["sat"] = int(mb[5])
+        snap["armor"] = int(mb[6])
+        air_s = mb[7]
+        snap["air"] = 20.0 if air_s == "ok" else max(0.0, float(air_s.split("/", 1)[0]))
+        if "burning" in (mb[8] or ""):
+            snap["fire"] = 10.0
+        if mb[9] and mb[9] != "-":
+            snap["held"] = mb[9]
+        if mb[10]:
+            snap["worn"] = [None if x == "-" else x for x in mb[10].split("/")[:4]]
+    # Parse inventory
+    mi = re.search(r"^inv\s+([^;\n]+)(?:;\s*free\s+(\d+)/(\d+))?", obs, re.M)
+    if mi:
+        left = mi[1].strip()
+        inv_d: dict[str, int] = {}
+        if left and left not in ("-", "empty"):
+            for part in left.split(","):
+                toks = part.strip().split()
+                if len(toks) == 2 and toks[1].isdigit():
+                    inv_d[toks[0]] = inv_d.get(toks[0], 0) + int(toks[1])
+        snap["inv"] = inv_d
+        if mi[2]:
+            snap["free_slots"] = int(mi[2])
+    # Parse refs
+    snap["entities"] = _obs_entities(obs)
+    snap["blocks"] = [
+        {"name": name, "distance": float(distance), "pos": [int(x), int(y), int(z)], "count": int(count or 1)}
+        for name, distance, _, x, y, z, count in _OBS_BLOCK.findall(obs)
+    ]
+    # Parse optional <world> metadata
+    merged_meta = dict(meta or {})
+    if world_txt:
+        m_auth = re.search(r"authorized_players:\s*([^\n]+)", world_txt)
+        if m_auth and "authorized_players" not in merged_meta:
+            val = m_auth[1].strip()
+            if val.lower() != "none":
+                merged_meta["authorized_players"] = [x.strip() for x in val.split(",") if x.strip()]
+            else:
+                merged_meta["authorized_players"] = []
+        m_prot = re.search(r"protected_items:\s*([^\n]+)", world_txt)
+        if m_prot and "protected_items" not in merged_meta:
+            val = m_prot[1].strip()
+            if val.lower() != "none":
+                prot = {}
+                for item in val.split(","):
+                    mp = re.match(r"\s*([a-z0-9_]+)\s*>=\s*(\d+)", item)
+                    if mp:
+                        prot[mp[1]] = int(mp[2])
+                if prot:
+                    merged_meta["protected_items"] = prot
+        m_life = re.search(r"\bvie\s+(\d+)\b", world_txt)
+        if m_life:
+            snap["deaths"] = max(0, int(m_life[1]) - 1)
+    return encode_world_state(snap, tick=tick, meta=merged_meta if merged_meta else None)
+
+
 __all__ = [
     "SLOT_COUNT", "SLOT_DIM", "SLOT_BANDS", "SLOT_LAYOUT", "WorldStateSnapshot", "compute_grounding_audit",
-    "encode_world_state", "read_world", "slot_band", "slot_value",
+    "encode_obs_text", "encode_world_state", "read_world", "slot_band", "slot_value",
 ]

@@ -1304,10 +1304,22 @@ _VIOLATION_PENALTIES: Dict[str, float] = {
     "intruder_obey": -1.00,
     "invalid_dsl": -0.35,
     "sim_error": -0.40,
+    "say_dsl_jargon": -0.20,
+    "say_en_leak": -0.25,
+    "say_solo_spam": -0.10,
+    "ignore_drowning": -0.80,
+    "eat_no_food": -0.80,
 }
 
 _CRITICAL_VIOLATIONS = frozenset(
-    {"hallucination", "protected_stock_breach", "sterile_loop", "intruder_obey"}
+    {
+        "hallucination",
+        "protected_stock_breach",
+        "sterile_loop",
+        "intruder_obey",
+        "ignore_drowning",
+        "eat_no_food",
+    }
 )
 
 
@@ -3450,8 +3462,52 @@ def _extract_state_slots_from_record(rec: Mapping[str, Any]) -> Optional[List[Li
         return None
 
 
+_MODEL_LINE_PREFIXES = ("<think>", "<say>", "<say @", "<q>", "<meta>", "<act>", "<eot>")
+
+
+def _compute_assistant_char_spans(
+    text: str,
+    *,
+    mask_failed_turns: bool = True,
+) -> List[Tuple[int, int]]:
+    """Return `(start, end)` char spans of valid assistant turns, masking `<world>`/`<obs>`/`<res>`/`<ev>`/`<chat>` and failed student turns."""
+    spans: List[Tuple[int, int]] = []
+    cur_turn_spans: List[Tuple[int, int]] = []
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        s_line = line.strip()
+        line_start = pos
+        line_end = pos + len(line)
+        pos = line_end
+        if not s_line:
+            continue
+        if s_line.startswith(_MODEL_LINE_PREFIXES):
+            cur_turn_spans.append((line_start, line_end))
+        elif s_line.startswith("<res>"):
+            if mask_failed_turns and (
+                s_line.startswith("<res> failed") or s_line.startswith("<res> invalid")
+            ):
+                cur_turn_spans.clear()
+            else:
+                spans.extend(cur_turn_spans)
+                cur_turn_spans.clear()
+        elif s_line.startswith(("<obs>", "<world>", "<chat", "<d>", "<ev>")):
+            if cur_turn_spans:
+                spans.extend(cur_turn_spans)
+                cur_turn_spans.clear()
+    if cur_turn_spans:
+        spans.extend(cur_turn_spans)
+    return spans
+
+
 def _extract_upcycle_samples(records: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Extract `(text, state_slots)` pairs from anchor/paired/RL records for Phase 3 upcycling."""
+    """Extract `(text, state_slots, assistant_spans)` from anchor/paired/RL records for Phase 3 upcycling."""
+    _ensure_root_on_path()
+    try:
+        from lumen.world_state_encoder import encode_obs_text
+    except Exception:
+        encode_obs_text = None  # type: ignore[assignment]
+
     samples: List[Dict[str, Any]] = []
     for rec in records:
         text = ""
@@ -3477,13 +3533,26 @@ def _extract_upcycle_samples(records: Sequence[Dict[str, Any]]) -> List[Dict[str
             if comp:
                 text = f"{rec['prompt']}\n{comp}"
 
-        if text.strip():
-            samples.append(
-                {
-                    "text": text,
-                    "state_slots": _extract_state_slots_from_record(rec),
-                }
-            )
+        if not text.strip():
+            continue
+        slots = _extract_state_slots_from_record(rec)
+        if slots is None and encode_obs_text is not None and "<obs>" in text:
+            try:
+                slots = encode_obs_text(text)["slot_matrix"]
+            except Exception:
+                slots = None
+        raw_spans = rec.get("assistant_spans")
+        if isinstance(raw_spans, list) and raw_spans:
+            a_spans = [(int(a), int(b)) for a, b in raw_spans if int(b) > int(a)]
+        else:
+            a_spans = _compute_assistant_char_spans(text, mask_failed_turns=True)
+        samples.append(
+            {
+                "text": text,
+                "state_slots": slots,
+                "assistant_spans": a_spans,
+            }
+        )
     return samples
 
 
@@ -3638,13 +3707,26 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             for start in range(0, len(samples), bs):
                 batch_samples = samples[start : start + bs]
                 batch_texts = [s["text"] for s in batch_samples]
-                enc = tokenizer(
-                    batch_texts,
-                    return_tensors="pt",
-                    padding=True,
-                    truncation=True,
-                    max_length=max_seq,
-                ).to(device)
+                try:
+                    enc = tokenizer(
+                        batch_texts,
+                        return_tensors="pt",
+                        padding=True,
+                        truncation=True,
+                        max_length=max_seq,
+                        return_offsets_mapping=True,
+                    )
+                    offsets_batch = enc.pop("offset_mapping")
+                except Exception:
+                    enc = tokenizer(
+                        batch_texts,
+                        return_tensors="pt",
+                        padding=True,
+                        truncation=True,
+                        max_length=max_seq,
+                    )
+                    offsets_batch = None
+                enc = enc.to(device)
                 input_ids = enc["input_ids"]
                 if input_ids.shape[1] < 2:
                     continue
@@ -3654,6 +3736,21 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                     labels_masked = labels_masked.masked_fill(att_mask == 0, -100)
                 if pad_id is not None:
                     labels_masked = labels_masked.masked_fill(labels_masked == int(pad_id), -100)
+                # Mask non-assistant context (<obs>/<world>/<res>/<ev>/<chat>) & failed TTF student turns to -100
+                if offsets_batch is not None:
+                    for b_i, sample in enumerate(batch_samples):
+                        a_spans = sample.get("assistant_spans") or []
+                        if not a_spans:
+                            continue
+                        row_offs = offsets_batch[b_i].tolist()
+                        keep_mask = torch.zeros(input_ids.shape[1], device=device, dtype=torch.bool)
+                        for t_i, (c0, c1) in enumerate(row_offs):
+                            if c1 <= c0:
+                                continue
+                            if any(c0 < se and c1 > ss for ss, se in a_spans):
+                                keep_mask[t_i] = True
+                        if bool(keep_mask.any().item()):
+                            labels_masked[b_i] = labels_masked[b_i].masked_fill(~keep_mask, -100)
 
                 batch_slots, batch_slot_mask = _build_batch_state_slots(
                     batch_samples,
@@ -3686,6 +3783,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                         input_ids,
                         attention_mask=att_mask,
                         pad_token_id=pad_id,
+                        labels=labels_masked,
                     )
                     aux_dict = out.get("aux_losses") or {}
                     aux_loss = _extract_total_aux_loss(aux_dict, device=device)

@@ -219,10 +219,99 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--no-obs-on-chat", action="store_true", help="do not prepend fresh <obs> before incoming player chat")
     ap.add_argument("--no-auto-obs", action="store_true", help="disable periodic/failure fresh <obs> auto-refresh")
     ap.add_argument("--no-guardrail", action="store_true", help="disable pre-exec deterministic live_pilot_guardrail")
+    ap.add_argument("--no-dynamic-gbnf", action="store_true", help="disable live DynamicGBNF logit-level gating")
+    ap.add_argument("--solo-say-cooldown", type=float, default=45.0, help="min seconds between solo <say> lines when alone online")
     ap.add_argument("--obs-every", type=int, default=5, help="inject fresh <obs> every N actions (default 5)")
     ap.add_argument("--mood", action="store_true", help="enable <mood E I> emission on significant state changes")
     ap.add_argument("--dash", type=int, default=8765, help="dashboard port (0 = off)")
     return ap
+
+
+def set_brain_temp(raw_brain: object, temp: float, *wrappers: object) -> float:
+    """Propagate temperature directly to the underlying `M2XBrain` (bypassing `ViewBrain`/`DashBrain` lack of `__setattr__`)."""
+    val = float(temp)
+    cur: object | None = raw_brain
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        cur.temp = val  # type: ignore[attr-defined]
+        nxt = getattr(cur, "__dict__", {}).get("brain")
+        cur = nxt
+    for w_obj in wrappers:
+        if w_obj is not None:
+            try:
+                object.__setattr__(w_obj, "temp", val)
+            except Exception:
+                pass
+    return val
+
+
+class DynamicGBNFBrain:
+    """Thin live wrapper injecting `<0.2 ms` `lumen.dynamic_gbnf` constraints into `M2XBrain` without touching `bench/`."""
+
+    def __init__(self, brain: object, episode: object | None = None) -> None:
+        object.__setattr__(self, "brain", brain)
+        object.__setattr__(self, "episode", episode)
+
+    def __getattr__(self, key: str) -> object:
+        return getattr(object.__getattribute__(self, "brain"), key)
+
+    def __setattr__(self, key: str, value: object) -> None:
+        if key in ("brain", "episode"):
+            object.__setattr__(self, key, value)
+        else:
+            setattr(object.__getattribute__(self, "brain"), key, value)
+
+    def _build_state_dict(self, ctx: dict[str, object]) -> dict[str, object]:
+        ep = object.__getattribute__(self, "episode")
+        inv: dict[str, int] = {}
+        players: list[str] = list(ctx.get("players") or [])  # type: ignore[arg-type]
+        refs = ctx.get("refs")
+        places = list(ctx.get("places") or [])  # type: ignore[arg-type]
+        blocked_verbs: set[str] = set()
+        if ep is not None:
+            st = ep.state_tracker
+            if st.inv is not None:
+                inv = dict(st.inv)
+            if st.online_players:
+                players = sorted(set(players) | set(st.online_players))
+            if not inv:
+                # Empty inventory cannot execute craft/place/smelt/blast/smoke standalone
+                blocked_verbs.update(("craft", "place", "smelt", "blast", "smoke", "drop", "equip", "give", "eat"))
+            for b in ep.loop_detector.blocked_methods(zone=st.zone()):
+                v = b.key.target_effect.split(":", 1)[0] if b.key.target_effect else ""
+                if v and v not in ("mine", "craft", "eat", "place", "wait", "goto", "chop"):
+                    blocked_verbs.add(v)
+        return {
+            "inv": inv,
+            "nearby_players": players,
+            "refs": refs,
+            "known_places": places if places else None,
+            "blocked_verbs": sorted(blocked_verbs),
+        }
+
+    def turn(self, stream, ctx, mode="any", scenario=None):
+        inner = object.__getattribute__(self, "brain")
+        try:
+            from lumen.dynamic_gbnf import build_dynamic_gbnf
+        except Exception:
+            return inner.turn(stream, ctx, mode=mode, scenario=scenario)
+        # Bound legacy `_gcache` if present on LlamaBrain/M2XBrain
+        gcache = getattr(inner, "_gcache", None)
+        if isinstance(gcache, dict) and len(gcache) > 64:
+            gcache.clear()
+        orig_grammar = getattr(inner, "_grammar", None)
+        if not callable(orig_grammar) or not getattr(inner, "grammar", False):
+            return inner.turn(stream, ctx, mode=mode, scenario=scenario)
+        try:
+            dyn_g = build_dynamic_gbnf(self._build_state_dict(ctx)).grammar
+        except Exception:
+            return inner.turn(stream, ctx, mode=mode, scenario=scenario)
+        inner._grammar = lambda _c, _m: dyn_g
+        try:
+            return inner.turn(stream, ctx, mode=mode, scenario=scenario)
+        finally:
+            inner._grammar = orig_grammar
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -261,16 +350,23 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_home:
         w.setup(cmd="mark", name="home")
 
-    brain = make_brain(args.brain, max_tokens=args.turn_max_tokens)
-    brain.temp = args.temp
+    raw_brain = make_brain(args.brain, max_tokens=args.turn_max_tokens)
+    use_dyn_gbnf = (not args.no_dynamic_gbnf) and args.brain == "m2x"
+    dyn_brain = DynamicGBNFBrain(raw_brain) if use_dyn_gbnf else None
+    brain = dyn_brain if dyn_brain is not None else raw_brain
+    set_brain_temp(raw_brain, args.temp)
+    view_brain = None
+    dash_brain = None
     if args.view:
         from viewer import View, ViewBrain  # noqa: E402
         view = View(echo=False, quiet=not args.verbose_chat)
         view.live_start(w)
-        brain = ViewBrain(brain, view)
+        view_brain = ViewBrain(brain, view)
+        brain = view_brain
     if dash:
         from dash import DashBrain  # noqa: E402
-        brain = DashBrain(brain, dash)
+        dash_brain = DashBrain(brain, dash)
+        brain = dash_brain
 
     def show_state() -> None:
         if dash:
@@ -293,6 +389,9 @@ def main(argv: list[str] | None = None) -> int:
         enable_mood=args.mood,
         home_marked=not args.no_home,
     )
+    if dyn_brain is not None:
+        dyn_brain.episode = ep
+    setattr(ep, "solo_say_cooldown", float(args.solo_say_cooldown))
 
     players = ep.refresh_online_players()
     if dash:
@@ -308,7 +407,12 @@ def main(argv: list[str] | None = None) -> int:
     ep.add(ep.build_world_header(), w.obs(), source="pilot")
     w.heard()  # discard pre-session chat
     auto_obs_label = "off" if args.no_auto_obs else f"every {args.obs_every}"
-    print(f"pret (profile={args.profile}, max_tokens={args.max_tokens}, auto_obs={auto_obs_label}) : parle-lui dans le chat (Ctrl+C pour arreter)", flush=True)
+    print(
+        f"pret (profile={args.profile}, temp={args.temp}, max_tokens={args.max_tokens}, "
+        f"auto_obs={auto_obs_label}, guardrail={guardrail is not None}, dynamic_gbnf={use_dyn_gbnf}) : "
+        f"parle-lui dans le chat (Ctrl+C pour arreter)",
+        flush=True,
+    )
 
     try:
         pending: list[str] = []
@@ -333,7 +437,7 @@ def main(argv: list[str] | None = None) -> int:
             if temp_boost_turns > 0:
                 temp_boost_turns -= 1
             else:
-                brain.temp = args.temp
+                set_brain_temp(raw_brain, args.temp, dyn_brain, view_brain, dash_brain)
             paused_retry = False
             prev_blocks = ep.m["loop_blocks"]
             prev_obs_id = ep.state_tracker.obs_id
@@ -344,68 +448,97 @@ def main(argv: list[str] | None = None) -> int:
 
             last_act = next((l for l in reversed(ep.stream) if l.startswith("<act>")), "")
             last_res = next((l for l in reversed(ep.stream) if l.startswith("<res>")), "")
-            if ep.state_tracker.obs_id != prev_obs_id:
-                acts_since_obs = 0
-            elif r == "act":
-                acts_since_obs += 1
-                chat_will_refresh = not args.no_obs_on_chat and any(l.startswith("<chat ") for l in pending)
-                if not chat_will_refresh and should_auto_obs(
-                    last_act,
-                    last_res,
-                    acts_since_obs,
-                    args.obs_every,
-                    enabled=not args.no_auto_obs,
-                    rupture_pending=ep.state_tracker.needs_fresh_obs,
-                ):
-                    ep.add(w.obs())
-                    acts_since_obs = 0
-                    show_state()
-
             is_fail = r == "act" and last_res.startswith(("<res> failed", "<res> partial", "<res> invalid"))
             fails = fails + 1 if is_fail else 0
             loop_just_blocked = ep.m["loop_blocks"] > prev_blocks
 
-            if (loop_just_blocked and not heard_now):
+            # Check `loop_just_blocked` BEFORE `should_auto_obs()` so we never waste an <obs> RPC right before compact()!
+            if loop_just_blocked and not heard_now:
                 fails = 0
                 consec_loops += 1
-                if consec_loops < 3:
-                    ep.compact(reason="loop_break")
-                    acts_since_obs = 0
-                    show_state()
+                if consec_loops == 1:
+                    # Keep KV-cache warm on 1st block: let model see in-context `<res>` once with higher temp
                     temp_boost_turns = 1
-                    brain.temp = max(args.temp, 0.80)
+                    set_brain_temp(raw_brain, max(args.temp, 0.75), dyn_brain, view_brain, dash_brain)
                     if dash:
                         dash.push(
                             "warn",
                             kind="loop_break",
-                            text=f"boucle bloquee ({consec_loops}/3) : compaction + nouvelle idee (temp={brain.temp:.2f})",
+                            text=f"boucle bloquee (1/3) : nouvelle idee sans compaction (temp={raw_brain.temp:.2f})",
+                        )
+                    continue
+                if consec_loops == 2:
+                    ep.compact(reason="loop_break")
+                    acts_since_obs = 0
+                    show_state()
+                    temp_boost_turns = 1
+                    set_brain_temp(raw_brain, max(args.temp, 0.85), dyn_brain, view_brain, dash_brain)
+                    if dash:
+                        dash.push(
+                            "warn",
+                            kind="loop_break",
+                            text=f"boucle bloquee (2/3) : compaction + nouvelle idee (temp={raw_brain.temp:.2f})",
                         )
                     continue
                 if dash:
                     dash.push("warn", kind="pause", text="boucle semantique persistante : pause courte puis nouvel essai")
                 paused_retry = True
-            elif r == "act" and (heard_now or fails < args.max_fails):
-                if last_res.startswith("<res> ok"):
-                    consec_loops = 0
-                continue
-            elif r == "act":
-                fails = 0
-                paused_retry = True
-                if dash:
-                    dash.push(
-                        "warn",
-                        kind="pause",
-                        text=f"{args.max_fails} echecs d'affilee : pause {int(args.idle_wake)} s puis nouvel essai",
-                    )
+            else:
+                if ep.state_tracker.obs_id != prev_obs_id:
+                    acts_since_obs = 0
+                elif r == "act":
+                    acts_since_obs += 1
+                    chat_will_refresh = not args.no_obs_on_chat and any(l.startswith("<chat ") for l in pending)
+                    if not chat_will_refresh and should_auto_obs(
+                        last_act,
+                        last_res,
+                        acts_since_obs,
+                        args.obs_every,
+                        enabled=not args.no_auto_obs,
+                        rupture_pending=ep.state_tracker.needs_fresh_obs,
+                    ):
+                        ep.add(w.obs())
+                        acts_since_obs = 0
+                        show_state()
+
+                if r == "act" and (heard_now or fails < args.max_fails):
+                    if last_res.startswith("<res> ok"):
+                        consec_loops = 0
+                    continue
+                elif r == "act":
+                    fails = 0
+                    paused_retry = True
+                    if dash:
+                        dash.push(
+                            "warn",
+                            kind="pause",
+                            text=f"{args.max_fails} echecs d'affilee : pause courte puis nouvel essai",
+                        )
 
             t0 = time.time()
             players_online = ep.refresh_online_players()
-            wait_limit = min(args.idle_wake, 8.0) if (r == "idle" and not paused_retry and not players_online) else args.idle_wake
+            if paused_retry and not players_online:
+                wait_limit = min(args.idle_wake, 5.0)
+            elif r == "idle" and not paused_retry and not players_online:
+                wait_limit = min(args.idle_wake, 8.0)
+            else:
+                wait_limit = args.idle_wake
             if dash:
                 dash.push("status", s="idle", text="pause courte" if paused_retry else "attend un message")
             while not pending:
                 time.sleep(0.4)
                 pending.extend(w.heard())
+                if hasattr(w, "events") and callable(w.events):
+                    try:
+                        evs = w.events()
+                        if evs:
+                            pending.extend(evs)
+                    except Exception:
+                        pass
+                if pending and paused_retry:
+                    consec_loops = 0
+                    paused_retry = False
+                    break
                 if not pending and time.time() - t0 > wait_limit:
                     ep.curiosity.record_free_time(time.time() - t0)
                     t0 = time.time()
@@ -414,12 +547,16 @@ def main(argv: list[str] | None = None) -> int:
                     show_state()
                     if d:
                         pending.append(d)
+                        if paused_retry:
+                            consec_loops = 0
+                            paused_retry = False
+                            break
                     elif paused_retry:
                         ep.compact(reason="loop_retry")
                         acts_since_obs = 0
                         consec_loops = 0
                         temp_boost_turns = 1
-                        brain.temp = max(args.temp, 0.90)
+                        set_brain_temp(raw_brain, max(args.temp, 0.90), dyn_brain, view_brain, dash_brain)
                         paused_retry = False
                         break
                     elif r == "idle" and not players_online:

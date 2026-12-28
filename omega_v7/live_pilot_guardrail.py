@@ -158,15 +158,15 @@ def _cached_parse_segment(line: str) -> Tuple[bool, str, Optional[Dict[str, Any]
 
 
 @functools.lru_cache(maxsize=1)
-def _load_mc_data() -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, float]]:
-    """Lazy-load craft recipes and fuels from `sim/data/mc.json` (graceful empty fallback)."""
+def _load_mc_data() -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, float], frozenset[str]]:
+    """Lazy-load craft recipes, fuels, and edible foods from `sim/data/mc.json` (graceful fallback)."""
     path = ROOT / "sim" / "data" / "mc.json"
     if not path.is_file():
-        return {}, {}
+        return {}, {}, frozenset()
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
-        return {}, {}
+        return {}, {}, frozenset()
     recipes_by_out: Dict[str, List[Dict[str, Any]]] = {}
     for rec in raw.get("recipes") or []:
         out = rec.get("out")
@@ -176,7 +176,39 @@ def _load_mc_data() -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, float]]:
     for entry in raw.get("fuel") or []:
         if isinstance(entry, (list, tuple)) and len(entry) >= 2:
             fuels[str(entry[0])] = float(entry[1])
-    return recipes_by_out, fuels
+    raw_food = raw.get("food")
+    foods: set[str] = set()
+    if isinstance(raw_food, dict):
+        foods.update(str(k) for k in raw_food.keys())
+    elif isinstance(raw_food, list):
+        for entry in raw_food:
+            if isinstance(entry, (list, tuple)) and entry:
+                foods.add(str(entry[0]))
+            elif isinstance(entry, str):
+                foods.add(entry)
+    if not foods:
+        try:
+            from lumen.world_state_encoder import FOOD_POINTS
+            foods.update(FOOD_POINTS.keys())
+        except Exception:
+            pass
+    return recipes_by_out, fuels, frozenset(foods)
+
+
+def _recipe_rank(rec: Dict[str, Any], sim_inv: Dict[str, int]) -> int:
+    """Rank recipe variants matching `executor.js:_rankRecipe` (prefer held / oak / cobble / stick / coal)."""
+    score = 0
+    for ing_name, _ in rec.get("in") or []:
+        k = str(ing_name)
+        if int(sim_inv.get(k, 0)) > 0 or (
+            k.endswith("_planks") and int(sim_inv.get(k[:-7] + "_log", 0)) > 0
+        ):
+            continue
+        if k.startswith("oak_") or k in ("cobblestone", "stick", "coal"):
+            score += 1
+        else:
+            score += 2
+    return score
 
 
 _TOOL_SUFFIXES: Tuple[str, ...] = ("_pickaxe", "_axe", "_shovel", "_sword", "_hoe")
@@ -297,20 +329,20 @@ def _item_label(arg: Any) -> str:
     return str(arg or "?")
 
 
-def _iter_calls(stmt: Any) -> Iterable[Tuple[str, Dict[str, Any]]]:
+def _iter_calls(stmt: Any, in_seq: bool = False) -> Iterable[Tuple[str, Dict[str, Any], bool]]:
     if not isinstance(stmt, dict):
         return
     op = stmt.get("op")
     if op == "call":
-        yield str(stmt.get("verb", "")), dict(stmt.get("args") or {})
+        yield str(stmt.get("verb", "")), dict(stmt.get("args") or {}), in_seq
     elif op == "seq":
         for sub in stmt.get("body") or []:
-            yield from _iter_calls(sub)
+            yield from _iter_calls(sub, in_seq=True)
     elif op == "repeat":
-        yield from _iter_calls(stmt.get("body"))
+        yield from _iter_calls(stmt.get("body"), in_seq=in_seq)
     elif op == "if":
         # Conservative: only pre-check unconditional `then` branch when condition unknown
-        yield from _iter_calls(stmt.get("then"))
+        yield from _iter_calls(stmt.get("then"), in_seq=in_seq)
 
 
 def _resolve_qty(val: Any, default: int = 1) -> int:
@@ -352,7 +384,7 @@ class GuardrailViolation:
     line: str
 
     def to_feedback(self) -> str:
-        return f"<res> failed {self.reason} | hint: {self.hint}"
+        return f"<res> failed 0s {self.reason} | hint: {self.hint}"
 
 
 @dataclass
@@ -396,7 +428,10 @@ class LivePilotGuardrail:
           - `blueprints`: `{plan_name: {item_name: int}}` (optional; BOM counts)
           - `nearby_stations`: `iterable[str] | None` (optional; if `None`, station-presence checks skipped)
           - `blocks`: `dict[str, str]` (optional; `$bN -> block_name` map from latest `<obs>`)
-          - `blocked_effects`: `iterable[str]` (optional; loop-blocked `<verb>:<target>` keys)
+          - `blocked_effects`: `iterable[str]` (optional; zone-scoped TTL loop-blocked `<verb>:<target>` keys)
+          - `food`: `int | None` (optional; bot food level 0..20)
+          - `hp`: `int | None` (optional; bot health level 0..20)
+          - `places`: `iterable[str] | None` (optional; known `@place` names)
         """
         t0 = time.perf_counter()
         inv: Dict[str, int] = {str(k): int(v) for k, v in (world_state.get("inv") or {}).items()}
@@ -406,11 +441,23 @@ class LivePilotGuardrail:
         nearby_stations: Optional[set[str]] = None if raw_stations is None else {str(x) for x in raw_stations}
         blocks_map: Dict[str, str] = {str(k): str(v) for k, v in (world_state.get("blocks") or {}).items()}
         blocked_effects: set[str] = {str(x) for x in (world_state.get("blocked_effects") or ())}
-        recipes_by_out, fuels_map = _load_mc_data()
+        raw_places = world_state.get("places")
+        known_places: Optional[set[str]] = None if raw_places is None else {str(x) for x in raw_places}
+        food_level = world_state.get("food")
+        hp_level = world_state.get("hp")
+        recipes_by_out, fuels_map, food_set = _load_mc_data()
         violations: List[GuardrailViolation] = []
 
         # Virtual inventory delta across seq[...] so craft->place / craft->give aren't falsely flagged
         sim_inv = dict(inv)
+        # Track `<meta> mark <name>` emitted earlier inside the same turn
+        local_places = set(known_places) if known_places is not None else None
+        # Verbs whose physical preconditions are deterministically verified by this guardrail;
+        # when all preconditions pass, `loop_blocked` MUST NOT permanently lock them out.
+        _DET_PRECOND_VERBS = frozenset({
+            "craft", "place", "eat", "smelt", "blast", "smoke", "plant", "stonecut",
+            "equip", "drop", "give", "build",
+        })
 
         for raw in lines:
             line = str(raw).strip()
@@ -424,7 +471,7 @@ class LivePilotGuardrail:
                     violations.append(
                         GuardrailViolation(
                             reason="dsl_invalid",
-                            hint=f"fix syntax ({err[:72]})",
+                            hint=f"corrige la syntaxe ({err[:72]})",
                             detail=err,
                             line=line,
                         )
@@ -434,12 +481,20 @@ class LivePilotGuardrail:
                 violations.append(
                     GuardrailViolation(
                         reason="dsl_invalid",
-                        hint="start line with <think>, <say>, <q>, <meta>, <act>, or <eot>",
+                        hint="commence la ligne par <think>, <say>, <q>, <meta>, <act> ou <eot>",
                         detail="unknown_prefix",
                         line=line,
                     )
                 )
                 continue
+
+            if line.startswith("<meta>") and ast and ast.get("seg") == "meta":
+                m_stmt = ast.get("stmt") or {}
+                if m_stmt.get("verb") == "mark" and local_places is not None:
+                    nv = (m_stmt.get("args") or {}).get("name")
+                    pname = nv.get("name") if isinstance(nv, dict) else str(nv or "")
+                    if pname:
+                        local_places.add(pname)
 
             # 8. Ungrounded quantity claim in <say>
             if line.startswith("<say") and ast and ast.get("seg") == "say":
@@ -447,7 +502,6 @@ class LivePilotGuardrail:
                 for m in _OWNERSHIP_CLAIM_RE.finditer(say_text):
                     # Skip clauses referring to deficits, crafting plans, or future goals
                     ctx_start = max(0, m.start() - 28)
-                    ctx_end = min(len(say_text), m.end() + 28)
                     if _FUTURE_OR_NEG_RE.search(say_text[ctx_start:m.start()]):
                         continue
                     claimed_qty = int(m.group(1))
@@ -458,39 +512,33 @@ class LivePilotGuardrail:
                         violations.append(
                             GuardrailViolation(
                                 reason="ungrounded_qty_claim",
-                                hint=f"say actual {canon_item} count ({actual_qty}, not {claimed_qty})",
+                                hint=f"indique le vrai stock de {canon_item} ({actual_qty}, pas {claimed_qty})",
                                 detail=f"claimed={claimed_qty} {canon_item} actual={actual_qty}",
                                 line=line,
                             )
                         )
                         break
 
-            # Action-level pre-execution checks
+            # Action-level pre-execution checks (deterministic physical checks run BEFORE loop_blocked!)
             if phase != "post" and ast and ast.get("seg") == "act":
-                if blocked_effects:
-                    eff = _terminal_effect_label(ast.get("stmt"), blocks_map)
-                    if eff and eff in blocked_effects:
-                        violations.append(
-                            GuardrailViolation(
-                                reason="loop_blocked",
-                                hint=f"method {eff} already failed repeatedly — choose a different action",
-                                detail=f"blocked effect {eff}",
-                                line=line,
-                            )
-                        )
-                        continue
-                for verb, args in _iter_calls(ast.get("stmt")):
+                act_viols_before = len(violations)
+                for verb, args, in_seq in _iter_calls(ast.get("stmt")):
                     if verb == "place":
                         blk = args.get("block") or {}
                         blk_name = _item_label(blk)
-                        if blk_name == "crafting_table" and nearby_stations is not None and "crafting_table" in nearby_stations:
+                        if (
+                            in_seq
+                            and blk_name == "crafting_table"
+                            and nearby_stations is not None
+                            and "crafting_table" in nearby_stations
+                        ):
                             continue
                         have = _inv_count(sim_inv, blk)
                         if have <= 0:
                             violations.append(
                                 GuardrailViolation(
                                     reason="place_missing_item",
-                                    hint=f"craft/take {blk_name} before place (have 0)",
+                                    hint=f"fabrique ou recupere {blk_name} avant de le poser (stock 0)",
                                     detail=f"place {blk_name} with 0 in inv",
                                     line=line,
                                 )
@@ -512,7 +560,7 @@ class LivePilotGuardrail:
                                 violations.append(
                                     GuardrailViolation(
                                         reason="build_missing_materials",
-                                        hint=f"gather/take missing: {miss_s}",
+                                        hint=f"recupere ce qui manque : {miss_s}",
                                         detail=f"build {plan} missing {miss_s}",
                                         line=line,
                                     )
@@ -529,7 +577,7 @@ class LivePilotGuardrail:
                             violations.append(
                                 GuardrailViolation(
                                     reason="double_give",
-                                    hint=f"already gave {qty} {item_name} to {recipient} for order {order_id}",
+                                    hint=f"deja donne {qty} {item_name} a {recipient}",
                                     detail=f"duplicate give ({order_id}, {recipient}, {item_name}, {qty})",
                                     line=line,
                                 )
@@ -541,13 +589,120 @@ class LivePilotGuardrail:
                             violations.append(
                                 GuardrailViolation(
                                     reason="give_missing_item",
-                                    hint=f"take/gather {qty - have} more {item_name} before give (have {have}/{qty})",
+                                    hint=f"recupere {qty - have} {item_name} de plus avant de donner (stock {have}/{qty})",
                                     detail=f"give {item_name} n={qty} with {have}",
                                     line=line,
                                 )
                             )
                         elif "name" in item_arg:
                             sim_inv[item_arg["name"]] = have - qty
+
+                    elif verb == "eat":
+                        if isinstance(food_level, (int, float)) and food_level >= 20 and (
+                            not isinstance(hp_level, (int, float)) or hp_level >= 20
+                        ):
+                            violations.append(
+                                GuardrailViolation(
+                                    reason="eat_not_hungry",
+                                    hint="faim deja pleine, passe a une autre action",
+                                    detail=f"eat with food={food_level}, hp={hp_level}",
+                                    line=line,
+                                )
+                            )
+                            continue
+                        food_arg = args.get("food")
+                        if isinstance(food_arg, dict) and food_arg.get("name"):
+                            fname = str(food_arg["name"])
+                            if int(sim_inv.get(fname, 0)) <= 0 or (food_set and fname not in food_set):
+                                violations.append(
+                                    GuardrailViolation(
+                                        reason="eat_missing_food",
+                                        hint=f"pas de {fname} comestible en stock : chasse ou recolte d'abord",
+                                        detail=f"eat {fname} missing or inedible",
+                                        line=line,
+                                    )
+                                )
+                            else:
+                                sim_inv[fname] = int(sim_inv.get(fname, 0)) - 1
+                        else:
+                            has_food = any(
+                                int(q) > 0 and (k in food_set if food_set else False)
+                                for k, q in sim_inv.items()
+                            )
+                            if not has_food:
+                                violations.append(
+                                    GuardrailViolation(
+                                        reason="eat_missing_food",
+                                        hint="aucune nourriture en inventaire : chasse ou recolte d'abord",
+                                        detail="eat with 0 edible items",
+                                        line=line,
+                                    )
+                                )
+
+                    elif verb == "plant":
+                        seed_arg = args.get("seed") or args.get("item") or args.get("crop") or {}
+                        if isinstance(seed_arg, dict) and (seed_arg.get("name") or seed_arg.get("tag")):
+                            if _inv_count(sim_inv, seed_arg) <= 0:
+                                sname = _item_label(seed_arg)
+                                violations.append(
+                                    GuardrailViolation(
+                                        reason="plant_missing_item",
+                                        hint=f"recupere {sname} avant de planter",
+                                        detail=f"plant {sname} with 0 in inv",
+                                        line=line,
+                                    )
+                                )
+
+                    elif verb == "stonecut":
+                        inp_arg = args.get("input") or args.get("item") or {}
+                        if isinstance(inp_arg, dict) and inp_arg.get("name") and _inv_count(sim_inv, inp_arg) <= 0:
+                            iname = _item_label(inp_arg)
+                            violations.append(
+                                GuardrailViolation(
+                                    reason="stonecut_missing_input",
+                                    hint=f"recupere {iname} avant d'utiliser un tailleur de pierre",
+                                    detail=f"stonecut {iname} with 0 in inv",
+                                    line=line,
+                                )
+                            )
+                        elif nearby_stations is not None and "stonecutter" not in nearby_stations:
+                            violations.append(
+                                GuardrailViolation(
+                                    reason="stonecut_missing_station",
+                                    hint="pose un stonecutter proche avant de tailler",
+                                    detail="stonecut needs stonecutter nearby",
+                                    line=line,
+                                )
+                            )
+
+                    elif verb in ("equip", "drop"):
+                        it_arg = args.get("item") or {}
+                        if isinstance(it_arg, dict) and (it_arg.get("name") or it_arg.get("tag")):
+                            if _inv_count(sim_inv, it_arg) <= 0:
+                                iname = _item_label(it_arg)
+                                reason = "equip_missing_item" if verb == "equip" else "drop_missing_item"
+                                violations.append(
+                                    GuardrailViolation(
+                                        reason=reason,
+                                        hint=f"tu n'as pas {iname} en inventaire",
+                                        detail=f"{verb} {iname} with 0 in inv",
+                                        line=line,
+                                    )
+                                )
+
+                    elif verb == "goto":
+                        tgt = args.get("to") or args.get("target") or {}
+                        if isinstance(tgt, dict) and tgt.get("place") and local_places is not None:
+                            pname = str(tgt["place"])
+                            if pname not in local_places:
+                                violations.append(
+                                    GuardrailViolation(
+                                        reason="unknown_place",
+                                        hint=f"lieu @{pname} inconnu, utilise des coordonnees ou marque-le d'abord",
+                                        detail=f"goto @{pname} unknown",
+                                        line=line,
+                                    )
+                                )
 
                     elif verb == "mine":
                         blk_arg = args.get("block") or {}
@@ -563,7 +718,7 @@ class LivePilotGuardrail:
                                 violations.append(
                                     GuardrailViolation(
                                         reason="tool_too_weak",
-                                        hint=f"craft/equip {req_tool} before mining {blk_name} (best={best_name or 'hand'})",
+                                        hint=f"fabrique {req_tool} avant de miner {blk_name} (actuel: {best_name or 'main'})",
                                         detail=f"mine {blk_name} needs {req_tool}, have {best_name or 'none'}",
                                         line=line,
                                     )
@@ -584,7 +739,7 @@ class LivePilotGuardrail:
                                     violations.append(
                                         GuardrailViolation(
                                             reason="durability_zero_risk",
-                                            hint=f"craft/replace {req_tool} before mining {blk_name} (durability<={max(eligible_durs)})",
+                                            hint=f"fabrique une nouvelle {req_tool} avant de miner {blk_name} (durabilite<={max(eligible_durs)})",
                                             detail=f"mine {blk_name} with max_dur={max(eligible_durs)}",
                                             line=line,
                                         )
@@ -596,9 +751,11 @@ class LivePilotGuardrail:
                             continue
                         out_name = str(out_name)
                         want = _resolve_qty(args.get("n"), 1)
-                        # Allow reusing nearby crafting_table without blocking missing planks
+                        # Only reuse nearby crafting_table inside multi-step seq[...];
+                        # standalone `craft crafting_table` must verify real ingredients!
                         if (
-                            out_name == "crafting_table"
+                            in_seq
+                            and out_name == "crafting_table"
                             and want == 1
                             and nearby_stations is not None
                             and "crafting_table" in nearby_stations
@@ -610,7 +767,7 @@ class LivePilotGuardrail:
                                 violations.append(
                                     GuardrailViolation(
                                         reason="redundant_tool_craft",
-                                        hint=f"already have {sim_inv.get(out_name, 0)} {out_name}; use existing tool instead",
+                                        hint=f"tu as deja {sim_inv.get(out_name, 0)} {out_name} ; utilise-le",
                                         detail=f"craft {out_name} redundant (>=2)",
                                         line=line,
                                     )
@@ -623,7 +780,7 @@ class LivePilotGuardrail:
                                     violations.append(
                                         GuardrailViolation(
                                             reason="redundant_tool_craft",
-                                            hint=f"already have better pickaxe ({best_name}); do not downgrade to {out_name}",
+                                            hint=f"tu as deja mieux ({best_name}) ; pas besoin de {out_name}",
                                             detail=f"craft {out_name} downgraded vs {best_name}",
                                             line=line,
                                         )
@@ -635,7 +792,7 @@ class LivePilotGuardrail:
                                 violations.append(
                                     GuardrailViolation(
                                         reason="craft_invalid",
-                                        hint=f"{out_name} has no crafting recipe",
+                                        hint=f"{out_name} ne se fabrique pas",
                                         detail=f"unknown recipe for {out_name}",
                                         line=line,
                                     )
@@ -644,7 +801,7 @@ class LivePilotGuardrail:
                             satisfied_rec = None
                             satisfied_crafts = 1
                             best_miss: Optional[List[str]] = None
-                            best_miss_tot = 10**9
+                            best_key: Tuple[int, int] = (10**9, 10**9)
                             for rec in recs:
                                 per_craft = max(1, int(rec.get("n") or 1))
                                 crafts = max(1, math.ceil(want / per_craft))
@@ -661,15 +818,16 @@ class LivePilotGuardrail:
                                     satisfied_rec = rec
                                     satisfied_crafts = crafts
                                     break
-                                if miss_tot < best_miss_tot:
-                                    best_miss_tot = miss_tot
+                                cand_key = (miss_tot, _recipe_rank(rec, sim_inv))
+                                if cand_key < best_key:
+                                    best_key = cand_key
                                     best_miss = miss
                             if satisfied_rec is None:
                                 miss_s = ", ".join((best_miss or [])[:4])
                                 violations.append(
                                     GuardrailViolation(
                                         reason="craft_missing_items",
-                                        hint=f"need {miss_s} to craft {out_name}",
+                                        hint=f"il manque {miss_s} pour fabriquer {out_name}",
                                         detail=f"craft {out_name} n={want} missing {miss_s}",
                                         line=line,
                                     )
@@ -681,9 +839,9 @@ class LivePilotGuardrail:
                                 and "crafting_table" not in nearby_stations
                             ):
                                 hint = (
-                                    f"place crafting_table before crafting {out_name}"
+                                    f"pose ta crafting_table avant de fabriquer {out_name}"
                                     if int(sim_inv.get("crafting_table", 0)) > 0
-                                    else f"craft and place crafting_table before crafting {out_name}"
+                                    else f"fabrique et pose une crafting_table avant de fabriquer {out_name}"
                                 )
                                 violations.append(
                                     GuardrailViolation(
@@ -709,7 +867,7 @@ class LivePilotGuardrail:
                             violations.append(
                                 GuardrailViolation(
                                     reason="smelt_missing_input",
-                                    hint=f"gather {inp_name} before {verb}",
+                                    hint=f"recupere {inp_name} avant de cuire",
                                     detail=f"{verb} {inp_name} with 0 in inv",
                                     line=line,
                                 )
@@ -718,9 +876,9 @@ class LivePilotGuardrail:
                         st_name = "blast_furnace" if verb == "blast" else ("smoker" if verb == "smoke" else "furnace")
                         if nearby_stations is not None and st_name not in nearby_stations:
                             hint = (
-                                f"place {st_name} before {verb}"
+                                f"pose {st_name} avant de cuire"
                                 if int(sim_inv.get(st_name, 0)) > 0
-                                else f"craft and place {st_name} before {verb}"
+                                else f"fabrique et pose {st_name} avant de cuire"
                             )
                             violations.append(
                                 GuardrailViolation(
@@ -740,11 +898,27 @@ class LivePilotGuardrail:
                                 violations.append(
                                     GuardrailViolation(
                                         reason="smelt_missing_fuel",
-                                        hint="gather fuel (coal, charcoal, planks, or logs) before smelting",
+                                        hint="trouve du combustible (charbon, planches ou buches) avant de cuire",
                                         detail=f"{verb} {inp_name or '?'} has no fuel in inv",
                                         line=line,
                                     )
                                 )
+
+                # Apply zone-scoped TTL `loop_blocked` ONLY when:
+                #   1) no deterministic physical violation already explained the failure, AND
+                #   2) the terminal verb is NOT a deterministic-precondition verb whose prereqs passed!
+                if len(violations) == act_viols_before and blocked_effects:
+                    eff = _terminal_effect_label(ast.get("stmt"), blocks_map)
+                    term_verb = eff.split(":", 1)[0] if eff else ""
+                    if eff and eff in blocked_effects and term_verb not in _DET_PRECOND_VERBS:
+                        violations.append(
+                            GuardrailViolation(
+                                reason="loop_blocked",
+                                hint=f"change d'approche pour {eff} (echec recent dans cette zone)",
+                                detail=f"blocked effect {eff}",
+                                line=line,
+                            )
+                        )
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return GuardrailDecision(

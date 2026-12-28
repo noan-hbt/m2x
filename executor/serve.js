@@ -27,6 +27,7 @@ async function handle (m) {
     case 'run': return { out: await ex.runSegment(m.ast.ast ?? m.ast) }
     case 'obs': return { obs: ex.obs() }
     case 'delta': return { delta: ex.delta() }
+    case 'events': return { events: ex.drainEvents().map(e => `<ev> ${e}`) }
     case 'probe_log': return { log: ex.probeLog }   // probe mode: (tick, line) of the last action's wake points
     case 'state': return { state: ex.state() }
     case 'players': return { players: Object.keys(bot.players).filter(n => n !== bot.username) }

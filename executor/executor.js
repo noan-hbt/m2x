@@ -145,6 +145,19 @@ class Executor {
     this.died = null
     this.lastHealth = null
     this.deathMsg = null
+    this._inSeq = 0
+    this._airTimer = null
+  }
+
+  drainEvents () {
+    const ev = this.events.slice()
+    this.events = []
+    return ev
+  }
+
+  _rankRecipe (r) {
+    return r.in.reduce((s, [i]) => s + (this.count1(i) > 0 || (i.endsWith('_planks') && this.count1(i.replace(/_planks$/, '_log')) > 0) ? 0
+      : /^(oak_|cobblestone$|stick$|coal$)/.test(i) ? 1 : 2), 0)
   }
 
   // ================================================================== bot wiring
@@ -166,6 +179,19 @@ class Executor {
     this.lastHealth = bot.health
     bot.on('health', () => this.onHealth())
     bot.on('death', () => this.onDeath())
+    // Idle drowning safety reflex: pathGoto only swims up while actively navigating.
+    if (this._airTimer) clearInterval(this._airTimer)
+    this._airTimer = setInterval(() => {
+      try {
+        if (!this.idle || !this.bot.entity) return
+        if (this.inWater() && this.safeAir() < 16) {
+          this.bot.setControlState('jump', true)
+        } else if (!this.inWater() || this.safeAir() >= 19) {
+          this.bot.setControlState('jump', false)
+        }
+      } catch {}
+    }, 500)
+    bot.once('end', () => { if (this._airTimer) { clearInterval(this._airTimer); this._airTimer = null } })
     if (process.env.M2X_TRACE) {   // debug: every block change near the bot, with the bot's position
       bot.on('blockUpdate', (o, n) => {
         if (o && n && o.name !== n.name && n.position.distanceTo(bot.entity.position) < 8) this.log({ blk: arr(n.position), from: o.name, to: n.name, me: this.me() })
@@ -788,7 +814,10 @@ class Executor {
   async exec (s) {
     switch (s.op) {
       case 'call': return this.withUntil(s.until, () => this.callTimeout(s.verb, s.args || {}))
-      case 'seq': return this.withUntil(s.until, async () => { for (const st of s.body) await this.exec(st) })
+      case 'seq': return this.withUntil(s.until, async () => {
+        this._inSeq++
+        try { for (const st of s.body) await this.exec(st) } finally { this._inSeq-- }
+      })
       case 'if': {
         const base = []; this.collectRel(s.cond, base)
         if (this.eval(s.cond, base, { k: 0 })) return this.exec(s.then)
@@ -1482,9 +1511,10 @@ class Executor {
     if (!recipes.length) fail('invalid', `${valLabel(a.item)} cannot be crafted`)
     let made = 0
     let table = null
-    // If asking to craft a crafting_table when one is already placed within 6m (e.g. inside seq[craft crafting_table; place crafting_table; craft iron_pickaxe])
+    // If asking to craft a crafting_table inside seq[...] when one is already placed within 6m
     // and we don't have spare planks (or already hold one), reuse the existing nearby table instead of failing the sequence.
-    if (outs.length === 1 && outs[0] === 'crafting_table' && want === 1 && this.nearbyStationPos('crafting_table', 6)) {
+    // Never bypass standalone `craft crafting_table` (which must fail missing_items instead of returning fake ok 0s).
+    if (this._inSeq > 0 && outs.length === 1 && outs[0] === 'crafting_table' && want === 1 && this.nearbyStationPos('crafting_table', 6)) {
       const canCraft = recipes.some(r => r.in.every(([i, c]) => this.count1(i) >= c))
       if (!canCraft || this.count1('crafting_table') > 0) return
     }
@@ -1495,9 +1525,7 @@ class Executor {
         // ties (stone_pickaxe: cobblestone / blackstone / cobbled_deepslate; table: any planks): name the variant
         // the bot can make (planks of a wood it holds), else the common one, like the simulator's data order
         // (the minecraft-data order gave "need 3 cobbled_deepslate", "need 4 cherry_planks", never seen in training)
-        const rank = r => r.in.reduce((s, [i]) => s + (this.count1(i) > 0 || (i.endsWith('_planks') && this.count1(i.replace(/_planks$/, '_log')) > 0) ? 0
-          : /^(oak_|cobblestone$|stick$)/.test(i) ? 1 : 2), 0)
-        const r0 = recipes.reduce((p, q) => missing(q) < missing(p) || (missing(q) === missing(p) && rank(q) < rank(p)) ? q : p)
+        const r0 = recipes.reduce((p, q) => missing(q) < missing(p) || (missing(q) === missing(p) && this._rankRecipe(q) < this._rankRecipe(p)) ? q : p)
         const miss = r0.in.filter(([i, c]) => this.count1(i) < c).map(([i, c]) => `${c - Math.min(this.count1(i), c)} ${i}`)
         fail('missing_items', `need ${miss.join(', ')}`)
       }
@@ -1621,8 +1649,8 @@ class Executor {
     const ids = itemIds(a.block)
     const blk = ids.find(i => this.count1(i) > 0) ?? ids[0]
     if (!blk) fail('invalid', 'unknown block')
-    // If placing crafting_table without explicit coordinates and one is already within 6m, reuse it cleanly
-    if (!a.at && blk === 'crafting_table' && this.count1(blk) === 0 && this.nearbyStationPos('crafting_table', 6)) {
+    // If placing crafting_table inside seq[...] without explicit coordinates and one is already within 6m, reuse it cleanly
+    if (this._inSeq > 0 && !a.at && blk === 'crafting_table' && this.count1(blk) === 0 && this.nearbyStationPos('crafting_table', 6)) {
       return
     }
     let ps
@@ -1985,7 +2013,8 @@ class Executor {
       case 'recipe': {
         const lines = []
         for (const o of itemIds(a.item)) {
-          for (const r of (D.recipes.get(o) || []).slice(0, 2)) lines.push(`${o} x${r.n} <- ${r.in.map(([i, c]) => `${c} ${i}`).join(' + ')}${r.table ? ' (crafting_table)' : ''}`)
+          const ranked = (D.recipes.get(o) || []).slice().sort((p, q) => this._rankRecipe(p) - this._rankRecipe(q))
+          for (const r of ranked.slice(0, 2)) lines.push(`${o} x${r.n} <- ${r.in.map(([i, c]) => `${c} ${i}`).join(' + ')}${r.table ? ' (crafting_table)' : ''}`)
           const src = [...D.smelt].find(([, v]) => v.out === o)
           if (src) lines.push(`${o} <- smelt ${src[0]}`)
         }
@@ -2402,9 +2431,10 @@ class Executor {
     const out = await this.runSegment(ast)
     const lines = []
     if (out.res) lines.push(out.res)
-    for (const e of out.events) lines.push(`<ev> ${e}`)
+    const drained = this.drainEvents()
+    for (const e of out.events || []) if (!drained.includes(e)) drained.push(e)
+    for (const e of drained) lines.push(`<ev> ${e}`)
     if (ast.seg === 'act') for (const i of out.failed_expect) lines.push(`<ev> surprise ${fmtCond(ast.expect.conds[i])}`)
-    this.events = []
     const d = this.delta()
     if (d) lines.push(d)
     return { lines, out }
