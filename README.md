@@ -1,8 +1,8 @@
-<img src=".github/cover.webp" width="100%" alt="Un robot traverse un pont dans une vallée de blocs">
+<img src=".github/risoprint.webp" width="100%" alt="M2X Modèle de 3 milliards de paramètres entraîné à jouer à Minecraft en temps réel. Python · Rust · PyTorch · llama.cpp">
 
 # M2X
 
-Comment apprendre à une IA à jouer à Minecraft en temps réel ? M2X associe un modèle de 3 milliards de paramètres entraîné avec PyTorch à un simulateur écrit en Rust.
+M2X combine un modèle de 3 milliards de paramètres, un simulateur Rust et PyTorch pour entraîner et évaluer un agent Minecraft en temps réel.
 
 <p align="center">
   <a href="#architecture">[architecture]</a>&nbsp;&nbsp;
