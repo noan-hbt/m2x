@@ -1,4 +1,8 @@
-<img src="docs/assets/banner.jpg" alt="M2X. Modèle 3B maison qui joue à Minecraft 1.21.11 en temps réel, couplé à un simulateur Rust < 0,5 ms et à l'architecture M2X-LUMEN." width="100%">
+<img src=".github/cover.webp" width="100%" alt="Un robot traverse un pont dans une vallée de blocs">
+
+# M2X
+
+Training a 3B model to play Minecraft in real time with a Rust simulator and PyTorch.
 
 <p align="center">
   <a href="#architecture">[architecture]</a>&nbsp;&nbsp;
