@@ -2,11 +2,11 @@
 
 # M2X
 
-Training a 3B model to play Minecraft in real time with a Rust simulator and PyTorch.
+Comment apprendre à une IA à jouer à Minecraft en temps réel ? M2X associe un modèle de 3 milliards de paramètres entraîné avec PyTorch à un simulateur écrit en Rust.
 
 <p align="center">
   <a href="#architecture">[architecture]</a>&nbsp;&nbsp;
-  <a href="#résultats--frontier-board">[benchmarks]</a>&nbsp;&nbsp;
+  <a href="#résultats--frontier-board">[résultats]</a>&nbsp;&nbsp;
   <a href="#m2x-lumen">[lumen]</a>&nbsp;&nbsp;
   <a href="#démarrage-rapide">[démarrage]</a>&nbsp;&nbsp;
   <a href="#structure-du-dépôt">[structure]</a>&nbsp;&nbsp;
