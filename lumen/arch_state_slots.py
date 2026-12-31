@@ -254,11 +254,15 @@ class WorldStateSlotCrossAttention(nn.Module):
 
 
 class DifferentialAttention(nn.Module):
-    """Differential Attention (Ye et al., 2024) with per-head RMSNorm.
+    """Differential Attention (v1: Ye et al. 2024; v2: Diff Transformer V2, 2026).
 
     Computes:
         `(softmax(Q1 K1^T / sqrt(d)) - lambda * softmax(Q2 K2^T / sqrt(d))) V`
-    followed by per-head RMSNorm scaled by `(1 - lambda_init)` and output projection.
+    - `version=1` (default, strict backwards-compat): shared exponential `lambda`
+      + per-head `RMSNorm` scaled by `(1 - lambda_init)`.
+    - `version=2` (Diff Transformer V2, recommended for Phase 3 v2): token-specific,
+      head-wise projected `lambda = sigmoid(lambda_proj(x))` with NO post-diff
+      per-head `RMSNorm` (eliminating late-stage instability and simplifying SDPA/Flash).
     Designed to cancel common-mode / stale `<obs>` noise across long multi-turn contexts.
     """
 
@@ -270,12 +274,16 @@ class DifferentialAttention(nn.Module):
         head_dim: int | None = None,
         dropout: float = 0.0,
         causal: bool = True,
+        version: int = 1,
     ) -> None:
         super().__init__()
         self.d_model = int(d_model)
         self.num_heads = int(num_heads)
         self.lambda_init = float(lambda_init)
         self.causal = bool(causal)
+        self.version = int(version)
+        if self.version not in (1, 2):
+            raise ValueError(f"DifferentialAttention version must be 1 or 2, got {self.version}")
 
         if head_dim is None:
             if self.d_model % self.num_heads != 0:
@@ -296,21 +304,56 @@ class DifferentialAttention(nn.Module):
         self.v_proj = nn.Linear(self.d_model, self.inner_dim, bias=False)
         self.o_proj = nn.Linear(self.inner_dim, self.d_model, bias=False)
 
-        # Learnable re-parameterized lambda = exp(q1.k1) - exp(q2.k2) + lambda_init.
-        # Pairwise-equal init ensures exact lambda == lambda_init at step 0 while
-        # preserving non-zero gradients into all four lambda parameters immediately.
-        q_init = torch.empty(self.sub_head_dim).normal_(mean=0.0, std=0.1)
-        k_init = torch.empty(self.sub_head_dim).normal_(mean=0.0, std=0.1)
-        self.lambda_q1 = nn.Parameter(q_init.clone())
-        self.lambda_k1 = nn.Parameter(k_init.clone())
-        self.lambda_q2 = nn.Parameter(q_init.clone())
-        self.lambda_k2 = nn.Parameter(k_init.clone())
+        if self.version == 2:
+            # Diff Transformer V2: token-specific, head-wise projected lambda via sigmoid;
+            # NO per-head RMSNorm after subtraction.
+            self.lambda_proj: nn.Linear | None = nn.Linear(self.d_model, self.num_heads, bias=True)
+            nn.init.zeros_(self.lambda_proj.weight)
+            lam_clamped = min(max(self.lambda_init, 1e-4), 1.0 - 1e-4)
+            init_bias = math.log(lam_clamped / (1.0 - lam_clamped))
+            nn.init.constant_(self.lambda_proj.bias, init_bias)
+            self.lambda_q1 = None
+            self.lambda_k1 = None
+            self.lambda_q2 = None
+            self.lambda_k2 = None
+            self.head_norm: RMSNorm | None = None
+        else:
+            # V1: learnable re-parameterized lambda = exp(q1.k1) - exp(q2.k2) + lambda_init.
+            # Pairwise-equal init ensures exact lambda == lambda_init at step 0 while
+            # preserving non-zero gradients into all four lambda parameters immediately.
+            self.lambda_proj = None
+            q_init = torch.empty(self.sub_head_dim).normal_(mean=0.0, std=0.1)
+            k_init = torch.empty(self.sub_head_dim).normal_(mean=0.0, std=0.1)
+            self.lambda_q1 = nn.Parameter(q_init.clone())
+            self.lambda_k1 = nn.Parameter(k_init.clone())
+            self.lambda_q2 = nn.Parameter(q_init.clone())
+            self.lambda_k2 = nn.Parameter(k_init.clone())
+            self.head_norm = RMSNorm(self.head_dim)
 
-        self.head_norm = RMSNorm(self.head_dim)
         self.attn_dropout = nn.Dropout(float(dropout))
 
-    def current_lambda(self) -> torch.Tensor:
-        """Compute scalar learnable cancellation coefficient `lambda` in FP32."""
+    def current_lambda(self, hidden_states: torch.Tensor | None = None) -> torch.Tensor:
+        """Compute learnable cancellation coefficient `lambda` in FP32.
+
+        - v1: scalar tensor `[]`
+        - v2: `[B, H, Q, 1]` when `hidden_states` given, else `[H]` from bias.
+        """
+        if self.version == 2:
+            assert self.lambda_proj is not None
+            if hidden_states is None:
+                return torch.sigmoid(self.lambda_proj.bias.to(torch.float32))
+            lam_in = hidden_states.to(
+                device=self.lambda_proj.weight.device, dtype=self.lambda_proj.weight.dtype
+            )
+            lam_logits = self.lambda_proj(lam_in).to(torch.float32)  # [B, Q, H]
+            return torch.sigmoid(lam_logits).transpose(1, 2).unsqueeze(-1)  # [B, H, Q, 1]
+
+        assert (
+            self.lambda_q1 is not None
+            and self.lambda_k1 is not None
+            and self.lambda_q2 is not None
+            and self.lambda_k2 is not None
+        )
         q1 = self.lambda_q1.to(torch.float32)
         k1 = self.lambda_k1.to(torch.float32)
         q2 = self.lambda_q2.to(torch.float32)
@@ -460,12 +503,20 @@ class DifferentialAttention(nn.Module):
             is_causal=use_sdpa_causal,
             scale=scale,
         )
-        lam = self.current_lambda().to(device=out1.device, dtype=torch.float32)
-        out_fp32 = out1.to(torch.float32) - lam * out2.to(torch.float32)
-        if row_has_valid is not None:
-            out_fp32 = torch.where(row_has_valid, out_fp32, torch.zeros_like(out_fp32))
-
-        out = self.head_norm(out_fp32).to(dtype=out1.dtype) * (1.0 - self.lambda_init)
+        if self.version == 2:
+            lam = self.current_lambda(hidden_states).to(device=out1.device, dtype=torch.float32)
+            out_fp32 = out1.to(torch.float32) - lam * out2.to(torch.float32)
+            if row_has_valid is not None:
+                out_fp32 = torch.where(row_has_valid, out_fp32, torch.zeros_like(out_fp32))
+            # Diff Transformer V2: NO post-diff per-head RMSNorm (prevents late-stage instability).
+            out = out_fp32.to(dtype=out1.dtype)
+        else:
+            lam = self.current_lambda().to(device=out1.device, dtype=torch.float32)
+            out_fp32 = out1.to(torch.float32) - lam * out2.to(torch.float32)
+            if row_has_valid is not None:
+                out_fp32 = torch.where(row_has_valid, out_fp32, torch.zeros_like(out_fp32))
+            assert self.head_norm is not None
+            out = self.head_norm(out_fp32).to(dtype=out1.dtype) * (1.0 - self.lambda_init)
         out = out.transpose(1, 2).contiguous().view(bsz, q_len, self.inner_dim)
         return self.o_proj(out)
 

@@ -2494,6 +2494,10 @@ def _build_retro_config_safe(
     mtp_steps: int,
     lora_r: int = 8,
     num_heads: int = 4,
+    diff_attn_version: int = 1,
+    use_uploop_gates: bool = False,
+    halting_entropy_weight: float = 0.0,
+    deep_supervision_weight: float = 0.0,
 ) -> Any:
     """Instantiate `RetroLoopedConfig` using only public fields present on the dataclass."""
     from dataclasses import fields as dc_fields
@@ -2517,9 +2521,84 @@ def _build_retro_config_safe(
         "mtp_steps": int(mtp_steps),
         "slot_num_heads": int(num_heads),
         "diff_num_heads": int(num_heads),
+        "diff_attn_version": int(diff_attn_version),
+        "use_uploop_gates": bool(use_uploop_gates),
+        "halting_entropy_weight": float(halting_entropy_weight),
+        "deep_supervision_weight": float(deep_supervision_weight),
     }
     filtered = {k: v for k, v in candidate_kwargs.items() if k in valid_names}
     return retro_cfg_cls(**filtered)
+
+
+def compute_loop_curriculum_depth(step_idx: int, total_steps: int, max_loops: int) -> int:
+    """UpLoop depth curriculum: ramps `1 -> 2 -> ... -> max_loops` across Phase 3 training."""
+    ml = max(1, int(max_loops))
+    if ml == 1 or total_steps <= 1:
+        return ml
+    frac = float(step_idx) / float(max(total_steps - 1, 1))
+    if ml == 2:
+        return 1 if frac < 0.35 else 2
+    if ml == 3:
+        return 1 if frac < 0.25 else (2 if frac < 0.60 else 3)
+    # Default 4-stage ramp: 20% R=1, 25% R=2, 25% R=3, 30% R=max_loops
+    if frac < 0.20:
+        return 1
+    if frac < 0.45:
+        return 2
+    if frac < 0.70:
+        return 3
+    return ml
+
+
+def compute_gigpo_two_level_advantage(
+    episode_rewards: Sequence[float],
+    turn_anchor_keys: Sequence[Sequence[str]],
+    turn_rewards: Sequence[Sequence[float]],
+    *,
+    macro_weight: float = 1.0,
+    micro_weight: float = 0.5,
+    eps: float = 1e-6,
+) -> Dict[str, Any]:
+    """GiGPO (2025) critic-free two-level advantage for multi-turn solo agentic RL.
+
+    - Macro level: Dr.GRPO-style bias-free episode advantage `(R_i - mean(R))` (no std division).
+    - Micro level: anchor-state grouping across trajectories that visit the exact same state key
+      `anchor`, assigning relative step credit `(r_{i,t} - mean_{anchor}(r))` so self-correction
+      and anti-loop pivots get pinpoint credit assignment without a value network.
+    """
+    n_ep = len(episode_rewards)
+    if n_ep == 0:
+        return {"macro_adv": [], "turn_adv": [], "anchor_groups": 0}
+    mean_ep = sum(float(r) for r in episode_rewards) / float(n_ep)
+    macro_adv = [float(r) - mean_ep for r in episode_rewards]
+
+    anchor_buckets: Dict[str, List[float]] = {}
+    for keys, rews in zip(turn_anchor_keys, turn_rewards):
+        for k, rv in zip(keys, rews):
+            if k:
+                anchor_buckets.setdefault(str(k), []).append(float(rv))
+    anchor_means: Dict[str, float] = {}
+    multi_groups = 0
+    for k, vals in anchor_buckets.items():
+        if len(vals) >= 2:
+            multi_groups += 1
+        anchor_means[k] = sum(vals) / float(len(vals))
+
+    turn_adv: List[List[float]] = []
+    for i in range(n_ep):
+        keys = turn_anchor_keys[i] if i < len(turn_anchor_keys) else []
+        rews = turn_rewards[i] if i < len(turn_rewards) else []
+        ep_t_adv: List[float] = []
+        for k, rv in zip(keys, rews):
+            micro = (float(rv) - anchor_means.get(str(k), float(rv))) if k and len(anchor_buckets.get(str(k), ())) >= 2 else 0.0
+            ep_t_adv.append(macro_weight * macro_adv[i] + micro_weight * micro)
+        turn_adv.append(ep_t_adv)
+    return {
+        "macro_adv": macro_adv,
+        "turn_adv": turn_adv,
+        "anchor_groups": multi_groups,
+        "eps": eps,
+    }
 
 
 class _LiteAdamW:
@@ -3073,8 +3152,9 @@ def _compute_microbatch_grpo_loss(
     pg_denom: float,
     kl_denom: float,
     cfg: HintGRPOConfig,
+    use_cispo: bool = False,
 ) -> Tuple[Any, Any, Any]:
-    """Compute exact micro-batch slice of Hint-Annealed GRPO + Schulman k3 KL loss."""
+    """Compute exact micro-batch slice of Hint-Annealed GRPO (or CISPO) + Schulman k3 KL loss."""
     pi_f = pi_lp_mb.float()
     old_f = old_lp_mb.detach().float()
     mask_f = mask_mb.detach().float()
@@ -3085,8 +3165,13 @@ def _compute_microbatch_grpo_loss(
 
     log_ratio = torch.clamp(pi_f - old_f, min=-cfg.log_ratio_clamp, max=cfg.log_ratio_clamp)
     ratio = torch.exp(log_ratio)
-    clipped_ratio = torch.clamp(ratio, min=1.0 - cfg.clip_eps_low, max=1.0 + cfg.clip_eps_high)
-    onpolicy_pg = -torch.minimum(ratio * onpolicy_adv_mb, clipped_ratio * onpolicy_adv_mb)
+    if use_cispo:
+        # CISPO (MiniMax): soft-capped detached importance weight * log_pi (no zero-gradient hard clip).
+        cispo_w = torch.clamp(ratio.detach(), min=0.0, max=1.0 + cfg.clip_eps_high)
+        onpolicy_pg = -(cispo_w * onpolicy_adv_mb * pi_f)
+    else:
+        clipped_ratio = torch.clamp(ratio, min=1.0 - cfg.clip_eps_low, max=1.0 + cfg.clip_eps_high)
+        onpolicy_pg = -torch.minimum(ratio * onpolicy_adv_mb, clipped_ratio * onpolicy_adv_mb)
     is_weight = torch.clamp(ratio.detach(), min=0.0, max=cfg.is_clip_max)
     offpolicy_pg = -(offpolicy_weight_mb * is_weight * pi_f)
     pg_loss = ((onpolicy_pg + offpolicy_pg) * mask_f).sum() / float(pg_denom)
@@ -3678,6 +3763,10 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             mtp_steps=int(args.mtp_steps),
             lora_r=16,
             num_heads=8,
+            diff_attn_version=int(args.diff_attn_version),
+            use_uploop_gates=bool(args.use_uploop_gates),
+            halting_entropy_weight=float(args.halting_entropy_weight),
+            deep_supervision_weight=float(args.deep_supervision_weight),
         )
         # 2. Wrap & cast to (device, dtype) so new LUMEN adapters match base_model dtype (bf16-safe!).
         model = RetroLoopedWrapper(base_model, retro_cfg).to(device=device, dtype=dtype)
@@ -3686,25 +3775,58 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         if args.full_gc and hasattr(model, "gradient_checkpointing_enable"):
             model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
-        if int(args.qat_bits) < 16:
+        # 2-stage QAT: if qat_start_frac == 0.0 convert immediately; else train clean BF16 first!
+        qat_start_frac = max(0.0, min(1.0, float(args.qat_start_frac)))
+        qat_active = False
+        if int(args.qat_bits) < 16 and qat_start_frac <= 0.0:
             convert_linear_layers_to_qat(model, bits=int(args.qat_bits), group_size=cfg.qat_group_size)
+            qat_active = True
 
         samples = _extract_upcycle_samples(anchor_records + paired_records + rl_records)
         if not samples:
             raise ValueError("Phase 3 upcycling found 0 valid text trajectories in input JSONL files")
 
         _ensure_train_mode(model)
-        trainable = [p for p in model.parameters() if p.requires_grad]
+        trainable_named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+        trainable = [p for _n, p in trainable_named]
         optimizer = _make_adamw_optimizer(trainable, lr=float(args.lr))
+        ema_state: Optional[Dict[str, Any]] = None
+        if args.use_ema:
+            ema_state = {n: p.detach().float().clone() for n, p in trainable_named}
+        ema_decay = float(args.ema_decay)
+
         bs = max(1, int(args.batch_size))
+        n_epochs = max(1, int(args.epochs))
+        est_total_steps = max(1, n_epochs * ((len(samples) + bs - 1) // bs))
+        log_every = max(1, est_total_steps // 10)
         total_steps = 0
         last_loss = 0.0
         last_aux_loss = 0.0
         last_mtp_loss = 0.0
+        last_ds_loss = 0.0
+        last_halt_ent = 0.0
+        last_step_loops = int(args.max_loops)
         batches_with_slots = 0
 
-        for _ in range(max(1, int(args.epochs))):
+        for _ in range(n_epochs):
             for start in range(0, len(samples), bs):
+                frac_done = float(total_steps) / float(max(est_total_steps, 1))
+                if int(args.qat_bits) < 16 and (not qat_active) and frac_done >= qat_start_frac:
+                    convert_linear_layers_to_qat(model, bits=int(args.qat_bits), group_size=cfg.qat_group_size)
+                    qat_active = True
+                    print(
+                        f"[phase3:qat] enabled {int(args.qat_bits)}-bit QAT-STE at step {total_steps}/{est_total_steps} "
+                        f"(frac={frac_done:.2f}, qat_layers={_count_qat_layers(model)})",
+                        flush=True,
+                    )
+
+                step_loops = (
+                    compute_loop_curriculum_depth(total_steps, est_total_steps, int(args.max_loops))
+                    if args.loop_curriculum
+                    else int(args.max_loops)
+                )
+                last_step_loops = step_loops
+
                 batch_samples = samples[start : start + bs]
                 batch_texts = [s["text"] for s in batch_samples]
                 try:
@@ -3773,7 +3895,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                         input_ids,
                         state_slots=batch_slots,
                         slot_mask=batch_slot_mask,
-                        max_loops=int(args.max_loops),
+                        max_loops=step_loops,
                         attention_mask=att_mask,
                         labels=labels_masked,
                         return_mtp_logits=False,
@@ -3792,11 +3914,28 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(trainable, 1.0)
                 optimizer.step()
+                if ema_state is not None:
+                    with torch.no_grad():
+                        for n, p in trainable_named:
+                            ema_state[n].mul_(ema_decay).add_(p.detach().float(), alpha=1.0 - ema_decay)
+
                 total_steps += 1
                 last_loss = float(loss.item())
                 last_aux_loss = float(aux_loss.item())
                 mtp_t = aux_dict.get("mtp_loss")
                 last_mtp_loss = float(mtp_t.detach().float().mean().item()) if isinstance(mtp_t, torch.Tensor) else 0.0
+                ds_t = aux_dict.get("deep_sup_loss")
+                last_ds_loss = float(ds_t.detach().float().mean().item()) if isinstance(ds_t, torch.Tensor) else 0.0
+                ent_t = aux_dict.get("halting_entropy")
+                last_halt_ent = float(ent_t.detach().float().mean().item()) if isinstance(ent_t, torch.Tensor) else 0.0
+                if total_steps == 1 or total_steps % log_every == 0 or total_steps == est_total_steps:
+                    print(
+                        f"[phase3:step] {total_steps}/{est_total_steps} loops={step_loops} "
+                        f"loss={last_loss:.4f} aux={last_aux_loss:.4f} mtp={last_mtp_loss:.4f} "
+                        f"ds={last_ds_loss:.4f} halt_ent={last_halt_ent:.3f} qat={int(qat_active)} "
+                        f"elapsed={time.perf_counter()-t0:.1f}s",
+                        flush=True,
+                    )
 
         import dataclasses as _dc
 
@@ -3811,6 +3950,14 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             "slot_count": int(args.slot_count),
             "mtp_steps": int(args.mtp_steps),
             "qat_bits": int(args.qat_bits),
+            "qat_start_frac": qat_start_frac,
+            "qat_active_final": bool(qat_active),
+            "diff_attn_version": int(args.diff_attn_version),
+            "use_uploop_gates": bool(args.use_uploop_gates),
+            "loop_curriculum": bool(args.loop_curriculum),
+            "deep_supervision_weight": float(args.deep_supervision_weight),
+            "halting_entropy_weight": float(args.halting_entropy_weight),
+            "use_ema": bool(args.use_ema),
             "qat_layers": _count_qat_layers(model),
         })
         train_metrics = {
@@ -3821,6 +3968,10 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             "loss": round(last_loss, 6),
             "aux_loss": round(last_aux_loss, 6),
             "mtp_loss": round(last_mtp_loss, 6),
+            "deep_sup_loss": round(last_ds_loss, 6),
+            "halting_entropy": round(last_halt_ent, 6),
+            "last_step_loops": int(last_step_loops),
+            "qat_active_final": bool(qat_active),
             "batches_with_slots": int(batches_with_slots),
             "decontam_checked_records": len(rl_records) + len(paired_records) + len(anchor_records),
             "elapsed_s": round(time.perf_counter() - t0, 4),
@@ -3835,6 +3986,11 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             tokenizer=tokenizer,
             source_model_dir=args.model,
         )
+        if ema_state is not None:
+            torch.save(
+                {k: v.cpu() for k, v in ema_state.items()},
+                latest_dir / "lumen_ema_adapters.pt",
+            )
         return {"latest_dir": str(latest_dir), **train_metrics}
 
     # -------------------------------------------------------------------------
@@ -3897,13 +4053,15 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                     comp = "\n".join(str(t) for t in r["turns"])
                 comp_strs.append(comp)
 
-            texts_g = [prompt_str + c for c in comp_strs]
+            prompt_sep = "\n" if (prompt_str and not prompt_str.endswith("\n")) else ""
+            prompt_joined = prompt_str + prompt_sep
+            texts_g = [(prompt_joined + c) if c else prompt_str for c in comp_strs]
             rewards_g = [float(r.get("reward", 0.0)) for r in rollouts]
             hints_g = [bool(r.get("is_hint", False)) for r in rollouts]
 
             # Tokenize prompt independently to compute exact completion-only mask
             p_enc = tokenizer(
-                prompt_str,
+                prompt_joined,
                 add_special_tokens=True,
                 truncation=True,
                 max_length=max(1, max_seq - 1),
@@ -3948,7 +4106,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                     rollouts,
                     resp_mask,
                     offsets_batch=offsets_batch,
-                    prompt_char_lens=[len(prompt_str)] * g_len,
+                    prompt_char_lens=[len(prompt_joined)] * g_len,
                     full_texts=texts_g,
                     cfg=cfg,
                 )
@@ -4029,6 +4187,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                         pg_denom=tables["pg_denom"],
                         kl_denom=tables["mask_sum"],
                         cfg=grp_cfg,
+                        use_cispo=bool(args.use_cispo),
                     )
                 mb_loss.backward()
                 step_loss_val += float(mb_loss.item())
@@ -4209,6 +4368,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-loops", type=int, default=4)
     parser.add_argument("--slot-count", type=int, default=32)
     parser.add_argument("--mtp-steps", type=int, default=3)
+    parser.add_argument("--diff-attn-version", type=int, default=2, choices=[1, 2])
+    parser.add_argument("--use-uploop-gates", action="store_true")
+    parser.add_argument("--loop-curriculum", action="store_true")
+    parser.add_argument("--deep-supervision-weight", type=float, default=0.0)
+    parser.add_argument("--halting-entropy-weight", type=float, default=0.0)
+    parser.add_argument("--qat-start-frac", type=float, default=0.0, help="Fraction of steps before enabling FakeQuantLinearSTE (e.g. 0.80 for 2-stage BF16->QAT)")
+    parser.add_argument("--use-cispo", action="store_true", help="Use CISPO soft-capped importance weights instead of hard PPO clip")
+    parser.add_argument("--use-ema", action="store_true", help="Save EMA shadow weights of trainable adapters for Model Soup")
+    parser.add_argument("--ema-decay", type=float, default=0.99)
     parser.add_argument("--dry-run-smoke", action="store_true")
     return parser
 

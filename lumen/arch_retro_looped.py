@@ -63,10 +63,14 @@ class RetroLoopedConfig:
     slot_num_heads: int = 8
     diff_num_heads: int = 8
     diff_lambda_init: float = 0.2
+    diff_attn_version: int = 1
     halting_prior_p: float = 0.5
     halting_kl_weight: float = 0.01
+    halting_entropy_weight: float = 0.0
+    deep_supervision_weight: float = 0.0
     alpha_init: float = 0.5
     use_loop_lora: bool = True
+    use_uploop_gates: bool = False
     use_state_slots: bool = True
     use_diff_attn: bool = True
     use_mtp: bool = True
@@ -94,6 +98,18 @@ class RetroLoopedConfig:
         if not (0.0 < self.halting_prior_p < 1.0):
             raise ValueError(
                 f"halting_prior_p must lie in (0, 1), got {self.halting_prior_p}"
+            )
+        if self.diff_attn_version not in (1, 2):
+            raise ValueError(
+                f"diff_attn_version must be 1 or 2, got {self.diff_attn_version}"
+            )
+        if self.halting_entropy_weight < 0.0:
+            raise ValueError(
+                f"halting_entropy_weight must be >= 0, got {self.halting_entropy_weight}"
+            )
+        if self.deep_supervision_weight < 0.0:
+            raise ValueError(
+                f"deep_supervision_weight must be >= 0, got {self.deep_supervision_weight}"
             )
         if self.coconut_latent_steps < 0:
             raise ValueError(
@@ -810,6 +826,15 @@ class RetroLoopedWrapper(nn.Module):
             else None
         )
 
+        # Optional UpLoop hidden-wise residual refinement gates (Ant Group, 2026).
+        # Applied on recurrent passes r >= 1: `h = h + sigmoid(g_r) * (h_core - h)`
+        # so subsequent loops act as progressive refinements rather than redundant rewrites.
+        self.uploop_gates: nn.Parameter | None = (
+            nn.Parameter(torch.full((max(0, config.max_loops - 1), config.d_model), -2.0))
+            if config.use_uploop_gates and config.max_loops > 1
+            else None
+        )
+
         # Optional World-State Slot Cross-Attention (gamma=0.0 zero-init).
         self.slot_cross_attn: WorldStateSlotCrossAttention | None = (
             WorldStateSlotCrossAttention(
@@ -832,6 +857,7 @@ class RetroLoopedWrapper(nn.Module):
                 lambda_init=config.diff_lambda_init,
                 dropout=config.dropout,
                 causal=True,
+                version=config.diff_attn_version,
             )
             self.diff_gamma: nn.Parameter | None = nn.Parameter(torch.zeros(1))
         else:
@@ -1098,7 +1124,8 @@ class RetroLoopedWrapper(nn.Module):
         kv_cache: LoopedKVCache | None = None,
         use_cache: bool = False,
         cache_position: torch.Tensor | None = None,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        return_last_core: bool = False,
+    ) -> tuple[Any, ...]:
         """Run Prelude -> Recurrent Core (1..num_loops) -> Coda -> Final Norm."""
         bsz, seq_len, _ = hidden_states.shape
         device = hidden_states.device
@@ -1201,6 +1228,13 @@ class RetroLoopedWrapper(nn.Module):
             if self.loop_lora is not None:
                 h_core = h_core + self.loop_lora(h_core, r)
 
+            if r >= 1 and self.uploop_gates is not None:
+                g_idx = min(r - 1, self.uploop_gates.shape[0] - 1)
+                g_vec = torch.sigmoid(self.uploop_gates[g_idx]).to(
+                    device=h_core.device, dtype=h_core.dtype
+                )
+                h_core = h + g_vec * (h_core - h)
+
             if self.slot_cross_attn is not None and projected_slots is not None:
                 if use_ckpt:
                     slot_mod = self.slot_cross_attn
@@ -1298,7 +1332,42 @@ class RetroLoopedWrapper(nn.Module):
             use_ckpt=use_ckpt,
         )
         h_final = self._norm(h_coda)
+        if return_last_core:
+            return h_final, halting_probs, expected_loops, halting_kl, token_halting_probs, core_states[-1]
         return h_final, halting_probs, expected_loops, halting_kl, token_halting_probs
+
+    def compute_halting_entropy(self, token_halting_probs: torch.Tensor) -> torch.Tensor:
+        """Mean entropy over loop distribution `[B, T, R]` (higher = less loop collapse)."""
+        p = token_halting_probs.to(torch.float32).clamp(min=1e-8)
+        return -(p * torch.log(p)).sum(dim=-1).mean()
+
+    def _compute_last_loop_deep_sup(
+        self,
+        h_seq: torch.Tensor,
+        *,
+        state_slots: torch.Tensor | None,
+        slot_mask: torch.Tensor | None,
+        attention_mask: torch.Tensor | None,
+        num_loops: int,
+        labels: torch.Tensor,
+    ) -> torch.Tensor:
+        """Direct deep supervision on unhalted deeper loop state via lightweight norm+lm_head projection.
+
+        Prevents PonderNet early-exit collapse when `r >= 1` adapters start at zero-init.
+        (Called only when `deep_sup_weight > 0` during training and `num_loops >= 2`.)
+        """
+        del state_slots, slot_mask, attention_mask, num_loops
+        # Uses h_seq (caller passes core_states[-1] or h_final) cleanly without extra coda compute.
+        ds_logits = self._lm_head(self._norm(h_seq))
+        shift_logits = ds_logits[:, :-1, :].contiguous()
+        shift_labels = labels[:, 1:].contiguous()
+        if not bool((shift_labels != -100).any().item()):
+            return ds_logits.sum() * 0.0
+        return F.cross_entropy(
+            shift_logits.view(-1, shift_logits.shape[-1]),
+            shift_labels.view(-1),
+            ignore_index=-100,
+        )
 
     def forward(
         self,
@@ -1398,7 +1467,12 @@ class RetroLoopedWrapper(nn.Module):
                     next_pos = cur_cache_pos[-1:] + 1
                     cur_cache_pos = torch.cat([cur_cache_pos, next_pos], dim=0)
 
-        h_final, halting_probs, expected_loops, halting_kl, token_halting_probs = self._forward_embeddings(
+        want_deep_sup = (
+            float(self.config.deep_supervision_weight) > 0.0
+            and num_loops >= 2
+            and labels is not None
+        )
+        fwd_out = self._forward_embeddings(
             h_seq,
             state_slots=state_slots,
             num_loops=num_loops,
@@ -1407,18 +1481,30 @@ class RetroLoopedWrapper(nn.Module):
             kv_cache=kv_cache,
             use_cache=cache_active,
             cache_position=cur_cache_pos,
+            return_last_core=want_deep_sup,
         )
+        if want_deep_sup:
+            h_final, halting_probs, expected_loops, halting_kl, token_halting_probs, last_core_state = fwd_out
+        else:
+            h_final, halting_probs, expected_loops, halting_kl, token_halting_probs = fwd_out
+            last_core_state = None
 
         logits = self._lm_head(h_final)
         emit_mtp_logits = True if return_mtp_logits is None else bool(return_mtp_logits)
         tied_head = self._lm_head if self.config.tie_mtp_lm_head else None
 
         weighted_halting_kl = halting_kl * float(self.config.halting_kl_weight)
+        halting_entropy = self.compute_halting_entropy(token_halting_probs)
+        halting_ent_w = float(self.config.halting_entropy_weight)
         aux_losses: dict[str, torch.Tensor] = {
             "halting_kl": halting_kl,
             "weighted_halting_kl": weighted_halting_kl,
+            "halting_entropy": halting_entropy,
         }
         total_aux = weighted_halting_kl
+        if halting_ent_w > 0.0 and num_loops > 1:
+            # Subtract entropy bonus (bounded so KL remains positive overall) to fight r=0 collapse.
+            total_aux = total_aux - halting_ent_w * halting_entropy.to(dtype=total_aux.dtype)
 
         aligned_labels: torch.Tensor | None = None
         if labels is not None:
@@ -1432,6 +1518,18 @@ class RetroLoopedWrapper(nn.Module):
                 aligned_labels = torch.cat([labels, pad_ignore], dim=1)
             else:
                 aligned_labels = labels
+
+        if want_deep_sup and last_core_state is not None and aligned_labels is not None:
+            ds_loss = self._compute_last_loop_deep_sup(
+                last_core_state,
+                state_slots=state_slots,
+                slot_mask=slot_mask,
+                attention_mask=cur_mask,
+                num_loops=num_loops,
+                labels=aligned_labels,
+            )
+            aux_losses["deep_sup_loss"] = ds_loss
+            total_aux = total_aux + float(self.config.deep_supervision_weight) * ds_loss.to(dtype=total_aux.dtype)
 
         if self.mtp_head is not None:
             if emit_mtp_logits:

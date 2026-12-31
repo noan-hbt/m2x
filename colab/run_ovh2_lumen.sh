@@ -1033,7 +1033,7 @@ if [ "${LUMEN_PHASE}" = "3" ] || [ "${LUMEN_PHASE}" = "all" ]; then
     cur_tb="${TOK_BUDGET}"
     up_ok=0
     for attempt in 1 2 3; do
-      log "[phase3:upcycle] attempt=${attempt} bs=${cur_bs} tok_budget=${cur_tb} FULL_GC=1 max_loops=4 slots=32 mtp_steps=3"
+      log "[phase3:upcycle] attempt=${attempt} bs=${cur_bs} tok_budget=${cur_tb} FULL_GC=1 max_loops=4 slots=32 mtp_steps=3 diff_v=2 uploop=1 curriculum=1 qat_start=${PHASE3_QAT_START_FRAC:-0.80}"
       rm -rf "${WORK_DIR}/lumen_upcycle"
       export M2X_GRADIENT_CHECKPOINTING_ALL_LAYERS=1
       export M2X_TOKEN_BUDGET="${cur_tb}"
@@ -1045,6 +1045,12 @@ if [ "${LUMEN_PHASE}" = "3" ] || [ "${LUMEN_PHASE}" = "all" ]; then
         --rl-groups "${UPCYCLE_DATA}" \
         --anchor-data "${ANCHOR_DATA}" \
         --max-loops 4 --slot-count 32 --mtp-steps 3 \
+        --diff-attn-version "${PHASE3_DIFF_VERSION:-2}" \
+        --use-uploop-gates --loop-curriculum \
+        --deep-supervision-weight "${PHASE3_DEEP_SUP_W:-0.25}" \
+        --halting-entropy-weight "${PHASE3_HALT_ENT_W:-0.02}" \
+        --qat-start-frac "${PHASE3_QAT_START_FRAC:-0.80}" \
+        --use-ema \
         --full-gc --token-budget "${cur_tb}" --batch-size "${cur_bs:-1}" \
         --qat-bits 4 2>&1 | tee -a "${PIPELINE_LOG}"; then
         up_ok=1
