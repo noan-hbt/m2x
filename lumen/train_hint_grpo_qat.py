@@ -4055,6 +4055,203 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         return {"latest_dir": str(latest_dir), **train_metrics}
 
     # -------------------------------------------------------------------------
+    # Phase 3.5: RL Post-Upcycling on `RetroLoopedWrapper` (frozen base + CPU ref snapshot)
+    # -------------------------------------------------------------------------
+    if getattr(args, "rl_retro_looped", False):
+        _ensure_root_on_path()
+        from lumen.arch_retro_looped import RetroLoopedConfig, RetroLoopedWrapper
+        from lumen.world_state_encoder import encode_obs_text
+
+        for param in base_model.parameters():
+            param.requires_grad = False
+
+        import dataclasses as _dc
+        hf_cfg = base_model.config
+        text_cfg = getattr(hf_cfg, "text_config", None) or hf_cfg
+        n_layers = int(getattr(text_cfg, "num_hidden_layers", 26))
+        d_model = int(getattr(text_cfg, "hidden_size", 3072))
+        lcfg_path = getattr(args, "lumen_config_json", None)
+        if lcfg_path is not None and Path(lcfg_path).is_file():
+            loaded_c = json.loads(Path(lcfg_path).read_text(encoding="utf-8"))
+            valid_f = {f.name for f in _dc.fields(RetroLoopedConfig)}
+            retro_cfg = RetroLoopedConfig(**{k: v for k, v in loaded_c.items() if k in valid_f})
+        else:
+            retro_cfg = _build_retro_config_safe(
+                RetroLoopedConfig,
+                num_layers=n_layers,
+                d_model=d_model,
+                max_loops=int(args.max_loops),
+                slot_count=int(args.slot_count),
+                mtp_steps=int(args.mtp_steps),
+                lora_r=16,
+                num_heads=8,
+                diff_attn_version=int(args.diff_attn_version),
+                use_uploop_gates=bool(args.use_uploop_gates),
+                halting_entropy_weight=float(args.halting_entropy_weight),
+                deep_supervision_weight=float(args.deep_supervision_weight),
+            )
+        model = RetroLoopedWrapper(base_model, retro_cfg).to(device=device, dtype=dtype)
+        init_ad = getattr(args, "lumen_adapters_init", None)
+        if init_ad is not None and Path(init_ad).is_file():
+            sd_init = torch.load(str(init_ad), map_location="cpu", weights_only=True)
+            if isinstance(sd_init, dict) and "state_dict" in sd_init and isinstance(sd_init["state_dict"], dict):
+                sd_init = sd_init["state_dict"]
+            model.load_state_dict(sd_init, strict=False)
+            print(f"[phase3.5] loaded init adapters from {init_ad} ({len(sd_init)} keys)", flush=True)
+
+        if args.full_gc and hasattr(model, "gradient_checkpointing_enable"):
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+
+        trainable_named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+        trainable = [p for _n, p in trainable_named]
+        # CPU snapshot of initial Phase 3 adapter weights for exact KL without duplicating 3B backbone!
+        ref_adapter_cpu = {n: p.detach().cpu().clone() for n, p in trainable_named}
+        optimizer = _make_adamw_optimizer(trainable, lr=float(args.lr))
+        ema_state = {n: p.detach().float().clone() for n, p in trainable_named} if args.use_ema else None
+        ema_decay = float(args.ema_decay)
+
+        groups = list(rl_records) or [rec for rec in paired_records if isinstance(rec.get("rollouts"), list) and rec["rollouts"]]
+        if not groups:
+            raise ValueError("Phase 3.5 --rl-retro-looped found 0 rollout groups in --rl-groups")
+
+        mb_size = max(1, int(args.batch_size))
+        total_steps = 0
+        last_loss = 0.0
+        anchor_cursor = 0
+        put_urls_p = getattr(args, "put_urls_json", None)
+        put_urls = json.loads(Path(put_urls_p).read_text(encoding="utf-8")) if (put_urls_p and Path(put_urls_p).is_file()) else {}
+
+        def _slots_for_group(grp_obj: Mapping[str, Any], p_str: str, bsz_g: int) -> Tuple[Any, Any]:
+            mat = _extract_state_slots_from_record(grp_obj)
+            if mat is None and ("<obs>" in p_str or "<world>" in p_str):
+                try:
+                    mat = encode_obs_text(p_str)["slot_matrix"]
+                except Exception:
+                    mat = None
+            if mat is None:
+                return None, None
+            t_one = torch.zeros((1, retro_cfg.slot_count, retro_cfg.slot_dim), device=device, dtype=torch.float32)
+            for ri in range(min(len(mat), retro_cfg.slot_count)):
+                row = mat[ri]
+                nc = min(len(row), retro_cfg.slot_dim)
+                if nc > 0:
+                    t_one[0, ri, :nc] = torch.tensor(row[:nc], device=device, dtype=torch.float32)
+            t_b = t_one.expand(bsz_g, -1, -1).contiguous().to(dtype=dtype)
+            m_b = torch.ones((bsz_g, retro_cfg.slot_count), device=device, dtype=torch.bool)
+            return t_b, m_b
+
+        for _ in range(max(1, int(args.epochs))):
+            for grp in groups:
+                rollouts = grp.get("rollouts") or []
+                if not rollouts:
+                    continue
+                prompt_str = str(grp.get("prompt") or "")
+                prompt_sep = "\n" if (prompt_str and not prompt_str.endswith("\n")) else ""
+                prompt_joined = prompt_str + prompt_sep
+                comp_strs = [str(r.get("completion") or "\n".join(str(t) for t in (r.get("turns") or []))) for r in rollouts]
+                texts_g = [(prompt_joined + c) if c else prompt_str for c in comp_strs]
+                rewards_g = [float(r.get("reward", 0.0)) for r in rollouts]
+                hints_g = [bool(r.get("is_hint", False)) for r in rollouts]
+
+                p_enc = tokenizer(prompt_joined, add_special_tokens=True, truncation=True, max_length=max(1, max_seq - 1))
+                prompt_tok_len = len(p_enc["input_ids"])
+                use_offsets = bool(args.token_prm and getattr(tokenizer, "is_fast", False))
+                tk: Dict[str, Any] = {"return_tensors": "pt", "padding": True, "truncation": True, "max_length": max_seq}
+                if use_offsets:
+                    tk["return_offsets_mapping"] = True
+                try:
+                    enc = tokenizer(texts_g, **tk)
+                except TypeError:
+                    tk.pop("return_offsets_mapping", None)
+                    enc = tokenizer(texts_g, **tk)
+                offsets_batch = enc.pop("offset_mapping", None)
+                if offsets_batch is not None and hasattr(offsets_batch, "tolist"):
+                    offsets_batch = offsets_batch.tolist()
+                input_ids = enc["input_ids"].to(device)
+                att_mask = enc["attention_mask"].to(device)
+                if input_ids.shape[1] < 2:
+                    continue
+                g_len = int(input_ids.shape[0])
+                targets = input_ids[:, 1:]
+                resp_mask = _build_completion_only_mask(input_ids, att_mask, [prompt_tok_len] * g_len, pad_token_id=pad_id)
+                if float(resp_mask.sum().item()) <= 0.0:
+                    continue
+
+                if args.token_prm:
+                    rewards_t = _align_rollout_token_credits(rollouts, resp_mask, offsets_batch=offsets_batch, prompt_char_lens=[len(prompt_joined)] * g_len, full_texts=texts_g, cfg=cfg)
+                else:
+                    rewards_t = torch.tensor(rewards_g, device=device, dtype=torch.float32)
+                hints_t = torch.tensor(hints_g, device=device, dtype=torch.bool)
+                grp_cfg = HintGRPOConfig(qat_bits=int(args.qat_bits), kl_beta=float(args.beta_kl), group_size=g_len)
+                slots_g, smask_g = _slots_for_group(grp, prompt_str, g_len)
+
+                autocast_ctx = torch.amp.autocast(device_type=device.type, dtype=dtype) if use_autocast else contextlib.nullcontext()
+                model.eval()
+                with torch.no_grad(), autocast_ctx:
+                    old_chunks = []
+                    for s in range(0, g_len, mb_size):
+                        e = min(s + mb_size, g_len)
+                        out_o = model(input_ids[s:e, :-1], state_slots=(slots_g[s:e] if slots_g is not None else None), slot_mask=(smask_g[s:e] if smask_g is not None else None), max_loops=int(retro_cfg.max_loops), attention_mask=att_mask[s:e, :-1], return_mtp_logits=False)
+                        old_chunks.append(_chunked_shifted_logprobs_from_logits(out_o["logits"], targets[s:e], chunk_t=256))
+                    old_lp_full = torch.cat(old_chunks, dim=0)
+
+                    # Swap in CPU reference adapters for exact frozen ref_logprobs
+                    cur_backup = {n: p.detach().cpu().clone() for n, p in trainable_named}
+                    for n, p in trainable_named:
+                        p.copy_(ref_adapter_cpu[n].to(device=p.device, dtype=p.dtype))
+                    ref_chunks = []
+                    for s in range(0, g_len, mb_size):
+                        e = min(s + mb_size, g_len)
+                        out_r = model(input_ids[s:e, :-1], state_slots=(slots_g[s:e] if slots_g is not None else None), slot_mask=(smask_g[s:e] if smask_g is not None else None), max_loops=int(retro_cfg.max_loops), attention_mask=att_mask[s:e, :-1], return_mtp_logits=False)
+                        ref_chunks.append(_chunked_shifted_logprobs_from_logits(out_r["logits"], targets[s:e], chunk_t=256))
+                    ref_lp_full = torch.cat(ref_chunks, dim=0)
+                    for n, p in trainable_named:
+                        p.copy_(cur_backup[n].to(device=p.device, dtype=p.dtype))
+
+                for i_r, r in enumerate(rollouts):
+                    slp = r.get("sampler_logprobs")
+                    if isinstance(slp, list) and len(slp) > 0:
+                        comp_pos = torch.nonzero(resp_mask[i_r] > 0.0, as_tuple=False).view(-1)
+                        if int(comp_pos.numel()) == len(slp):
+                            old_lp_full[i_r, comp_pos] = torch.tensor(slp, device=device, dtype=torch.float32)
+
+                _ensure_train_mode(model)
+                tables = _compute_group_grpo_tables(rewards_t, hints_t, resp_mask, grp_cfg, hint_ratio, l_fix=args.rl_l_fix)
+                optimizer.zero_grad(set_to_none=True)
+                step_loss_val = 0.0
+                for s in range(0, g_len, mb_size):
+                    e = min(s + mb_size, g_len)
+                    with autocast_ctx:
+                        out_p = model(input_ids[s:e, :-1], state_slots=(slots_g[s:e] if slots_g is not None else None), slot_mask=(smask_g[s:e] if smask_g is not None else None), max_loops=int(retro_cfg.max_loops), attention_mask=att_mask[s:e, :-1], return_mtp_logits=False)
+                        pi_lp_mb = _chunked_shifted_logprobs_from_logits(out_p["logits"], targets[s:e], chunk_t=256)
+                        mb_loss, _pg, _kl = _compute_microbatch_grpo_loss(pi_lp_mb, old_lp_full[s:e], ref_lp_full[s:e], tables["onpolicy_adv"][s:e], tables["offpolicy_weight"][s:e], resp_mask[s:e], pg_denom=tables["pg_denom"], kl_denom=tables["mask_sum"], cfg=grp_cfg, use_cispo=bool(args.use_cispo))
+                        aux_d = out_p.get("aux_losses") or {}
+                        aux_l = aux_d.get("weighted_halting_kl")
+                        if isinstance(aux_l, torch.Tensor):
+                            mb_loss = mb_loss + 0.1 * aux_l
+                    mb_loss.backward()
+                    step_loss_val += float(mb_loss.item())
+
+                torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+                optimizer.step()
+                if ema_state is not None:
+                    with torch.no_grad():
+                        for n, p in trainable_named:
+                            ema_state[n].mul_(ema_decay).add_(p.detach().float(), alpha=1.0 - ema_decay)
+                total_steps += 1
+                last_loss = step_loss_val
+                if total_steps == 1 or total_steps % max(1, len(groups) // 8) == 0 or total_steps == len(groups):
+                    print(f"[phase3.5:step] {total_steps}/{len(groups)} loss={last_loss:.4f} elapsed={time.perf_counter()-t0:.1f}s", flush=True)
+
+        lumen_config = _dc.asdict(retro_cfg) if _dc.is_dataclass(retro_cfg) else {}
+        lumen_config.update({"phase": "phase3_5_rl_retro_looped", "round": int(args.round), "hint_ratio": hint_ratio, "use_cispo": bool(args.use_cispo), "use_ema": bool(args.use_ema)})
+        train_metrics = {"ok": True, "phase": "phase3_5_rl_retro_looped", "steps": total_steps, "loss": round(last_loss, 6), "elapsed_s": round(time.perf_counter() - t0, 4)}
+        latest_dir = _save_lumen_checkpoint(Path(args.work_dir), model, config_payload=base_model.config.to_dict() if hasattr(base_model.config, "to_dict") else {}, lumen_config=lumen_config, train_metrics=train_metrics, hf_save_model=base_model, tokenizer=tokenizer, source_model_dir=args.model)
+        if ema_state is not None:
+            torch.save({k: v.cpu() for k, v in ema_state.items()}, latest_dir / "lumen_ema_adapters.pt")
+        return {"latest_dir": str(latest_dir), **train_metrics}
+
+    # -------------------------------------------------------------------------
     # Phase 2: Required PEFT LoRA + QAT + Hint-Annealed GRPO + Token-PRM + Dream Distill + Anchor
     # -------------------------------------------------------------------------
     try:
@@ -4426,6 +4623,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--beta-kl", type=float, default=0.03)
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--upcycle-retro-looped", action="store_true")
+    parser.add_argument("--rl-retro-looped", action="store_true", help="Phase 3.5 RL post-upcycling on RetroLoopedWrapper adapters")
+    parser.add_argument("--lumen-adapters-init", type=Path, default=None, help="Initial lumen_adapters.pt for Phase 3.5 --rl-retro-looped")
+    parser.add_argument("--lumen-config-json", type=Path, default=None, help="Initial lumen_config.json/retro_config.json for Phase 3.5")
     parser.add_argument("--max-loops", type=int, default=4)
     parser.add_argument("--slot-count", type=int, default=32)
     parser.add_argument("--mtp-steps", type=int, default=3)

@@ -197,6 +197,8 @@ class RetroLoopedSpec:
     use_loop_lora: bool = True
     use_state_slots: bool = True
     use_diff_attn: bool = True
+    diff_attn_version: int = 1
+    use_uploop_gates: bool = False
     use_mtp: bool = True
     tie_mtp_lm_head: bool = True
     enable_coconut: bool = False
@@ -229,6 +231,8 @@ class RetroLoopedSpec:
                 raise ValueError(
                     f"DifferentialAttention requires even head_dim >= 2, got {diff_head_dim}"
                 )
+        if self.diff_attn_version not in (1, 2):
+            raise ValueError(f"diff_attn_version must be 1 or 2, got {self.diff_attn_version!r}")
         if self.mtp_steps < 0:
             raise ValueError(f"Invalid mtp_steps={self.mtp_steps}")
         if not (math.isfinite(self.halt_threshold) and 0.0 < self.halt_threshold <= 1.0):
@@ -285,6 +289,8 @@ def _extract_retro_spec(cfg: Any | None) -> RetroLoopedSpec:
         use_loop_lora=bool(raw.get("use_loop_lora", True)),
         use_state_slots=bool(raw.get("use_state_slots", True)),
         use_diff_attn=bool(raw.get("use_diff_attn", True)),
+        diff_attn_version=int(raw.get("diff_attn_version", 1)),
+        use_uploop_gates=bool(raw.get("use_uploop_gates", False)),
         use_mtp=bool(raw.get("use_mtp", True)),
         tie_mtp_lm_head=bool(raw.get("tie_mtp_lm_head", True)),
         enable_coconut=enable_coconut,
@@ -493,6 +499,9 @@ def _pytorch_to_gguf_tensor_name(pt_name: str) -> str:
         "diff_attn.lambda_q2": "lumen.diff_attn.lambda_q2",
         "diff_attn.lambda_k2": "lumen.diff_attn.lambda_k2",
         "diff_attn.head_norm.weight": "lumen.diff_attn.head_norm.weight",
+        "diff_attn.lambda_proj.weight": "lumen.diff_attn.lambda_proj.weight",
+        "diff_attn.lambda_proj.bias": "lumen.diff_attn.lambda_proj.bias",
+        "uploop_gates": "lumen.uploop.gates",
         "diff_gamma": "lumen.diff_attn.gamma",
         "halting_gate.norm.weight": "lumen.halt.norm.weight",
         "halting_gate.proj.weight": "lumen.halt.proj.weight",
@@ -767,6 +776,8 @@ def build_default_lumen_tensor_manifest(
             ("lumen.slot_xattn.o_proj.weight", "slot_cross_attn.o_proj.weight", [d, d], "F16", "core_loop"),
             ("lumen.slot_xattn.gamma", "slot_cross_attn.gamma", [1], "F32", "core_loop"),
         ])
+    if spec.use_uploop_gates and spec.max_loops > 1:
+        expected.append(("lumen.uploop.gates", "uploop_gates", [spec.max_loops - 1, d], "F32", "core_loop"))
     if spec.use_diff_attn:
         head_dim = d // spec.diff_num_heads
         sub_head_dim = head_dim // 2
@@ -776,13 +787,21 @@ def build_default_lumen_tensor_manifest(
             ("lumen.diff_attn.k_proj.weight", "diff_attn.k_proj.weight", [d, d], "F16", "core_loop"),
             ("lumen.diff_attn.v_proj.weight", "diff_attn.v_proj.weight", [d, d], "F16", "core_loop"),
             ("lumen.diff_attn.o_proj.weight", "diff_attn.o_proj.weight", [d, d], "F16", "core_loop"),
-            ("lumen.diff_attn.lambda_q1", "diff_attn.lambda_q1", [sub_head_dim], "F32", "core_loop"),
-            ("lumen.diff_attn.lambda_k1", "diff_attn.lambda_k1", [sub_head_dim], "F32", "core_loop"),
-            ("lumen.diff_attn.lambda_q2", "diff_attn.lambda_q2", [sub_head_dim], "F32", "core_loop"),
-            ("lumen.diff_attn.lambda_k2", "diff_attn.lambda_k2", [sub_head_dim], "F32", "core_loop"),
-            ("lumen.diff_attn.head_norm.weight", "diff_attn.head_norm.weight", [head_dim], "F32", "core_loop"),
-            ("lumen.diff_attn.gamma", "diff_gamma", [1], "F32", "core_loop"),
         ])
+        if spec.diff_attn_version == 2:
+            expected.extend([
+                ("lumen.diff_attn.lambda_proj.weight", "diff_attn.lambda_proj.weight", [spec.diff_num_heads, d], "F32", "core_loop"),
+                ("lumen.diff_attn.lambda_proj.bias", "diff_attn.lambda_proj.bias", [spec.diff_num_heads], "F32", "core_loop"),
+            ])
+        else:
+            expected.extend([
+                ("lumen.diff_attn.lambda_q1", "diff_attn.lambda_q1", [sub_head_dim], "F32", "core_loop"),
+                ("lumen.diff_attn.lambda_k1", "diff_attn.lambda_k1", [sub_head_dim], "F32", "core_loop"),
+                ("lumen.diff_attn.lambda_q2", "diff_attn.lambda_q2", [sub_head_dim], "F32", "core_loop"),
+                ("lumen.diff_attn.lambda_k2", "diff_attn.lambda_k2", [sub_head_dim], "F32", "core_loop"),
+                ("lumen.diff_attn.head_norm.weight", "diff_attn.head_norm.weight", [head_dim], "F32", "core_loop"),
+            ])
+        expected.append(("lumen.diff_attn.gamma", "diff_gamma", [1], "F32", "core_loop"))
     expected.extend([
         ("lumen.halt.norm.weight", "halting_gate.norm.weight", [d], "F32", "post_loops"),
         ("lumen.halt.proj.weight", "halting_gate.proj.weight", [1, d], "F32", "post_loops"),
@@ -1064,6 +1083,10 @@ def build_ggml_looped_metadata(
         GGUF_KEY_LORA_TENSOR_MAP: lora_map,
         GGUF_KEY_TENSOR_MANIFEST: t_manifest,
     }
+    if spec.diff_attn_version == 2:
+        meta["lumen.diff_attn_version"] = 2
+    if spec.use_uploop_gates:
+        meta["lumen.use_uploop_gates"] = True
     return dict(sorted(meta.items()))
 
 
@@ -1101,6 +1124,8 @@ def parse_ggml_looped_metadata(meta: Mapping[str, Any]) -> dict[str, Any]:
         use_loop_lora=bool(meta.get(GGUF_KEY_USE_LOOP_LORA, int(meta[GGUF_KEY_LORA_R]) > 0)),
         use_state_slots=bool(meta.get(GGUF_KEY_USE_STATE_SLOTS, int(meta[GGUF_KEY_SLOT_COUNT]) > 0)),
         use_diff_attn=bool(meta.get(GGUF_KEY_USE_DIFF_ATTN, True)),
+        diff_attn_version=int(meta.get("lumen.diff_attn_version", 1)),
+        use_uploop_gates=bool(meta.get("lumen.use_uploop_gates", False)),
         use_mtp=bool(meta.get(GGUF_KEY_USE_MTP, int(meta[GGUF_KEY_MTP_STEPS]) > 0)),
         tie_mtp_lm_head=bool(meta.get(GGUF_KEY_TIE_MTP_LM_HEAD, True)),
         enable_coconut=bool(meta.get(GGUF_KEY_ENABLE_COCONUT, False)),

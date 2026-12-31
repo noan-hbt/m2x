@@ -243,3 +243,19 @@ When `hp.lumen.mtp_steps == 3` (base head `t+1` + 3 extra heads `t+2, t+3, t+4` 
 1. Standard `Q8_0` GGUF produces bit-identical logits vs unpatched `llama-server`.
 2. `ggml_looped` GGUF at step-0 (`max_loops=1`, `alpha_r[0]=0.0`, `inject_norm` skipped, `lora_B=0`, `gamma=0`, `diff_gamma=0`) matches base HF/GGUF within `max_abs_diff < 1e-5` (FP16) / `< 1e-6` (FP32).
 3. `diamondbench_v1/run_diamondbench_v1.py --reps 1` gate completes with zero KV-cache corruption and `mtp_steps=3` lossless greedy agreement (`100%` token match vs `mtp_steps=0`).
+
+---
+
+## 7. V2 Extensions (`lumen.retro_looped.v2` — DiffAttn V2 & UpLoop Residual Gates)
+
+When `lumen.diff_attn_version == 2` and/or `lumen.use_uploop_gates == true`:
+
+| GGUF Key / Tensor | Type / Shape | Execution Rule |
+|---|---|---|
+| `lumen.diff_attn_version` | `UINT32` (`1` or `2`, default `1`) | Selects V1 (shared exp `lambda` + per-head `RMSNorm`) vs V2 (token-wise/head-wise projected `lambda`, no post-diff `RMSNorm`). |
+| `lumen.use_uploop_gates` | `BOOL` (default `false`) | Enables UpLoop hidden-wise residual refinement gates on `r >= 1`. |
+| `lumen.diff_attn.lambda_proj.weight` | `[num_heads, d_model]` (`F32`) | V2 only (replaces `lambda_{q1,k1,q2,k2}` and `head_norm.weight`). |
+| `lumen.diff_attn.lambda_proj.bias` | `[num_heads]` (`F32`) | V2 only; `lambda = sigmoid(x @ W^T + b)` (`[B, H, Q, 1]`). |
+| `lumen.uploop.gates` | `[max_loops - 1, d_model]` (`F32`) | Optional; for `r >= 1` after `LoopLoRA`: `h_core = h + sigmoid(gates[r-1]) * (h_core - h)`. |
+
+Use [`lumen/pack_lumen_gguf.py`](pack_lumen_gguf.py) to pack any V1 or V2 `lumen_adapters.pt` into a base `Q8_0`/`Q4_K_M` GGUF with full SHA-256 manifest verification.
