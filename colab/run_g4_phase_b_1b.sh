@@ -305,6 +305,9 @@ if existing_files:
     if fl_ext:
         cmd.append(fl_ext)
         cmd.extend(existing_files)
+    fl_er = pick_flag("--max-existing-ratio")
+    if fl_er:
+        cmd += [fl_er, "0.80"]
 
 print("[omni-sim-scale] Running:", " ".join(cmd), flush=True)
 rc = subprocess.call(cmd)
@@ -363,9 +366,9 @@ if max_domain_share is None:
 
 stone_pickaxe_rate = _find_metric(
     manifest,
-    ("stone_pickaxe_rate", "stone_pickaxe_craft_rate", "stone_pickaxe_share", "stone_pickaxe_ratio"),
+    ("stone_pickaxe_craft_share", "stone_pickaxe_rate", "stone_pickaxe_craft_rate", "stone_pickaxe_share", "stone_pickaxe_ratio"),
 )
-leaks = _find_metric(manifest, ("decontam_leaks", "leaks", "leak_count", "leaked_episodes"))
+leaks = _find_metric(manifest, ("decontam_n_leaks", "decontam_leaks", "leaks", "leak_count", "leaked_episodes"))
 leaks_int = int(leaks) if leaks is not None else 0
 
 tokens_ok = summary["total_tokens"] >= int(target_tokens * 0.90)
