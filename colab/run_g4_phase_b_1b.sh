@@ -301,7 +301,7 @@ if fl_seed:
 
 existing_files = [x.strip() for x in existing_csv.split(",") if x.strip()]
 if existing_files:
-    fl_ext = pick_flag("--existing-corpora", "--extra-jsonl", "--include-jsonl", "--mix-jsonl", "--corpora")
+    fl_ext = pick_flag("--include-existing", "--existing-corpora", "--extra-jsonl", "--include-jsonl", "--mix-jsonl", "--corpora")
     if fl_ext:
         cmd.append(fl_ext)
         cmd.extend(existing_files)
