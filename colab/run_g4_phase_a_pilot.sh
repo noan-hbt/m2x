@@ -280,7 +280,7 @@ mkdir -p "${BENCH_TP_DIR}"
   --model "${BASE_HF}" \
   --out-dir "${BENCH_TP_DIR}" \
   --mode full \
-  --master-fp32 \
+  --no-master-fp32 \
   --packing-mask causal \
   --batch-size "${SFT_BS}" \
   --seq-len "${SFT_SEQ_LEN}" \
@@ -293,7 +293,7 @@ mkdir -p "${BENCH_TP_DIR}"
   --data "${PACK_JSONL}" \
   --out-dir "${RUN_DIR}/sft_ckpt" \
   --mode full \
-  --master-fp32 \
+  --no-master-fp32 \
   --packing-mask causal \
   --batch-size "${SFT_BS}" \
   --grad-accum "${SFT_GA}" \
@@ -366,6 +366,7 @@ stop_llama_server
   --out-dir "${RUN_DIR}/rl_ckpt" \
   --mode full \
   --master-fp32 \
+  --grad-checkpoint \
   --batch-size 2 \
   --grad-accum 8 \
   --epochs 2 \
