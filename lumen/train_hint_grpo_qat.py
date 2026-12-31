@@ -4129,7 +4129,21 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         trainable = [p for _n, p in trainable_named]
         # CPU snapshot of initial Phase 3 adapter weights for exact KL without duplicating 3B backbone!
         ref_adapter_cpu = {n: p.detach().cpu().clone() for n, p in trainable_named}
-        optimizer = _make_adamw_optimizer(trainable, lr=float(args.lr))
+        gate_mult = float(getattr(args, "gate_lr_mult", 1.0) or 1.0)
+        if gate_mult != 1.0:
+            gate_names = {"alpha_r", "uploop_gates", "slot_cross_attn.gamma", "diff_gamma"}
+            gate_params = [p for n, p in trainable_named if n in gate_names]
+            other_params = [p for n, p in trainable_named if n not in gate_names]
+            optimizer = torch.optim.AdamW(
+                [
+                    {"params": other_params, "lr": float(args.lr)},
+                    {"params": gate_params, "lr": float(args.lr) * gate_mult},
+                ],
+                weight_decay=0.01,
+            )
+            print(f"[phase3.5] gate_lr_mult={gate_mult} ({len(gate_params)} gate params @ {float(args.lr)*gate_mult:.2e})", flush=True)
+        else:
+            optimizer = _make_adamw_optimizer(trainable, lr=float(args.lr))
         ema_state = {n: p.detach().float().clone() for n, p in trainable_named} if args.use_ema else None
         ema_decay = float(args.ema_decay)
 
@@ -4666,6 +4680,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--alphazero-distill", action="store_true")
     parser.add_argument("--rl-l-fix", type=float, default=None)
     parser.add_argument("--lr", type=float, default=5e-6)
+    parser.add_argument("--gate-lr-mult", type=float, default=1.0, help="LR multiplier for scalar/vector gates (alpha_r, uploop_gates, slot/diff gamma) in Phase 3.5")
     parser.add_argument("--beta-kl", type=float, default=0.03)
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--upcycle-retro-looped", action="store_true")
