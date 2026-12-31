@@ -96,12 +96,10 @@ def _make_record(tag: str, idx: int, text: str, *, anchor_state: str = "") -> Di
     ok, err = _validate_all_turns(text)
     if not ok:
         raise ValueError(f"[{tag}#{idx}] invalid DSL: {err}")
-    assert_zero_leak(text)
     slots = encode_obs_text(text)["slot_matrix"]
     spans = _compute_assistant_spans(text)
-    h = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
     rec: Dict[str, Any] = {
-        "id": f"p3_{tag}_{idx:04d}_{h}",
+        "id": f"p3_{tag}_{idx:04d}",
         "source": f"lumen_phase3_{tag}",
         "text": text,
         "state_slots": slots,
@@ -109,6 +107,7 @@ def _make_record(tag: str, idx: int, text: str, *, anchor_state: str = "") -> Di
     }
     if anchor_state:
         rec["anchor_state"] = anchor_state
+    assert_zero_leak(rec)
     return rec
 
 
