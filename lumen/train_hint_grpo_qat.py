@@ -3768,8 +3768,12 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
             halting_entropy_weight=float(args.halting_entropy_weight),
             deep_supervision_weight=float(args.deep_supervision_weight),
         )
-        # 2. Wrap & cast to (device, dtype) so new LUMEN adapters match base_model dtype (bf16-safe!).
+        # 2. Wrap & cast to (device, dtype) so new LUMEN adapters match base_model dtype,
+        #    then keep trainable LUMEN params in FP32 master precision so AdamW updates never round to 0 in BF16.
         model = RetroLoopedWrapper(base_model, retro_cfg).to(device=device, dtype=dtype)
+        for _p in model.parameters():
+            if _p.requires_grad and _p.dtype != torch.float32:
+                _p.data = _p.data.float()
 
         # 3. Enable GC ONLY on RetroLoopedWrapper with use_reentrant=False.
         if args.full_gc and hasattr(model, "gradient_checkpointing_enable"):
@@ -4102,13 +4106,21 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                 deep_supervision_weight=float(args.deep_supervision_weight),
             )
         model = RetroLoopedWrapper(base_model, retro_cfg).to(device=device, dtype=dtype)
+        # Keep trainable LUMEN adapter parameters in FP32 master precision so AdamW updates
+        # (e.g. alpha_r, uploop_gates, slot/diff gamma) never round to zero in BF16!
+        for _p in model.parameters():
+            if _p.requires_grad and _p.dtype != torch.float32:
+                _p.data = _p.data.float()
         init_ad = getattr(args, "lumen_adapters_init", None)
         if init_ad is not None and Path(init_ad).is_file():
             sd_init = torch.load(str(init_ad), map_location="cpu", weights_only=True)
             if isinstance(sd_init, dict) and "state_dict" in sd_init and isinstance(sd_init["state_dict"], dict):
                 sd_init = sd_init["state_dict"]
             model.load_state_dict(sd_init, strict=False)
-            print(f"[phase3.5] loaded init adapters from {init_ad} ({len(sd_init)} keys)", flush=True)
+            for _p in model.parameters():
+                if _p.requires_grad and _p.dtype != torch.float32:
+                    _p.data = _p.data.float()
+            print(f"[phase3.5] loaded init adapters from {init_ad} ({len(sd_init)} keys, fp32 master)", flush=True)
 
         if args.full_gc and hasattr(model, "gradient_checkpointing_enable"):
             model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -4242,6 +4254,29 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                             mb_loss = mb_loss + 0.1 * aux_l
                     mb_loss.backward()
                     step_loss_val += float(mb_loss.item())
+
+                # Mild SFT anchor regularization to prevent catastrophic forgetting of D01..D12 skills
+                if anchor_records:
+                    n_anc = min(mb_size, len(anchor_records))
+                    anc_batch = [anchor_records[(anchor_cursor + idx) % len(anchor_records)] for idx in range(n_anc)]
+                    anchor_cursor = (anchor_cursor + n_anc) % len(anchor_records)
+                    anc_texts, anc_slots = [], []
+                    for arec in anc_batch:
+                        ap, ac = _extract_anchor_prompt_completion(arec)
+                        full_a = (ap + "\n" + ac) if (ap and ac) else (ap or ac)
+                        if full_a.strip():
+                            anc_texts.append(full_a)
+                            anc_slots.append({"state_slots": _extract_state_slots_from_record(arec)})
+                    if anc_texts:
+                        a_enc = tokenizer(anc_texts, return_tensors="pt", padding=True, truncation=True, max_length=max_seq).to(device)
+                        a_ids, a_att = a_enc["input_ids"], a_enc["attention_mask"]
+                        if a_ids.shape[1] >= 2:
+                            a_sl, a_sm = _build_batch_state_slots(anc_slots, slot_count=int(retro_cfg.slot_count), slot_dim=int(retro_cfg.slot_dim), device=device, dtype=dtype)
+                            with autocast_ctx:
+                                a_out = model(a_ids, state_slots=a_sl, slot_mask=a_sm, max_loops=int(retro_cfg.max_loops), attention_mask=a_att, return_mtp_logits=False)
+                                a_loss = 0.05 * _compute_shifted_lm_loss(a_out["logits"], a_ids, attention_mask=a_att, pad_token_id=pad_id)
+                            a_loss.backward()
+                            step_loss_val += float(a_loss.item())
 
                 torch.nn.utils.clip_grad_norm_(trainable, 1.0)
                 optimizer.step()

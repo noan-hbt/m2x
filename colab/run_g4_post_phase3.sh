@@ -209,7 +209,7 @@ if [[ "${STAGE}" == "all" || "${STAGE}" == "phase3_5" ]]; then
     mkdir -p "${RDIR}"
     BANK="${RDIR}/paired_bank_r${r}.jsonl"
     RL_GROUPS="${RDIR}/rl_groups_r${r}.jsonl"
-    HINT_RATIO=$([[ "${r}" -eq 1 ]] && echo "0.35" || echo "0.10")
+    HINT_RATIO=$([[ "${r}" -eq 1 ]] && echo "0.35" || echo "0.30")
 
     log "[Phase 3.5 R${r}] Building PAIRED counterfactual curriculum (count=${RL_COUNT_PER_ARCH}/archetype)..."
     "${PY}" -B -u "${ROOT}/lumen/paired_redteam_curriculum.py" \

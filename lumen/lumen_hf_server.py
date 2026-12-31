@@ -400,6 +400,8 @@ class LumenRetroEngine:
             "tokens_predicted": len(generated_ids),
             "stopped_eos": bool(stopped_eos),
             "stopped_word": bool(hit_stop),
+            "stop_type": "word" if hit_stop else ("eos" if stopped_eos else "limit"),
+            "stopping_word": (stops[0] if (hit_stop and stops) else ""),
             "completion_probabilities": probs_out if n_probs > 0 else [],
             "timings": {"predicted_ms": round(elapsed_ms, 2)},
             "lumen_meta": {

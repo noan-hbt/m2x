@@ -586,7 +586,12 @@ def _sample_one_from_server(
     # Primary raw `/completion` contract (llama-server native)
     if "content" in body or "completion_probabilities" in body:
         text = str(body.get("content") or "")
-        if body.get("stop_type") == "word" or body.get("stopping_word") == "<eot>":
+        stopped_by_word = (
+            bool(body.get("stopped_word"))
+            or body.get("stop_type") == "word"
+            or body.get("stopping_word") == "<eot>"
+        )
+        if stopped_by_word and not text.rstrip().endswith("<eot>"):
             text = text.rstrip("\n") + "\n<eot>"
         lp_list: Optional[List[float]] = None
         comp_probs = body.get("completion_probabilities")
