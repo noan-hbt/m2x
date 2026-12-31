@@ -132,13 +132,16 @@ class _LoopScopedKVCacheView:
         value_states: torch.Tensor,
         layer_idx: int,
         cache_kwargs: dict[str, Any] | None = None,
+        kwargs: dict[str, Any] | None = None,
+        **extra: Any,
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        merged = cache_kwargs if cache_kwargs is not None else kwargs
         return self._parent.update(
             key_states,
             value_states,
             layer_idx=layer_idx,
             loop_iter=self._loop_iter,
-            cache_kwargs=cache_kwargs,
+            cache_kwargs=merged,
         )
 
     def get_seq_length(self, layer_idx: int = 0) -> int:
@@ -191,7 +194,10 @@ class LoopedKVCache:
         layer_idx: int,
         loop_iter: int = 0,
         cache_kwargs: dict[str, Any] | None = None,
+        kwargs: dict[str, Any] | None = None,
+        **extra: Any,
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        del cache_kwargs, kwargs, extra
         key = (int(loop_iter), int(layer_idx))
         if key in self._kv:
             prev_k, prev_v = self._kv[key]
@@ -1027,10 +1033,14 @@ class RetroLoopedWrapper(nn.Module):
         if position_embeddings is not None and ("position_embeddings" in accepted or has_var_kw):
             kwargs["position_embeddings"] = position_embeddings
         if layer_cache is not None:
-            if "past_key_values" in accepted:
+            if "cache" in accepted:
+                kwargs["cache"] = layer_cache
+            elif "past_key_values" in accepted:
                 kwargs["past_key_values"] = layer_cache
-            elif "past_key_value" in accepted or has_var_kw:
+            elif "past_key_value" in accepted:
                 kwargs["past_key_value"] = layer_cache
+            elif has_var_kw:
+                kwargs["past_key_values"] = layer_cache
         if use_cache and ("use_cache" in accepted or has_var_kw):
             kwargs["use_cache"] = True
 
@@ -1333,7 +1343,20 @@ class RetroLoopedWrapper(nn.Module):
         )
         h_final = self._norm(h_coda)
         if return_last_core:
-            return h_final, halting_probs, expected_loops, halting_kl, token_halting_probs, core_states[-1]
+            h_last_coda = self._run_layers_range(
+                self.config.core_end,
+                self.config.num_layers,
+                core_states[-1],
+                layer_mask=layer_mask,
+                position_ids=position_ids,
+                cache_position=cache_pos_1d,
+                position_embeddings=position_embeddings,
+                layer_cache=None,
+                use_cache=False,
+                use_ckpt=use_ckpt,
+            )
+            h_last_final = self._norm(h_last_coda)
+            return h_final, halting_probs, expected_loops, halting_kl, token_halting_probs, h_last_final
         return h_final, halting_probs, expected_loops, halting_kl, token_halting_probs
 
     def compute_halting_entropy(self, token_halting_probs: torch.Tensor) -> torch.Tensor:
@@ -1350,15 +1373,16 @@ class RetroLoopedWrapper(nn.Module):
         attention_mask: torch.Tensor | None,
         num_loops: int,
         labels: torch.Tensor,
+        already_normed: bool = True,
     ) -> torch.Tensor:
-        """Direct deep supervision on unhalted deeper loop state via lightweight norm+lm_head projection.
+        """Direct deep supervision on unhalted deeper loop state after passing through Coda.
 
-        Prevents PonderNet early-exit collapse when `r >= 1` adapters start at zero-init.
-        (Called only when `deep_sup_weight > 0` during training and `num_loops >= 2`.)
+        Prevents PonderNet early-exit collapse when `r >= 1` adapters start at zero-init,
+        while staying aligned with the frozen Coda + `lm_head` representation space.
         """
         del state_slots, slot_mask, attention_mask, num_loops
-        # Uses h_seq (caller passes core_states[-1] or h_final) cleanly without extra coda compute.
-        ds_logits = self._lm_head(self._norm(h_seq))
+        h_proj = h_seq if already_normed else self._norm(h_seq)
+        ds_logits = self._lm_head(h_proj)
         shift_logits = ds_logits[:, :-1, :].contiguous()
         shift_labels = labels[:, 1:].contiguous()
         if not bool((shift_labels != -100).any().item()):

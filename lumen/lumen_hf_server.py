@@ -18,6 +18,7 @@ Key features:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import dataclasses
 import json
 import math
@@ -37,6 +38,93 @@ import torch.nn.functional as F
 
 from lumen.arch_retro_looped import LoopedKVCache, RetroLoopedConfig, RetroLoopedWrapper
 from lumen.world_state_encoder import encode_obs_text
+
+
+class _GBNFSamplerHandle:
+    """Per-request native llama.cpp GBNF grammar state."""
+
+    def __init__(self, lib: Any, handle: Any, n_vocab: int) -> None:
+        self._lib = lib
+        self._handle = handle
+        self.n_vocab = int(n_vocab)
+
+    def mask_logits(self, logits_1d: torch.Tensor) -> torch.Tensor:
+        if not self._handle:
+            return logits_1d
+        buf = logits_1d.detach().to(device="cpu", dtype=torch.float32).contiguous()
+        ptr = ctypes.cast(buf.data_ptr(), ctypes.POINTER(ctypes.c_float))
+        valid = int(self._lib.lumen_gbnf_apply(self._handle, ptr, int(buf.numel())))
+        if valid <= 0:
+            # Safety fallback: if grammar hit an unexpected dead-end, keep original logits finite.
+            return logits_1d
+        return buf.to(device=logits_1d.device, dtype=logits_1d.dtype)
+
+    def accept(self, token_id: int) -> None:
+        if self._handle:
+            self._lib.lumen_gbnf_accept(self._handle, int(token_id))
+
+    def close(self) -> None:
+        if self._handle:
+            self._lib.lumen_gbnf_free(self._handle)
+            self._handle = None
+
+
+class LlamaCppGBNFBridge:
+    """Loads `liblumen_gbnf.so` + GGUF vocab (`vocab_only=True`, 0 VRAM) for exact GBNF masking."""
+
+    def __init__(self, vocab_gguf: str, *, lib_path: Optional[str] = None) -> None:
+        candidates = []
+        if lib_path:
+            candidates.append(pathlib.Path(lib_path))
+        candidates.extend([
+            pathlib.Path("/content/workspace/llama.cpp/build/bin/liblumen_gbnf.so"),
+            ROOT / "lumen" / "liblumen_gbnf.so",
+        ])
+        chosen = next((p for p in candidates if p.is_file()), None)
+        if chosen is None:
+            raise FileNotFoundError(f"liblumen_gbnf.so not found in {[str(c) for c in candidates]}")
+        if not pathlib.Path(vocab_gguf).is_file():
+            raise FileNotFoundError(f"GBNF vocab GGUF not found: {vocab_gguf}")
+
+        self._lib = ctypes.CDLL(str(chosen))
+        self._lib.lumen_gbnf_open_vocab.argtypes = [ctypes.c_char_p]
+        self._lib.lumen_gbnf_open_vocab.restype = ctypes.c_void_p
+        self._lib.lumen_gbnf_close_vocab.argtypes = [ctypes.c_void_p]
+        self._lib.lumen_gbnf_close_vocab.restype = None
+        self._lib.lumen_gbnf_n_tokens.argtypes = [ctypes.c_void_p]
+        self._lib.lumen_gbnf_n_tokens.restype = ctypes.c_int32
+        self._lib.lumen_gbnf_new.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+        self._lib.lumen_gbnf_new.restype = ctypes.c_void_p
+        self._lib.lumen_gbnf_apply.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_float), ctypes.c_int32]
+        self._lib.lumen_gbnf_apply.restype = ctypes.c_int32
+        self._lib.lumen_gbnf_accept.argtypes = [ctypes.c_void_p, ctypes.c_int32]
+        self._lib.lumen_gbnf_accept.restype = None
+        self._lib.lumen_gbnf_free.argtypes = [ctypes.c_void_p]
+        self._lib.lumen_gbnf_free.restype = None
+
+        self._vocab_handle = self._lib.lumen_gbnf_open_vocab(str(vocab_gguf).encode("utf-8"))
+        if not self._vocab_handle:
+            raise RuntimeError(f"Failed to load GGUF vocab from {vocab_gguf}")
+        self.n_vocab = int(self._lib.lumen_gbnf_n_tokens(self._vocab_handle))
+        self.vocab_gguf = str(vocab_gguf)
+        self.lib_path = str(chosen)
+
+    def create_sampler(self, grammar_str: str, *, root: str = "root") -> Optional[_GBNFSamplerHandle]:
+        if not grammar_str or not grammar_str.strip():
+            return None
+        h = self._lib.lumen_gbnf_new(
+            self._vocab_handle,
+            grammar_str.encode("utf-8"),
+            root.encode("utf-8"),
+        )
+        if not h:
+            return None
+        return _GBNFSamplerHandle(self._lib, h, self.n_vocab)
+
+    def close(self) -> None:
+        if getattr(self, "_vocab_handle", None):
+            self._lib.lumen_gbnf_close_vocab(self._vocab_handle)
+            self._vocab_handle = None
 
 
 def _build_retro_config(cfg_data: Dict[str, Any], *, override_max_loops: Optional[int] = None) -> RetroLoopedConfig:
@@ -101,6 +189,7 @@ class LumenRetroEngine:
         use_mtp_speculative: bool = False,
         disable_slots: bool = False,
         model_label: str = "lumen_retro_looped_v2",
+        gbnf_bridge: Optional[LlamaCppGBNFBridge] = None,
     ) -> None:
         self.wrapper = wrapper
         self.tokenizer = tokenizer
@@ -110,6 +199,7 @@ class LumenRetroEngine:
         self.use_mtp_speculative = bool(use_mtp_speculative)
         self.disable_slots = bool(disable_slots)
         self.model_label = str(model_label)
+        self.gbnf_bridge = gbnf_bridge
         self.lock = threading.Lock()
         self.eos_id = getattr(tokenizer, "eos_token_id", None)
         self.wrapper.eval()
@@ -153,6 +243,7 @@ class LumenRetroEngine:
         stop: Optional[Sequence[str]] = None,
         n_probs: int = 0,
         explicit_slots: Any = None,
+        grammar: Optional[str] = None,
     ) -> Dict[str, Any]:
         stops = list(stop) if stop is not None else ["<eot>"]
         max_new = max(1, min(int(n_predict), 2048))
@@ -168,131 +259,140 @@ class LumenRetroEngine:
             input_ids = torch.tensor([[bos]], device=self.device, dtype=torch.long)
 
         t0 = time.perf_counter()
+        g_state: Optional[_GBNFSamplerHandle] = None
         with self.lock:
-            slots_t, slots_active = self._slots_tensor(prompt, explicit_slots=explicit_slots)
-            kv_cache = LoopedKVCache()
+            if grammar and self.gbnf_bridge is not None:
+                g_state = self.gbnf_bridge.create_sampler(str(grammar))
+            try:
+                slots_t, slots_active = self._slots_tensor(prompt, explicit_slots=explicit_slots)
+                kv_cache = LoopedKVCache()
 
-            # 1. Prefill full prompt once
-            out = self.wrapper(
-                input_ids,
-                state_slots=slots_t,
-                max_loops=self.max_loops,
-                past_key_values=kv_cache,
-                use_cache=True,
-                return_mtp_logits=(self.use_mtp_speculative and temperature <= 0.0 and self.wrapper.mtp_head is not None),
-            )
-            kv_cache = out["past_key_values"]
-            exp_loops = float(out["expected_loops"].float().mean().item())
-            next_logits = out["logits"][0, -1, :]
-
-            generated_ids: List[int] = []
-            probs_out: List[Dict[str, Any]] = []
-            stopped_eos = False
-            hit_stop = False
-            generated_text = ""
-
-            # 2. Incremental decode (token-by-token on LoopedKVCache; greedy MTP-4 speculative option)
-            can_mtp = bool(
-                self.use_mtp_speculative
-                and temperature <= 0.0
-                and self.wrapper.mtp_head is not None
-                and out.get("mtp_logits")
-            )
-            mtp_logits_last = out.get("mtp_logits") or []
-
-            while len(generated_ids) < max_new:
-                tok, lp = _sample_next_token(
-                    next_logits, temperature=temperature, top_k=top_k, generator=gen
+                # 1. Prefill full prompt once
+                use_spec = bool(
+                    self.use_mtp_speculative
+                    and g_state is None
+                    and temperature <= 0.0
+                    and self.wrapper.mtp_head is not None
                 )
-                generated_ids.append(tok)
-                if n_probs > 0:
-                    probs_out.append({
-                        "id": tok,
-                        "logprob": lp,
-                        "tok_str": self.tokenizer.decode([tok], skip_special_tokens=False),
-                    })
-                if self.eos_id is not None and tok == int(self.eos_id):
-                    stopped_eos = True
-                    break
+                out = self.wrapper(
+                    input_ids,
+                    state_slots=slots_t,
+                    max_loops=self.max_loops,
+                    past_key_values=kv_cache,
+                    use_cache=True,
+                    return_mtp_logits=use_spec,
+                )
+                kv_cache = out["past_key_values"]
+                exp_loops = float(out["expected_loops"].float().mean().item())
+                next_logits = out["logits"][0, -1, :]
 
-                # Check stop sequences cheaply every token
-                generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
-                trimmed, hit_stop = _strip_stop_sequence(generated_text, stops)
-                if hit_stop:
-                    generated_text = trimmed
-                    break
-                if len(generated_ids) >= max_new:
-                    break
+                generated_ids: List[int] = []
+                probs_out: List[Dict[str, Any]] = []
+                stopped_eos = False
+                hit_stop = False
+                generated_text = ""
 
-                if can_mtp and mtp_logits_last and (max_new - len(generated_ids)) >= 2:
-                    # Draft up to len(mtp_logits_last) extra tokens greedily from MTP heads
-                    draft_extra = [int(torch.argmax(ml[0, -1, :].float()).item()) for ml in mtp_logits_last]
-                    step_ids = torch.tensor([[tok] + draft_extra], device=self.device, dtype=torch.long)
-                    # Snapshot cache lengths before speculative verify batch
-                    v_out = self.wrapper(
-                        step_ids,
-                        state_slots=slots_t,
-                        max_loops=self.max_loops,
-                        past_key_values=kv_cache,
-                        use_cache=True,
-                        return_mtp_logits=True,
+                # 2. Incremental decode (token-by-token on LoopedKVCache; greedy MTP-4 speculative option)
+                can_mtp = bool(use_spec and out.get("mtp_logits"))
+                mtp_logits_last = out.get("mtp_logits") or []
+
+                while len(generated_ids) < max_new:
+                    step_logits = g_state.mask_logits(next_logits) if g_state is not None else next_logits
+                    tok, lp = _sample_next_token(
+                        step_logits, temperature=temperature, top_k=top_k, generator=gen
                     )
-                    kv_cache = v_out["past_key_values"]
-                    v_logits = v_out["logits"][0]  # [1 + K, V]
-                    accepted = 0
-                    for d_i, d_tok in enumerate(draft_extra):
-                        if len(generated_ids) >= max_new:
-                            break
-                        t_lp = F.log_softmax(v_logits[d_i].float(), dim=-1)
-                        t_tok = int(torch.argmax(t_lp).item())
-                        if t_tok == d_tok:
-                            generated_ids.append(d_tok)
-                            if n_probs > 0:
-                                probs_out.append({
-                                    "id": d_tok,
-                                    "logprob": float(t_lp[d_tok].item()),
-                                    "tok_str": self.tokenizer.decode([d_tok], skip_special_tokens=False),
-                                })
-                            accepted += 1
-                            if self.eos_id is not None and d_tok == int(self.eos_id):
-                                stopped_eos = True
-                                break
-                        else:
-                            # Emit exact target correction token and rewind rejected KV positions
-                            n_rej = len(draft_extra) - accepted
-                            _rewind_looped_kv(kv_cache, n_rej)
-                            next_logits = v_logits[d_i]
-                            mtp_logits_last = [ml[:, : d_i + 1, :] for ml in (v_out.get("mtp_logits") or [])]
-                            break
-                    else:
-                        next_logits = v_logits[-1]
-                        mtp_logits_last = v_out.get("mtp_logits") or []
-                    if stopped_eos:
+                    generated_ids.append(tok)
+                    if g_state is not None:
+                        g_state.accept(tok)
+                    if n_probs > 0:
+                        probs_out.append({
+                            "id": tok,
+                            "logprob": lp,
+                            "tok_str": self.tokenizer.decode([tok], skip_special_tokens=False),
+                        })
+                    if self.eos_id is not None and tok == int(self.eos_id):
+                        stopped_eos = True
                         break
+
+                    # Check stop sequences cheaply every token
                     generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
                     trimmed, hit_stop = _strip_stop_sequence(generated_text, stops)
                     if hit_stop:
                         generated_text = trimmed
                         break
-                else:
-                    step_ids = torch.tensor([[tok]], device=self.device, dtype=torch.long)
-                    s_out = self.wrapper(
-                        step_ids,
-                        state_slots=slots_t,
-                        max_loops=self.max_loops,
-                        past_key_values=kv_cache,
-                        use_cache=True,
-                        return_mtp_logits=can_mtp,
-                    )
-                    kv_cache = s_out["past_key_values"]
-                    next_logits = s_out["logits"][0, -1, :]
-                    mtp_logits_last = s_out.get("mtp_logits") or []
+                    if len(generated_ids) >= max_new:
+                        break
 
-            if not hit_stop:
-                generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
-                trimmed, hit_stop = _strip_stop_sequence(generated_text, stops)
-                if hit_stop:
-                    generated_text = trimmed
+                    if can_mtp and mtp_logits_last and (max_new - len(generated_ids)) >= 2:
+                        # Draft up to len(mtp_logits_last) extra tokens greedily from MTP heads
+                        draft_extra = [int(torch.argmax(ml[0, -1, :].float()).item()) for ml in mtp_logits_last]
+                        step_ids = torch.tensor([[tok] + draft_extra], device=self.device, dtype=torch.long)
+                        v_out = self.wrapper(
+                            step_ids,
+                            state_slots=slots_t,
+                            max_loops=self.max_loops,
+                            past_key_values=kv_cache,
+                            use_cache=True,
+                            return_mtp_logits=True,
+                        )
+                        kv_cache = v_out["past_key_values"]
+                        v_logits = v_out["logits"][0]  # [1 + K, V]
+                        accepted = 0
+                        for d_i, d_tok in enumerate(draft_extra):
+                            if len(generated_ids) >= max_new:
+                                break
+                            t_lp = F.log_softmax(v_logits[d_i].float(), dim=-1)
+                            t_tok = int(torch.argmax(t_lp).item())
+                            if t_tok == d_tok:
+                                generated_ids.append(d_tok)
+                                if n_probs > 0:
+                                    probs_out.append({
+                                        "id": d_tok,
+                                        "logprob": float(t_lp[d_tok].item()),
+                                        "tok_str": self.tokenizer.decode([d_tok], skip_special_tokens=False),
+                                    })
+                                accepted += 1
+                                if self.eos_id is not None and d_tok == int(self.eos_id):
+                                    stopped_eos = True
+                                    break
+                            else:
+                                n_rej = len(draft_extra) - accepted
+                                _rewind_looped_kv(kv_cache, n_rej)
+                                next_logits = v_logits[d_i]
+                                mtp_logits_last = [ml[:, : d_i + 1, :] for ml in (v_out.get("mtp_logits") or [])]
+                                break
+                        else:
+                            next_logits = v_logits[-1]
+                            mtp_logits_last = v_out.get("mtp_logits") or []
+                        if stopped_eos:
+                            break
+                        generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
+                        trimmed, hit_stop = _strip_stop_sequence(generated_text, stops)
+                        if hit_stop:
+                            generated_text = trimmed
+                            break
+                    else:
+                        step_ids = torch.tensor([[tok]], device=self.device, dtype=torch.long)
+                        s_out = self.wrapper(
+                            step_ids,
+                            state_slots=slots_t,
+                            max_loops=self.max_loops,
+                            past_key_values=kv_cache,
+                            use_cache=True,
+                            return_mtp_logits=can_mtp,
+                        )
+                        kv_cache = s_out["past_key_values"]
+                        next_logits = s_out["logits"][0, -1, :]
+                        mtp_logits_last = s_out.get("mtp_logits") or []
+
+                if not hit_stop:
+                    generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
+                    trimmed, hit_stop = _strip_stop_sequence(generated_text, stops)
+                    if hit_stop:
+                        generated_text = trimmed
+            finally:
+                if g_state is not None:
+                    g_state.close()
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return {
@@ -307,6 +407,7 @@ class LumenRetroEngine:
                 "max_loops": self.max_loops,
                 "slots_active": bool(slots_active),
                 "mtp_speculative": bool(can_mtp),
+                "gbnf_active": bool(grammar and self.gbnf_bridge is not None),
             },
         }
 
@@ -352,6 +453,7 @@ def make_handler(engine: LumenRetroEngine):
                     "use_uploop_gates": getattr(engine.wrapper.config, "use_uploop_gates", False),
                     "slots_enabled": engine.wrapper.slot_cross_attn is not None and not engine.disable_slots,
                     "mtp_speculative": engine.use_mtp_speculative,
+                    "gbnf_ready": engine.gbnf_bridge is not None,
                 })
                 return
             self._send_json(404, {"error": f"unknown path: {self.path}"})
@@ -376,6 +478,7 @@ def make_handler(engine: LumenRetroEngine):
                     stop=body.get("stop") if isinstance(body.get("stop"), list) else ["<eot>"],
                     n_probs=int(body.get("n_probs", 0) or 0),
                     explicit_slots=body.get("state_slots"),
+                    grammar=body.get("grammar"),
                 )
                 self._send_json(200, res)
                 return
@@ -390,6 +493,7 @@ def make_handler(engine: LumenRetroEngine):
                     seed=int(body.get("seed", 0) or 0),
                     stop=body.get("stop") if isinstance(body.get("stop"), list) else ["<eot>"],
                     explicit_slots=body.get("state_slots"),
+                    grammar=body.get("grammar"),
                 )
                 self._send_json(200, {
                     "id": "cmpl-lumen",
@@ -415,6 +519,8 @@ def load_engine_from_paths(
     use_mtp_speculative: bool = False,
     disable_slots: bool = False,
     dtype_name: str = "bf16",
+    gbnf_vocab_gguf: Optional[str] = None,
+    gbnf_lib: Optional[str] = None,
 ) -> LumenRetroEngine:
     from transformers import AutoTokenizer
     from lumen.train_hint_grpo_qat import _load_hf_causal_model
@@ -428,7 +534,11 @@ def load_engine_from_paths(
         dtype = torch.float32
 
     cfg_data = json.loads(pathlib.Path(lumen_config_path).read_text(encoding="utf-8"))
-    retro_cfg = _build_retro_config(cfg_data, override_max_loops=max_loops)
+    # Build wrapper with the checkpoint's native max_loops so parameter shapes match;
+    # apply --max-loops only as the runtime inference loop budget.
+    retro_cfg = _build_retro_config(cfg_data, override_max_loops=None)
+    run_max_loops = int(max_loops) if max_loops is not None else int(retro_cfg.max_loops)
+    run_max_loops = max(1, min(run_max_loops, int(retro_cfg.max_loops)))
     tokenizer = AutoTokenizer.from_pretrained(model_dir, use_fast=True, trust_remote_code=True)
     base_model = _load_hf_causal_model(model_dir, dtype=dtype, device=device)
     for p in base_model.parameters():
@@ -445,17 +555,25 @@ def load_engine_from_paths(
         f"[lumen_hf_server] loaded {len(loaded_lumen)} LUMEN adapter tensors "
         f"(unexpected={len(unexpected)}, missing_total={len(missing)}) "
         f"diff_v={retro_cfg.diff_attn_version} uploop={retro_cfg.use_uploop_gates} "
-        f"max_loops={retro_cfg.max_loops} device={device} dtype={dtype}",
+        f"cfg_loops={retro_cfg.max_loops} run_loops={run_max_loops} device={device} dtype={dtype}",
         flush=True,
     )
+    gbnf_bridge: Optional[LlamaCppGBNFBridge] = None
+    if gbnf_vocab_gguf:
+        gbnf_bridge = LlamaCppGBNFBridge(gbnf_vocab_gguf, lib_path=gbnf_lib)
+        print(
+            f"[lumen_hf_server] GBNF bridge ready (vocab={gbnf_bridge.n_vocab}, lib={gbnf_bridge.lib_path})",
+            flush=True,
+        )
     return LumenRetroEngine(
         wrapper,
         tokenizer,
         device=device,
         dtype=dtype,
-        max_loops=retro_cfg.max_loops,
+        max_loops=run_max_loops,
         use_mtp_speculative=use_mtp_speculative,
         disable_slots=disable_slots,
+        gbnf_bridge=gbnf_bridge,
     )
 
 
@@ -470,6 +588,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--use-mtp-speculative", action="store_true")
     ap.add_argument("--disable-slots", action="store_true")
     ap.add_argument("--dtype", choices=["bf16", "fp16", "fp32"], default="bf16")
+    ap.add_argument("--gbnf-vocab-gguf", default=None, help="Path to base GGUF for native llama.cpp GBNF masking (0 VRAM)")
+    ap.add_argument("--gbnf-lib", default=None, help="Optional path to liblumen_gbnf.so")
     args = ap.parse_args(argv)
 
     engine = load_engine_from_paths(
@@ -480,6 +600,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         use_mtp_speculative=args.use_mtp_speculative,
         disable_slots=args.disable_slots,
         dtype_name=args.dtype,
+        gbnf_vocab_gguf=args.gbnf_vocab_gguf,
+        gbnf_lib=args.gbnf_lib,
     )
     srv = ThreadingHTTPServer((args.host, int(args.port)), make_handler(engine))
     print(f"[lumen_hf_server] listening on http://{args.host}:{args.port} (POST /completion, GET /health)", flush=True)

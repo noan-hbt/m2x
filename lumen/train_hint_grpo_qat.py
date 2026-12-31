@@ -3798,7 +3798,9 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         bs = max(1, int(args.batch_size))
         n_epochs = max(1, int(args.epochs))
         est_total_steps = max(1, n_epochs * ((len(samples) + bs - 1) // bs))
-        log_every = max(1, est_total_steps // 10)
+        base_lr = float(args.lr)
+        warmup_steps = max(1, int(0.05 * est_total_steps))
+        log_every = max(1, est_total_steps // 20)
         save_every_frac = float(args.save_every_frac) if getattr(args, "save_every_frac", None) is not None else 0.0
         put_urls: Dict[str, str] = {}
         put_urls_path = getattr(args, "put_urls_json", None)
@@ -3810,6 +3812,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         saved_pcts: set[int] = set()
         total_steps = 0
         last_loss = 0.0
+        last_lm_loss = 0.0
         last_aux_loss = 0.0
         last_mtp_loss = 0.0
         last_ds_loss = 0.0
@@ -3922,6 +3925,13 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
 
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+                if total_steps < warmup_steps:
+                    cur_lr = base_lr * float(total_steps + 1) / float(warmup_steps)
+                else:
+                    prog = float(total_steps - warmup_steps) / float(max(1, est_total_steps - warmup_steps))
+                    cur_lr = base_lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, max(0.0, prog)))))
+                for pg in optimizer.param_groups:
+                    pg["lr"] = cur_lr
                 optimizer.step()
                 if ema_state is not None:
                     with torch.no_grad():
@@ -3930,6 +3940,7 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
 
                 total_steps += 1
                 last_loss = float(loss.item())
+                last_lm_loss = float(lm_loss.item())
                 last_aux_loss = float(aux_loss.item())
                 mtp_t = aux_dict.get("mtp_loss")
                 last_mtp_loss = float(mtp_t.detach().float().mean().item()) if isinstance(mtp_t, torch.Tensor) else 0.0
@@ -3940,9 +3951,9 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                 if total_steps == 1 or total_steps % log_every == 0 or total_steps == est_total_steps:
                     print(
                         f"[phase3:step] {total_steps}/{est_total_steps} loops={step_loops} "
-                        f"loss={last_loss:.4f} aux={last_aux_loss:.4f} mtp={last_mtp_loss:.4f} "
-                        f"ds={last_ds_loss:.4f} halt_ent={last_halt_ent:.3f} qat={int(qat_active)} "
-                        f"elapsed={time.perf_counter()-t0:.1f}s",
+                        f"loss={last_loss:.4f} lm={last_lm_loss:.4f} aux={last_aux_loss:.4f} "
+                        f"mtp={last_mtp_loss:.4f} ds={last_ds_loss:.4f} halt_ent={last_halt_ent:.3f} "
+                        f"lr={cur_lr:.2e} qat={int(qat_active)} elapsed={time.perf_counter()-t0:.1f}s",
                         flush=True,
                     )
                 if save_every_frac > 0.0 and total_steps < est_total_steps:
