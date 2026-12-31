@@ -67,6 +67,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export LD_LIBRARY_PATH="${LLAMA_CPP}/build/bin:${LD_LIBRARY_PATH:-}"
 export PYTHONPATH="${ROOT}:${ROOT}/sim:${ROOT}/dsl:${PYTHONPATH:-}"
 export TOKENIZERS_PARALLELISM=false
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 mkdir -p "${RUN_DIR}/data" "${RUN_DIR}/sft_ckpt" "${RUN_DIR}/rl_ckpt" "${RUN_DIR}/gguf" "${RUN_DIR}/bench" "${RUN_DIR}/logs"
 
@@ -280,6 +281,7 @@ mkdir -p "${BENCH_TP_DIR}"
   --out-dir "${BENCH_TP_DIR}" \
   --mode full \
   --master-fp32 \
+  --packing-mask causal \
   --batch-size "${SFT_BS}" \
   --seq-len "${SFT_SEQ_LEN}" \
   --bench-throughput \
@@ -292,6 +294,7 @@ mkdir -p "${BENCH_TP_DIR}"
   --out-dir "${RUN_DIR}/sft_ckpt" \
   --mode full \
   --master-fp32 \
+  --packing-mask causal \
   --batch-size "${SFT_BS}" \
   --grad-accum "${SFT_GA}" \
   --seq-len "${SFT_SEQ_LEN}" \
