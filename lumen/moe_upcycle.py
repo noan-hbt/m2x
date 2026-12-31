@@ -215,11 +215,7 @@ class SparseMoEMLP(nn.Module):
             p_clamped = router_probs.clamp(min=1e-8)
             self.last_router_entropy = float((-(p_clamped * torch.log(p_clamped)).sum(dim=-1).mean()).item())
             self.last_expert_fractions = [float(v) for v in frac_tokens.detach().cpu().tolist()]
-            if self.training and self.bias_update_speed > 0.0:
-                target = 1.0 / float(self.num_experts)
-                delta = torch.sign(target - frac_tokens.detach()) * float(self.bias_update_speed)
-                self.router_bias.add_(delta)
-                self.router_bias.clamp_(-0.25, 0.25)
+            self._last_frac_tokens = frac_tokens.detach()
 
         # Dispatch tokens per expert (only computes active tokens per expert!)
         out = torch.zeros_like(x)
@@ -594,6 +590,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             for pg in opt.param_groups:
                 pg["lr"] = cur_lr
             opt.step()
+            with torch.no_grad():
+                for _m in model.modules():
+                    if isinstance(_m, SparseMoEMLP) and _m.bias_update_speed > 0.0 and getattr(_m, "_last_frac_tokens", None) is not None:
+                        _target = 1.0 / float(_m.num_experts)
+                        _delta = torch.sign(_target - _m._last_frac_tokens) * float(_m.bias_update_speed)
+                        _m.router_bias.add_(_delta)
+                        _m.router_bias.clamp_(-0.25, 0.25)
             last_lm = float(lm_loss.item())
             last_aux = float(mstats["aux_loss_val"])
             if step == 1 or step % log_every == 0 or step == n_steps:
