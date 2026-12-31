@@ -3,6 +3,7 @@ pub mod actions;
 pub mod ast;
 pub mod build;
 pub mod data;
+pub mod endgame;
 pub mod gen;
 pub mod obs;
 pub mod path;
@@ -129,7 +130,61 @@ impl Sim {
                 self.p.inv.iter_mut().for_each(|x| *x = None);
                 self.p.armor = [None; 4];
                 self.p.armor_state = Default::default();
+                self.p.offhand = None;
+                self.p.offhand_state = Default::default();
                 self.p.item_state.fill(Default::default());
+            }
+            "offhand" => {
+                let it = d.item(&s("item")).ok_or("unknown item")?;
+                self.p.offhand = Some(it);
+                self.p.offhand_state = Default::default();
+            }
+            "effect" => {
+                let eff = s("effect");
+                if eff.is_empty() {
+                    return Err("effect needs effect name".into());
+                }
+                let dur = n("dur", 180.0).max(0.0) as f32;
+                self.apply_effect(&eff, dur);
+            }
+            "dimension" => {
+                let dim = endgame::Dimension::from_name(&s("dim")).ok_or("unknown dimension")?;
+                let p = pos("pos").unwrap_or(match dim {
+                    endgame::Dimension::Overworld => self.p.spawn,
+                    endgame::Dimension::Nether => endgame::overworld_to_nether(self.p.pos),
+                    endgame::Dimension::End => [40, 61, 0],
+                });
+                self.transition_dimension(dim, p);
+            }
+            "stronghold" => {
+                let p = pos("pos").ok_or("stronghold needs pos")?;
+                self.stronghold_pos = Some(p);
+            }
+            "lava_pool" => {
+                let p = pos("pos").unwrap_or([self.p.pos[0] + 3, self.p.pos[1] - 1, self.p.pos[2]]);
+                self.build_lava_pool(p);
+            }
+            "structure" => {
+                let kind = s("kind");
+                match kind.as_str() {
+                    "nether_fortress" => {
+                        let p = pos("pos").unwrap_or(self.p.pos);
+                        self.build_nether_fortress(p);
+                    }
+                    "stronghold" => {
+                        let p = pos("pos").unwrap_or(self.p.pos);
+                        let filled = n("filled", 0.0).clamp(0.0, 12.0) as usize;
+                        self.build_stronghold_portal_room(p, filled);
+                    }
+                    "end_island" => {
+                        self.build_end_island();
+                    }
+                    "nether_portal" => {
+                        let p = pos("pos").unwrap_or([self.p.pos[0], self.p.pos[1], self.p.pos[2] - 2]);
+                        self.build_nether_portal(p);
+                    }
+                    other => return Err(format!("unknown structure {other}")),
+                }
             }
             "armor" => {
                 let it = d.item(&s("item")).ok_or("unknown item")?;
@@ -332,14 +387,21 @@ impl Sim {
         }
         let placed_alive = self.placed.iter().filter(|q| !d.is_air(self.world.get(q[0], q[1], q[2]))).count();
         let light = self.light();
+        let mut effects = serde_json::Map::new();
+        for (k, v) in &self.p.effects {
+            effects.insert(k.clone(), json!((*v * 10.0).round() / 10.0));
+        }
         json!({
             "pos": self.p.pos,
+            "dimension": self.dim.name(),
             "hp": self.p.hp,
             "food": self.p.food,
             "sat": self.p.sat,
             "xp": self.p.xp,
             "level": self.xp_level(),
             "fire": self.p.fire.max(0.0),
+            "effects": effects,
+            "dragon_defeated": self.dragon_defeated,
             "item_traits": self.p.item_state.iter().enumerate().filter_map(|(slot, state)| {
                 let (id, _) = self.p.inv[slot]?;
                 (state.damage > 0 || !state.enchantments.is_empty() || state.potion.is_some()).then(||
@@ -354,6 +416,7 @@ impl Sim {
             "inv": inv,
             "armor": self.p.armor.iter().map(|a| a.map(|i| d.iname(i).to_string())).collect::<Vec<_>>(),
             "held": self.held_item().map(|i| d.iname(i).to_string()),
+            "offhand": self.p.offhand.map(|i| d.iname(i).to_string()),
             "hostile": hostile,
             "mobs": self.mobs.len(),
             "chests": self.chests.len(),

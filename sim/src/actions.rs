@@ -73,6 +73,9 @@ impl Sim {
         for i in self.p.armor.iter().flatten() {
             *m.entry(*i).or_insert(0) += 1;
         }
+        if let Some(i) = self.p.offhand {
+            *m.entry(i).or_insert(0) += 1;
+        }
         m
     }
 
@@ -126,6 +129,7 @@ impl Sim {
         self.idle = false;
         self.hurt_flag = false;
         self.progress = 0;
+        self.last_note = None;
         self.probe_n = 0;
         self.probe_log.clear();
         self.probe_ev0 = self.events.len();
@@ -136,8 +140,9 @@ impl Sim {
         self.untils.clear();
         self.idle = true;
         self.activity = 0.0;
+        let ok_note = self.last_note.take().unwrap_or_default();
         let (status, cause, note) = match r {
-            Ok(()) | Err(Halt::Until(_)) => ("ok", None, String::new()),
+            Ok(()) | Err(Halt::Until(_)) => ("ok", None, ok_note),
             Err(Halt::Died(by)) => ("failed", Some("died".to_string()), format!("killed by {by}")),
             Err(Halt::Interrupted(c)) => ("interrupted", Some(if c == "danger" { "danger".to_string() } else { "interrupted".to_string() }), if c == "wake" { String::new() } else { c }),
             Err(Halt::Timeout) => (if self.progress > 0 { "partial" } else { "failed" }, Some("timeout".to_string()), String::new()),
@@ -339,6 +344,9 @@ impl Sim {
             }
             "stop" | "look" => self.spend(0.1),
             "fish" => self.v_fish(a),
+            "throw" => self.v_throw(a),
+            "barter" => self.v_barter(a),
+            "enter_portal" => self.v_enter_portal(a),
             "use" | "plant" | "harvest" | "bonemeal" | "breed" | "feed" | "shear" | "milk" |
             "lead" | "tame" | "shoot" | "shield" | "water_bucket_save" | "extinguish" |
             "stonecut" | "smith" | "enchant" | "repair" | "brew" | "trade" => self.interact(verb, a),
@@ -1321,14 +1329,20 @@ impl Sim {
         if let Some(w) = self.best_weapon() {
             self.hold(w);
         }
-        let (dmg, rate) = self.held_item().and_then(|i| d.weapon.get(&i).copied()).unwrap_or((1.0, 4.0));
+        let (base_dmg, rate) = self.held_item().and_then(|i| d.weapon.get(&i).copied()).unwrap_or((1.0, 4.0));
+        let dmg = base_dmg + if self.has_effect("strength") { 3.0 } else { 0.0 };
         let rate = rate.min(1.6).max(0.6);
         let mut swings = 0;
         loop {
             let Some(m) = self.mob_by_uid(uid).cloned() else { return Ok(()) };
             let mp = self.mob_pos(uid).unwrap();
-            if bdist(self.p.pos, mp) > 3.0 {
-                self.goto(mp, 2.0)?;
+            let mob_name = if m.kind == 255 { "player" } else { d.mobs[m.kind as usize].name.as_str() };
+            let reach = if mob_name == "ender_dragon" { 6.0 } else if mob_name == "end_crystal" { 3.5 } else { 3.0 };
+            if bdist(self.p.pos, mp) > reach {
+                if mob_name == "ender_dragon" && m.phase == 0 {
+                    return fail("unreachable", "ender_dragon is circling overhead; shoot it or wait for it to perch");
+                }
+                self.goto(mp, (reach - 1.0).max(2.0))?;
                 continue;
             }
             self.activity = 0.3;
@@ -1401,6 +1415,10 @@ impl Sim {
                 *self.find_blocks(c, &beds, 32, 1).first().ok_or(Halt::Fail("no_target_known", "no bed within 32".into()))?
             }
         };
+        // Beds explode in Nether and End (usable against Ender Dragon!)
+        if self.dim != crate::endgame::Dimension::Overworld {
+            return self.explode_bed(bed);
+        }
         if !spawn_only && !self.is_night() {
             return fail("invalid", "can only sleep at night");
         }
@@ -1441,6 +1459,13 @@ impl Sim {
         if let Some(w) = self.best_weapon() {
             self.hold(w);
         }
+        if self.p.offhand.is_none() {
+            if let Some(shield) = d.item("shield") {
+                if self.p.inv.iter().flatten().any(|(i, _)| *i == shield) {
+                    self.equip_offhand(shield);
+                }
+            }
+        }
     }
 
     fn v_equip(&mut self, a: &Args) -> Res<()> {
@@ -1449,7 +1474,13 @@ impl Sim {
         let Some(&it) = ids.iter().find(|i| self.count1(**i) > 0) else {
             return fail("missing_items", format!("no {}", val_label(a.get("item"))));
         };
-        if let Some(&(slot, _)) = d.armor.get(&it) {
+        let slot_kw = a.get("slot").and_then(Val::as_name);
+        if slot_kw == Some("offhand") || (slot_kw.is_none() && d.iname(it) == "shield") {
+            if self.p.offhand == Some(it) {
+                return Ok(());
+            }
+            self.equip_offhand(it);
+        } else if let Some(&(slot, _)) = d.armor.get(&it) {
             if self.p.armor[slot as usize] == Some(it) {
                 return Ok(());
             }
@@ -1458,6 +1489,16 @@ impl Sim {
             self.hold(it);
         }
         self.spend(0.3)
+    }
+
+    pub(crate) fn equip_offhand(&mut self, id: ItemId) {
+        if let Some(index) = self.p.inv.iter().position(|s| s.is_some_and(|(item, _)| item == id)) {
+            let (_, _, state) = self.take_stack(index, 1).unwrap();
+            let old_state = std::mem::replace(&mut self.p.offhand_state, state);
+            if let Some(old) = self.p.offhand.replace(id) {
+                self.give_state(old, 1, old_state);
+            }
+        }
     }
 
     fn equip_armor(&mut self, slot: usize, id: ItemId) {

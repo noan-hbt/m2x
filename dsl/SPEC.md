@@ -146,10 +146,10 @@ list     := "[" value ("," value)* "]"
 
 ### 2.5 Verbes d'action (`<act>`)
 Liste complète, arguments et documentation : `catalog.json`. Familles :
-- **déplacement** : `goto follow flee explore descend ascend pillar_up bridge swim_up look wander` ;
+- **déplacement** : `goto follow flee explore descend ascend pillar_up bridge swim_up look wander enter_portal` ;
 - **récolte** : `mine chop strip_mine branch_mine dig break collect harvest fish shear milk` ;
-- **fabrication** : `craft smelt blast smoke enchant repair brew stonecut smith trade` ;
-- **monde** : `place use build` ;
+- **fabrication** : `craft smelt blast smoke enchant repair brew stonecut smith trade barter` ;
+- **monde** : `place use throw build` ;
 - **combat et survie** : `attack fight shoot shield retreat avoid eat sleep equip_best set_spawn water_bucket_save extinguish` ;
 - **inventaire** : `equip drop store take sort toss_junk keep` ;
 - **ferme** : `plant bonemeal breed lead tame feed` ;
@@ -196,6 +196,8 @@ unary  := "!" unary | "(" cond ")" | FLAG | metric CMP number
 metric := hp | food | sat | xp | armor | air | y | light | time | free_slots
         | hostile                 # distance au monstre le plus proche (999 si aucun)
         | chests                  # nombre de coffres connus
+        | dragon_hp               # PV restants de l'Ender Dragon (0 si absent/vaincu)
+        | end_crystals            # nombre de cristaux de l'End encore actifs
         | have "(" item ")"       # nombre dans l'inventaire (tag:X additionne les membres)
         | dist "(" target ")"     # distance en blocs
         | near "(" mob ")"        # nombre de créatures de ce type à 16 blocs ou moins
@@ -204,6 +206,7 @@ metric := hp | food | sat | xp | armor | air | y | light | time | free_slots
 CMP    := < | <= | > | >= | == | !=
 number := ["+" | "~"] (INT | FLOAT)   # "+N" / "~N" = relatif à la valeur au début de l'énoncé
 FLAG   := night | day | rain | thunder | inv_full | idle | in_water | in_lava | on_fire | sky | ok
+        | in_overworld | in_nether | in_end | dragon_alive
 ```
 - `have(oak_log)>=+4` : au moins 4 de gagnés. `hp>=~-4` : au plus 4 PV perdus.
 - `ok` : l'action s'est terminée avec le résultat `ok` (utile dans `expect`, par exemple pour `say`).

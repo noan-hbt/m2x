@@ -1,6 +1,7 @@
 //! Simulation state, world clock, survival rules, mobs, conditions and target resolution.
 use crate::ast::{Cond, Coord, Stmt, Val};
 use crate::data::{data, BlockId, ItemId};
+use crate::endgame::{DimState, Dimension};
 use crate::path::{self, Ctx, Path, P};
 use crate::rng::Rng;
 use crate::world::{World, YMIN};
@@ -22,8 +23,11 @@ pub struct Player {
     pub inv: Vec<Option<(ItemId, u16)>>,
     pub item_state: Vec<ItemState>,
     pub held: usize,
+    pub offhand: Option<ItemId>,
+    pub offhand_state: ItemState,
     pub armor: [Option<ItemId>; 4],
     pub armor_state: [ItemState; 4],
+    pub effects: FxHashMap<String, f32>,
     pub spawn: P,
     pub fire: f32,
     regen_t: f32,
@@ -40,13 +44,15 @@ pub struct Mob {
     pub cd: f32,
     pub fuse: f32,
     pub aggro: bool,
+    pub phase: u8,
+    pub phase_t: f32,
     pub animal: Animal,
 }
 
 impl Mob {
     pub fn new(uid: u32, kind: u8, pos: [f32; 3]) -> Self {
         let hp = if kind == 255 { 20.0 } else { data().mobs[kind as usize].hp };
-        Self { uid, kind, name: None, pos, hp, cd: 0.0, fuse: 0.0, aggro: false, animal: Animal::default() }
+        Self { uid, kind, name: None, pos, hp, cd: 0.0, fuse: 0.0, aggro: false, phase: 0, phase_t: 0.0, animal: Animal::default() }
     }
 }
 
@@ -118,6 +124,14 @@ pub struct Interrupts {
 #[derive(Clone)]
 pub struct Sim {
     pub world: World,
+    pub dim: Dimension,
+    pub other_dims: FxHashMap<Dimension, DimState>,
+    pub stronghold_pos: Option<P>,
+    pub portal_frames: FxHashMap<P, bool>,
+    pub dragon_defeated: bool,
+    pub end_initialized: bool,
+    pub nether_fortress_placed: bool,
+    pub last_note: Option<String>,
     pub p: Player,
     pub mobs: Vec<Mob>,
     pub drops: Vec<DropItem>,
@@ -220,8 +234,11 @@ impl Sim {
             inv: vec![None; INV],
             item_state: vec![ItemState::default(); INV],
             held: 0,
+            offhand: None,
+            offhand_state: ItemState::default(),
             armor: [None; 4],
             armor_state: Default::default(),
+            effects: FxHashMap::default(),
             spawn,
             fire: 0.0,
             regen_t: 0.0,
@@ -229,6 +246,14 @@ impl Sim {
         };
         let mut s = Sim {
             world,
+            dim: Dimension::Overworld,
+            other_dims: FxHashMap::default(),
+            stronghold_pos: None,
+            portal_frames: FxHashMap::default(),
+            dragon_defeated: false,
+            end_initialized: false,
+            nether_fortress_placed: false,
+            last_note: None,
             p,
             mobs: Vec::new(),
             drops: Vec::new(),
@@ -407,21 +432,44 @@ impl Sim {
             // peaceful: +1 HP per second on top of food regeneration (measured on the server)
             self.p.hp = (self.p.hp + dt).min(20.0);
         }
+        // active status effects (fire_resistance, slow_falling, strength, regeneration, water_breathing, ...)
+        if !self.p.effects.is_empty() {
+            if self.has_effect("regeneration") && self.p.hp < 20.0 {
+                self.p.hp = (self.p.hp + 0.4 * dt).min(20.0);
+            }
+            if self.has_effect("fire_resistance") {
+                self.p.fire = 0.0;
+            }
+            if self.has_effect("water_breathing") {
+                self.p.air = 300.0;
+            }
+            self.p.effects.retain(|_, rem| {
+                *rem -= dt;
+                *rem > 0.0
+            });
+        }
         // gravity: nothing under the feet any more (block mined or broken) -> fall
         self.settle()?;
+        // End void check
+        if self.dim == Dimension::End && self.p.pos[1] < YMIN {
+            self.hurt(999.0, "void", false)?;
+        }
         // environment
         let [x, y, z] = self.p.pos;
         let d = data();
         let feet = self.world.get(x, y, z);
         let head = self.world.get(x, y + 1, z);
+        let fire_res = self.has_effect("fire_resistance");
         if feet == d.b.lava || head == d.b.lava {
-            self.p.fire = 8.0;
-            self.hurt(4.0 * dt * 2.0, "lava", false)?;
+            if !fire_res {
+                self.p.fire = 8.0;
+                self.hurt(4.0 * dt * 2.0, "lava", false)?;
+            }
         }
-        if feet == d.b.fire || head == d.b.fire {
+        if (feet == d.b.fire || head == d.b.fire) && !fire_res {
             self.p.fire = 8.0;
         }
-        if d.is_water(head) {
+        if d.is_water(head) && !self.has_effect("water_breathing") {
             self.p.air -= 20.0 * dt;
             if self.p.air <= 0.0 {
                 self.p.air = 0.0;
@@ -431,7 +479,7 @@ impl Sim {
             self.p.air = (self.p.air + 100.0 * dt).min(300.0);
         }
         if self.p.fire > 0.0 {
-            if d.is_water(feet) {
+            if d.is_water(feet) || fire_res {
                 self.p.fire = 0.0;
             } else {
                 self.p.fire -= dt;
@@ -526,10 +574,15 @@ impl Sim {
             return Ok(());
         }
         let ny = saved_fall.unwrap_or_else(|| self.landing_y());
+        if self.dim == Dimension::End && ny < YMIN {
+            self.p.pos = [x, ny, z];
+            self.hurt(999.0, "void", false)?;
+            return Ok(());
+        }
         let into_water = d.is_water(self.world.get(x, ny - 1, z)) || d.is_water(self.world.get(x, ny, z));
         self.p.pos = [x, ny, z];
         let fall = y - ny;
-        if fall > 3 && !into_water {
+        if fall > 3 && !into_water && !self.has_effect("slow_falling") {
             self.hurt((fall - 3) as f32, "fall", false)?;
         }
         Ok(())
@@ -545,6 +598,12 @@ impl Sim {
                 break;
             }
             ny -= 1;
+        }
+        if self.dim == Dimension::End && ny == YMIN {
+            let b = self.world.get(x, YMIN, z);
+            if d.passable(b) && !d.is_liquid(b) {
+                return YMIN - 1;
+            }
         }
         ny
     }
@@ -588,6 +647,10 @@ impl Sim {
                 self.spawn_drop(item, 1, pos, state);
             }
         }
+        if let Some(item) = self.p.offhand.take() {
+            let state = std::mem::take(&mut self.p.offhand_state);
+            self.spawn_drop(item, 1, pos, state);
+        }
         self.events.push(format!("died {} at ({},{},{})", by.trim_start_matches('#'), pos[0], pos[1], pos[2]));
         *self.stats.entry("deaths").or_insert(0) += 1;
         self.p.hp = 20.0;
@@ -596,8 +659,15 @@ impl Sim {
         self.p.fire = 0.0;
         self.p.air = 300.0;
         self.p.xp = 0;
-        self.p.pos = self.p.spawn;
-        self.mobs.retain(|m| !(data().mobs.get(m.kind as usize).map_or(false, |i| i.hostile)));
+        self.p.effects.clear();
+        if self.dim != Dimension::Overworld {
+            self.transition_dimension(Dimension::Overworld, self.p.spawn);
+        } else {
+            self.p.pos = self.p.spawn;
+            self.mobs.retain(|m| {
+                m.kind == 255 || !data().mobs.get(m.kind as usize).map_or(false, |i| i.hostile)
+            });
+        }
     }
 
     // ------------------------------------------------------------------ mobs
@@ -605,7 +675,7 @@ impl Sim {
         let pp = pf(self.p.pos);
         self.mobs
             .iter()
-            .filter(|m| m.kind != 255 && data().mobs[m.kind as usize].hostile)
+            .filter(|m| self.is_mob_threatening(m))
             .map(|m| fdist(m.pos, pp))
             .fold(999.0, f32::min)
     }
@@ -635,6 +705,10 @@ impl Sim {
         while i < self.mobs.len() {
             let kind = self.mobs[i].kind;
             if kind == 255 {
+                i += 1;
+                continue;
+            }
+            if self.step_endgame_mob(i, dt)? {
                 i += 1;
                 continue;
             }
@@ -742,7 +816,7 @@ impl Sim {
     }
 
     fn try_spawn(&mut self) {
-        if self.difficulty_peaceful || !self.natural_spawn {
+        if self.difficulty_peaceful || !self.natural_spawn || self.dim != Dimension::Overworld {
             return;
         }
         let d = data();
@@ -797,6 +871,7 @@ impl Sim {
     pub fn count(&self, ids: &[ItemId]) -> u32 {
         self.p.inv.iter().flatten().filter(|(i, _)| ids.contains(i)).map(|(_, n)| *n as u32).sum::<u32>()
             + self.p.armor.iter().flatten().filter(|i| ids.contains(i)).count() as u32
+            + self.p.offhand.iter().filter(|i| ids.contains(i)).count() as u32
     }
     pub fn count1(&self, id: ItemId) -> u32 {
         self.count(&[id])
@@ -1029,18 +1104,19 @@ impl Sim {
     pub fn nearest_mob(&self, kind: &str, name: Option<&str>) -> Option<u32> {
         let d = data();
         let pp = pf(self.p.pos);
+        let max_d = if matches!(kind, "ender_dragon" | "end_crystal" | "ghast") { 96.0 } else { 64.0 };
         self.mobs
             .iter()
             .filter(|m| {
                 if kind == "player" {
                     m.kind == 255 && name.map_or(true, |n| m.name.as_deref() == Some(n))
                 } else if kind == "hostile" {
-                    m.kind != 255 && d.mobs[m.kind as usize].hostile
+                    self.is_mob_threatening(m)
                 } else {
                     m.kind != 255 && d.mobs[m.kind as usize].name == kind
                 }
             })
-            .filter(|m| fdist(m.pos, pp) < 64.0)
+            .filter(|m| fdist(m.pos, pp) < max_d)
             .min_by(|a, b| fdist(a.pos, pp).partial_cmp(&fdist(b.pos, pp)).unwrap())
             .map(|m| m.uid)
     }
@@ -1137,7 +1213,7 @@ impl Sim {
             }
             let dy = p[1] - prev[1];
             acc += if dy > 0 { 0.45 } else if (p[0] - prev[0]).abs() + (p[2] - prev[2]).abs() == 2 { 0.33 } else { path::WALK };
-            if dy < -3 {
+            if dy < -3 && !self.has_effect("slow_falling") {
                 self.hurt((-dy - 3) as f32, "fall", false)?;
             }
             prev = *p;
@@ -1315,6 +1391,10 @@ impl Sim {
             "on_fire" => self.p.fire > 0.0,
             "sky" => self.world.sky(x, y, z),
             "ok" => self.last_ok,
+            "in_overworld" => self.dim == Dimension::Overworld,
+            "in_nether" => self.dim == Dimension::Nether,
+            "in_end" => self.dim == Dimension::End,
+            "dragon_alive" => self.dragon_hp() > 0.0,
             _ => false,
         }
     }
@@ -1334,6 +1414,8 @@ impl Sim {
             "free_slots" => self.free_slots() as f64,
             "hostile" => self.hostile_dist() as f64,
             "chests" => self.chests.len() as f64,
+            "dragon_hp" => self.dragon_hp(),
+            "end_crystals" => self.end_crystal_count() as f64,
             "have" | "stored" => {
                 let ids = match arg {
                     Some(Val::Name(n)) => d.items_of(n, false),

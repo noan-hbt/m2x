@@ -40,6 +40,14 @@ from lumen.arch_retro_looped import LoopedKVCache, RetroLoopedConfig, RetroLoope
 from lumen.world_state_encoder import encode_obs_text
 
 
+class GBNFDeadEndError(RuntimeError):
+    """Raised when native llama.cpp GBNF masking hits zero valid tokens (`valid <= 0`)."""
+
+    def __init__(self, message: str, *, valid_count: int = 0) -> None:
+        super().__init__(message)
+        self.valid_count = int(valid_count)
+
+
 class _GBNFSamplerHandle:
     """Per-request native llama.cpp GBNF grammar state."""
 
@@ -47,6 +55,7 @@ class _GBNFSamplerHandle:
         self._lib = lib
         self._handle = handle
         self.n_vocab = int(n_vocab)
+        self.last_error: Optional[str] = None
 
     def mask_logits(self, logits_1d: torch.Tensor) -> torch.Tensor:
         if not self._handle:
@@ -55,8 +64,10 @@ class _GBNFSamplerHandle:
         ptr = ctypes.cast(buf.data_ptr(), ctypes.POINTER(ctypes.c_float))
         valid = int(self._lib.lumen_gbnf_apply(self._handle, ptr, int(buf.numel())))
         if valid <= 0:
-            # Safety fallback: if grammar hit an unexpected dead-end, keep original logits finite.
-            return logits_1d
+            err = f"lumen_gbnf_apply returned valid={valid} (grammar dead-end; unmasked fallback forbidden)"
+            self.last_error = err
+            print(f"[lumen_hf_server] ERROR: {err}", file=sys.stderr, flush=True)
+            raise GBNFDeadEndError(err, valid_count=valid)
         return buf.to(device=logits_1d.device, dtype=logits_1d.dtype)
 
     def accept(self, token_id: int) -> None:
@@ -260,9 +271,42 @@ class LumenRetroEngine:
 
         t0 = time.perf_counter()
         g_state: Optional[_GBNFSamplerHandle] = None
+        gbnf_error = False
+        gbnf_error_detail: Optional[str] = None
         with self.lock:
             if grammar and self.gbnf_bridge is not None:
                 g_state = self.gbnf_bridge.create_sampler(str(grammar))
+                if g_state is None:
+                    gbnf_error = True
+                    gbnf_error_detail = "gbnf_compile_failed"
+                    print(
+                        "[lumen_hf_server] ERROR: GBNF grammar failed to compile in liblumen_gbnf — "
+                        "refusing silent unmasked fallback",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    return {
+                        "content": "",
+                        "tokens_predicted": 0,
+                        "stopped_eos": False,
+                        "stopped_word": True,
+                        "stop_type": "gbnf_error",
+                        "stopping_word": (stops[0] if stops else "<eot>"),
+                        "gbnf_error": True,
+                        "gbnf_error_detail": gbnf_error_detail,
+                        "completion_probabilities": [],
+                        "timings": {"predicted_ms": round(elapsed_ms, 2)},
+                        "lumen_meta": {
+                            "expected_loops": 0.0,
+                            "max_loops": self.max_loops,
+                            "slots_active": False,
+                            "mtp_speculative": False,
+                            "gbnf_active": False,
+                            "gbnf_error": True,
+                            "gbnf_error_detail": gbnf_error_detail,
+                        },
+                    }
             try:
                 slots_t, slots_active = self._slots_tensor(prompt, explicit_slots=explicit_slots)
                 kv_cache = LoopedKVCache()
@@ -297,7 +341,28 @@ class LumenRetroEngine:
                 mtp_logits_last = out.get("mtp_logits") or []
 
                 while len(generated_ids) < max_new:
-                    step_logits = g_state.mask_logits(next_logits) if g_state is not None else next_logits
+                    if g_state is not None:
+                        try:
+                            step_logits = g_state.mask_logits(next_logits)
+                        except GBNFDeadEndError as gerr:
+                            gbnf_error = True
+                            gbnf_error_detail = str(gerr)
+                            partial = self.tokenizer.decode(generated_ids, skip_special_tokens=False)
+                            print(
+                                f"[lumen_hf_server] GBNF dead-end at step={len(generated_ids)}: {gerr} | "
+                                f"partial={partial[-160:]!r} -> terminating cleanly at <eot>",
+                                file=sys.stderr,
+                                flush=True,
+                            )
+                            # Keep only complete lines already validated by GBNF (never emit unmasked tokens).
+                            if "\n" in partial:
+                                generated_text = partial.rsplit("\n", 1)[0] + "\n"
+                            else:
+                                generated_text = ""
+                            hit_stop = True
+                            break
+                    else:
+                        step_logits = next_logits
                     tok, lp = _sample_next_token(
                         step_logits, temperature=temperature, top_k=top_k, generator=gen
                     )
@@ -395,13 +460,14 @@ class LumenRetroEngine:
                     g_state.close()
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return {
+        resp: Dict[str, Any] = {
             "content": generated_text,
             "tokens_predicted": len(generated_ids),
             "stopped_eos": bool(stopped_eos),
             "stopped_word": bool(hit_stop),
-            "stop_type": "word" if hit_stop else ("eos" if stopped_eos else "limit"),
+            "stop_type": "gbnf_error" if gbnf_error else ("word" if hit_stop else ("eos" if stopped_eos else "limit")),
             "stopping_word": (stops[0] if (hit_stop and stops) else ""),
+            "gbnf_error": bool(gbnf_error),
             "completion_probabilities": probs_out if n_probs > 0 else [],
             "timings": {"predicted_ms": round(elapsed_ms, 2)},
             "lumen_meta": {
@@ -409,9 +475,14 @@ class LumenRetroEngine:
                 "max_loops": self.max_loops,
                 "slots_active": bool(slots_active),
                 "mtp_speculative": bool(can_mtp),
-                "gbnf_active": bool(grammar and self.gbnf_bridge is not None),
+                "gbnf_active": bool(grammar and self.gbnf_bridge is not None and not gbnf_error),
+                "gbnf_error": bool(gbnf_error),
             },
         }
+        if gbnf_error_detail:
+            resp["gbnf_error_detail"] = gbnf_error_detail
+            resp["lumen_meta"]["gbnf_error_detail"] = gbnf_error_detail
+        return resp
 
 
 def _rewind_looped_kv(kv_cache: LoopedKVCache, n_drop: int) -> None:

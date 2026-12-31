@@ -1,6 +1,6 @@
 //! The <obs> sheet (spec §6) and <d> deltas.
 use crate::data::{data, BlockId};
-use crate::gen::BIOMES;
+use crate::endgame::Dimension;
 use crate::path::P;
 use crate::sim::{bdist, pf, Sim, DAY, INV};
 
@@ -11,11 +11,14 @@ fn interest(b: BlockId) -> Option<(i32, &'static str)> {
     Some(match base {
         "wheat" | "carrots" | "potatoes" | "beetroots" => (95, "crop"),
         "diamond_ore" | "emerald_ore" | "ancient_debris" => (100, "ore"),
+        "nether_portal" | "end_portal" | "end_portal_frame" => (95, "portal"),
         "chest" | "barrel" => (90, "store"),
         "crafting_table" | "furnace" | "blast_furnace" | "smoker" | "stonecutter" | "smithing_table"
         | "enchanting_table" | "anvil" | "chipped_anvil" | "damaged_anvil" | "brewing_stand" => (85, "station"),
+        "obsidian" | "crying_obsidian" | "spawner" | "nether_wart" => (78, "resource"),
         "sugar_cane" | "sweet_berry_bush" | "clay" | "pumpkin" | "melon" | "brown_mushroom" | "red_mushroom"
         | "cactus" | "dead_bush" | "kelp" | "seagrass" => (65, "resource"),
+        "nether_quartz_ore" | "nether_gold_ore" => (65, "ore"),
         "short_grass" | "tall_grass" | "dandelion" | "poppy" | "cornflower" | "oxeye_daisy"
         | "azure_bluet" | "allium" | "red_tulip" | "orange_tulip" | "white_tulip" | "pink_tulip"
         | "lily_of_the_valley" => (48, "resource"),
@@ -120,8 +123,17 @@ impl Sim {
         let mut ents: Vec<(f32, u32)> = self
             .mobs
             .iter()
-            .map(|m| (((m.pos[0] - pp[0]).powi(2) + (m.pos[1] - pp[1]).powi(2) + (m.pos[2] - pp[2]).powi(2)).sqrt(), m.uid))
-            .filter(|x| x.0 <= 32.0)
+            .filter_map(|m| {
+                let dist = ((m.pos[0] - pp[0]).powi(2) + (m.pos[1] - pp[1]).powi(2) + (m.pos[2] - pp[2]).powi(2)).sqrt();
+                let cap = if m.kind != 255
+                    && matches!(d.mobs[m.kind as usize].name.as_str(), "ender_dragon" | "end_crystal" | "ghast")
+                {
+                    64.0
+                } else {
+                    32.0
+                };
+                (dist <= cap).then_some((dist, m.uid))
+            })
             .chain(self.drops.iter().map(|x| (bdist(x.pos, me), x.uid)).filter(|x| x.0 <= 16.0))
             .collect();
         ents.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
@@ -154,6 +166,9 @@ impl Sim {
             if info.name == "creeper" && m.fuse > 0.0 {
                 s += " hissing";
             }
+            if info.name == "ender_dragon" {
+                s += if m.phase == 1 { " perching" } else { " circling" };
+            }
             return s;
         }
         if let Some(x) = self.drops.iter().find(|x| x.uid == uid) {
@@ -172,20 +187,38 @@ impl Sim {
         let tod = self.tod();
         let hh = (tod / 1000 + 6) % 24;
         let mm = (tod % 1000) * 60 / 1000;
-        let biome = BIOMES[self.world.biome(x, z) as usize];
+        let biome = self.dim.biome_name(self.world.biome(x, z));
         let sky = self.world.sky(x, y, z);
         let light = self.light();
         let mut out = vec!["<obs>".to_string()];
+        let dim_suffix = if self.dim == Dimension::Overworld {
+            String::new()
+        } else {
+            format!(" ; dim {}", self.dim.name())
+        };
         out.push(format!(
-            "t {day}d {hh:02}:{mm:02} {}{} ; pos ({x},{y},{z}) {biome} {} ; light {light}",
+            "t {day}d {hh:02}:{mm:02} {}{} ; pos ({x},{y},{z}) {biome} {} ; light {light}{dim_suffix}",
             if self.is_night() { "night" } else { "day" },
             if self.rain { " rain" } else { "" },
             if sky { "sky" } else { "no-sky" }
         ));
         let air = if self.p.air >= 300.0 { "ok".to_string() } else { format!("{}/20", (self.p.air / 15.0).round()) };
         let worn: Vec<&str> = self.p.armor.iter().map(|a| a.map_or("-", |i| d.iname(i))).collect();
+        let offhand_s = self
+            .p
+            .offhand
+            .map(|i| format!(" ; offhand {}", d.iname(i)))
+            .unwrap_or_default();
+        let fx_s = if self.p.effects.is_empty() {
+            String::new()
+        } else {
+            let mut fx: Vec<(&String, &f32)> = self.p.effects.iter().collect();
+            fx.sort_by(|a, b| a.0.cmp(b.0));
+            let parts: Vec<String> = fx.into_iter().map(|(k, v)| format!("{k} {}s", v.ceil() as i32)).collect();
+            format!(" ; fx {}", parts.join(", "))
+        };
         out.push(format!(
-            "body hp {}/20 food {}/20 sat {} armor {} air {air}{} ; held {} ; worn {}",
+            "body hp {}/20 food {}/20 sat {} armor {} air {air}{} ; held {} ; worn {}{offhand_s}{fx_s}",
             self.p.hp.ceil(),
             self.p.food,
             self.p.sat.floor(),

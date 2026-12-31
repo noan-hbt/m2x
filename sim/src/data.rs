@@ -243,7 +243,7 @@ fn load() -> Data {
     let food = raw.food.iter().filter_map(|(a, p, s)| Some((it_opt(a)?, (*p, *s)))).collect();
     let weapon = raw.weapons.iter().filter_map(|(a, d, s)| Some((it_opt(a)?, (*d, *s)))).collect();
     let armor = raw.armor.iter().filter_map(|(a, s, p)| Some((it_opt(a)?, (*s, *p)))).collect();
-    let mobs: Vec<MobInfo> = raw
+    let mut mobs: Vec<MobInfo> = raw
         .mobs
         .iter()
         .map(|(n, hp, dmg, sp, h, drops)| MobInfo {
@@ -255,6 +255,18 @@ fn load() -> Data {
             drops: drops.iter().filter_map(|(s, lo, hi)| Some((it_opt(s)?, *lo, *hi))).collect(),
         })
         .collect();
+    for (n, hp, dmg, sp, h, drops) in crate::endgame::extra_mobs() {
+        if !mobs.iter().any(|m| m.name == n) {
+            mobs.push(MobInfo {
+                name: n.to_string(),
+                hp,
+                dmg,
+                speed: sp,
+                hostile: h,
+                drops: drops.into_iter().filter_map(|(s, lo, hi)| Some((it_opt(s)?, lo, hi))).collect(),
+            });
+        }
+    }
     let mob_id = mobs.iter().enumerate().map(|(i, m)| (m.name.clone(), i as u8)).collect();
     let item_tags = raw
         .item_tags
@@ -294,8 +306,15 @@ fn load() -> Data {
         dandelion: bk("dandelion"),
         poppy: bk("poppy"),
     };
+    let mut interactions = raw.farm;
+    for (potion, steps) in crate::endgame::extra_brew_recipes() {
+        interactions
+            .brew
+            .entry(potion.to_string())
+            .or_insert_with(|| steps.into_iter().map(str::to_string).collect());
+    }
     Data { blocks, block_id, items, item_id, recipes, smelt, fuel, food, weapon, armor, mobs, mob_id, item_tags, block_tags, b,
-        interactions: raw.farm }
+        interactions }
 }
 
 impl Data {

@@ -17,9 +17,11 @@ const DAY = 24000
 const JUNK = ['dirt', 'gravel', 'granite', 'diorite', 'andesite', 'tuff', 'cobbled_deepslate', 'rotten_flesh', 'poisonous_potato',
   'netherrack', 'sand', 'flint', 'wheat_seeds', 'spider_eye']
 const LIVING = new Set(['player', 'mob', 'hostile', 'animal', 'passive', 'water_creature', 'ambient'])
-const NO_BREAK = ['chest', 'trapped_chest', 'barrel', 'crafting_table', 'furnace', 'blast_furnace', 'smoker', 'barrier', 'bedrock']
-const DANGER_EXEMPT_VERBS = new Set(['flee', 'avoid', 'retreat', 'fight', 'attack', 'eat', 'equip', 'equip_best', 'ascend', 'pillar_up', 'swim_up'])
+const NO_BREAK = ['chest', 'trapped_chest', 'barrel', 'crafting_table', 'furnace', 'blast_furnace', 'smoker', 'barrier', 'bedrock', 'obsidian', 'nether_portal', 'end_portal_frame', 'spawner']
+const DANGER_EXEMPT_VERBS = new Set(['flee', 'avoid', 'retreat', 'fight', 'attack', 'eat', 'equip', 'equip_best', 'ascend', 'pillar_up', 'swim_up', 'shield', 'shoot'])
 const RANGED_HOSTILES = new Set(['skeleton', 'stray', 'bogged', 'pillager', 'witch', 'blaze', 'ghast'])
+const OVERHEAD_HOSTILES = new Set(['ghast', 'blaze', 'phantom', 'ender_dragon', 'wither'])
+const BOSSES = new Set(['ender_dragon', 'wither', 'warden', 'elder_guardian'])
 const BRIDGE_BLOCKS = ['cobblestone', 'cobbled_deepslate', 'dirt', 'netherrack', 'andesite', 'diorite', 'granite', 'stone', 'deepslate']
 
 // ------------------------------------------------------------------ halts (same kinds as sim::Halt)
@@ -66,15 +68,21 @@ function interest (n) {
   const base = n.replace(/^deepslate_/, '')
   switch (base) {
     case 'diamond_ore': case 'emerald_ore': case 'ancient_debris': return [100, 'ore']
+    case 'end_crystal': return [99, 'crystal']
+    case 'end_portal': case 'end_portal_frame': case 'nether_portal': return [98, 'portal']
+    case 'spawner': return [96, 'spawner']
     case 'chest': case 'barrel': return [90, 'store']
     case 'crafting_table': case 'furnace': case 'blast_furnace': case 'smoker':
     case 'stonecutter': case 'smithing_table': case 'enchanting_table': case 'anvil':
     case 'chipped_anvil': case 'damaged_anvil': case 'brewing_stand': return [85, 'station']
+    case 'obsidian': return [82, 'resource']
     case 'short_grass': case 'tall_grass': case 'dandelion': case 'poppy': case 'cornflower':
     case 'oxeye_daisy': case 'azure_bluet': case 'allium': case 'red_tulip': case 'orange_tulip':
     case 'white_tulip': case 'pink_tulip': case 'lily_of_the_valley': return [48, 'resource']
     case 'sweet_berry_bush': case 'cactus': case 'dead_bush': case 'brown_mushroom': case 'red_mushroom':
     case 'pumpkin': case 'melon': case 'sugar_cane': case 'clay': case 'kelp': case 'seagrass': return [65, 'resource']
+    case 'nether_bricks': return [72, 'structure']
+    case 'soul_sand': return [58, 'resource']
     case 'gold_ore': return [80, 'ore']
     case 'lava': return [75, 'liquid']
     case 'iron_ore': return [70, 'ore']
@@ -93,10 +101,11 @@ function interest (n) {
 const INTERESTING = [...D.blocks.keys()].filter(n => interest(n))
 
 class Executor {
-  constructor (bot, { log = () => {} } = {}) {
+  constructor (bot, { log = () => {}, onStateChange = () => {} } = {}) {
     this.bot = bot
     watchStationRecipes(bot)
     this.log = log
+    this.onStateChange = onStateChange
     // persistent memory (same fields as the simulator)
     this.places = []          // [name, pos]
     this.chests = []          // pos
@@ -111,6 +120,10 @@ class Executor {
     this.keep = []
     this.placed = new Set()   // pkey of blocks the bot placed (place / build), like sim `placed`
     this.explored = new Set()
+    this.lastDeath = null     // { pos, dim, by, ts }
+    this.eyeThrows = []       // [{ pos, vec, yaw, sinking, dim, ts }, ...]
+    this.portals = []         // [{ ow: [x,y,z], nh: [x,y,z] }, ...]
+    this.abortFlag = false
     // references of the last <obs>
     this.obsBlocks = []       // [pos, name]
     this.obsEnts = []         // entity id or null
@@ -255,12 +268,68 @@ class Executor {
     else if (/burn|flames/.test(m)) by = 'fire'
     else if (/blew up/.test(m)) by = 'creeper'
     this.deathMsg = null
+    const dim = this.dimension()
+    this.lastDeath = { pos: p, dim, by, ts: Date.now() }
+    this.places = this.places.filter(x => x[0] !== 'last_death')
+    this.places.push(['last_death', p])
     this.events.push(`died ${by} at (${p[0]},${p[1]},${p[2]})`)
     this.died = by
+    try { this.onStateChange() } catch {}
   }
 
   // ================================================================== basic state
   me () { return arr(this.bot.entity.position) }
+  dimension () {
+    const raw = String(this.bot.game?.dimension || 'overworld').replace(/^minecraft:/, '').toLowerCase()
+    if (raw === 'the_nether' || raw === 'nether') return 'the_nether'
+    if (raw === 'the_end' || raw === 'end') return 'the_end'
+    return raw || 'overworld'
+  }
+
+  exportSnapshot () {
+    const bpObj = {}
+    for (const [k, v] of this.blueprints.entries()) {
+      if (v && Array.isArray(v.size) && Array.isArray(v.cells)) bpObj[k] = { size: v.size, cells: v.cells }
+    }
+    return {
+      version: 1,
+      ts: Date.now(),
+      places: this.places,
+      chests: this.chests,
+      chestInv: Object.fromEntries(this.chestInv),
+      notes: this.notes,
+      projects: this.projects,
+      focus: this.focus,
+      blueprints: bpObj,
+      routines: Object.fromEntries(this.routines),
+      lastDeath: this.lastDeath,
+      eyeThrows: this.eyeThrows,
+      portals: this.portals,
+      keep: this.keep
+    }
+  }
+
+  loadSnapshot (snap) {
+    if (!snap || typeof snap !== 'object') return
+    if (Array.isArray(snap.places)) this.places = snap.places
+    if (Array.isArray(snap.chests)) this.chests = snap.chests
+    if (snap.chestInv && typeof snap.chestInv === 'object') {
+      this.chestInv = new Map(Object.entries(snap.chestInv))
+    }
+    if (Array.isArray(snap.notes)) this.notes = snap.notes
+    if (Array.isArray(snap.projects)) this.projects = snap.projects
+    if (snap.focus !== undefined) this.focus = snap.focus
+    if (snap.blueprints && typeof snap.blueprints === 'object') {
+      this.blueprints = new Map(Object.entries(snap.blueprints))
+    }
+    if (snap.routines && typeof snap.routines === 'object') {
+      this.routines = new Map(Object.entries(snap.routines))
+    }
+    if (snap.lastDeath && typeof snap.lastDeath === 'object') this.lastDeath = snap.lastDeath
+    if (Array.isArray(snap.eyeThrows)) this.eyeThrows = snap.eyeThrows.slice(-8)
+    if (Array.isArray(snap.portals)) this.portals = snap.portals.slice(-8)
+    if (Array.isArray(snap.keep)) this.keep = snap.keep
+  }
   // game ticks; the server sends the time once a second, so interpolate with the wall clock (capped at 2 s)
   now () {
     const age = this.bot.time.age
@@ -312,15 +381,22 @@ class Executor {
     return best
   }
 
-  // Danger interrupt check: ignores sealed-cave mobs (>4 blocks above/below) and warns earlier for ranged archers.
+  // Danger interrupt check: ignores sealed-cave ground mobs (>4.2m dy), but ALWAYS detects overhead
+  // ranged/flying hostiles (Ghast, Blaze, Phantom, Dragon, Wither) even when |dy| > 4.2.
   hasImmediateThreat (meleeDist) {
     const me = this.bot.entity.position
     const rangedDist = Math.max(meleeDist, 12)
     for (const e of Object.values(this.bot.entities)) {
       if (e === this.bot.entity || !LIVING.has(e.type) || !D.hostile.has(e.name)) continue
-      if (Math.abs(e.position.y - me.y) > 4.2) continue
+      const dy = Math.abs(e.position.y - me.y)
+      const isOverhead = OVERHEAD_HOSTILES.has(e.name)
+      if (!isOverhead && dy > 4.2) continue
+      if (isOverhead && dy > 28) continue
       const d = e.position.distanceTo(me)
-      const lim = RANGED_HOSTILES.has(e.name) ? rangedDist : meleeDist
+      const lim = e.name === 'ghast' ? Math.max(rangedDist, 36)
+        : e.name === 'blaze' ? Math.max(rangedDist, 20)
+        : e.name === 'phantom' ? Math.max(rangedDist, 16)
+        : RANGED_HOSTILES.has(e.name) ? rangedDist : meleeDist
       if (d < lim) return true
     }
     return false
@@ -370,6 +446,7 @@ class Executor {
 
   // ================================================================== halts
   check () {
+    if (this.abortFlag) { this.abortFlag = false; throw new Halt('interrupted', 'interrupted', 'aborted') }
     if (this.died) { const by = this.died; this.died = null; throw new Halt('died', null, by) }
     if (this.deadline != null && this.now() >= this.deadline) throw new Halt('timeout')
     for (let i = this.untils.length - 1; i >= 0; i--) {
@@ -793,7 +870,13 @@ class Executor {
   }
 
   async waitRespawn () {
-    for (let k = 0; k < 50 && (!this.bot.entity || this.bot.health <= 0); k++) await sleep(100)
+    try { if (typeof this.bot.respawn === 'function') this.bot.respawn() } catch {}
+    for (let k = 0; k < 80 && (!this.bot.entity || this.bot.health <= 0); k++) {
+      if (k > 0 && k % 15 === 0) {
+        try { if (typeof this.bot.respawn === 'function') this.bot.respawn() } catch {}
+      }
+      await sleep(100)
+    }
     await sleep(500)
     this.lastHealth = this.bot.health
   }
@@ -919,7 +1002,10 @@ class Executor {
         return this.spend(0.1)
       }
       case 'fish': return this.vFish(a)
-      case 'use': case 'plant': case 'harvest': case 'bonemeal':
+      case 'enter_portal': return this.vEnterPortal(a)
+      case 'barter': return this.vBarter(a)
+      case 'recover_death': return this.vRecoverDeath(a)
+      case 'use': case 'throw_eye': case 'plant': case 'harvest': case 'bonemeal':
       case 'breed': case 'feed': case 'shear': case 'milk': case 'lead': case 'tame':
       case 'shoot': case 'shield': case 'water_bucket_save': case 'extinguish':
         return runActivity(this, verb, a, interactionArgs)
@@ -1775,7 +1861,33 @@ class Executor {
   }
 
   async equipBestArmor () {
+    const inNether = this.dimension() === 'the_nether'
+    const wornNow = this.worn()
+    let reservedGoldSlot = -1
+    if (inNether) {
+      // Reserve one slot for golden armor so Piglins remain neutral (prefer boots > helmet > legs > chestplate)
+      const prefOrder = [3, 0, 2, 1]
+      const goldPieces = []
+      for (const s of prefOrder) {
+        if (wornNow[s] && wornNow[s].startsWith('golden_')) { reservedGoldSlot = s; break }
+      }
+      if (reservedGoldSlot < 0) {
+        for (const s of prefOrder) {
+          const gName = this.invNames().find(i => i.startsWith('golden_') && D.armor.get(i)?.[0] === s)
+          if (gName) {
+            reservedGoldSlot = s
+            goldPieces.push([s, gName])
+            break
+          }
+        }
+        for (const [s, gName] of goldPieces) {
+          const it = this.invItems().find(x => x.name === gName)
+          if (it) { try { await this.bot.equip(it, D.ARMOR_SLOTS[s]) } catch {} }
+        }
+      }
+    }
     for (let slot = 0; slot < 4; slot++) {
+      if (inNether && slot === reservedGoldSlot) continue
       const curName = this.worn()[slot]
       const cur = curName ? (D.armor.get(curName)?.[1] ?? 0) : 0
       let best = null
@@ -1804,12 +1916,17 @@ class Executor {
       const e = this.bot.entities[t.mob]
       if (!e || !e.isValid) { this.progress++; await this.pickupNear(3); return }
       if (e.type === 'player') fail('invalid', 'will not hit a player')
-      if (D.hostile.has(e.name) && this.bot.health <= 7) {
+      const isBoss = BOSSES.has(e.name)
+      const retreatHp = isBoss ? 3 : 7
+      if (D.hostile.has(e.name) && this.bot.health <= retreatHp) {
         throw new Halt('interrupted', 'danger', 'low_hp_retreat')
       }
       const mp = arr(e.position)
-      if (e.position.distanceTo(this.bot.entity.position) > 3.1) { await this.goto(mp, 2.2); continue }
-      await this.bot.lookAt(e.position.offset(0, e.height * 0.8, 0), true)
+      const reachLim = e.name === 'ender_dragon' ? 5.5 : 3.1
+      if (e.position.distanceTo(this.bot.entity.position) > reachLim) { await this.goto(mp, isBoss ? 3.5 : 2.2); continue }
+      // Enderman safe-aim: aim at feet (0.35m) to avoid eye-contact teleport/aggro loop
+      const aimY = e.name === 'enderman' ? 0.35 : (e.height ?? 1.6) * 0.8
+      await this.bot.lookAt(e.position.offset(0, aimY, 0), true)
       this.bot.attack(e)
       swings++
       if (once) { await this.spend(0.3); return }
@@ -1859,18 +1976,85 @@ class Executor {
   }
 
   async equipBest () {
-    for (let slot = 0; slot < 4; slot++) {
-      const curName = this.worn()[slot]
-      const cur = curName ? (D.armor.get(curName)?.[1] ?? 0) : 0
-      let best = null
-      for (const i of this.invNames()) {
-        const ar = D.armor.get(i)
-        if (ar && ar[0] === slot && (!best || ar[1] > best[0])) best = [ar[1], i]
-      }
-      if (best && best[0] > cur) await this.bot.equip(this.invItems().find(x => x.name === best[1]), D.ARMOR_SLOTS[slot])
-    }
+    await this.equipBestArmor()
     const w = D.bestWeapon(this.invNames())
     if (w) await this.hold(w)
+  }
+
+  async vEnterPortal (a) {
+    const startDim = this.dimension()
+    let portalPos = null
+    if (a?.target) {
+      portalPos = this.targetPos(this.resolve(a.target))
+    } else {
+      const found = this.findBlocks(this.me(), ['nether_portal', 'end_portal'], 32, 1)
+      if (found.length) portalPos = found[0]
+    }
+    if (!portalPos) fail('no_target_known', 'no nether_portal or end_portal within 32m')
+    const pName = this.blockName(portalPos)
+    await this.goto(portalPos, 0, { exact: true })
+    const waitEnd = Date.now() + 10000
+    while (Date.now() < waitEnd && this.dimension() === startDim) {
+      await this.spend(0.25)
+    }
+    const newDim = this.dimension()
+    if (newDim === startDim) fail('timeout', `still in ${startDim} after entering ${pName}`)
+    try { await this.bot.waitForChunksToLoad() } catch {}
+    await this.spend(0.4)
+    const destPos = this.me()
+    if ((startDim === 'overworld' && newDim === 'the_nether') || (startDim === 'the_nether' && newDim === 'overworld')) {
+      const owPos = startDim === 'overworld' ? portalPos : destPos
+      const nhPos = startDim === 'the_nether' ? portalPos : destPos
+      this.portals = this.portals.filter(pr => bdist(pr.ow, owPos) > 16)
+      this.portals.push({ ow: owPos, nh: nhPos })
+      if (this.portals.length > 8) this.portals = this.portals.slice(-8)
+    }
+    this.events.push(`entered_portal ${startDim}->${newDim} at (${destPos.join(',')})`)
+    this.progress++
+    try { this.onStateChange() } catch {}
+  }
+
+  async vBarter (a) {
+    const n = Math.max(1, nArg(a, 'n', 1))
+    const have = this.count1('gold_ingot')
+    if (have <= 0) fail('missing_items', 'need gold_ingot to barter with piglin')
+    const toSpend = Math.min(n, have)
+    let piglin = null
+    if (a?.target) {
+      const t = this.resolve(a.target)
+      if (t.mob != null) piglin = this.bot.entities[t.mob]
+    }
+    if (!piglin) {
+      const me = this.bot.entity.position
+      piglin = this.living()
+        .filter(e => e.name === 'piglin' && !isBaby(this.bot, e) && e.position.distanceTo(me) <= 24)
+        .sort((p, q) => p.position.distanceTo(me) - q.position.distanceTo(me))[0]
+    }
+    if (!piglin) fail('no_target_known', 'no adult piglin within 24m')
+    await this.equipBestArmor()
+    for (let k = 0; k < toSpend; k++) {
+      if (!this.bot.entities[piglin.id]) fail('no_target_known', 'piglin disappeared')
+      await this.approach({ mob: piglin.id }, 3.5)
+      await this.bot.lookAt(piglin.position.offset(0, 1.1, 0), true)
+      const st = this.invItems().find(x => x.name === 'gold_ingot')
+      if (!st) break
+      await this.bot.toss(st.type, null, 1)
+      await this.spend(6.5)
+      await this.pickupNear(6, { waitMs: 400 })
+      this.progress++
+    }
+  }
+
+  async vRecoverDeath (a) {
+    const targetPos = this.lastDeath?.pos || this.placePos('last_death')
+    if (!targetPos) fail('no_target_known', 'no @last_death location recorded')
+    if (this.lastDeath?.dim && this.lastDeath.dim !== this.dimension()) {
+      fail('unreachable', `death was in ${this.lastDeath.dim}, currently in ${this.dimension()}`)
+    }
+    await this.goto(targetPos, 2)
+    await this.pickupNear(8, { waitMs: 500 })
+    await this.equipBestArmor()
+    this.progress++
   }
 
   async vEquip (a) {
@@ -1941,8 +2125,18 @@ class Executor {
 
   async openChest (c) {
     await this.goto(c, 3.5)
-    const w = await this.bot.openContainer(this.bot.blockAt(v3(c)))
-    return w
+    const blk = this.bot.blockAt(v3(c))
+    if (!blk) fail('no_target_known', `chest not loaded at (${c.join(',')})`)
+    let timer = null
+    const timeoutP = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Halt('fail', 'server_refused', `openChest timed out after 3500ms at (${c.join(',')})`)), 3500)
+    })
+    try {
+      const w = await this.guard(Promise.race([this.bot.openContainer(blk), timeoutP]))
+      return w
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
   }
 
   rememberChest (c, w) {
@@ -2322,10 +2516,14 @@ class Executor {
       return `$b${i} ${b} ${this.distDir(p)} (${p.join(',')})${extra}`
     })
     const mp = this.bot.entity.position
+    const crystals = Object.values(this.bot.entities)
+      .filter(e => e && (e.name === 'end_crystal' || e.name === 'ender_crystal') && e.position)
+      .map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 75)
     const ents = [
       ...this.living()
-        .filter(e => e.type === 'player' || !D.hostile.has(e.name) || Math.abs(e.position.y - mp.y) <= 5.5 || e.name === 'phantom' || e.name === 'ghast' || e.name === 'blaze')
-        .map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 32),
+        .filter(e => e.type === 'player' || !D.hostile.has(e.name) || Math.abs(e.position.y - mp.y) <= 5.5 || OVERHEAD_HOSTILES.has(e.name))
+        .map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= (OVERHEAD_HOSTILES.has(x[1].name) ? 64 : 32)),
+      ...crystals,
       ...this.drops().map(e => [e.position.distanceTo(mp), e]).filter(x => x[0] <= 16)
     ].sort((x, y) => x[0] - y[0]).slice(0, 12)
     this.obsEnts = ents.map(x => x[1].id)
@@ -2343,7 +2541,7 @@ class Executor {
     const bb = bot.blockAt(bot.entity.position)?.biome
     const biome = bb?.name || bot.registry.biomes[bb?.id]?.name || '?'
     const out = ['<obs>']
-    out.push(`t ${day}d ${hh}:${mm} ${this.isNight() ? 'night' : 'day'}${bot.isRaining ? ' rain' : ''} ; pos (${x},${y},${z}) ${biome} ${this.sky() ? 'sky' : 'no-sky'} ; light ${this.light()}`)
+    out.push(`t ${day}d ${hh}:${mm} ${this.isNight() ? 'night' : 'day'}${bot.isRaining ? ' rain' : ''} ; pos (${x},${y},${z}) ${biome} ${this.sky() ? 'sky' : 'no-sky'} ; light ${this.light()} ; dim ${this.dimension()}`)
     const airVal = this.safeAir()
     const air = airVal >= 20 ? 'ok' : `${airVal}/20`
     const burning = (bot.entity.metadata?.[0] ?? 0) & 1 ? ' burning' : ''
@@ -2605,8 +2803,9 @@ class Executor {
       }
       case 'command': return this.cmd(v.c, v.wait ?? 200)   // executor only: raw server command
       case 'reset_memory': {
-        const fresh = new Executor(bot, { log: this.log })
-        for (const k of ['places', 'chests', 'chestInv', 'routines', 'blueprints', 'builds', 'projects', 'focus', 'notes', 'tasks', 'keep', 'explored', 'obsBlocks', 'obsEnts', 'events', 'chat', 'interrupts', 'placed']) this[k] = fresh[k]
+        const fresh = new Executor(bot, { log: this.log, onStateChange: this.onStateChange })
+        for (const k of ['places', 'chests', 'chestInv', 'routines', 'blueprints', 'builds', 'projects', 'focus', 'notes', 'tasks', 'keep', 'explored', 'obsBlocks', 'obsEnts', 'events', 'chat', 'interrupts', 'placed', 'lastDeath', 'eyeThrows', 'portals']) this[k] = fresh[k]
+        try { this.onStateChange() } catch {}
         return
       }
     }
@@ -2623,11 +2822,16 @@ class Executor {
     const bot = this.bot
     const inv = {}
     for (const i of this.invItems()) inv[i.name] = (inv[i.name] || 0) + i.count
+    const dim = this.dimension()
     return {
-      pos: this.me(), hp: bot.health, food: bot.food, sat: bot.foodSaturation, xp: bot.experience?.points ?? 0,
+      pos: this.me(), dim, dimension: dim,
+      hp: bot.health, food: bot.food, sat: bot.foodSaturation, xp: bot.experience?.points ?? 0,
       t: bot.time.time, day: Math.floor(bot.time.time / DAY) + 1, tod: this.tod(), night: this.isNight(), light: this.light(),
-      inv, armor: this.worn(), held: this.heldName(), hostile: this.hostileDist(), chests: this.chests.length,
-      places: this.places, chat: this.chat, stats: { deaths: this.deaths || 0 },
+      inv, armor: this.worn(), held: this.heldName(), hostile: this.hostileDist(),
+      chests: this.chests.length, chestsPos: this.chests, chestInv: Object.fromEntries(this.chestInv),
+      places: this.places, routines: [...this.routines.keys()], blueprints: [...this.blueprints.keys()],
+      lastDeath: this.lastDeath, eyeThrows: this.eyeThrows, portals: this.portals,
+      chat: this.chat, stats: { deaths: this.deaths || 0 },
       stored: this.storedCounts(), placed: [...this.placed].filter(k => { const b = this.blockName(k.split(',').map(Number)); return b && b !== 'air' }).length
     }
   }

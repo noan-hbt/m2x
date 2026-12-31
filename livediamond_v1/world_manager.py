@@ -16,7 +16,7 @@ import tempfile
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER_DIR = ROOT / "server"
@@ -24,15 +24,45 @@ SANDBOX_PREFIX = "livediamond_srv_"
 SANDBOX_MARKER = ".livediamond_sandbox"
 LEVEL_NAME = "livediamond_world"
 SEED_MIN, SEED_MAX = -(2 ** 63), 2 ** 63 - 1
+LIVEDIAMOND_SEED_RANGE: Tuple[int, int] = (830000, 839999)
+
+# Training shards + other benchmark tiers that LiveDiamond v1 must NEVER collide with.
+_FORBIDDEN_SEED_RANGES: Tuple[Tuple[int, int], ...] = (
+    (100000, 599999),          # train SFT
+    (600000, 749999),          # train RL / PAIRED
+    (1000000, 1999999),        # train SFT extended
+    (2000000, 3999999),        # omni train shard
+    (750000, 759999),          # bench_hard
+    (800000, 809999),          # EndBench
+    (810000, 819999),          # eval_m2x_comprehensive
+    (820000, 829999),          # LiveNether v1
+    (840000, 849999),          # EndSim v1
+    (850000, 859999),          # bench_omega
+    (860000, 869999),          # bench_omega_v3
+    (870000, 879999),          # bench_omega_v4
+    (880000, 889999),          # bench_omega_v5
+    (890000, 899999),          # DiamondBench v1
+    (900000, 999999),          # frozen bench/
+    (3918172127, 3918172127),  # omega_v7/demo.py
+)
 
 
 class UnsafeWorldError(RuntimeError):
     """Raised before any write or delete that could touch a world that is not ours."""
 
 
+def is_forbidden_seed(value: int) -> bool:
+    """Return True if `value` is 0 or collides with training or other-tier reserved ranges."""
+    if value == 0:
+        return True
+    if LIVEDIAMOND_SEED_RANGE[0] <= value <= LIVEDIAMOND_SEED_RANGE[1]:
+        return False
+    return any(lo <= value <= hi for lo, hi in _FORBIDDEN_SEED_RANGES)
+
+
 def random_seed() -> int:
     value = 0
-    while value == 0:
+    while is_forbidden_seed(value):
         value = secrets.randbits(64) - 2 ** 63
     return value
 
@@ -47,6 +77,8 @@ def resolve_seed(spec: Union[str, int, None]) -> int:
         raise ValueError(f"--seed must be 'random' or an integer, got {spec!r}") from None
     if not SEED_MIN <= value <= SEED_MAX:
         raise ValueError(f"seed {value} is outside the signed 64-bit range")
+    if value != 0 and is_forbidden_seed(value):
+        raise ValueError(f"seed {value} collides with a training or other-tier reserved seed range")
     return value
 
 

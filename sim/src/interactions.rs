@@ -127,12 +127,12 @@ impl Sim {
             if m.kind == 255 {
                 return fail("invalid", "will not shoot a player");
             }
-            let aim = |mut p: [f32; 3]| {
-                p[1] += 1.0;
-                p
-            };
-            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0
-                || !self.los(aim(pf(self.p.pos)), aim(m.pos))
+            let mob_name = data().mobs[m.kind as usize].name.as_str();
+            let elevated = matches!(mob_name, "end_crystal" | "ender_dragon" | "ghast");
+            let max_range = if elevated { 64.0 } else { 24.0 };
+            let mpos = m.pos;
+            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > max_range
+                || !self.shoot_los(mpos, elevated)
             {
                 return fail("unreachable", "target outside clear bow range");
             }
@@ -140,8 +140,9 @@ impl Sim {
             let Some(i) = self.mobs.iter().position(|m| m.uid == uid) else {
                 return Ok(());
             };
-            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > 24.0
-                || !self.los(aim(pf(self.p.pos)), aim(self.mobs[i].pos))
+            let mpos2 = self.mobs[i].pos;
+            if bdist(self.p.pos, self.mob_pos(uid).unwrap()) > max_range
+                || !self.shoot_los(mpos2, elevated)
             {
                 return fail("unreachable", "target left clear bow range");
             }
@@ -155,20 +156,118 @@ impl Sim {
         Ok(())
     }
 
+    fn shoot_los(&mut self, target: [f32; 3], elevated: bool) -> bool {
+        if !elevated {
+            let aim = |mut p: [f32; 3]| {
+                p[1] += 1.0;
+                p
+            };
+            return self.los(aim(pf(self.p.pos)), aim(target));
+        }
+        let d = data();
+        let a = {
+            let mut p = pf(self.p.pos);
+            p[1] += 1.6;
+            p
+        };
+        let b = [target[0], target[1] + 0.5, target[2]];
+        let dx = b[0] - a[0];
+        let dy = b[1] - a[1];
+        let dz = b[2] - a[2];
+        let len = (dx * dx + dy * dy + dz * dz).sqrt();
+        if len <= 2.0 {
+            return true;
+        }
+        let n = (len * 2.0).ceil() as i32;
+        // Stop 1.5 blocks short of target so a crystal's obsidian/bedrock pedestal does not falsely occlude it.
+        let max_t = ((len - 1.5) / len).max(0.0);
+        for i in 1..n {
+            let t = i as f32 / n as f32;
+            if t >= max_t {
+                break;
+            }
+            let p = [a[0] + dx * t, a[1] + dy * t, a[2] + dz * t];
+            let blk = self.world.get(p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32);
+            if d.blocks[blk as usize].solid && !d.blocks[blk as usize].transparent {
+                return false;
+            }
+        }
+        true
+    }
+
     fn shield(&mut self, a: &Args) -> Res<()> {
-        let shield = self.require("shield", 1, "missing_tool")?;
-        self.hold(shield);
-        self.shield_dir = Some([0.0, -1.0]); // same north-facing convention as front
+        let shield = data()
+            .item("shield")
+            .ok_or(Halt::Fail("invalid", "unknown item shield".into()))?;
+        if self.p.offhand != Some(shield) {
+            self.require_count(shield, 1, "missing_tool")?;
+            self.equip_offhand(shield);
+        }
+        let dir = match a.get("dir").and_then(Val::as_name) {
+            Some("south") => [0.0, 1.0],
+            Some("east") => [1.0, 0.0],
+            Some("west") => [-1.0, 0.0],
+            Some("north") => [0.0, -1.0],
+            _ => {
+                // Aim shield toward the nearest threatening hostile mob (fallback: north)
+                let pp = pf(self.p.pos);
+                self.mobs
+                    .iter()
+                    .filter(|m| self.is_mob_threatening(m))
+                    .map(|m| {
+                        let dx = m.pos[0] - pp[0];
+                        let dy = m.pos[1] - pp[1];
+                        let dz = m.pos[2] - pp[2];
+                        let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                        (dist, dx, dz)
+                    })
+                    .filter(|(dist, _, _)| *dist <= 32.0)
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
+                    .and_then(|(_, dx, dz)| {
+                        let h = dx.hypot(dz);
+                        (h > 1e-3).then_some([dx / h, dz / h])
+                    })
+                    .unwrap_or([0.0, -1.0])
+            }
+        };
+        self.shield_dir = Some(dir);
         let result = self.spend(a.get("dur").and_then(Val::as_num).unwrap_or(3.0).max(0.0) as f32);
         self.shield_dir = None;
         result
     }
 
-    pub fn shield_blocks(&self, pos: [f32; 3]) -> bool {
-        self.shield_dir.is_some_and(|[x, z]| {
+    pub fn wear_offhand(&mut self, n: u32) {
+        let Some(item) = self.p.offhand else { return };
+        let max = data().items[item as usize].durability;
+        if max == 0 {
+            return;
+        }
+        let unbreaking = self
+            .p
+            .offhand_state
+            .enchantments
+            .iter()
+            .find(|(name, _)| name == "unbreaking")
+            .map_or(0, |(_, level)| *level);
+        if unbreaking > 0 && self.rng.range(0, unbreaking as i32) != 0 {
+            return;
+        }
+        self.p.offhand_state.damage += n;
+        if self.p.offhand_state.damage >= max {
+            self.p.offhand = None;
+            self.p.offhand_state = ItemState::default();
+        }
+    }
+
+    pub fn shield_blocks(&mut self, pos: [f32; 3]) -> bool {
+        let blocked = self.shield_dir.is_some_and(|[x, z]| {
             let p = pf(self.p.pos);
             x * (pos[0] - p[0]) + z * (pos[2] - p[2]) > 0.0
-        })
+        });
+        if blocked {
+            self.wear_offhand(1);
+        }
+        blocked
     }
 
     fn bucket_save(&mut self) -> Res<()> {

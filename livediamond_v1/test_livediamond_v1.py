@@ -710,9 +710,12 @@ class WorldManagerTests(unittest.TestCase):
         seeds = {world_manager.resolve_seed("random") for _ in range(200)}
         self.assertEqual(len(seeds), 200)
         self.assertNotIn(0, seeds)
+        for s in seeds:
+            self.assertFalse(world_manager.is_forbidden_seed(s))
         self.assertEqual(world_manager.resolve_seed(" -42 "), -42)
         self.assertEqual(world_manager.resolve_seed(12345), 12345)
-        for bad in ("abc", "1.5", str(2 ** 63)):
+        self.assertEqual(world_manager.resolve_seed(830001), 830001)
+        for bad in ("abc", "1.5", str(2 ** 63), "100000", "720500", "2000000", "890001", "840001", "900001"):
             with self.assertRaises(ValueError):
                 world_manager.resolve_seed(bad)
 
@@ -971,7 +974,7 @@ class LiveLoopTests(unittest.TestCase):
         world = self.worlds[0]
         self.assertTrue(world.closed)
         self.assertLessEqual({"chat_halt", "interrupts", "clear_events", "mark"}, set(world.setups))
-        self.assertIn(f"<chat Alex> {DIAMOND.order_text}", brain.streams[0])
+        self.assertIn(f"<chat Celandine> {DIAMOND.order_text}", brain.streams[0])
         self.assertEqual(self.done, [body for body, _ in PLAN])
         self.assertGreater(run.checkpoints, 0)
         checkpoint = json.loads((self.out / "scorecard.json").read_text(encoding="utf-8"))
@@ -988,8 +991,8 @@ class LiveLoopTests(unittest.TestCase):
 
         for quest in quests.QUESTS.values():
             stack = CommitmentStack()
-            self.assertIsNotNone(stack.on_player_chat("Alex", quest.order_text, event_id=1), quest.id)
-            self.assertIsNone(stack.on_player_chat("Alex", quest.continue_text, event_id=2),
+            self.assertIsNotNone(stack.on_player_chat("Celandine", quest.order_text, event_id=1), quest.id)
+            self.assertIsNone(stack.on_player_chat("Celandine", quest.continue_text, event_id=2),
                               f"{quest.id}: the reminder must not be a second order or a cancellation")
             self.assertEqual([eid for eid, _ in stack.active_chat_events()], [1], quest.id)
 
@@ -1000,14 +1003,14 @@ class LiveLoopTests(unittest.TestCase):
         self.assertEqual(run.run(), "goal_reached")
         self.assertGreater(run.episode.m["compactions"], 0)
         self.assertLess(len(brain.streams[-1]), 30, "the last context should be a compacted one")
-        self.assertIn(f"<chat Alex> {DIAMOND.order_text}", brain.streams[-1])
+        self.assertIn(f"<chat Celandine> {DIAMOND.order_text}", brain.streams[-1])
 
     def test_an_idle_model_is_reminded_until_the_time_limit(self):
         brain = PlanBrain(self.done, plan=[])
         run = self.build(brain, limit=120)
         self.assertEqual(run.run(), "time_limit")
         self.assertGreaterEqual(run.recorder.summary()["nudges"], 2)
-        self.assertTrue(any(f"<chat Alex> {DIAMOND.continue_text}" in s for s in brain.streams))
+        self.assertTrue(any(f"<chat Celandine> {DIAMOND.continue_text}" in s for s in brain.streams))
         self.assertIn("tu as 2 minutes", "\n".join(brain.streams[0]))  # the overridden budget is told
 
     def test_a_dead_endpoint_ends_the_run_as_invalid(self):
@@ -1260,7 +1263,7 @@ class LlmClientTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 FAKE_BOT_JS = """
 const { startBridge } = require(%s)
-const bot = { username: 'Maax', players: { Maax: {}, Alex: {} }, inventory: { slots: { 45: { name: 'shield' } } },
+const bot = { username: 'Maax', players: { Maax: {}, Celandine: {} }, inventory: { slots: { 45: { name: 'shield' } } },
   game: { dimension: 'overworld' }, oxygenLevel: 20, quit: () => {},
   entity: { position: { offset: () => ({ head: true }) } }, blockAt: q => ({ light: q.head ? 11 : 9 }) }
 const ex = {
@@ -1300,7 +1303,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(os.environ.get("M2X_SERVE_JS"), previous)
         self.assertEqual(world.state()["inv"], {"oak_log": 5})
         self.assertEqual(world.do(act("chop")), ["<res> ok 1s | +oak_log 1"])
-        self.assertEqual(world.players(), ["Alex"])
+        self.assertEqual(world.players(), ["Celandine"])
         self.assertTrue(got.wait(30), "no telemetry pushed")
         snapshot = pushed[0]
         self.assertEqual(snapshot["offhand"], "shield")

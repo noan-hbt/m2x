@@ -364,7 +364,7 @@ class TelemetryWorld:
 # ---------------------------------------------------------------------------
 @dataclass
 class SessionOptions:
-    order_speaker: str = "Alex"
+    order_speaker: str = "Celandine"
     context_tokens: int = 4096
     max_chars: int = 24000
     compact_ratio: float = 0.75

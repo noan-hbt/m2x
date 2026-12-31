@@ -1,6 +1,7 @@
 //! Voxel world: lazily generated 16x256x16 columns of copy-on-write paletted sections.
 //! Cloning a World is cheap (Arc per section), so snapshots / branching replays cost ~nothing.
 use crate::data::{data, BlockId};
+use crate::endgame::Dimension;
 use crate::gen;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
@@ -68,6 +69,7 @@ pub struct Column {
 #[derive(Clone)]
 pub struct World {
     pub seed: u64,
+    pub dim: Dimension,
     pub cols: FxHashMap<(i32, i32), Arc<Column>>,
     /// passive mobs created by terrain generation, drained by the Sim
     pub spawns: Vec<(u8, [i32; 3])>,
@@ -83,13 +85,23 @@ fn sidx(x: i32, y: i32, z: i32) -> usize {
 
 impl World {
     pub fn new(seed: u64) -> Self {
-        World { seed, cols: FxHashMap::default(), spawns: Vec::new(), last: None }
+        Self::new_in(seed, Dimension::Overworld)
+    }
+
+    pub fn new_in(seed: u64, dim: Dimension) -> Self {
+        World { seed, dim, cols: FxHashMap::default(), spawns: Vec::new(), last: None }
     }
 
     #[inline]
     pub(crate) fn col(&mut self, cx: i32, cz: i32) -> &Arc<Column> {
+        let seed = self.seed;
+        let dim = self.dim;
         self.cols.entry((cx, cz)).or_insert_with(|| {
-            let (column, spawns) = gen::gen_column(self.seed, cx, cz);
+            let (column, spawns) = match dim {
+                Dimension::Overworld => gen::gen_column(seed, cx, cz),
+                Dimension::Nether => crate::endgame::gen_nether_column(seed, cx, cz),
+                Dimension::End => crate::endgame::gen_end_column(seed, cx, cz),
+            };
             self.spawns.extend(spawns);
             Arc::new(column)
         })
@@ -98,7 +110,7 @@ impl World {
     #[inline]
     pub fn get(&mut self, x: i32, y: i32, z: i32) -> BlockId {
         if y < YMIN {
-            return data().b.bedrock;
+            return if self.dim == Dimension::End { data().b.air } else { data().b.bedrock };
         }
         if y >= YMAX {
             return data().b.air;

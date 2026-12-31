@@ -43,7 +43,11 @@
   "in_lava",
   "on_fire",
   "sky",
-  "ok"
+  "ok",
+  "in_overworld",
+  "in_nether",
+  "in_end",
+  "dragon_alive"
  ],
  "metrics": [
   "hp",
@@ -57,7 +61,9 @@
   "time",
   "free_slots",
   "hostile",
-  "chests"
+  "chests",
+  "dragon_hp",
+  "end_crystals"
  ],
  "arg_metrics": {
   "have": "item",
@@ -290,6 +296,15 @@
     "radius": "int"
    },
    "doc": "random walk nearby"
+  },
+  "enter_portal": {
+   "seg": "act",
+   "family": "movement",
+   "args": [],
+   "kw": {
+    "at": "target"
+   },
+   "doc": "enter a nearby nether_portal or end_portal to travel between dimensions"
   },
   "mine": {
    "seg": "act",
@@ -591,6 +606,16 @@
    },
    "doc": "villager trade, offer = index in the trade list"
   },
+  "barter": {
+   "seg": "act",
+   "family": "craft",
+   "args": [],
+   "kw": {
+    "with": "entity",
+    "n": "int"
+   },
+   "doc": "barter gold_ingot with a nearby piglin"
+  },
   "place": {
    "seg": "act",
    "family": "world",
@@ -619,6 +644,21 @@
     "on": "target"
    },
    "doc": "right-click: hold item (air = empty hand) and use it on a block/entity"
+  },
+  "throw": {
+   "seg": "act",
+   "family": "world",
+   "args": [
+    {
+     "name": "item",
+     "type": "item"
+    }
+   ],
+   "kw": {
+    "at": "target",
+    "dir": "dir"
+   },
+   "doc": "throw an item (ender_eye locates stronghold, ender_pearl teleports)"
   },
   "build": {
    "seg": "act",
@@ -678,7 +718,8 @@
    "family": "combat",
    "args": [],
    "kw": {
-    "dur": "duration"
+    "dur": "duration",
+    "dir": "dir"
    },
    "doc": "raise the shield"
   },

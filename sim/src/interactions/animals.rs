@@ -123,6 +123,7 @@ impl Sim {
             }
         }
         *self.stats.entry("kills").or_insert(0) += 1;
+        self.on_endgame_mob_killed(&m);
         true
     }
 

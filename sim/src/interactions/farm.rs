@@ -3,7 +3,7 @@ use crate::actions::{item_ids, n_arg};
 use crate::ast::{Args, Val};
 use crate::data::{data, BlockId, ItemId};
 use crate::path::P;
-use crate::sim::{bdist, fail, Halt, Res, Sim};
+use crate::sim::{bdist, fail, Halt, Res, Sim, Target};
 
 const SIDES: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -397,28 +397,84 @@ impl Sim {
 
     pub(super) fn use_item(&mut self, a: &Args) -> Res<()> {
         let d = data();
+        // Allow `use nether_portal` / `use end_portal` directly as seamless portal entry
+        if let Some(Val::Name(n)) = a.get("item") {
+            if n == "nether_portal" || n == "end_portal" {
+                let mut pa = Args::default();
+                pa.insert("at".into(), Val::Name(n.clone()));
+                return self.v_enter_portal(&pa);
+            }
+        }
         let ids = item_ids(a.get("item"));
-        let tool = ids
-            .iter()
-            .any(|i| d.iname(*i).ends_with("_hoe") || d.iname(*i) == "flint_and_steel");
-        let item = self.owned_arg(
-            a.get("item"),
-            if tool {
-                "missing_tool"
-            } else {
-                "missing_items"
-            },
-        )?;
+        let is_air_hand = ids.len() == 1 && d.iname(ids[0]) == "air";
+        let item = if is_air_hand {
+            ids[0]
+        } else {
+            let tool = ids
+                .iter()
+                .any(|i| d.iname(*i).ends_with("_hoe") || d.iname(*i) == "flint_and_steel");
+            self.owned_arg(
+                a.get("item"),
+                if tool {
+                    "missing_tool"
+                } else {
+                    "missing_items"
+                },
+            )?
+        };
         let name = d.iname(item);
+        // Drinking a potion does not require an `on=` target
+        if name == "potion" {
+            return self.drink_potion(item);
+        }
+        // Throwing ender_eye / ender_pearl when `on=` is omitted
+        if (name == "ender_eye" || name == "ender_pearl") && a.get("on").is_none() {
+            return self.v_throw(a);
+        }
+        // Bartering via `use gold_ingot on=#piglin`
+        if name == "gold_ingot" {
+            if let Ok(Target::Mob(uid)) = self.select_target(a.get("on")) {
+                if self.mob_by_uid(uid).is_some_and(|m| m.kind != 255 && d.mobs[m.kind as usize].name == "piglin") {
+                    let mut ba = Args::default();
+                    ba.insert("with".into(), a.get("on").unwrap().clone());
+                    ba.insert("n".into(), Val::Num(1.0));
+                    return self.v_barter(&ba);
+                }
+            }
+        }
         let p = self.block_target(a.get("on"))?;
         if name == "bone_meal" || name == "bone" {
             return self.fertilize(p, item, name == "bone");
         }
+        let block = self.block_at(p);
+        // Seamless portal entry via `use air on=nether_portal` / `use air on=end_portal`
+        if matches!(d.bname(block), "nether_portal" | "end_portal") {
+            return self.enter_portal_at(p);
+        }
         self.goto(p, 3.5)?;
         let block = self.block_at(p);
         let high = above(p);
-        self.hold(item);
+        if !is_air_hand {
+            self.hold(item);
+        }
         match name {
+            "ender_eye" => {
+                if d.bname(block) != "end_portal_frame" {
+                    return fail("no_target_known", "needs an end_portal_frame");
+                }
+                if self.portal_frames.get(&p).copied().unwrap_or(false) {
+                    return fail("invalid", "end_portal_frame already has an eye");
+                }
+                self.spend(0.4)?;
+                self.take_items(&[item], 1);
+                self.portal_frames.insert(p, true);
+                let (filled, activated) = self.try_activate_end_portal(p);
+                self.last_note = Some(if activated {
+                    "end_portal activated (12/12)".into()
+                } else {
+                    format!("end_portal_frame filled ({filled}/12)")
+                });
+            }
             name if name.ends_with("_hoe") => {
                 if ![d.b.grass_block, d.b.dirt].contains(&block) || !d.is_air(self.block_at(high)) {
                     return fail("no_target_known", "needs bare dirt or grass");
@@ -439,8 +495,22 @@ impl Sim {
                 return self.exchange(item, 1, d.item(filled).unwrap(), 1);
             }
             "water_bucket" | "lava_bucket" | "flint_and_steel" => {
+                // Pouring water directly on lava converts that lava source to obsidian
+                if name == "water_bucket" && block == d.b.lava {
+                    self.spend(0.4)?;
+                    let obsidian = d.block("obsidian").unwrap();
+                    self.world.set(p[0], p[1], p[2], obsidian);
+                    if d.is_air(self.block_at(high)) {
+                        self.world.set(high[0], high[1], high[2], d.b.water);
+                        self.mix_water_lava(high);
+                    }
+                    return self.exchange(item, 1, d.item("bucket").unwrap(), 1);
+                }
                 let q = if d.is_air(block) { p } else { high };
-                let supported = |sim: &mut Sim, p: P| d.blocks[sim.block_at(p) as usize].solid;
+                let supported = |sim: &mut Sim, p: P| {
+                    let b = sim.block_at(p);
+                    d.blocks[b as usize].solid || (name == "water_bucket" && b == d.b.lava)
+                };
                 let floor = supported(self, below(q));
                 let attached = floor
                     || (name != "flint_and_steel"
@@ -457,19 +527,94 @@ impl Sim {
                         self.world.set(q[0], q[1], q[2], d.block("fire").unwrap());
                     }
                     self.wear_held(1);
+                } else if name == "water_bucket" {
+                    self.world.set(q[0], q[1], q[2], d.b.water);
+                    self.mix_water_lava(q);
+                    return self.exchange(item, 1, d.item("bucket").unwrap(), 1);
                 } else {
-                    let liquid = if name == "water_bucket" {
-                        d.b.water
+                    // lava_bucket placed next to water turns into cobblestone / stone
+                    let touch_water_side = SIDES
+                        .iter()
+                        .any(|&(dx, dz)| d.is_water(self.block_at([q[0] + dx, q[1], q[2] + dz])));
+                    let water_below = d.is_water(self.block_at(below(q)));
+                    if touch_water_side {
+                        self.world.set(q[0], q[1], q[2], d.block("cobblestone").unwrap());
+                    } else if water_below {
+                        let b = below(q);
+                        self.world.set(b[0], b[1], b[2], d.b.stone);
+                        self.world.set(q[0], q[1], q[2], d.b.lava);
                     } else {
-                        d.b.lava
-                    };
-                    self.world.set(q[0], q[1], q[2], liquid);
+                        self.world.set(q[0], q[1], q[2], d.b.lava);
+                    }
                     return self.exchange(item, 1, d.item("bucket").unwrap(), 1);
                 }
             }
             _ => return fail("invalid", "unsupported item interaction"),
         }
         self.progress += 1;
+        Ok(())
+    }
+
+    /// Convert any lava blocks touching placed water at `q` into `obsidian`.
+    fn mix_water_lava(&mut self, q: P) {
+        let d = data();
+        let obsidian = d.block("obsidian").unwrap();
+        for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
+            let n = [q[0] + dx, q[1] + dy, q[2] + dz];
+            if self.block_at(n) == d.b.lava {
+                self.world.set(n[0], n[1], n[2], obsidian);
+            }
+        }
+    }
+
+    /// Drink a brewed potion from inventory, activating its status effect and returning a `glass_bottle`.
+    fn drink_potion(&mut self, potion_id: ItemId) -> Res<()> {
+        let d = data();
+        let slot = self
+            .p
+            .inv
+            .iter()
+            .enumerate()
+            .find_map(|(i, s)| {
+                (s.is_some_and(|(id, _)| id == potion_id)
+                    && self.p.item_state[i]
+                        .potion
+                        .as_deref()
+                        .is_some_and(|k| k != "water" && k != "awkward"))
+                .then_some(i)
+            })
+            .or_else(|| {
+                self.p
+                    .inv
+                    .iter()
+                    .position(|s| s.is_some_and(|(id, _)| id == potion_id))
+            })
+            .ok_or(Halt::Fail("missing_items", "no potion in inventory".into()))?;
+        let kind = self.p.item_state[slot]
+            .potion
+            .clone()
+            .unwrap_or_else(|| "water".to_string());
+        self.spend(1.6)?;
+        self.take_stack(slot, 1);
+        match kind.as_str() {
+            "fire_resistance" => self.apply_effect("fire_resistance", 180.0),
+            "slow_falling" => self.apply_effect("slow_falling", 90.0),
+            "strength" => self.apply_effect("strength", 180.0),
+            "regeneration" => self.apply_effect("regeneration", 45.0),
+            "healing" => self.p.hp = (self.p.hp + 6.0).min(20.0),
+            "swiftness" => self.apply_effect("speed", 180.0),
+            "night_vision" => self.apply_effect("night_vision", 180.0),
+            "water_breathing" => self.apply_effect("water_breathing", 180.0),
+            "water" | "awkward" => {}
+            other => self.apply_effect(other, 60.0),
+        }
+        self.events.push(format!("drank {kind}"));
+        self.last_note = Some(format!("drank {kind}"));
+        if let Some(bottle) = d.item("glass_bottle") {
+            self.reward(bottle, 1)?;
+        } else {
+            self.progress += 1;
+        }
         Ok(())
     }
 

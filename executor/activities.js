@@ -46,10 +46,100 @@ async function runActivity (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
   }
   const entityTarget = value => {
     const t = target(value)
-    if (!t.mob) fail('invalid', 'needs a creature target')
-    const e = bot.entities[t.mob]
-    if (!e) fail('no_target_known', 'creature is gone')
-    return e
+    if (t.mob != null) {
+      const e = bot.entities[t.mob]
+      if (!e) fail('no_target_known', 'creature is gone')
+      return e
+    }
+    fail('invalid', 'needs a creature target')
+  }
+  const hasInfinity = item => {
+    if (!item) return false
+    const raw = JSON.stringify(item.components || item.nbt || '')
+    return /minecraft:infinity|"infinity"/i.test(raw)
+  }
+  const findNearestThreat = (maxDist = 24) => {
+    const me = bot.entity.position
+    const projNames = new Set(['arrow', 'spectral_arrow', 'fireball', 'small_fireball', 'trident', 'llama_spit', 'shulker_bullet', 'wither_skull', 'dragon_fireball'])
+    let bestProj = null
+    let bestMob = null
+    for (const e of Object.values(bot.entities)) {
+      if (!e || e === bot.entity || !e.position) continue
+      const d = e.position.distanceTo(me)
+      if (d > maxDist) continue
+      if (projNames.has(e.name)) {
+        if (!bestProj || d < bestProj[0]) bestProj = [d, e]
+      } else if (D.hostile.has(e.name)) {
+        if (!bestMob || d < bestMob[0]) bestMob = [d, e]
+      }
+    }
+    return bestProj ? bestProj[1] : (bestMob ? bestMob[1] : null)
+  }
+  const throwEnderEye = async () => {
+    const item = need('ender_eye')
+    const origin = bot.entity.position.clone()
+    const before = ex.count1('ender_eye')
+    const existing = new Set(
+      Object.values(bot.entities)
+        .filter(e => e && (e.name === 'eye_of_ender' || e.name === 'ender_eye'))
+        .map(e => e.id)
+    )
+    await ex.hold(item)
+    await bot.look(bot.entity.yaw, 0.25, true)
+    bot.activateItem()
+    let eyeEnt = null
+    let p0 = null
+    let p1 = null
+    const findEnd = Date.now() + 1200
+    while (Date.now() < findEnd && !eyeEnt) {
+      eyeEnt = Object.values(bot.entities).find(
+        e => e && !existing.has(e.id) && (e.name === 'eye_of_ender' || e.name === 'ender_eye') && e.position
+      )
+      if (eyeEnt) {
+        p0 = eyeEnt.position.clone()
+        p1 = p0.clone()
+        break
+      }
+      await ex.spend(0.05)
+    }
+    if (eyeEnt) {
+      const trackEnd = Date.now() + 1400
+      while (Date.now() < trackEnd && bot.entities[eyeEnt.id]) {
+        const cur = bot.entities[eyeEnt.id].position
+        if (cur) p1 = cur.clone()
+        if (p0 && p1 && Math.hypot(p1.x - p0.x, p1.z - p0.z) >= 8.0) break
+        await ex.spend(0.05)
+      }
+    } else if (!await waitFor(() => ex.count1('ender_eye') < before, 0.8)) {
+      fail('server_refused', 'ender_eye was not thrown')
+    }
+    let dx = (p1 && p0) ? (p1.x - p0.x) : -Math.sin(bot.entity.yaw)
+    let dz = (p1 && p0) ? (p1.z - p0.z) : Math.cos(bot.entity.yaw)
+    const dy = (p1 && p0) ? (p1.y - p0.y) : 0
+    const horiz = Math.hypot(dx, dz)
+    if (horiz < 1e-4) {
+      dx = -Math.sin(bot.entity.yaw)
+      dz = Math.cos(bot.entity.yaw)
+    } else {
+      dx /= horiz
+      dz /= horiz
+    }
+    const yawDeg = +(Math.atan2(-dx, dz) * 180 / Math.PI).toFixed(1)
+    const sinking = dy < -0.45 && horiz < 4.0
+    const rec = {
+      pos: coords(origin),
+      vec: [+dx.toFixed(3), +dz.toFixed(3)],
+      yaw: yawDeg,
+      sinking,
+      dim: typeof ex.dimension === 'function' ? ex.dimension() : 'overworld',
+      ts: Date.now()
+    }
+    if (!Array.isArray(ex.eyeThrows)) ex.eyeThrows = []
+    ex.eyeThrows.push(rec)
+    if (ex.eyeThrows.length > 8) ex.eyeThrows = ex.eyeThrows.slice(-8)
+    ex.events.push(`eye_throw pos=(${rec.pos.join(',')}) vec=(${rec.vec[0].toFixed(2)},${rec.vec[1].toFixed(2)}) yaw=${yawDeg}${sinking ? ' sinking' : ''}`)
+    ex.progress++
+    if (typeof ex.onStateChange === 'function') ex.onStateChange()
   }
   const waitFor = async (predicate, seconds = 1) => {
     const end = Date.now() + seconds * 1000
@@ -157,10 +247,29 @@ async function runActivity (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
       return
     }
     case 'bonemeal': return bonemeal(blockTarget(a.target), need('bone_meal'))
+    case 'throw_eye': return throwEnderEye()
     case 'use': {
       const requested = itemIds(a.item)
       const item = requested.find(n => ex.count1(n))
       if (!item) fail(requested.some(n => n.endsWith('_hoe') || n === 'flint_and_steel') ? 'missing_tool' : 'missing_items', 'required item is missing')
+      if (item === 'ender_eye') {
+        if (a.on) {
+          let q = null
+          try { q = blockTarget(a.on) } catch {}
+          if (q && name(q) === 'end_portal_frame') {
+            const props = block(q)?.getProperties?.() || {}
+            if (props.eye === true || props.eye === 'true') return
+            const before = ex.count1('ender_eye')
+            await useBlock(q, 'ender_eye')
+            await confirmed(() => {
+              const p = block(q)?.getProperties?.() || {}
+              return p.eye === true || p.eye === 'true' || ex.count1('ender_eye') < before
+            }, 'ender_eye was not placed in end_portal_frame')
+            return
+          }
+        }
+        return throwEnderEye()
+      }
       const q = blockTarget(a.on)
       const current = name(q)
       if (item.endsWith('_hoe')) {
@@ -280,18 +389,48 @@ async function runActivity (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
     }
     case 'shoot': {
       if (!count) return
-      const e = entityTarget(a.target)
+      let e = null
+      const tName = asName(a.target)
+      if (tName === 'end_crystal' || tName === 'ender_crystal') {
+        const me = bot.entity.position
+        e = Object.values(bot.entities)
+          .filter(x => x && (x.name === 'end_crystal' || x.name === 'ender_crystal') && x.position && x.position.distanceTo(me) <= 75)
+          .sort((p, q) => p.position.distanceTo(me) - q.position.distanceTo(me))[0]
+        if (!e) fail('no_target_known', 'no end_crystal within 75m')
+      } else {
+        e = entityTarget(a.target)
+      }
       if (e.type === 'player') fail('invalid', 'will not shoot a player')
       const weapon = need(ex.count1('bow') ? 'bow' : 'crossbow', 'missing_tool')
       await ex.hold(weapon)
       const crossbow = weapon === 'crossbow'
+      const infinity = !crossbow && hasInfinity(bot.heldItem)
+      const projSpeed = crossbow ? 63.0 : 53.0
       const aim = async () => {
         const start = bot.entity.position.offset(0, bot.entity.eyeHeight ?? 1.62, 0)
-        const dst = e.position.offset(0, (e.height ?? 1) * 0.6, 0)
-        const delta = dst.minus(start)
-        const d = delta.norm()
-        if (d > 24 || (d > 0 && bot.world.raycast(start, delta.scaled(1 / d), d))) fail('unreachable', 'target outside clear bow range')
-        await bot.lookAt(dst.offset(0, 0.004 * d * d, 0), true)
+        const baseDst = e.position.offset(0, (e.height ?? 1.2) * 0.6, 0)
+        const rawDelta = baseDst.minus(start)
+        const d = rawDelta.norm()
+        if (d > 75 || (d > 0 && d <= 48 && bot.world.raycast(start, rawDelta.scaled(1 / d), Math.max(0.5, d - 1.0)))) {
+          fail('unreachable', 'target outside clear bow range (75m max)')
+        }
+        // Velocity lead (entity.velocity is blocks/tick, clamped to <= 8m) + horizontal gravity arc
+        const tFlight = d / projSpeed
+        let leadX = 0, leadY = 0, leadZ = 0
+        if (e.velocity) {
+          const lx = (e.velocity.x || 0) * tFlight * 20
+          const ly = (e.velocity.y || 0) * tFlight * 20
+          const lz = (e.velocity.z || 0) * tFlight * 20
+          const lNorm = Math.hypot(lx, ly, lz)
+          const scale = lNorm > 8.0 ? 8.0 / lNorm : 1.0
+          leadX = lx * scale
+          leadY = ly * scale
+          leadZ = lz * scale
+        }
+        const leadDst = baseDst.offset(leadX, leadY, leadZ)
+        const dh = Math.hypot(leadDst.x - start.x, leadDst.z - start.z)
+        const dropComp = 0.0052 * dh * dh
+        await bot.lookAt(leadDst.offset(0, dropComp, 0), true)
       }
       for (let done = 0; done < count; done++) {
         if (!bot.entities[e.id]) return
@@ -307,17 +446,51 @@ async function runActivity (ex, verb, a, { fail, itemIds, num, nArg, asName }) {
           if (!await waitFor(loaded)) fail('server_refused', 'crossbow did not load')
           bot.activateItem()
         }
-        await confirmed(() => ex.count1('arrow') < arrows || (crossbow && !loaded()), 'arrow was not fired')
+        if (infinity) {
+          ex.progress++
+        } else {
+          await confirmed(() => ex.count1('arrow') < arrows || (crossbow && !loaded()), 'arrow was not fired')
+        }
         await ex.spend(0.35)
       }
       await ex.pickupNear(5)
       return
     }
     case 'shield': {
-      await ex.hold(need('shield', 'missing_tool'))
-      await bot.lookAt(bot.entity.position.offset(0, bot.entity.eyeHeight ?? 1.62, -1), true)
-      bot.activateItem()
-      try { await ex.spend(num(a.dur) ?? 3) } finally { bot.deactivateItem() }
+      const offSlot = bot.inventory?.slots?.[45]
+      let inOffHand = offSlot?.name === 'shield'
+      if (!inOffHand) {
+        const shItem = bot.inventory.items().find(i => i.name === 'shield')
+        if (!shItem) fail('missing_tool', 'needs shield')
+        try {
+          await bot.equip(shItem, 'off-hand')
+          inOffHand = true
+        } catch {
+          await ex.hold('shield')
+          inOffHand = false
+        }
+      }
+      const aimAtThreat = async () => {
+        const th = findNearestThreat(24)
+        if (th && th.position) {
+          await bot.lookAt(th.position.offset(0, (th.height ?? 1.0) * 0.6, 0), true)
+        } else {
+          await bot.lookAt(bot.entity.position.offset(-Math.sin(bot.entity.yaw) * 3, bot.entity.eyeHeight ?? 1.62, Math.cos(bot.entity.yaw) * 3), true)
+        }
+      }
+      await aimAtThreat()
+      bot.activateItem(inOffHand)
+      const totalDur = Math.max(0.2, num(a.dur) ?? 3)
+      const endAt = Date.now() + totalDur * 1000
+      try {
+        while (Date.now() < endAt) {
+          await ex.spend(Math.min(0.25, Math.max(0.05, (endAt - Date.now()) / 1000)))
+          await aimAtThreat()
+        }
+      } finally {
+        bot.deactivateItem()
+      }
+      ex.progress++
       return
     }
     case 'water_bucket_save': {

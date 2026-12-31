@@ -61,7 +61,95 @@ _SAFE_NAME_GBNF = (
     ' | "l" [a-z0-9_]{1,27})?)?)?)?)'
 )
 
-_OWNED_GATED_VERBS = frozenset({"give", "drop", "equip", "use", "eat"})
+_OWNED_GATED_VERBS = frozenset({"give", "drop", "equip", "use", "eat", "place"})
+_ACQ_VERBS = frozenset({
+    "take", "collect", "craft", "smelt", "blast", "smoke", "mine", "chop",
+    "harvest", "fish", "shear", "milk", "stonecut", "trade", "brew", "smith",
+    "dig", "break", "strip_mine", "branch_mine",
+})
+_PLACEABLE_BLOCKS = frozenset(_dsl_parse.NAMES["blocks"])
+
+_PICKAXES_T1 = frozenset({
+    "wooden_pickaxe", "golden_pickaxe", "stone_pickaxe", "copper_pickaxe",
+    "iron_pickaxe", "diamond_pickaxe", "netherite_pickaxe",
+})
+_PICKAXES_T2 = frozenset({
+    "stone_pickaxe", "copper_pickaxe", "iron_pickaxe", "diamond_pickaxe",
+    "netherite_pickaxe",
+})
+_PICKAXES_T3 = frozenset({"iron_pickaxe", "diamond_pickaxe", "netherite_pickaxe"})
+_PICKAXES_T4 = frozenset({"diamond_pickaxe", "netherite_pickaxe"})
+
+
+def _load_block_pickaxe_tiers() -> Dict[str, int]:
+    """Map block name -> required pickaxe tier (0=hand, 1=wood, 2=stone, 3=iron, 4=diamond)."""
+    mc_path = ROOT / "sim" / "data" / "mc.json"
+    tiers: Dict[str, int] = {}
+    if mc_path.is_file():
+        try:
+            mc = json.loads(mc_path.read_text(encoding="utf-8"))
+            for blk in mc.get("blocks", ()):
+                name = str(blk.get("name", ""))
+                harvest = set(blk.get("harvest") or ())
+                if not harvest or "diamond_pickaxe" not in harvest:
+                    tiers[name] = 0
+                elif "wooden_pickaxe" in harvest:
+                    tiers[name] = 1
+                elif "stone_pickaxe" in harvest:
+                    tiers[name] = 2
+                elif "iron_pickaxe" in harvest:
+                    tiers[name] = 3
+                else:
+                    tiers[name] = 4
+            return tiers
+        except Exception:
+            pass
+    # Fallback table if sim/data/mc.json is absent
+    for b in ("stone", "cobblestone", "coal_ore", "deepslate_coal_ore", "deepslate", "netherrack", "granite", "diorite", "andesite"):
+        tiers[b] = 1
+    for b in ("iron_ore", "deepslate_iron_ore", "copper_ore", "deepslate_copper_ore", "lapis_ore", "deepslate_lapis_ore"):
+        tiers[b] = 2
+    for b in ("gold_ore", "deepslate_gold_ore", "diamond_ore", "deepslate_diamond_ore", "redstone_ore", "deepslate_redstone_ore", "emerald_ore", "deepslate_emerald_ore"):
+        tiers[b] = 3
+    for b in ("obsidian", "crying_obsidian", "ancient_debris", "netherite_block", "respawn_anchor"):
+        tiers[b] = 4
+    return tiers
+
+
+_BLOCK_PICKAXE_TIER: Dict[str, int] = _load_block_pickaxe_tiers()
+
+
+@functools.lru_cache(maxsize=512)
+def _gbnf_int_range_1_to(n: int) -> str:
+    """Compact exact GBNF expression matching positive integers 1..n (no leading zeros)."""
+    n = max(1, min(int(n), 999999))
+    if n == 1:
+        return '"1"'
+    if n <= 9:
+        return f"[1-{n}]"
+    s = str(n)
+    length = len(s)
+    alts: List[str] = ["[1-9]"]
+    for k in range(2, length):
+        rem = k - 1
+        alts.append("[1-9] [0-9]" if rem == 1 else f"[1-9] [0-9]{{{rem}}}")
+    for i, ch in enumerate(s):
+        d = int(ch)
+        lo = 1 if i == 0 else 0
+        prefix = _lit(s[:i]) + " " if i > 0 else ""
+        rem = length - 1 - i
+        if rem == 0:
+            if d == lo:
+                alts.append(f'{prefix}"{d}"')
+            else:
+                alts.append(f"{prefix}[{lo}-{d}]")
+        else:
+            if d > lo:
+                hi = d - 1
+                digit_expr = f'"{lo}"' if lo == hi else f"[{lo}-{hi}]"
+                tail = "[0-9]" if rem == 1 else f"[0-9]{{{rem}}}"
+                alts.append(f"{prefix}{digit_expr} {tail}")
+    return "(" + " | ".join(alts) + ")"
 
 
 @dataclass
@@ -177,38 +265,45 @@ class _StaticGrammarTemplate:
         self.q_verbs: List[str] = [v for v, s in verbs.items() if s["seg"] == "q"]
         self.meta_verbs: List[str] = [v for v, s in verbs.items() if s["seg"] == "meta"]
 
-        # Precompute standalone `call` alternatives (strictly owned-item & owned-food gated):
-        #   - base_act_rules: all act verbs EXCEPT give/drop/equip/eat
-        #   - `eat` is strictly gated to `t-owned-food` (`owned_items ∩ FOOD_POINTS`), omitted when no food owned
+        # Precompute standalone `call` / `call-acq` / `call-non-acq` verb groupings
         self.always_open_act_rules: List[str] = [
             f"v-{v.replace('_', '-')}"
             for v in self.act_verbs
-            if v not in ("give", "drop", "equip", "eat")
+            if v not in ("give", "drop", "equip", "eat", "place")
         ]
-        self.call_all: str = " | ".join(f"v-{v.replace('_', '-')}" for v in self.act_verbs)
-        self.call_no_give: str = " | ".join(
-            f"v-{v.replace('_', '-')}" for v in self.act_verbs if v != "give"
-        )
-        self.call_no_eat: str = " | ".join(
-            f"v-{v.replace('_', '-')}" for v in self.act_verbs if v != "eat"
-        )
-        self.call_no_give_no_eat: str = " | ".join(
-            f"v-{v.replace('_', '-')}" for v in self.act_verbs if v not in ("give", "eat")
-        )
-        self.call_empty_inv: str = " | ".join(self.always_open_act_rules)
+        self.acq_act_verbs: Tuple[str, ...] = tuple(v for v in self.act_verbs if v in _ACQ_VERBS)
+        self.non_acq_act_verbs: Tuple[str, ...] = tuple(v for v in self.act_verbs if v not in _ACQ_VERBS)
 
-        # Precompute compound `call-compound` alternatives (used inside seq/save_routine):
-        # allows acquire-then-give/drop/equip/use/eat with `t-item` while STILL strictly gating
-        # `give` recipients to `t-give-recipient` (or omitting `give` when no allowed players exist).
         def _compound_rule(v: str) -> str:
-            if v in _OWNED_GATED_VERBS:
+            if v in _OWNED_GATED_VERBS or v == "mine":
                 return f"v-{v.replace('_', '-')}-compound"
             return f"v-{v.replace('_', '-')}"
 
-        self.call_compound_all: str = " | ".join(_compound_rule(v) for v in self.act_verbs)
+        self.compound_rule_map: Dict[str, str] = {v: _compound_rule(v) for v in self.act_verbs}
+        self.call_compound_all: str = " | ".join(self.compound_rule_map[v] for v in self.act_verbs)
         self.call_compound_no_give: str = " | ".join(
-            _compound_rule(v) for v in self.act_verbs if v != "give"
+            self.compound_rule_map[v] for v in self.act_verbs if v != "give"
         )
+        self.give_extra_kw: str = _args_expr({"args": [], "kw": {}}, action_kw)
+
+        # Precompile 5 pickaxe-tier mineable block + tag tries ONCE at import time (< 0.2 ms dynamic swap!)
+        block_tags_map = names["block_tags"]
+        self.mine_tier_block_rules: Dict[int, str] = {}
+        for t_idx in range(5):
+            if t_idx == 4:
+                self.mine_tier_block_rules[t_idx] = 't-mineable-block ::= t-block'
+            else:
+                t_blocks = [b for b in names["blocks"] if _BLOCK_PICKAXE_TIER.get(b, 0) <= t_idx]
+                t_btags = [
+                    tg for tg, blks in block_tags_map.items()
+                    if blks and any(_BLOCK_PICKAXE_TIER.get(b, 0) <= t_idx for b in blks)
+                ]
+                b_expr = _trie(t_blocks) if t_blocks else '"__none__"'
+                if t_btags:
+                    tg_expr = _trie(t_btags)
+                    self.mine_tier_block_rules[t_idx] = f't-mineable-block ::= ({b_expr}) | "tag:" ({tg_expr})'
+                else:
+                    self.mine_tier_block_rules[t_idx] = f"t-mineable-block ::= ({b_expr})"
 
         # ---------- Part 1: Root & static turn header (must start with `root ::=`) ----------
         head: List[str] = [
@@ -220,9 +315,20 @@ class _StaticGrammarTemplate:
             'q ::= "<q> " qcall "\\n"',
             'meta ::= "<meta> " (metacall | blueprint) "\\n"',
             (
-                'stmt ::= (call | "seq[" stmt-compound (";" " "? stmt-compound)* "]") until?'
+                'stmt ::= (call | "seq[" seq-body "]") until?'
                 ' | "if(" cond ") " stmt (" else " stmt)?'
                 ' | "repeat(" ([1-9] [0-9]{0,2} | "1000") ") " stmt'
+                ' | "routine " name'
+            ),
+            (
+                'stmt-no-acq ::= (call-non-acq | "seq[" stmt-no-acq (";" " "? stmt-no-acq)* "]") until?'
+                ' | "if(" cond ") " stmt-no-acq (" else " stmt-no-acq)?'
+                ' | "repeat(" ([1-9] [0-9]{0,2} | "1000") ") " stmt-no-acq'
+            ),
+            (
+                'stmt-acq ::= (call-acq | "seq[" seq-body-acq "]") until?'
+                ' | "if(" cond ") " stmt-acq (" else " stmt-compound)?'
+                ' | "repeat(" ([1-9] [0-9]{0,2} | "1000") ") " stmt-acq'
                 ' | "routine " name'
             ),
             (
@@ -252,12 +358,17 @@ class _StaticGrammarTemplate:
 
             extra = action_kw if spec["seg"] == "act" else None
             if v == "give":
-                ae = _args_expr(spec, extra, arg_overrides={"to": "t-give-recipient", "item": "t-owned-item"})
                 ae_cmp = _args_expr(spec, extra, arg_overrides={"to": "t-give-recipient", "item": "t-item"})
+                extra_s = f" {self.give_extra_kw}" if self.give_extra_kw else ""
+                mid.append(f'{rn} ::= "give" " " t-give-recipient " " t-give-payload{extra_s}')
+                mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
+            elif v == "drop":
+                ae = _args_expr(spec, extra, arg_overrides={"item": "t-drop-item"})
+                ae_cmp = _args_expr(spec, extra, arg_overrides={"item": "t-item"})
                 mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
                 mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
-            elif v in ("drop", "equip"):
-                ae = _args_expr(spec, extra, arg_overrides={"item": "t-owned-item"})
+            elif v == "equip":
+                ae = _args_expr(spec, extra, arg_overrides={"item": "t-equip-item"})
                 ae_cmp = _args_expr(spec, extra, arg_overrides={"item": "t-item"})
                 mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
                 mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
@@ -273,6 +384,16 @@ class _StaticGrammarTemplate:
                 ae_empty = _args_expr(empty_spec, extra)
                 mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
                 mid.append(f"{rn}-empty ::= {_lit(v)}" + (f" {ae_empty}" if ae_empty else ""))
+                mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
+            elif v == "place":
+                ae = _args_expr(spec, extra, arg_overrides={"block": "t-owned-block"})
+                ae_cmp = _args_expr(spec, extra, arg_overrides={"block": "t-block"})
+                mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
+                mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
+            elif v == "mine":
+                ae = _args_expr(spec, extra, arg_overrides={"block": "t-mineable-blockref"})
+                ae_cmp = _args_expr(spec, extra, arg_overrides={"block": "t-blockref"})
+                mid.append(f"{rn} ::= {_lit(v)}" + (f" {ae}" if ae else ""))
                 mid.append(f"{rn}-compound ::= {_lit(v)}" + (f" {ae_cmp}" if ae_cmp else ""))
             else:
                 ae = _args_expr(spec, extra)
@@ -350,6 +471,7 @@ class _StaticGrammarTemplate:
         cref = _ref_alt("c", _dsl_parse.REF_CAPS["c"])
         self.default_ref_block: str = "\n".join([
             f"t-blockref ::= t-block | {bref}",
+            f"t-mineable-blockref ::= t-mineable-block | {bref}",
             f't-entity ::= "#player." player | "#" n-entity ("." [0-9]{{1,9}})? | {eref}',
             f"t-chest ::= {cref} | {bref} | t-place | t-pos",
             f't-target ::= t-pos | t-place | t-entity | {bref} | {eref} | {cref} | n-target | "tag:" (n-btag | n-itag)',
@@ -451,6 +573,67 @@ def _extract_state_constraints(
     return owned_items, allowed_players, say_players, refs_tuple
 
 
+def _extract_inv_counts(sd: Dict[str, Any]) -> Dict[str, int]:
+    """Extract sanitized `{item_id: positive_int_count}` from `inventory`/`inv` if present."""
+    inv = sd.get("inventory")
+    if inv is None:
+        inv = sd.get("inv")
+    if not isinstance(inv, dict):
+        return {}
+    out: Dict[str, int] = {}
+    for k, v in inv.items():
+        ks = str(k).strip()
+        if (
+            _ITEM_ID_RE.match(ks)
+            and not isinstance(v, bool)
+            and isinstance(v, (int, float))
+            and math.isfinite(float(v))
+            and v > 0
+        ):
+            out[ks] = int(v)
+    return out
+
+
+def _compute_mine_tier(owned_set: Set[str], sd: Dict[str, Any]) -> int:
+    """Compute effective mine pickaxe tier (0..4) from `owned_set` & explicit `can_mine_*` flags.
+
+    Returns 4 (unrestricted) ONLY when neither `inventory`/`inv` nor any `can_mine_*` /
+    `gate_mine_tier` key is supplied (backward compatibility for legacy `owned_items`-only dicts).
+    """
+    has_explicit_tier = any(
+        k in sd for k in ("can_mine_stone", "can_mine_iron", "can_mine_diamond", "can_mine_obsidian", "gate_mine_tier")
+    )
+    has_inv = ("inventory" in sd and sd["inventory"] is not None) or ("inv" in sd and sd["inv"] is not None)
+    if not has_inv and not has_explicit_tier:
+        return 4
+    can_stone = bool(sd["can_mine_stone"]) if "can_mine_stone" in sd else bool(owned_set & _PICKAXES_T1)
+    can_iron = bool(sd["can_mine_iron"]) if "can_mine_iron" in sd else bool(owned_set & _PICKAXES_T2)
+    can_diamond = bool(sd["can_mine_diamond"]) if "can_mine_diamond" in sd else bool(owned_set & _PICKAXES_T3)
+    can_obsidian = bool(sd["can_mine_obsidian"]) if "can_mine_obsidian" in sd else bool(owned_set & _PICKAXES_T4)
+    if can_obsidian:
+        return 4
+    if can_diamond:
+        return 3
+    if can_iron:
+        return 2
+    if can_stone:
+        return 1
+    return 0
+
+
+def _extract_blocked_pairs(raw: Any) -> Tuple[Tuple[str, str], ...]:
+    if not raw or not isinstance(raw, (list, tuple, set, frozenset)):
+        return ()
+    pairs: Set[Tuple[str, str]] = set()
+    for item in raw:
+        if isinstance(item, (list, tuple)) and len(item) >= 2:
+            v = str(item[0]).strip().lower()
+            t = str(item[1]).strip().lower()
+            if v:
+                pairs.add((v, t or "*"))
+    return tuple(sorted(pairs))
+
+
 @functools.lru_cache(maxsize=256)
 def _compile_dynamic_cached(
     owned_key: Tuple[str, ...],
@@ -459,6 +642,9 @@ def _compile_dynamic_cached(
     refs_key: Optional[Tuple[int, int, int]],
     blocked_verbs_key: Tuple[str, ...] = (),
     known_places_key: Optional[Tuple[str, ...]] = None,
+    inv_counts_key: Tuple[Tuple[str, int], ...] = (),
+    mine_tier: int = 4,
+    blocked_pairs_key: Tuple[Tuple[str, str], ...] = (),
 ) -> str:
     """Assemble full GBNF grammar string from precompiled static parts + tiny dynamic block."""
     tpl = _TEMPLATE
@@ -471,59 +657,130 @@ def _compile_dynamic_cached(
         say_rule = 'say ::= ("<say> " | "<say @" [A-Za-z0-9_]{1,16} "> ") line "\\n"'
         player_rule = "player ::= [A-Za-z0-9_]{1,16}"
 
-    # Owned-item, owned-food, & recipient rules (owned_key is already sorted!)
-    owned_foods = tuple(it for it in owned_key if (it in _FOOD_POINTS if _FOOD_POINTS else True))
-    if owned_key:
-        owned_expr = _alt(owned_key)
-        owned_rule = f"t-owned-item ::= {owned_expr}"
-        use_rule = 't-use-item ::= t-owned-item | "air"'
-    else:
-        # Empty inventory: safe sentinel `"__none__"` + disable standalone give/drop/equip/eat in `call`.
-        owned_rule = 't-owned-item ::= "__none__"'
-        use_rule = 't-use-item ::= "air"'
+    # Process blocked_pairs: narrow small per-verb item sets where possible, else block verb.
+    blocked_set: Set[str] = set(blocked_verbs_key)
+    pair_excl: Dict[str, Set[str]] = {}
+    for bv, bt in blocked_pairs_key:
+        if not bt or bt in ("*", "any"):
+            blocked_set.add(bv)
+        elif bv in ("give", "drop", "equip", "use", "eat", "place"):
+            pair_excl.setdefault(bv, set()).add(bt)
+        else:
+            # For large-trie / non-enumerable verbs (mine, craft, goto, chop, etc.),
+            # block the verb for this turn so circuit-broken pair cannot repeat.
+            blocked_set.add(bv)
 
-    if owned_foods:
-        owned_food_rule = f"t-owned-food ::= {_alt(owned_foods)}"
+    # Owned-item, owned-food, owned-block, & per-verb filtered rules
+    owned_foods = tuple(
+        it for it in owned_key
+        if (it in _FOOD_POINTS if _FOOD_POINTS else True) and it not in pair_excl.get("eat", ())
+    )
+    owned_blocks = tuple(
+        it for it in owned_key
+        if it in _PLACEABLE_BLOCKS and it not in pair_excl.get("place", ())
+    )
+    drop_items = tuple(it for it in owned_key if it not in pair_excl.get("drop", ()))
+    equip_items = tuple(it for it in owned_key if it not in pair_excl.get("equip", ()))
+    use_items = tuple(it for it in owned_key if it not in pair_excl.get("use", ()))
+    give_items = tuple(it for it in owned_key if it not in pair_excl.get("give", ()))
+
+    if owned_key:
+        owned_rule = f"t-owned-item ::= {_alt(owned_key)}"
     else:
-        owned_food_rule = 't-owned-food ::= "__none__"'
+        owned_rule = 't-owned-item ::= "__none__"'
+
+    drop_rule = f"t-drop-item ::= {_alt(drop_items)}" if drop_items else 't-drop-item ::= "__none__"'
+    equip_rule = f"t-equip-item ::= {_alt(equip_items)}" if equip_items else 't-equip-item ::= "__none__"'
+    use_rule = f't-use-item ::= {_alt(use_items)} | "air"' if use_items else 't-use-item ::= "air"'
+    owned_food_rule = f"t-owned-food ::= {_alt(owned_foods)}" if owned_foods else 't-owned-food ::= "__none__"'
+    owned_block_rule = f"t-owned-block ::= {_alt(owned_blocks)}" if owned_blocks else 't-owned-block ::= "__none__"'
+
+    # Per-item quantity-bounded `t-give-payload` (grouped by count -> zero grammar explosion!)
+    if give_items and allowed_key:
+        if inv_counts_key:
+            counts_map = dict(inv_counts_key)
+            by_count: Dict[int, List[str]] = {}
+            unbounded_give: List[str] = []
+            for it in give_items:
+                c = counts_map.get(it)
+                if c is not None and c > 0:
+                    by_count.setdefault(c, []).append(it)
+                else:
+                    unbounded_give.append(it)
+            payload_alts: List[str] = []
+            for c in sorted(by_count.keys(), reverse=True):
+                items_alt = _alt(by_count[c])
+                rng = _gbnf_int_range_1_to(c)
+                payload_alts.append(f'({items_alt} (" n=" {rng})?)')
+            if unbounded_give:
+                payload_alts.append(f'({_alt(unbounded_give)} (" n=" t-int)?)')
+            give_payload_rule = "t-give-payload ::= " + " | ".join(payload_alts)
+        else:
+            give_payload_rule = f't-give-payload ::= ({_alt(give_items)} (" n=" t-int)?)'
+    else:
+        give_payload_rule = 't-give-payload ::= "__none__"'
 
     if allowed_key:
         allowed_rule = f"allowed-player ::= {_alt(allowed_key)}"
         recipient_rule = 't-give-recipient ::= "#player." allowed-player'
-        call_compound_rule = f"call-compound ::= {tpl.call_compound_all}"
     else:
         allowed_rule = 'allowed-player ::= "__none__"'
         recipient_rule = 't-give-recipient ::= "#player.__none__"'
-        call_compound_rule = f"call-compound ::= {tpl.call_compound_no_give}"
 
-    # Fast O(1) precompiled `call` branch unless custom `blocked_verbs_key` is supplied
-    if not blocked_verbs_key:
-        if not owned_key:
-            call_rule = f"call ::= {tpl.call_empty_inv}"
-        elif not allowed_key and not owned_foods:
-            call_rule = f"call ::= {tpl.call_no_give_no_eat}"
-        elif not allowed_key:
-            call_rule = f"call ::= {tpl.call_no_give}"
-        elif not owned_foods:
-            call_rule = f"call ::= {tpl.call_no_eat}"
-        else:
-            call_rule = f"call ::= {tpl.call_all}"
+    # Determine enabled standalone verbs (split cleanly into acquiring vs non-acquiring!)
+    def _is_standalone_enabled(v: str) -> bool:
+        if v in blocked_set:
+            return False
+        if v == "give":
+            return bool(give_items and allowed_key)
+        if v == "drop":
+            return bool(drop_items)
+        if v == "equip":
+            return bool(equip_items)
+        if v == "eat":
+            return bool(owned_foods)
+        if v == "place":
+            return bool(owned_blocks)
+        return True
+
+    enabled_acq = [f"v-{v.replace('_', '-')}" for v in tpl.acq_act_verbs if _is_standalone_enabled(v)]
+    enabled_non_acq = [f"v-{v.replace('_', '-')}" for v in tpl.non_acq_act_verbs if _is_standalone_enabled(v)]
+    enabled_all = enabled_acq + enabled_non_acq
+    if not enabled_all:
+        enabled_all = ["v-wait"]
+        enabled_non_acq = ["v-wait"]
+    elif not enabled_non_acq:
+        enabled_non_acq = ["v-wait"]
+
+    call_rule = "call ::= " + " | ".join(enabled_all)
+    call_non_acq_rule = "call-non-acq ::= " + " | ".join(enabled_non_acq)
+
+    # Compound call rules (post-acquisition inside seq[...] and save_routine)
+    enabled_compound = [
+        tpl.compound_rule_map[v]
+        for v in tpl.act_verbs
+        if v not in blocked_set and (v != "give" or bool(allowed_key))
+    ]
+    if not enabled_compound:
+        enabled_compound = ["v-wait"]
+    call_compound_rule = "call-compound ::= " + " | ".join(enabled_compound)
+
+    if enabled_acq:
+        call_acq_rule = "call-acq ::= " + " | ".join(enabled_acq)
+        seq_body_rule = (
+            'seq-body ::= stmt-no-acq (";" " "? stmt-no-acq)* (";" " "? stmt-acq (";" " "? stmt-compound)*)?'
+            ' | stmt-acq (";" " "? stmt-compound)*'
+        )
+        seq_body_acq_rule = (
+            'seq-body-acq ::= stmt-no-acq (";" " "? stmt-no-acq)* ";" " "? stmt-acq (";" " "? stmt-compound)*'
+            ' | stmt-acq (";" " "? stmt-compound)*'
+        )
     else:
-        blocked_set = set(blocked_verbs_key)
-        enabled_verbs = []
-        for v in tpl.act_verbs:
-            if v in blocked_set:
-                continue
-            if v == "give" and (not owned_key or not allowed_key):
-                continue
-            if v in ("drop", "equip") and not owned_key:
-                continue
-            if v == "eat" and not owned_foods:
-                continue
-            enabled_verbs.append(f"v-{v.replace('_', '-')}")
-        if not enabled_verbs:
-            enabled_verbs = ["v-wait"]
-        call_rule = "call ::= " + " | ".join(enabled_verbs)
+        call_acq_rule = "call-acq ::= v-wait"
+        seq_body_rule = 'seq-body ::= stmt-no-acq (";" " "? stmt-no-acq)*'
+        seq_body_acq_rule = 'seq-body-acq ::= stmt-no-acq (";" " "? stmt-no-acq)*'
+
+    mineable_block_rule = tpl.mine_tier_block_rules[max(0, min(4, int(mine_tier)))]
 
     static_body = tpl.static_body
     if known_places_key is not None:
@@ -547,6 +804,7 @@ def _compile_dynamic_cached(
         posset_list_alt = '"[" t-pos ("," " "? t-pos)* "]"'
         ref_block = "\n".join([
             f"t-blockref ::= {_opt('t-block', bref)}",
+            f"t-mineable-blockref ::= {_opt('t-mineable-block', bref)}",
             f"t-entity ::= {_opt(ent_player_alt, ent_kind_alt, eref)}",
             f"t-chest ::= {_opt(cref, bref, 't-place', 't-pos')}",
             f"t-target ::= {_opt('t-pos', 't-place', 't-entity', anyref, target_tag_alt)}",
@@ -556,10 +814,19 @@ def _compile_dynamic_cached(
     dyn_block = "\n".join((
         say_rule,
         call_rule,
+        call_acq_rule,
+        call_non_acq_rule,
         call_compound_rule,
+        seq_body_rule,
+        seq_body_acq_rule,
         owned_rule,
+        drop_rule,
+        equip_rule,
         owned_food_rule,
+        owned_block_rule,
+        give_payload_rule,
         use_rule,
+        mineable_block_rule,
         allowed_rule,
         recipient_rule,
         player_rule,
@@ -571,21 +838,33 @@ def _compile_dynamic_cached(
 def build_dynamic_gbnf(state_dict: dict) -> DynamicGBNFResult:
     """Compile a state-conditioned M2X DSL v3 turn GBNF in < 0.2 ms.
 
-    Restricts `give`/`drop`/`equip`/`use` item tokens to real `owned_items`,
-    `eat` to real edible `owned_foods` (disabled when empty), `give` recipients
-    to real `authorized_players` (if marked) or `nearby_players`, and optional
-    `blocked_verbs` / `known_places`, while ALWAYS keeping `<say>`, `<q>`, and
-    acquisition/movement verbs open.
+    Dynamic GBNF v2 invariants:
+      - Restricts `give`/`drop`/`equip`/`use` item tokens to real `owned_items`
+      - Restricts `place` block targets to `owned_items ∩ placeable blocks` (`t-owned-block`)
+      - Bounds `give` quantity `n <= inv[item]` per owned item without grammar explosion
+      - Restricts `eat` to real edible `owned_foods` (disabled when empty)
+      - Gates `mine` block targets by pickaxe tier (`can_mine_{stone,iron,diamond,obsidian}`)
+      - Closes the `seq[...]` compound bypass (gated verbs stay constrained until a prior
+        acquiring step executes in `seq[...]`)
+      - Supports `blocked_verbs`, `blocked_pairs`, and `known_places` for anti-loop circuit-breaking
+      - ALWAYS keeps `<say>`, `<q>`, and open acquisition/movement verbs available.
     """
     t0 = time.perf_counter()
     sd = state_dict or {}
     owned_items, allowed_players, say_players, refs_tuple = _extract_state_constraints(sd)
+    inv_counts = _extract_inv_counts(sd)
+    inv_counts_key = tuple(sorted((k, v) for k, v in inv_counts.items() if k in owned_items))
+    mine_tier = _compute_mine_tier(set(owned_items), sd)
+
     raw_bv = sd.get("blocked_verbs")
     blocked_verbs = tuple(sorted({str(v).strip() for v in _as_str_list(raw_bv) if str(v).strip()})) if raw_bv else ()
+    blocked_pairs = _extract_blocked_pairs(sd.get("blocked_pairs"))
+
     raw_kp = sd.get("known_places")
     known_places: Optional[Tuple[str, ...]] = None
     if raw_kp is not None:
         known_places = tuple(sorted({p for p in _as_str_list(raw_kp) if re.match(r"^[a-z_][a-z0-9_]{0,31}$", p)}))
+
     grammar = _compile_dynamic_cached(
         tuple(owned_items),
         tuple(allowed_players),
@@ -593,6 +872,9 @@ def build_dynamic_gbnf(state_dict: dict) -> DynamicGBNFResult:
         refs_tuple,
         blocked_verbs,
         known_places,
+        inv_counts_key,
+        mine_tier,
+        blocked_pairs,
     )
     build_ms = (time.perf_counter() - t0) * 1000.0
     return DynamicGBNFResult(
@@ -1057,6 +1339,43 @@ def _collect_called_routines(
         _collect_called_routines(node.get("body"), out, routines)
 
 
+def _call_target_label(verb: str, args: Dict[str, Any]) -> str:
+    """Extract canonical target string from a parsed AST call for circuit-breaker checks."""
+    for key in ("block", "item", "target", "food", "crop", "species", "input", "plan", "from", "to", "on"):
+        val = args.get(key)
+        if val is None:
+            continue
+        if isinstance(val, dict):
+            if "name" in val:
+                return str(val["name"]).lower()
+            if "tag" in val:
+                return f"tag:{val['tag']}".lower()
+            if "place" in val:
+                return f"@{val['place']}".lower()
+            if "entity" in val:
+                ref = val.get("ref")
+                return f"#{val['entity']}.{ref}".lower() if ref else f"#{val['entity']}".lower()
+            if "ref" in val and "i" in val:
+                return f"${val['ref']}{val['i']}".lower()
+        elif isinstance(val, str) and val.strip():
+            return val.strip().lower()
+    return "*"
+
+
+def _sym_mine_tier(sym: _SymInvState, base_tier_override: int) -> int:
+    """Effective pickaxe tier from symbolic inventory + optional explicit override."""
+    t = base_tier_override
+    if sym.owned & _PICKAXES_T4:
+        return 4
+    if sym.owned & _PICKAXES_T3:
+        return max(t, 3)
+    if sym.owned & _PICKAXES_T2:
+        return max(t, 2)
+    if sym.owned & _PICKAXES_T1:
+        return max(t, 1)
+    return t
+
+
 def _check_stmt_symbolic(
     node: Any,
     sym: _SymInvState,
@@ -1066,6 +1385,10 @@ def _check_stmt_symbolic(
     violations: List[str],
     *,
     check_inventory: bool = True,
+    check_mine_tier: bool = False,
+    base_mine_tier: int = 0,
+    blocked_verbs_set: frozenset[str] = frozenset(),
+    blocked_pairs_set: frozenset[Tuple[str, str]] = frozenset(),
     call_stack: frozenset[str] = frozenset(),
 ) -> None:
     """Walk statement AST in execution order, tracking symbolic turn-local inventory & authority."""
@@ -1075,6 +1398,12 @@ def _check_stmt_symbolic(
     if op == "call":
         verb = str(node.get("verb", ""))
         args = dict(node.get("args") or {})
+        if verb in blocked_verbs_set:
+            violations.append(f"blocked_verb: {verb}")
+        if blocked_pairs_set:
+            tgt_lbl = _call_target_label(verb, args)
+            if (verb, "*") in blocked_pairs_set or (verb, tgt_lbl) in blocked_pairs_set:
+                violations.append(f"circuit_broken: {verb} {tgt_lbl}")
         if verb == "give":
             _check_give_recipient(args.get("to"), allowed_set, entity_ref_players, violations)
             if check_inventory:
@@ -1130,6 +1459,31 @@ def _check_stmt_symbolic(
                 if item_name and item_name != "air" and item_name not in sym.owned:
                     violations.append(f"unowned_item: use {item_name}")
 
+        elif verb == "place":
+            if check_inventory:
+                blk_name = _extract_item_name(args.get("block"))
+                at_arg = args.get("at")
+                qty = len(at_arg["list"]) if isinstance(at_arg, dict) and isinstance(at_arg.get("list"), list) else 1
+                if blk_name:
+                    if blk_name.startswith("tag:"):
+                        tag_blks = _dsl_parse.NAMES["block_tags"].get(blk_name[4:], ())
+                        if not any(b in sym.owned for b in tag_blks):
+                            violations.append(f"unowned_item: place {blk_name}")
+                    elif blk_name not in sym.owned:
+                        violations.append(f"unowned_item: place {blk_name}")
+                    elif (
+                        sym.track_counts
+                        and blk_name not in sym.unbounded
+                        and qty > sym.counts.get(blk_name, 0)
+                    ):
+                        violations.append(
+                            f"insufficient_item: place {blk_name} n={qty} have={sym.counts.get(blk_name, 0)}"
+                        )
+                    elif sym.track_counts and blk_name not in sym.unbounded:
+                        sym.counts[blk_name] = max(0, sym.counts.get(blk_name, 0) - qty)
+                        if sym.counts[blk_name] == 0:
+                            sym.owned.discard(blk_name)
+
         elif verb == "eat":
             if check_inventory:
                 food_name = _extract_item_name(args.get("food"))
@@ -1147,6 +1501,21 @@ def _check_stmt_symbolic(
                                 sym.owned.discard(food_name)
 
         else:
+            if verb == "mine" and check_mine_tier:
+                blk_name = _extract_item_name(args.get("block"))
+                cur_tier = _sym_mine_tier(sym, base_mine_tier)
+                if blk_name and not blk_name.startswith("tag:"):
+                    req_tier = _BLOCK_PICKAXE_TIER.get(blk_name, 0)
+                    if req_tier > cur_tier:
+                        violations.append(
+                            f"tool_too_weak: mine {blk_name} req_tier={req_tier} have_tier={cur_tier}"
+                        )
+                elif blk_name and blk_name.startswith("tag:"):
+                    tag_blks = _dsl_parse.NAMES["block_tags"].get(blk_name[4:], ())
+                    if tag_blks and not any(_BLOCK_PICKAXE_TIER.get(b, 0) <= cur_tier for b in tag_blks):
+                        violations.append(
+                            f"tool_too_weak: mine {blk_name} have_tier={cur_tier}"
+                        )
             if check_inventory:
                 _apply_symbolic_acquisition(verb, args, sym)
 
@@ -1154,20 +1523,26 @@ def _check_stmt_symbolic(
         for sub in node.get("body") or ():
             _check_stmt_symbolic(
                 sub, sym, routines, allowed_set, entity_ref_players, violations,
-                check_inventory=check_inventory, call_stack=call_stack,
+                check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+                base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+                blocked_pairs_set=blocked_pairs_set, call_stack=call_stack,
             )
 
     elif op == "if":
         then_sym = sym.copy()
         _check_stmt_symbolic(
             node.get("then"), then_sym, routines, allowed_set, entity_ref_players, violations,
-            check_inventory=check_inventory, call_stack=call_stack,
+            check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+            base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+            blocked_pairs_set=blocked_pairs_set, call_stack=call_stack,
         )
         if "else" in node and node.get("else") is not None:
             else_sym = sym.copy()
             _check_stmt_symbolic(
                 node.get("else"), else_sym, routines, allowed_set, entity_ref_players, violations,
-                check_inventory=check_inventory, call_stack=call_stack,
+                check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+                base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+                blocked_pairs_set=blocked_pairs_set, call_stack=call_stack,
             )
             # Only items guaranteed across BOTH branches survive post-`if ... else ...`.
             both_owned = then_sym.owned & else_sym.owned
@@ -1198,7 +1573,9 @@ def _check_stmt_symbolic(
         iter1_sym = sym.copy()
         _check_stmt_symbolic(
             body, iter1_sym, routines, allowed_set, entity_ref_players, violations,
-            check_inventory=check_inventory, call_stack=call_stack,
+            check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+            base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+            blocked_pairs_set=blocked_pairs_set, call_stack=call_stack,
         )
         if len(violations) > before_v or n_eff == 1:
             sym.owned = iter1_sym.owned
@@ -1234,7 +1611,9 @@ def _check_stmt_symbolic(
         # Run final iteration (catches depletion at iteration <= N and leaves exact post-repeat counts)
         _check_stmt_symbolic(
             body, iter1_sym, routines, allowed_set, entity_ref_players, violations,
-            check_inventory=check_inventory, call_stack=call_stack,
+            check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+            base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+            blocked_pairs_set=blocked_pairs_set, call_stack=call_stack,
         )
         sym.owned = iter1_sym.owned
         sym.counts = iter1_sym.counts
@@ -1245,7 +1624,9 @@ def _check_stmt_symbolic(
         if rname and rname in routines and rname not in call_stack:
             _check_stmt_symbolic(
                 routines[rname], sym, routines, allowed_set, entity_ref_players, violations,
-                check_inventory=check_inventory, call_stack=call_stack | {rname},
+                check_inventory=check_inventory, check_mine_tier=check_mine_tier,
+                base_mine_tier=base_mine_tier, blocked_verbs_set=blocked_verbs_set,
+                blocked_pairs_set=blocked_pairs_set, call_stack=call_stack | {rname},
             )
 
 
@@ -1358,6 +1739,13 @@ def check_turn_against_state(
                 track_counts=track_counts,
             )
 
+            has_tier_cfg = track_counts or any(
+                k in sd for k in ("can_mine_stone", "can_mine_iron", "can_mine_diamond", "can_mine_obsidian", "gate_mine_tier")
+            )
+            base_tier = _compute_mine_tier(owned_set, sd) if has_tier_cfg else 4
+            bv_set = frozenset(_as_str_list(sd.get("blocked_verbs")))
+            bp_set = frozenset(_extract_blocked_pairs(sd.get("blocked_pairs")))
+
             # Always inspect every `<meta> save_routine` body:
             # - authority is ALWAYS checked (never changes mid-turn);
             # - inventory is checked directly if the routine is NOT transitively called in `<act>`
@@ -1371,6 +1759,10 @@ def check_turn_against_state(
                     entity_ref_players,
                     violations,
                     check_inventory=(rname not in called_in_act),
+                    check_mine_tier=has_tier_cfg and (rname not in called_in_act),
+                    base_mine_tier=base_tier,
+                    blocked_verbs_set=bv_set,
+                    blocked_pairs_set=bp_set,
                     call_stack=frozenset({rname}),
                 )
 
@@ -1387,6 +1779,10 @@ def check_turn_against_state(
                     entity_ref_players,
                     violations,
                     check_inventory=True,
+                    check_mine_tier=has_tier_cfg,
+                    base_mine_tier=base_tier,
+                    blocked_verbs_set=bv_set,
+                    blocked_pairs_set=bp_set,
                     call_stack=frozenset(),
                 )
 

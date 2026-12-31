@@ -11,7 +11,7 @@ const VERBS = catalog.verbs, PRIMS = catalog.prims, FLAGS = catalog.flags, METRI
 const ARG_METRICS = catalog.arg_metrics, CMPS = catalog.cmps, DIRS = catalog.dirs, SPOTS = catalog.spots;
 const REF_CAPS = catalog.ref_caps, ACTION_KW = catalog.action_kw;
 const SETS = {
-  item: new Set(names.items), block: new Set(names.blocks), mob: new Set(names.mobs),
+  item: new Set(names.items), block: new Set(names.blocks), mob: new Set([...names.mobs, 'end_crystal']),
   entity: new Set(names.entities), biome: new Set(names.biomes),
   item_tag: new Set(Object.keys(names.item_tags)), block_tag: new Set(Object.keys(names.block_tags)),
 };

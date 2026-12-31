@@ -32,7 +32,7 @@ REF_CAPS = CATALOG["ref_caps"]
 ACTION_KW = CATALOG["action_kw"]
 
 SETS = {
-    "item": set(NAMES["items"]), "block": set(NAMES["blocks"]), "mob": set(NAMES["mobs"]),
+    "item": set(NAMES["items"]), "block": set(NAMES["blocks"]), "mob": set(NAMES["mobs"]) | {"end_crystal"},
     "entity": set(NAMES["entities"]), "biome": set(NAMES["biomes"]),
     "item_tag": set(NAMES["item_tags"]), "block_tag": set(NAMES["block_tags"]),
 }
