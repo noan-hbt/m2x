@@ -190,7 +190,9 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 pushd "${ROOT}/sim" >/dev/null
 cargo test --release
-maturin develop --release --features python
+rm -rf /tmp/m2x_wheels
+maturin build --release --features python -i "${PY}" --out /tmp/m2x_wheels
+"${PY}" -m pip install --force-reinstall --no-deps /tmp/m2x_wheels/m2x_sim*.whl
 popd >/dev/null
 
 log "Running dsl/parse.py & dsl/parse.js golden + parity checks..."
