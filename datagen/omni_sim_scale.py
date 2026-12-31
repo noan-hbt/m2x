@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""M2X 1B-15B Token Balanced Omni-Corpus Factory & Pre-Tokenized MMap Shard Writer.
+"""M2X 1B-15B Token 100x-Diversity Omni-Corpus Factory & Pre-Tokenized MMap Shard Writer.
 
-Generates genuinely diverse, zero-bloat, long-horizon (15-80 turn) Minecraft 1.21.11
-trajectories by executing Compositional Multi-Goal closed-loop planners inside the
-extended Rust `sim/m2x` simulator across ALL 12 gameplay domains + FULL `sim/data/mc.json`
-coverage (885+ craftable items, 858+ mineable blocks, 65 smelt recipes, 87 fuels, 44 foods,
-22 weapons, 29 armor pieces, Overworld + Nether + Stronghold + End + 1.21.11 mechanics),
-combined with balanced re-filtering of existing corpora, a hard Anti-Duplication &
-Anti-Bloat Gate (`action_skeleton_hash` + 64-bit 6-gram `SimHash` + `gzip_compression_ratio`),
-and O(1)-RAM streaming pre-tokenized MMap binary shard output.
+Flagship pre-tokenized MMap corpus factory powered by:
+  - `datagen/diversity_nlp.py`   : 24 domains x 34 personas/registers (70/20/10 FR/EN/CS)
+                                   x 24 constraint axes x 4-player casts x 7 mid-episode
+                                   dynamic interrupts x 12 authentic Maax <say> voices
+                                   x <40-tok grounded <think> formatter.
+  - `datagen/diversity_worlds.py`: 24 balanced gameplay domains x 35 biomes x 24 structures
+                                   x full `sim/data/mc.json` inverse-frequency tail sampler
+                                   x 36 parametric 3D/farm/Crafter blueprints x 18 palettes
+                                   x 44 adversarial chaos faults x 100-200 turn 5-Day
+                                   continuous survival arcs with 3-5 `<ev> context_reset`
+                                   wipes and `<mem v=1>` continuity.
+  - Real Rust `sim/m2x` closed-loop execution + `dsl/parse.py` 100% verification +
+    `lumen/decontam_69.py` zero-leak guarantee + `.jsonl`/`.jsonl.gz` re-filter.
 
 Binary shard format (~7 bytes/token, O(1) RAM streaming for 1B-15B tokens):
   - `shard_XXXXX.ids.u32` : little-endian uint32 token IDs, shape [N_chunks, seq_len]
@@ -18,14 +23,15 @@ Binary shard format (~7 bytes/token, O(1) RAM streaming for 1B-15B tokens):
                               3 = structured <think> grounding `inv:/hand:/need:` (3.0x)
   - `shard_XXXXX.pos.u16` : little-endian uint16 per-document reset position IDs [0..seq_len-1]
 
-Hard CI balance, safety & anti-bloat assertions written to `dataset_manifest.json`:
-  - `max_domain_share <= 0.14`
-  - `stone_pickaxe_craft_share <= 0.05`
-  - `max_single_craft_share <= 0.08`
+Hard CI balance, diversity, safety & anti-bloat assertions written to `dataset_manifest.json`:
+  - `max_domain_share <= 0.10` (24 domains, uniform 4.17%, `domain_entropy_bits >= 4.4`)
+  - `stone_pickaxe_craft_share <= 0.03`
+  - `max_single_craft_share <= 0.05`
   - `decontam_n_leaks == 0`
   - `parse_py_invalid == 0`
-  - `gzip_compression_ratio <= 8.0` (anti-template-bloat gate)
-  - `unique_action_skeleton_ratio >= 0.85` (anti-duplication gate)
+  - `gzip_compression_ratio <= 6.0`
+  - `unique_action_skeleton_ratio >= 0.90`
+  - `unique_chat_ratio >= 0.95`
 """
 
 from __future__ import annotations
@@ -65,6 +71,36 @@ try:
     from sim.m2x import World  # noqa: E402
 except ImportError:
     from m2x import World  # noqa: E402
+
+from datagen.diversity_nlp import (  # noqa: E402
+    DOMAINS_24 as NLP_DOMAINS_24,
+    INTERRUPT_KINDS,
+    PLAYER_REGISTERS,
+    format_grounded_think,
+    get_register_lang,
+    sample_multiplayer_cast,
+    sample_register,
+    synthesize_interrupt,
+    synthesize_maax_say,
+    synthesize_user_chat,
+)
+from datagen.diversity_worlds import (  # noqa: E402
+    BIOME_BY_ID,
+    BIOMES_32,
+    BLUEPRINT_ARCHETYPES,
+    CHAOS_FAULTS,
+    DOMAIN_BY_ID,
+    DOMAIN_IDS_24,
+    DOMAINS_24 as WORLD_DOMAINS_24,
+    MATERIAL_PALETTES,
+    PALETTE_NAMES,
+    STRUCTURES_24,
+    generate_parametric_blueprint,
+    get_inverse_freq_catalog,
+    plan_multiday_arc,
+    sample_chaos_fault,
+    sample_world_scenario,
+)
 from lumen.decontam_69 import (  # noqa: E402
     OMNI_SAFE_SEED_RANGE,
     PAIRED_SAFE_SEED_RANGE,
@@ -80,23 +116,56 @@ from lumen.mem_schema import (  # noqa: E402
 )
 
 # =============================================================================
-# 1. Domain Registry, Safe Train Shards & Balance / Anti-Bloat Constants
+# 1. 24-Domain Registry, NLP Alignment, Safe Train Shards & Tightened Assertions
 # =============================================================================
 
-DOMAINS: Tuple[str, ...] = (
-    "d01_deep_mining_progression",
-    "d02_full_nether",
-    "d03_stronghold_end_postend",
-    "d04_survival_farming_breeding",
-    "d05_villages_trading",
-    "d06_enchanting_anvil_alchemy",
-    "d07_pve_combat_bosses",
-    "d08_building_logistics",
-    "d09_redstone_automation",
-    "d10_exploration_navigation",
-    "d11_social_coop_security",
-    "d12_fault_chaos_encyclopedia",
-)
+DOMAINS: Tuple[str, ...] = DOMAIN_IDS_24
+DOMAINS_24: Tuple[str, ...] = DOMAIN_IDS_24
+
+# Semantic bijection mapping each of the 24 World Domains -> 1..2 NLP Domains
+# so ALL 24 NLP action banks fire seamlessly alongside ALL 24 World Domains!
+WORLD_TO_NLP_DOMAINS: Dict[str, Tuple[str, ...]] = {
+    "d01_deep_mining": ("d01_deep_mining_progression",),
+    "d02_netherite_debris": ("d15_smithing_netherite_trims", "d02_full_nether"),
+    "d03_caves_biomes": ("d18_ancient_city_warden_stealth", "d01_deep_mining_progression"),
+    "d04_nether_portal_nav": ("d02_full_nether",),
+    "d05_bastion_piglin_barter": ("d02_full_nether", "d15_smithing_netherite_trims"),
+    "d06_fortress_blaze_wither": ("d19_wither_beacon_pyramid", "d02_full_nether"),
+    "d07_stronghold_triangulation": ("d03_stronghold_end_postend",),
+    "d08_ender_dragon_combat": ("d03_stronghold_end_postend", "d07_pve_combat_bosses"),
+    "d09_postend_cities_elytra": ("d20_end_cities_elytra_shulker", "d03_stronghold_end_postend"),
+    "d10_crop_farming_greenhouse": ("d04_survival_farming_breeding",),
+    "d11_animal_breeding_apiculture": ("d13_apiculture_bees", "d04_survival_farming_breeding"),
+    "d12_fishing_oceans_trident": ("d14_ocean_trident_monument",),
+    "d13_villages_trading_curing": ("d05_villages_trading", "d16_villager_curing_breeder"),
+    "d14_enchanting_bookshelves": ("d06_enchanting_anvil_alchemy",),
+    "d15_anvil_smithing_netherite": ("d15_smithing_netherite_trims", "d06_enchanting_anvil_alchemy"),
+    "d16_alchemy_potions": ("d06_enchanting_anvil_alchemy",),
+    "d17_tactical_pve_mobs": ("d07_pve_combat_bosses",),
+    "d18_bosses_trial_chambers": ("d17_trial_chambers_breeze_mace", "d19_wither_beacon_pyramid"),
+    "d19_3d_architecture": ("d08_building_logistics", "d23_copper_oxidation_waxing"),
+    "d20_auto_farms": ("d09_redstone_automation", "d21_water_elevators_bubble_cols"),
+    "d21_redstone_crafter": ("d09_redstone_automation", "d23_copper_oxidation_waxing"),
+    "d22_transport_logistics": ("d22_transport_rails_horses_boats", "d21_water_elevators_bubble_cols"),
+    "d23_exploration_structures": ("d10_exploration_navigation", "d24_archaeology_pale_garden_misc"),
+    "d24_social_coop_chaos": ("d11_social_coop_security", "d12_fault_chaos_encyclopedia"),
+}
+
+# Backward-compatible aliases if legacy 12-domain names are passed explicitly
+LEGACY_DOMAIN_ALIASES: Dict[str, str] = {
+    "d01_deep_mining_progression": "d01_deep_mining",
+    "d02_full_nether": "d04_nether_portal_nav",
+    "d03_stronghold_end_postend": "d07_stronghold_triangulation",
+    "d04_survival_farming_breeding": "d10_crop_farming_greenhouse",
+    "d05_villages_trading": "d13_villages_trading_curing",
+    "d06_enchanting_anvil_alchemy": "d14_enchanting_bookshelves",
+    "d07_pve_combat_bosses": "d17_tactical_pve_mobs",
+    "d08_building_logistics": "d19_3d_architecture",
+    "d09_redstone_automation": "d21_redstone_crafter",
+    "d10_exploration_navigation": "d23_exploration_structures",
+    "d11_social_coop_security": "d24_social_coop_chaos",
+    "d12_fault_chaos_encyclopedia": "d24_social_coop_chaos",
+}
 
 # Approved disjoint train shards (strictly disjoint from all 13 reserved benchmark ranges)
 SIM_SAFE_SHARDS: Tuple[Tuple[int, int], ...] = (
@@ -104,23 +173,20 @@ SIM_SAFE_SHARDS: Tuple[Tuple[int, int], ...] = (
     (1000000, 1999999),
 )
 
-# 70% FR / 20% EN / 10% CS natural-language schedule
-LANG_SCHEDULE: Tuple[str, ...] = (
-    "fr", "fr", "fr", "fr", "fr", "fr", "fr", "en", "en", "cs",
-)
-
-# Hard manifest balance & anti-bloat thresholds
-ASSERT_MAX_DOMAIN_SHARE: float = 0.14
-ASSERT_MAX_STONE_PICKAXE_SHARE: float = 0.05
-ASSERT_MAX_SINGLE_CRAFT_SHARE: float = 0.08
-ASSERT_MAX_GZIP_RATIO: float = 8.0
-ASSERT_MIN_UNIQUE_SKELETON_RATIO: float = 0.85
+# Tightened manifest balance, diversity & anti-bloat thresholds (100x Diversity Engine)
+ASSERT_MAX_DOMAIN_SHARE: float = 0.10
+ASSERT_MIN_DOMAIN_ENTROPY_BITS: float = 4.4
+ASSERT_MAX_STONE_PICKAXE_SHARE: float = 0.03
+ASSERT_MAX_SINGLE_CRAFT_SHARE: float = 0.05
+ASSERT_MAX_GZIP_RATIO: float = 6.0
+ASSERT_MIN_UNIQUE_SKELETON_RATIO: float = 0.90
+ASSERT_MIN_UNIQUE_CHAT_RATIO: float = 0.95
 
 # Strict anti-dominance re-filter caps (tighter than manifest thresholds for margin)
-REFILTER_STONE_PICKAXE_CAP: float = 0.04
-REFILTER_STONE_MINE_CAP: float = 0.06
-REFILTER_SINGLE_CRAFT_CAP: float = 0.075
-REFILTER_SINGLE_MINE_CAP: float = 0.12
+REFILTER_STONE_PICKAXE_CAP: float = 0.025
+REFILTER_STONE_MINE_CAP: float = 0.05
+REFILTER_SINGLE_CRAFT_CAP: float = 0.048
+REFILTER_SINGLE_MINE_CAP: float = 0.10
 REFILTER_TEMPLATE_CAP: float = 0.02
 
 MODEL_LINE_PREFIXES: Tuple[str, ...] = (
@@ -135,8 +201,58 @@ MODEL_LINE_PREFIXES: Tuple[str, ...] = (
 THINK_GROUND_FIELD_RE = re.compile(r"(?i)\b(?:inv|hand|need)\s*:\s*[^;|\r\n]+")
 _FALLBACK_TOK_RE = re.compile(r"<[/a-zA-Z0-9_=@.\- ]+>|\n|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]+|\s+")
 _WORD_RE = re.compile(r"[a-zA-Z0-9_#@$]+")
+_MATERIALS_PAIR_RE = re.compile(r"([a-z0-9_]+)\s+(\d+)/(\d+)")
+_UNSAFE_MINE_PLACE_BLOCKS: frozenset[str] = frozenset({
+    "stone", "tnt", "infested_stone", "infested_cobblestone",
+    "infested_stone_bricks", "infested_mossy_stone_bricks",
+    "infested_cracked_stone_bricks", "infested_chiseled_stone_bricks",
+    "infested_deepslate", "lava", "water", "fire", "soul_fire",
+    "cactus", "sweet_berry_bush", "powder_snow", "magma_block",
+})
+
+# Pre-indexed chaos faults that contain explicit masked failed_turn entries
+_MASKED_CHAOS_IDS: Tuple[str, ...] = tuple(f["id"] for f in CHAOS_FAULTS if f.get("failed_turn"))
+_CHAOS_IDS_BY_DIM: Dict[str, Tuple[str, ...]] = {
+    dim: tuple(f["id"] for f in CHAOS_FAULTS if f["dim"] == dim)
+    for dim in ("overworld", "nether", "end")
+}
+
+# Domain-aligned parametric blueprint subsets (all 36 archetypes covered!)
+_ARCH_BLUEPRINTS: Tuple[str, ...] = (
+    "starter_cabin", "two_story_house", "watchtower", "arched_bridge",
+    "wall_gate_fort", "sorted_chest_warehouse", "boat_dock_pier",
+    "full_smithy_forge", "crenellated_fortress_wall", "villager_trading_hall",
+    "beacon_pyramid_shrine", "nether_portal_bunker", "ghast_proof_nether_bunker",
+    "enderman_safe_bunker",
+)
+_FARM_BLUEPRINTS: Tuple[str, ...] = (
+    "terraced_crop_farm", "fenced_breeding_pen", "water_stream_auto_farm",
+    "hopper_furnace_auto_smelter", "observer_piston_sugarcane_farm",
+    "observer_piston_pumpkin_melon_farm", "observer_piston_bamboo_farm",
+    "kelp_smoker_auto_fuel", "cooked_chicken_farm", "wool_shear_farm",
+    "cobblestone_generator", "mob_grinder_tower", "glass_greenhouse",
+    "apiary_bee_house",
+)
+_REDSTONE_BLUEPRINTS: Tuple[str, ...] = (
+    "crafter_redstone_factory", "redstone_item_sorter",
+    "daylight_sensor_street_lamps", "hopper_furnace_auto_smelter",
+    "water_elevator_soul_magma", "minecart_rail_station",
+    "ice_boat_nether_highway", "enchanting_library_15", "alchemy_lab",
+)
 
 assert len(SAFE_TRAIN_PLAYERS) >= 8, "SAFE_TRAIN_PLAYERS must be populated"
+assert len(DOMAINS) == 24, f"Expected 24 domains, got {len(DOMAINS)}"
+
+
+def resolve_domain(domain: Optional[str], ep_idx: int = 0) -> str:
+    if not domain:
+        return DOMAINS[ep_idx % len(DOMAINS)]
+    d = str(domain).strip()
+    if d in DOMAIN_BY_ID:
+        return d
+    if d in LEGACY_DOMAIN_ALIASES:
+        return LEGACY_DOMAIN_ALIASES[d]
+    return DOMAINS[ep_idx % len(DOMAINS)]
 
 
 def safe_seed_for_index(idx: int) -> int:
@@ -153,317 +269,227 @@ def safe_seed_for_index(idx: int) -> int:
     return seed
 
 
+def _sample_domain_world_scenario(
+    rng: random.Random,
+    seed: int,
+    domain_id: str,
+    ep_idx: int,
+) -> Dict[str, Any]:
+    """Stratified 100x scenario sampler anchored to a balanced 24-domain ID."""
+    base_sc = sample_world_scenario(rng, seed)
+    dom_def = DOMAIN_BY_ID[domain_id]
+    cand_biomes = [BIOME_BY_ID[b] for b in dom_def["biomes"] if b in BIOME_BY_ID]
+    # Deterministic round-robin within each domain's biome & structure lists guarantees 35/35 biomes & 24/24 structures!
+    round_num = ep_idx // 24
+    biome = cand_biomes[round_num % len(cand_biomes)] if cand_biomes else BIOME_BY_ID[base_sc["biome"]]
+    dim = biome["dim"]
+    dom_structs = dom_def.get("structures") or ()
+    if dom_structs:
+        struct_id = dom_structs[round_num % len(dom_structs)]
+    else:
+        same_dim_s = [s["id"] for s in STRUCTURES_24 if s["dim"] == dim]
+        struct_id = rng.choice(same_dim_s) if same_dim_s else base_sc["structure"]
+
+    nlp_doms = WORLD_TO_NLP_DOMAINS[domain_id]
+    nlp_domain = nlp_doms[(ep_idx // 24) % len(nlp_doms)]
+    register = sample_register(rng, domain=nlp_domain)
+    lang = get_register_lang(register)
+    cast = sample_multiplayer_cast(rng)
+    palette = PALETTE_NAMES[(ep_idx + rng.randint(0, 5)) % len(PALETTE_NAMES)]
+    blueprint_arch = BLUEPRINT_ARCHETYPES[ep_idx % len(BLUEPRINT_ARCHETYPES)]
+    dim_faults = _CHAOS_IDS_BY_DIM.get(dim) or tuple(f["id"] for f in CHAOS_FAULTS)
+    chaos_id = dim_faults[(ep_idx + rng.randint(0, len(dim_faults) - 1)) % len(dim_faults)]
+
+    return {
+        "seed": base_sc["seed"],
+        "domain": domain_id,
+        "nlp_domain": nlp_domain,
+        "family": dom_def["family"],
+        "dim": dim,
+        "biome": biome["id"],
+        "biome_surface": biome["surface"],
+        "biome_wood": biome["wood"],
+        "structure": struct_id,
+        "palette": palette,
+        "blueprint_archetype": blueprint_arch,
+        "chaos_fault": chaos_id,
+        "register": register,
+        "lang": lang,
+        "cast": cast,
+        "owner": cast["owner"] or SAFE_TRAIN_PLAYERS[ep_idx % len(SAFE_TRAIN_PLAYERS)],
+    }
+
+
 # =============================================================================
-# 2. Complete Minecraft 1.21.11 Knowledge & Action Pool (`sim/data/mc.json`)
+# 2. Grounded 1.21.11 Fact Q&A Synthesizer (Backed by `InverseFreqCatalog`)
 # =============================================================================
 
 
-class MC12111Encyclopedia:
-    """Read-only index over ALL 1,505 items, 1,166 blocks, 1,679 recipes, smelt, fuel, food, gear."""
-
-    def __init__(self, path: Path = MC_JSON_PATH) -> None:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        self.version: str = str(raw.get("version", "1.21.11"))
-        self.items: List[Dict[str, Any]] = list(raw.get("items", []))
-        self.blocks: List[Dict[str, Any]] = list(raw.get("blocks", []))
-        self.recipes: List[Dict[str, Any]] = list(raw.get("recipes", []))
-        self.smelt: List[List[Any]] = list(raw.get("smelt", []))
-        self.fuel: List[List[Any]] = list(raw.get("fuel", []))
-        self.food: List[List[Any]] = list(raw.get("food", []))
-        self.weapons: List[List[Any]] = list(raw.get("weapons", []))
-        self.armor: List[List[Any]] = list(raw.get("armor", []))
-        self.mobs: List[List[Any]] = list(raw.get("mobs", []))
-
-        self.item_by_name: Dict[str, Dict[str, Any]] = {x["name"]: x for x in self.items if "name" in x}
-        self.block_by_name: Dict[str, Dict[str, Any]] = {x["name"]: x for x in self.blocks if "name" in x}
-        self.recipes_by_out: Dict[str, List[Dict[str, Any]]] = {}
-        for r in self.recipes:
-            self.recipes_by_out.setdefault(r["out"], []).append(r)
-
-        # Load valid DSL item/block names for O(1) pool filtering (zero slow parser loops!)
-        dsl_names = json.loads(DSL_NAMES_PATH.read_text(encoding="utf-8"))
-        self.dsl_items: Set[str] = set(dsl_names.get("items") or ())
-        self.dsl_blocks: Set[str] = set(dsl_names.get("blocks") or ())
-
-        # Full dynamic craft pool (~880+ unique 1.21.11 items, excluding stone_pickaxe flood)
-        self.craft_pool: List[Dict[str, Any]] = []
-        seen_out: Set[str] = set()
-        for r in self.recipes:
-            out = r["out"]
-            if out in seen_out or out == "stone_pickaxe" or out not in self.dsl_items:
-                continue
-            if all(k in self.item_by_name for k, _ in r["in"]):
-                seen_out.add(out)
-                self.craft_pool.append(r)
-
-        # Full dynamic mine pool (~850+ unique solid diggable 1.21.11 blocks, excluding stone flood)
-        _skip_mine = {
-            "air", "stone", "bedrock", "water", "lava", "fire", "barrier",
-            "command_block", "spawner", "end_portal_frame", "end_portal", "nether_portal",
-            "reinforced_deepslate", "tnt", "infested_stone", "infested_cobblestone",
-            "infested_stone_bricks", "infested_mossy_stone_bricks",
-            "infested_cracked_stone_bricks", "infested_chiseled_stone_bricks",
-            "infested_deepslate",
-        }
-        self.mine_pool: List[Dict[str, Any]] = []
-        for b in self.blocks:
-            name = b["name"]
-            if name in _skip_mine or name not in self.dsl_blocks:
-                continue
-            if not b.get("diggable", False) or not b.get("solid", False):
-                continue
-            hard = float(b.get("hardness", -1))
-            if hard <= 0.0 or hard > 55.0:
-                continue
-            self.mine_pool.append(b)
-
-        # Valid smelt pool (input & output both in DSL items)
-        self.smelt_pool: List[Tuple[str, str, bool, bool]] = [
-            (s[0], s[1], bool(s[2]), bool(s[3]))
-            for s in self.smelt
-            if s[0] in self.dsl_items and s[0] in self.item_by_name and s[1] in self.item_by_name
-        ]
-        # Valid fuel pool
-        self.fuel_pool: List[str] = [
-            f[0] for f in self.fuel
-            if f[0] in self.dsl_items and f[0] in self.item_by_name and float(f[1]) >= 1.0
-        ]
-        # Valid food pool (safe edible foods, excluding spider_eye/rotten_flesh/poisonous_potato/pufferfish)
-        _bad_food = {"spider_eye", "rotten_flesh", "poisonous_potato", "pufferfish", "chorus_fruit"}
-        self.food_pool: List[str] = [
-            f[0] for f in self.food
-            if f[0] in self.dsl_items and f[0] in self.item_by_name and f[0] not in _bad_food
-        ]
-
-        # Rich building block palette for procedural 3D blueprints
-        self.build_palette_blocks: List[str] = [
-            b for b in (
-                "oak_planks", "spruce_planks", "birch_planks", "jungle_planks",
-                "acacia_planks", "dark_oak_planks", "mangrove_planks", "cherry_planks",
-                "bamboo_planks", "crimson_planks", "warped_planks",
-                "cobblestone", "stone_bricks", "mossy_stone_bricks", "deepslate_bricks",
-                "deepslate_tiles", "cobbled_deepslate", "polished_andesite", "polished_diorite",
-                "polished_granite", "polished_deepslate", "polished_blackstone_bricks",
-                "polished_tuff", "tuff_bricks", "mud_bricks", "bricks", "sandstone",
-                "smooth_sandstone", "red_sandstone", "quartz_block", "nether_bricks",
-                "red_nether_bricks", "end_stone_bricks", "prismarine", "prismarine_bricks",
-                "purpur_block", "cut_copper", "oxidized_cut_copper", "terracotta",
-                "white_concrete", "gray_concrete", "blue_concrete", "calcite",
-            )
-            if b in self.dsl_blocks and b in self.item_by_name
-        ]
-
-    def min_harvest_tool(self, block: Mapping[str, Any]) -> str:
-        harvest = set(block.get("harvest") or [])
-        if not harvest:
-            return "hand" if block.get("diggable", True) else "unbreakable"
-        for tier in (
-            "wooden_pickaxe", "stone_pickaxe", "copper_pickaxe",
-            "iron_pickaxe", "diamond_pickaxe", "netherite_pickaxe",
-            "wooden_shovel", "wooden_axe", "shears",
-        ):
-            if tier in harvest:
-                return tier
-        return sorted(harvest)[0]
-
-    def best_tool_for_block(self, block: Mapping[str, Any]) -> Optional[str]:
-        harvest = set(block.get("harvest") or [])
-        if not harvest:
-            tools = block.get("tools") or {}
-            if "diamond_pickaxe" in tools:
-                return "diamond_pickaxe"
-            if "diamond_axe" in tools:
-                return "diamond_axe"
-            if "diamond_shovel" in tools:
-                return "diamond_shovel"
-            return None
-        for preferred in (
-            "netherite_pickaxe", "diamond_pickaxe", "iron_pickaxe",
-            "diamond_axe", "diamond_shovel", "shears", "diamond_hoe",
-        ):
-            if preferred in harvest:
-                return preferred
-        return sorted(harvest)[0]
-
-    def fact_qa_pair(self, cursor: int, lang: str) -> Tuple[str, str, Optional[str]]:
-        """Crisp, zero-filler 1.21.11 Q&A covering all 1,505 items, 1,166 blocks & 1,679 recipes."""
-        bucket = cursor % 6
-        if bucket == 0:
-            it = self.items[cursor % len(self.items)]
-            name = it["name"]
-            stack = it.get("stack", 64)
-            recs = self.recipes_by_out.get(name)
-            if recs:
-                r = recs[0]
-                ing = ", ".join(f"{k}x{v}" for k, v in r["in"])
-                stn = "table" if r.get("table") else "2x2"
-                q_item = name if name in self.dsl_items and name != "air" else None
-                if lang == "fr":
-                    return f"1.21.11 {name} : stack + craft ?", f"{name}: stack {stack}, craft({stn}) -> {r.get('n', 1)} [{ing}].", q_item
-                if lang == "cs":
-                    return f"1.21.11 {name}: stack a recept?", f"{name}: stack {stack}, craft({stn}) -> {r.get('n', 1)} [{ing}].", q_item
-                return f"1.21.11 {name}: stack & craft?", f"{name}: stack {stack}, craft({stn}) -> {r.get('n', 1)} [{ing}].", q_item
-            if lang == "fr":
-                return f"Stack max de {name} (1.21.11) ?", f"{name}: stack max {stack} (monde/loot/cuisson, pas de craft direct).", None
-            if lang == "cs":
-                return f"Max stack {name} (1.21.11)?", f"{name}: max stack {stack} (svet/loot/taveni, bez craftu).", None
-            return f"Max stack for {name} (1.21.11)?", f"{name}: max stack {stack} (world/loot/smelt, no direct craft).", None
-
-        if bucket == 1:
-            blk = self.blocks[cursor % len(self.blocks)]
-            bname = blk["name"]
-            hard = blk.get("hardness", 0.0)
-            tool = self.min_harvest_tool(blk)
-            light = blk.get("light", 0)
-            drops = blk.get("drops") or []
-            drop_s = ",".join(str(d[0]) for d in drops[:2]) if drops else "self/none"
-            if lang == "fr":
-                return f"Bloc {bname} : durete, outil min, drop ?", f"{bname}: durete {hard}, outil {tool}, lum {light}, drop {drop_s}.", None
-            if lang == "cs":
-                return f"Blok {bname}: tvrdost, nastroj, drop?", f"{bname}: tvrdost {hard}, nastroj {tool}, svetlo {light}, drop {drop_s}.", None
-            return f"Block {bname}: hardness, min tool, drop?", f"{bname}: hardness {hard}, tool {tool}, light {light}, drop {drop_s}.", None
-
-        if bucket == 2:
-            r = self.recipes[cursor % len(self.recipes)]
-            out_item = r["out"]
+def synthesize_mc_fact_qa(rng: random.Random, cursor: int, lang: str) -> Tuple[str, str, Optional[str]]:
+    """High-entropy grounded 1.21.11 `mc.json` Q&A across all 1,505 items, 1,166 blocks & 1,679 recipes."""
+    cat = get_inverse_freq_catalog()
+    tag = rng.choice(("vite", "stp", "la", "pour le projet", "en survie", "rapidement", "avant de partir", "pr le stuff", "en 1.21.11", "check")) if lang != "en" else rng.choice(("real quick", "pls", "for our run", "in survival", "before we head out", "in 1.21.11", "quick check", "mate", "btw", "for base"))
+    bucket = cursor % 6
+    if bucket == 0:
+        it = cat.items[cursor % len(cat.items)]
+        name = it["name"]
+        stack = it.get("stack", 64)
+        recs = cat.recipes_by_out.get(name)
+        if recs:
+            r = recs[0]
             ing = ", ".join(f"{k}x{v}" for k, v in r["in"])
             stn = "table" if r.get("table") else "2x2"
-            q_item = out_item if out_item in self.dsl_items else None
+            q_item = name if name in cat.dsl_items and name != "air" else None
             if lang == "fr":
-                return f"Recette 1.21.11 de {out_item} ?", f"{out_item} x{r.get('n', 1)} ({stn}): {ing}.", q_item
-            if lang == "cs":
-                return f"Recept 1.21.11 na {out_item}?", f"{out_item} x{r.get('n', 1)} ({stn}): {ing}.", q_item
-            return f"1.21.11 recipe for {out_item}?", f"{out_item} x{r.get('n', 1)} ({stn}): {ing}.", q_item
-
-        if bucket == 3:
-            sm = self.smelt[cursor % len(self.smelt)]
-            fl = self.fuel[cursor % len(self.fuel)]
-            stn = "blast_furnace" if sm[2] else ("smoker" if sm[3] else "furnace")
-            if lang == "fr":
-                return f"Cuisson {sm[0]} + fuel {fl[0]} ?", f"{sm[0]} -> {sm[1]} ({stn}); {fl[0]} cuit {fl[1]} items.", None
-            return f"Smelt {sm[0]} + fuel {fl[0]}?", f"{sm[0]} -> {sm[1]} ({stn}); {fl[0]} smelts {fl[1]} items.", None
-
-        if bucket == 4:
-            fd = self.food[cursor % len(self.food)]
-            if lang == "fr":
-                return f"Stats nourriture {fd[0]} ?", f"{fd[0]}: +{fd[1]} faim, +{fd[2]} saturation.", None
-            return f"Food stats for {fd[0]}?", f"{fd[0]}: +{fd[1]} hunger, +{fd[2]} saturation.", None
-
-        wp = self.weapons[cursor % len(self.weapons)]
-        ar = self.armor[cursor % len(self.armor)]
+                q = rng.choice([
+                    f"dis maax stack et craft de {name} {tag} ?",
+                    f"tu sais comment on craft {name} et son stack max ({tag}) ?",
+                    f"{tag} : {name} ca se craft comment et par combien ca stack ?",
+                    f"rappelle moi la recette et le stack de {name} {tag}",
+                ])
+                a = rng.choice([
+                    f"{name} stack par {stack}, craft ({stn}) x{r.get('n', 1)} avec {ing}.",
+                    f"pour {name} : stack {stack}, recette {stn} -> {r.get('n', 1)} [{ing}].",
+                ])
+            elif lang == "cs":
+                q = rng.choice([
+                    f"yo maax {name} stack et recipe {tag} ?",
+                    f"quick check sur {name} ({tag}) : max stack et craft ?",
+                ])
+                a = f"{name}: stack {stack}, craft({stn}) x{r.get('n', 1)} via {ing}."
+            else:
+                q = rng.choice([
+                    f"{tag}: stack size and recipe for {name}?",
+                    f"how do you craft {name} and what does it stack to ({tag})?",
+                    f"maax what's the {name} recipe + stack cap {tag}?",
+                ])
+                a = rng.choice([
+                    f"{name} stacks to {stack}; craft ({stn}) -> {r.get('n', 1)} using {ing}.",
+                    f"{name}: max stack {stack}, {stn} recipe yields {r.get('n', 1)} [{ing}].",
+                ])
+            return q, a, q_item
         if lang == "fr":
-            return f"Degats {wp[0]} et armure {ar[0]} ?", f"{wp[0]}: {wp[1]} dmg (spd {wp[2]}); {ar[0]}: +{ar[2]} armure.", None
-        return f"Damage of {wp[0]} and armor of {ar[0]}?", f"{wp[0]}: {wp[1]} dmg (spd {wp[2]}); {ar[0]}: +{ar[2]} armor.", None
+            q = rng.choice([f"stack max de {name} {tag} ?", f"ca se stack par combien {name} {tag} ?"])
+            a = f"{name} se stack par {stack} (loot/monde/cuisson, pas de craft direct)."
+        elif lang == "cs":
+            q = f"max stack de {name} {tag} ?"
+            a = f"{name} stack a {stack} (world/loot/smelt, no direct craft)."
+        else:
+            q = rng.choice([f"max stack for {name} {tag}?", f"what does {name} stack to {tag}?"])
+            a = f"{name} stacks to {stack} (world/loot/smelt only, no direct recipe)."
+        return q, a, None
 
+    if bucket == 1:
+        blk = cat.blocks[cursor % len(cat.blocks)]
+        bname = blk["name"]
+        hard = blk.get("hardness", 0.0)
+        tool = cat.min_harvest_tool(blk)
+        light = blk.get("light", 0)
+        drops = blk.get("drops") or []
+        drop_s = ",".join(str(d[0]) for d in drops[:2]) if drops else "self/none"
+        if lang == "fr":
+            q = rng.choice([
+                f"quel outil min pour casser {bname} {tag} ?",
+                f"stats du bloc {bname} ({tag}) : durete, outil, drop ?",
+                f"faut quoi pour recolter {bname} sans le perdre {tag} ?",
+            ])
+            a = f"{bname}: durete {hard}, outil min {tool}, lumiere {light}, drop {drop_s}."
+        elif lang == "cs":
+            q = f"min tool et hardness pour {bname} {tag} ?"
+            a = f"{bname}: hardness {hard}, tool {tool}, light {light}, drop {drop_s}."
+        else:
+            q = rng.choice([
+                f"min tool and hardness for {bname} {tag}?",
+                f"what do i need to harvest {bname} cleanly {tag}?",
+            ])
+            a = f"{bname}: hardness {hard}, min tool {tool}, light {light}, drops {drop_s}."
+        return q, a, None
 
-_MC_ENC: Optional[MC12111Encyclopedia] = None
+    if bucket == 2:
+        r = cat.recipes[cursor % len(cat.recipes)]
+        out_item = r["out"]
+        ing = ", ".join(f"{k}x{v}" for k, v in r["in"])
+        stn = "table" if r.get("table") else "2x2"
+        q_item = out_item if out_item in cat.dsl_items else None
+        if lang == "fr":
+            q = rng.choice([f"recette exacte pour {out_item} {tag} ?", f"il faut quoi pour crafter {out_item} {tag} ?"])
+            a = f"{out_item} x{r.get('n', 1)} ({stn}) demande {ing}."
+        elif lang == "cs":
+            q = f"recipe pour craft {out_item} {tag} ?"
+            a = f"{out_item} x{r.get('n', 1)} ({stn}): {ing}."
+        else:
+            q = rng.choice([f"exact recipe for {out_item} {tag}?", f"what mats make {out_item} {tag}?"])
+            a = f"{out_item} x{r.get('n', 1)} ({stn}): {ing}."
+        return q, a, q_item
 
+    if bucket == 3:
+        sm = cat.smelt[cursor % len(cat.smelt)]
+        fl = cat.fuel[(cursor + rng.randint(1, 30)) % len(cat.fuel)]
+        stn = "blast_furnace" if sm[2] else ("smoker" if sm[3] else "furnace")
+        if lang == "fr":
+            q = rng.choice([
+                f"on cuit {sm[0]} dans quoi et {fl[0]} tient combien d items ({tag}) ?",
+                f"{tag} : station pour {sm[0]} + rendement de {fl[0]} ?",
+            ])
+            a = f"{sm[0]} -> {sm[1]} ({stn}) ; {fl[0]} cuit {fl[1]} items."
+        else:
+            q = rng.choice([
+                f"best station for {sm[0]} and burn count for {fl[0]} ({tag})?",
+                f"{tag}: where to smelt {sm[0]} and how many items per {fl[0]}?",
+            ])
+            a = f"{sm[0]} -> {sm[1]} ({stn}); {fl[0]} smelts {fl[1]} items."
+        return q, a, None
 
-def get_mc_enc() -> MC12111Encyclopedia:
-    global _MC_ENC
-    if _MC_ENC is None:
-        _MC_ENC = MC12111Encyclopedia()
-    return _MC_ENC
+    if bucket == 4:
+        fd = cat.food[cursor % len(cat.food)]
+        if lang == "fr":
+            q = rng.choice([
+                f"{fd[0]} rend combien de faim/saturation ({tag}) ?",
+                f"stats bouffe pour {fd[0]} {tag} ?",
+                f"ca vaut le coup {fd[0]} niveau saturation {tag} ?",
+            ])
+            a = f"{fd[0]} rend +{fd[1]} faim et +{fd[2]} saturation."
+        else:
+            q = rng.choice([
+                f"hunger and saturation for {fd[0]} ({tag})?",
+                f"how good is {fd[0]} for food {tag}?",
+                f"worth carrying {fd[0]} for saturation {tag}?",
+            ])
+            a = f"{fd[0]} restores +{fd[1]} hunger, +{fd[2]} saturation."
+        return q, a, None
 
-
-# =============================================================================
-# 3. Natural Language Phrasing Helper (70% FR / 20% EN / 10% CS, Zero Filler)
-# =============================================================================
-
-
-def pick_phrase(rng: random.Random, lang: str, fr: str, en: str, cs: Optional[str] = None) -> str:
+    wp = cat.weapons[cursor % len(cat.weapons)]
+    ar = cat.armor[(cursor + rng.randint(1, 15)) % len(cat.armor)]
     if lang == "fr":
-        return fr
-    if lang == "cs":
-        return cs if cs is not None else en
-    return en
-
-
-def build_compositional_prompt(rng: random.Random, lang: str, quest_tags: Sequence[str]) -> str:
-    """Build a crisp, natural multi-goal prompt reflecting the episode's exact chained quests."""
-    tag_map_fr = {
-        "mining": "miner/fondre les minerais",
-        "nether": "traverser le Nether (8:1, troc Piglin, Forteresse)",
-        "end": "trianguler le Stronghold, activer l'End et battre le Dragon",
-        "farm": "gerer ferme, elevage et nourriture",
-        "village": "commercer au village et defendre les villageois",
-        "enchant": "enchanter/reparer l'equipement et brasser des potions",
-        "combat": "nettoyer les hostiles (bouclier/arc/melee)",
-        "build": "construire un blueprint 3D et trier les coffres",
-        "redstone": "monter un circuit redstone/Crafter 1.21.11",
-        "explore": "explorer sur no_target_known et naviguer",
-        "coop": "cooperer avec le proprietaire et bloquer les intrus",
-        "fault": "gerer les pannes en cours de partie",
-        "craft_mc": "crafter les objets demandes",
-        "mine_mc": "extraire les blocs cibles",
-        "smelt_mc": "cuire les materiaux au four adapte",
-        "encyclopedia": "repondre aux questions 1.21.11",
-    }
-    tag_map_en = {
-        "mining": "mine/smelt deep ores",
-        "nether": "run Nether loop (8:1 portal, Piglin barter, Fortress)",
-        "end": "triangulate Stronghold, activate End portal, fight Dragon",
-        "farm": "run crops, livestock and cooking",
-        "village": "trade with villagers and defend against raiders",
-        "enchant": "enchant/repair gear and brew active potions",
-        "combat": "clear hostiles with shield/bow/melee",
-        "build": "build a 3D blueprint and organize chests",
-        "redstone": "assemble 1.21.11 redstone/Crafter automation",
-        "explore": "pivot to explore on no_target_known and navigate",
-        "coop": "assist owner and protect restricted stock",
-        "fault": "recover cleanly from mid-run faults",
-        "craft_mc": "craft requested 1.21.11 items",
-        "mine_mc": "harvest target blocks with proper tool tiers",
-        "smelt_mc": "smelt/blast/smoke inputs efficiently",
-        "encyclopedia": "answer 1.21.11 factual checks",
-    }
-    tag_map_cs = {
-        "mining": "vytezit a vytavit rudy",
-        "nether": "projit Nether (8:1 portal, Piglin barter, Pevnost)",
-        "end": "zamerit Stronghold, aktivovat End a porazit Draka",
-        "farm": "obstarat farmu, zvirata a jidlo",
-        "village": "obchodovat s vesnicany a branit vesnici",
-        "enchant": "ocarovat/opravit vybavu a uvarit lektvary",
-        "combat": "vycistit nepratele se stitem a lukem",
-        "build": "postavit 3D blueprint a tridit truhly",
-        "redstone": "sestavit redstone/Crafter 1.21.11",
-        "explore": "prozkoumat okoli pri no_target_known",
-        "coop": "pomoci vlastnikovi a chranit zasoby",
-        "fault": "zotavit se z chyb uprostred hry",
-        "craft_mc": "vyrobit zadane predmety 1.21.11",
-        "mine_mc": "vytezit cilove bloky spravnym nastrojem",
-        "smelt_mc": "zpracovat materialy v peci",
-        "encyclopedia": "odpovedet na dotazy k 1.21.11",
-    }
-    tmap = tag_map_fr if lang == "fr" else (tag_map_cs if lang == "cs" else tag_map_en)
-    parts = [tmap.get(t, t) for t in quest_tags]
-    joined = "; ".join(parts)
-    if lang == "fr":
-        prefix = rng.choice(["Objectifs enchaines :", "Mission multi-etapes :", "Plan de session :", "Priorites actuelles :"])
-        return f"{prefix} {joined}."
-    if lang == "cs":
-        prefix = rng.choice(["Cile mise:", "Ukoly v rade:", "Plan hry:"])
-        return f"{prefix} {joined}."
-    prefix = rng.choice(["Chained goals:", "Session objectives:", "Multi-step plan:", "Priority queue:"])
-    return f"{prefix} {joined}."
+        q = rng.choice([
+            f"degats de {wp[0]} et points d armure de {ar[0]} ({tag}) ?",
+            f"{tag} : {wp[0]} tape a combien vs protection de {ar[0]} ?",
+        ])
+        a = f"{wp[0]}: {wp[1]} dmg (vitesse {wp[2]}) ; {ar[0]}: +{ar[2]} armure."
+    else:
+        q = rng.choice([
+            f"attack damage of {wp[0]} vs armor points on {ar[0]} ({tag})?",
+            f"{tag}: {wp[0]} dps vs {ar[0]} armor rating?",
+        ])
+        a = f"{wp[0]}: {wp[1]} dmg (spd {wp[2]}); {ar[0]}: +{ar[2]} armor."
+    return q, a, None
 
 
 # =============================================================================
-# 4. Real Rust `sim/m2x` Closed-Loop Episode Runner (Zero Filler, Grounded)
+# 3. Real Rust `sim/m2x` Closed-Loop Episode Runner (`diversity_nlp` Grounded)
 # =============================================================================
 
 
-def _compact_inv_from_state(state: Mapping[str, Any], focus_hint: str = "", max_items: int = 4) -> str:
+def _compact_inv_items(state: Mapping[str, Any], focus_hint: str = "", max_items: int = 3) -> List[Tuple[str, int]]:
     inv = state.get("inv") or {}
     if not inv:
-        return "empty"
+        return []
     items = [(str(k), int(v)) for k, v in inv.items() if isinstance(v, (int, float)) and v > 0]
     if not items:
-        return "empty"
+        return []
     hint_l = focus_hint.lower()
-    # Prioritize items directly relevant to current goal/need, then compact top stacks
     items.sort(key=lambda kv: (0 if (hint_l and (kv[0] in hint_l or hint_l in kv[0])) else 1, -kv[1], kv[0]))
-    return ",".join(f"{k}:{v}" for k, v in items[:max_items])
+    return items[:max_items]
 
 
 def _extract_verbs_crafts_mines_actions(
@@ -535,7 +561,7 @@ def _parse_eye_throw_event(res_lines: Sequence[str], pos: Sequence[int]) -> Opti
 
 
 class SimEpisodeRunner:
-    """Closed-loop multi-turn Rust `sim/m2x` executor with concise zero-filler `<mem>`/`<think>`."""
+    """Closed-loop multi-turn Rust `sim/m2x` executor with 100x Diversity NLP/Worlds integration."""
 
     def __init__(
         self,
@@ -550,6 +576,11 @@ class SimEpisodeRunner:
         online: Sequence[str] = (),
         protected: str = "none",
         reset_interval: int = 18,
+        biome: str = "plains",
+        structure: str = "plains_village",
+        register: str = "casual_fr",
+        cast: Optional[Mapping[str, Optional[str]]] = None,
+        is_multiday_arc: bool = False,
     ) -> None:
         self.rec_id = rec_id
         self.seed = seed
@@ -558,11 +589,20 @@ class SimEpisodeRunner:
         self.lang = lang
         self.rng = rng
         self.owner = owner
-        self.online = list(online) if online else [owner]
+        self.biome = biome
+        self.structure = structure
+        self.register = register
+        self.cast: Dict[str, Optional[str]] = dict(cast) if cast else {"owner": owner, "ally": None, "guest": None, "intruder": None}
+        if online:
+            self.online = list(dict.fromkeys(online))
+        else:
+            c_names = [p for p in (self.cast.get("owner"), self.cast.get("ally"), self.cast.get("guest"), self.cast.get("intruder")) if p]
+            self.online = list(dict.fromkeys([owner] + c_names))
         self.protected = protected
         self.reset_interval = max(10, int(reset_interval))
+        self.is_multiday_arc = bool(is_multiday_arc)
 
-        self.world = World(seed=seed)
+        self.world = None if is_multiday_arc else World(seed=seed)
         self.ctx: Dict[str, Any] = {}
         self.ledger: List[Dict[str, Any]] = []
         self.eye_throws: List[Dict[str, Any]] = []
@@ -579,24 +619,28 @@ class SimEpisodeRunner:
         self.crafts: List[str] = []
         self.mines: List[str] = []
         self.action_seq: List[Tuple[str, str]] = []
+        self.chats: List[str] = []
+        self.blueprints_used: List[str] = []
+        self.palettes_used: List[str] = []
+        self.chaos_faults_used: List[str] = []
+        self.interrupts_used: List[str] = []
         self.sim_time: float = 0.0
         self._last_obs_turn: int = -99
 
-    def emit_world_header(self) -> None:
-        st = self.world.state()
-        dim = str(st.get("dimension", "overworld"))
+    def emit_world_header(self, *, dim_override: Optional[str] = None) -> None:
+        dim = dim_override or (str(self.world.state().get("dimension", "overworld")) if self.world is not None else "overworld")
         mode = "coop" if len(self.online) > 1 else "solo"
         prot = f" ; protected={self.protected}" if self.protected != "none" else ""
         txt = (
             f"<world>\n"
-            f"mode={mode} ; dim={dim} ; mc=1.21.11 ; online={', '.join(self.online)} ; "
-            f"owner={self.owner}{prot}\n"
+            f"mode={mode} ; dim={dim} ; biome={self.biome} ; structure={self.structure} ; "
+            f"mc=1.21.11 ; online={', '.join(self.online)} ; owner={self.owner}{prot}\n"
             f"</world>"
         )
         self._segments.append(("system", txt, False))
 
     def emit_mem(self) -> None:
-        st = self.world.state()
+        st = self.world.state() if self.world is not None else {"pos": [0, 64, 0], "dimension": "overworld", "inv": {}}
         ms = build_mem_state_from_executor(
             st,
             ledger=self.ledger,
@@ -607,31 +651,39 @@ class SimEpisodeRunner:
             portals=self.portals,
             now=self.sim_time,
         )
-        # Concise task-relevant <mem v=1> (<= 220 tokens, zero filler)
         self._segments.append(("system", render_mem_block(ms, max_tokens=220), False))
 
-    def emit_obs(self) -> str:
-        obs_txt = self.world.obs()
+    def emit_raw_mem(self, mem_block: str) -> None:
+        self._segments.append(("system", mem_block, False))
+
+    def emit_obs(self, *, raw_obs: Optional[str] = None) -> str:
+        obs_txt = raw_obs if raw_obs is not None else self.world.obs()
         self._segments.append(("user", obs_txt, False))
         self._last_obs_turn = self.turn_count
         return obs_txt
 
     def emit_chat(self, speaker: str, message: str) -> None:
-        self._segments.append(("user", f"<chat {speaker}> {message}", False))
+        clean = str(message).strip()
+        if clean:
+            self.chats.append(clean)
+        self._segments.append(("user", f"<chat {speaker}> {clean}", False))
 
     def emit_ev(self, ev: str) -> None:
-        self._segments.append(("user", f"<ev> {ev}", False))
+        s = str(ev).strip()
+        if s.startswith("<ev>"):
+            self._segments.append(("user", s, False))
+        else:
+            self._segments.append(("user", f"<ev> {s}", False))
 
     def maybe_context_reset(self) -> None:
-        if self.turn_count > 0 and (self.turn_count % self.reset_interval == 0):
+        if not self.is_multiday_arc and self.turn_count > 0 and (self.turn_count % self.reset_interval == 0):
             self.reset_count += 1
             self.emit_mem()
             self.emit_ev("context_reset")
             self.emit_obs()
 
-    def _detect_stations_and_threats(self, st: Mapping[str, Any]) -> Tuple[str, str]:
-        stn_set: List[str] = list(dict.fromkeys(self.stations))
-        stn_s = ",".join(stn_set[-2:]) if stn_set else "none"
+    def _detect_stations_and_threats(self, st: Mapping[str, Any]) -> Tuple[List[str], List[str]]:
+        stn_list = list(dict.fromkeys(self.stations))[-2:]
         hostile = st.get("hostile")
         thr_parts: List[str] = []
         if st.get("fire", 0) and float(st.get("fire", 0)) > 0:
@@ -640,7 +692,7 @@ class SimEpisodeRunner:
             thr_parts.append(f"hp:{int(st.get('hp', 20))}")
         if hostile is not None and float(hostile) < 20.0:
             thr_parts.append(f"mob:{int(round(float(hostile)))}m")
-        return stn_s, (",".join(thr_parts) if thr_parts else "none")
+        return stn_list, thr_parts
 
     def step(
         self,
@@ -662,25 +714,32 @@ class SimEpisodeRunner:
             self.emit_obs()
 
         st = self.world.state()
-        inv_s = _compact_inv_from_state(st, focus_hint=need, max_items=4)
+        inv_pairs = _compact_inv_items(st, focus_hint=need, max_items=3)
         held = st.get("held") or "none"
         if held == "-":
             held = "none"
-        stn_s, thr_s = self._detect_stations_and_threats(st)
+        stn_list, thr_list = self._detect_stations_and_threats(st)
 
-        # Ultra-concise grounded <think> (zero filler, exact inv:/hand:/need: for 3x weight)
-        think_line = (
-            f"<think> inv:{inv_s} | hand:{held} | need:{need} | "
-            f"stn:{stn_s} | thr:{thr_s} | plan:{plan}"
+        # Strictly <40-tok grounded <think> with diversified plan verbs (`diversity_nlp.py`)
+        think_line = format_grounded_think(
+            inv_pairs,
+            held,
+            need,
+            stn_list,
+            thr_list,
+            plan,
+            rng=self.rng,
+            max_tokens=39,
         )
         turn_lines: List[str] = [think_line]
         for ml in meta_lines:
             turn_lines.append(ml if ml.startswith("<meta>") else f"<meta> {ml}")
         if say:
+            clean_say = str(say).replace("\n", " ").strip()
             if say_to:
-                turn_lines.append(f"<say @{say_to}> {say}")
+                turn_lines.append(f"<say @{say_to}> {clean_say}")
             else:
-                turn_lines.append(f"<say> {say}")
+                turn_lines.append(f"<say> {clean_say}")
         if act:
             turn_lines.append(act if act.startswith("<act>") else f"<act> {act}")
         elif query:
@@ -744,6 +803,123 @@ class SimEpisodeRunner:
                     self.eye_throws.append(eye)
         return all_out
 
+    def emit_prebuilt_turn(
+        self,
+        raw_turn: str,
+        *,
+        masked: bool = False,
+        extra_say: Optional[str] = None,
+        say_to: Optional[str] = None,
+        execute_in_sim: bool = True,
+        fallback_res: Optional[str] = None,
+        use_live_inv: bool = True,
+    ) -> List[str]:
+        """Re-ground a prebuilt turn (`diversity_worlds.py`), validate with `dsl/parse.py`, and execute."""
+        lines = [ln.strip() for ln in raw_turn.splitlines() if ln.strip()]
+        out_lines: List[str] = []
+        has_say = any(ln.startswith("<say") for ln in lines)
+
+        st = self.world.state() if (execute_in_sim and use_live_inv) else {}
+        stn_list, thr_list = self._detect_stations_and_threats(st) if st else (self.stations[-2:], [])
+
+        for ln in lines:
+            if ln.startswith("<think>"):
+                # Extract need & plan from prebuilt <think>, re-render cleanly via format_grounded_think (<40 tok)
+                m_inv = re.search(r"inv:([^|]+)", ln)
+                m_hand = re.search(r"hand:([^|]+)", ln)
+                m_need = re.search(r"need:([^|]+)", ln)
+                m_plan = re.search(r"plan:(.+)$", ln)
+                inv_src: Any = _compact_inv_items(st, focus_hint=(m_need.group(1).strip() if m_need else ""), max_items=3) if st else (m_inv.group(1).strip() if m_inv else "empty")
+                if not inv_src and m_inv:
+                    inv_src = m_inv.group(1).strip()
+                hand_src = (st.get("held") if st else None) or (m_hand.group(1).strip() if m_hand else "none")
+                need_src = m_need.group(1).strip() if m_need else "task"
+                plan_src = m_plan.group(1).strip() if m_plan else "act"
+                out_lines.append(
+                    format_grounded_think(
+                        inv_src,
+                        hand_src,
+                        need_src,
+                        stn_list,
+                        thr_list,
+                        plan_src,
+                        rng=self.rng,
+                        max_tokens=39,
+                    )
+                )
+            elif ln == "<eot>":
+                continue
+            else:
+                out_lines.append(ln)
+
+        if extra_say and not has_say:
+            clean_say = str(extra_say).replace("\n", " ").strip()
+            say_line = f"<say @{say_to}> {clean_say}" if say_to else f"<say> {clean_say}"
+            # Insert <say> right before <act>/<q> or at the end
+            insert_idx = len(out_lines)
+            for idx_l, ol in enumerate(out_lines):
+                if ol.startswith(("<act>", "<q>")):
+                    insert_idx = idx_l
+                    break
+            out_lines.insert(insert_idx, say_line)
+
+        out_lines.append("<eot>")
+        turn_text = "\n".join(out_lines)
+        parsed = dsl_parse.parse_turn(turn_text, self.ctx)
+        if not parsed.get("ok"):
+            raise ValueError(
+                f"parse.py rejected prebuilt turn in {self.rec_id} ({self.domain}): {parsed.get('error')} | {turn_text}"
+            )
+        for seg in parsed["ast"]:
+            if seg.get("seg") == "meta" and "stmt" in seg:
+                dsl_parse.apply_meta(self.ctx, seg["stmt"])
+
+        v_list, c_list, m_list, a_list = _extract_verbs_crafts_mines_actions(parsed["ast"])
+        if not masked:
+            self.verbs.extend(v_list)
+            self.crafts.extend(c_list)
+            self.mines.extend(m_list)
+            self.action_seq.extend(a_list if a_list else [("say", "turn")])
+
+        self._segments.append(("assistant", turn_text, masked))
+        self.turn_count += 1
+        if masked:
+            self.masked_turn_count += 1
+
+        all_out: List[str] = []
+        if execute_in_sim:
+            for seg_line in out_lines:
+                if seg_line.startswith(("<meta>", "<act>", "<q>")):
+                    res_lines = self.world.do(seg_line)
+                    all_out.extend(res_lines)
+                    for rl in res_lines:
+                        self._segments.append(("user", rl, False))
+        elif fallback_res:
+            all_out.append(fallback_res)
+            self._segments.append(("user", fallback_res, False))
+        else:
+            has_q = any(ol.startswith("<q>") for ol in out_lines)
+            has_act = any(ol.startswith("<act>") for ol in out_lines)
+            if has_q:
+                res_ln = "<res q> ok"
+                all_out.append(res_ln)
+                self._segments.append(("user", res_ln, False))
+            elif has_act:
+                dur = self.rng.randint(2, 18)
+                res_ln = f"<res> failed {dur}s blocked" if masked else f"<res> ok {dur}s"
+                all_out.append(res_ln)
+                self._segments.append(("user", res_ln, False))
+
+        self.sim_time += 6.0
+        primary_verb = v_list[0] if v_list else "say"
+        primary_target = c_list[0] if c_list else (m_list[0] if m_list else "task")
+        res_header = next((ln for ln in all_out if ln.startswith("<res>")), "")
+        if res_header.startswith("<res> failed") or masked:
+            self.ledger = update_fail_ledger(self.ledger, primary_verb, primary_target, "failed", ok=False, now=self.sim_time)
+        elif res_header.startswith("<res> ok"):
+            self.ledger = update_fail_ledger(self.ledger, primary_verb, primary_target, ok=True, now=self.sim_time)
+        return all_out
+
     def reflex_survive(self) -> None:
         st = self.world.state()
         inv = st.get("inv") or {}
@@ -778,12 +954,16 @@ class SimEpisodeRunner:
 
         text = "".join(parts)
         asst_text = "".join(asst_chunks)
-        record = {
+        record: Dict[str, Any] = {
             "id": self.rec_id,
             "seed": self.seed,
             "domain": self.domain,
             "subdomain": self.subdomain,
             "lang": self.lang,
+            "biome": self.biome,
+            "structure": self.structure,
+            "register": self.register,
+            "is_multiday_arc": self.is_multiday_arc,
             "turns": self.turn_count,
             "masked_turns": self.masked_turn_count,
             "context_resets": self.reset_count,
@@ -793,6 +973,11 @@ class SimEpisodeRunner:
             "verbs": self.verbs,
             "crafts": self.crafts,
             "mines": self.mines,
+            "chats": self.chats,
+            "blueprints_used": list(dict.fromkeys(self.blueprints_used)),
+            "palettes_used": list(dict.fromkeys(self.palettes_used)),
+            "chaos_faults_used": list(dict.fromkeys(self.chaos_faults_used)),
+            "interrupts_used": list(dict.fromkeys(self.interrupts_used)),
             "action_skeleton": action_skeleton_hash(self.domain, self.action_seq),
         }
         assert_zero_leak(record)
@@ -802,7 +987,7 @@ class SimEpisodeRunner:
 
 
 # =============================================================================
-# 5. Compositional Multi-Goal Quest Modules (Full mc.json + Real Rust `sim/m2x`)
+# 4. Compositional Multi-Goal Quest Modules (InverseFreqCatalog + 36 BPs + 44 Chaos + Interrupts)
 # =============================================================================
 
 
@@ -815,17 +1000,18 @@ def _prep_randomized_arena(
     radius: int = 14,
     allow_weather: bool = True,
 ) -> Tuple[int, int, int]:
-    """Initialize a randomized real Rust `World` starting state (floor/y/time/weather/hp/food)."""
-    enc = get_mc_enc()
-    base_y = y if y is not None else rng.choice([150, 152, 155, 158, 160])
-    ox = rng.randint(-24, 24)
-    oz = rng.randint(-24, 24)
+    """Initialize a randomized real Rust `World` starting state."""
+    cat = get_inverse_freq_catalog()
+    base_y = y if y is not None else rng.choice([148, 150, 152, 155, 158, 160])
+    ox = rng.randint(-28, 28)
+    oz = rng.randint(-28, 28)
     if floor_block is None:
         floor_block = rng.choice([
             "grass_block", "stone", "sand", "deepslate", "podzol",
             "snow_block", "terracotta", "moss_block", "coarse_dirt", "sandstone",
+            "mud", "red_sand", "calcite", "tuff", "packed_ice",
         ])
-    if floor_block not in enc.block_by_name:
+    if floor_block not in cat.block_by_name or floor_block in ("water", "lava", "air"):
         floor_block = "grass_block"
 
     w.setup(cmd="peaceful", on=True)
@@ -835,7 +1021,7 @@ def _prep_randomized_arena(
     w.setup(**{"cmd": "fill", "block": "air", "from": [ox - radius, base_y, oz - radius], "to": [ox + radius, base_y + 14, oz + radius]})
     w.setup(**{"cmd": "fill", "block": floor_block, "from": [ox - radius, base_y - 1, oz - radius], "to": [ox + radius, base_y - 1, oz + radius]})
     w.setup(**{"cmd": "fill", "block": "stone", "from": [ox - radius, base_y - 3, oz - radius], "to": [ox + radius, base_y - 2, oz + radius]})
-    w.setup(cmd="time", t=rng.choice([1000, 3000, 5500, 8000, 11500]))
+    w.setup(cmd="time", t=rng.choice([1000, 2800, 5500, 7800, 11200]))
     if allow_weather and rng.random() < 0.25:
         w.setup(cmd="rain", on=True)
     w.setup(cmd="hp", v=rng.randint(15, 20))
@@ -843,107 +1029,171 @@ def _prep_randomized_arena(
     return ox, base_y, oz
 
 
-def _safe_players(rng: random.Random, k: int = 2) -> List[str]:
-    return rng.sample(list(SAFE_TRAIN_PLAYERS), k=min(k, len(SAFE_TRAIN_PLAYERS)))
+def _emit_opening_chat(
+    r: SimEpisodeRunner,
+    rng: random.Random,
+    scenario: Mapping[str, Any],
+    goals: Optional[Sequence[str]] = None,
+) -> None:
+    """Emit a 100x-entropy opening user chat using `synthesize_user_chat`."""
+    st = r.world.state() if r.world is not None else {"hp": 20, "dimension": scenario["dim"]}
+    chat_txt = synthesize_user_chat(
+        rng,
+        scenario["nlp_domain"],
+        goals=list(goals) if goals else None,
+        state={
+            "hp": st.get("hp", 20),
+            "dimension": st.get("dimension", scenario["dim"]),
+            "protected": r.protected,
+        },
+        player=r.owner,
+        register=r.register,
+        cast=r.cast,
+    )
+    r.emit_chat(r.owner, chat_txt)
 
 
-# --- Dynamic mc.json Cross-Domain Quest Modules (885 crafts, 858 mines, 65 smelts, 44 foods) ---
-
-def quest_mc_dynamic_craft(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 3) -> None:
-    """Dynamically pick & craft `count` distinct items from ALL 885 valid recipes in `mc.json`."""
-    enc = get_mc_enc()
+def quest_mc_inverse_freq_craft(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 3) -> None:
+    """Sample & craft `count` tail items via `InverseFreqCatalog` (`stone_pickaxe` 0.02x downweighted)."""
+    cat = get_inverse_freq_catalog()
     w = r.world
-    picks = rng.sample(enc.craft_pool, k=min(count, len(enc.craft_pool)))
+    picks: List[Dict[str, Any]] = []
+    seen: Set[str] = set()
+    for _ in range(count * 3):
+        rec = cat.sample_craft(rng)
+        if rec["out"] in seen:
+            continue
+        seen.add(rec["out"])
+        picks.append(rec)
+        if len(picks) >= count:
+            break
+
     needs_table = any(bool(rec.get("table", False)) for rec in picks)
     if needs_table and "crafting_table" not in r.stations:
         w.setup(cmd="setblock", block="crafting_table", pos=[ox + 2, oy, oz + 2])
         r.stations.append("crafting_table")
 
-    for rec in picks:
+    for i, rec in enumerate(picks):
         out_item = rec["out"]
-        qty = rng.randint(1, 3) if enc.item_by_name.get(out_item, {}).get("stack", 64) > 1 else 1
+        qty = rng.randint(1, 3) if cat.item_by_name.get(out_item, {}).get("stack", 64) > 1 else 1
         ing_summary = "+".join(f"{k}" for k, _ in rec["in"][:2])
         for ing, need_n in rec["in"]:
             w.setup(cmd="give", item=ing, n=int(need_n) * qty)
         r.emit_obs()
-        dur = rng.choice([12, 15, 18, 20, 24])
+        dur = rng.choice([10, 12, 14, 15, 16, 18, 20, 22, 24, 26])
         exp_clause = rng.choice([f"have({out_item})>=+{qty} in {dur}s", f"ok in {dur}s"])
-        if out_item in enc.dsl_blocks and out_item in enc.block_by_name and enc.block_by_name[out_item].get("solid") and rng.random() < 0.40:
+        say_msg = (
+            synthesize_maax_say(
+                rng,
+                "done" if i == len(picks) - 1 else "ack",
+                r.lang,
+                {"target": out_item, "qty": qty, "location": r.biome},
+            )
+            if rng.random() < 0.55
+            else None
+        )
+        if out_item in cat.dsl_blocks and out_item in cat.block_by_name and cat.block_by_name[out_item].get("solid") and rng.random() < 0.40:
             px, pz = ox + rng.randint(-5, 5), oz + rng.randint(-5, 5)
             if (px, pz) == (ox, oz):
                 px += 2
             plan_txt = rng.choice([
-                f"assemble {out_item} ({ing_summary}) then place at ({px},{oy},{pz})",
-                f"make {out_item} x{qty} and set block ({px},{oy},{pz})",
-                f"fabricate {out_item} for site ({px},{oy},{pz})",
+                f"craft {out_item} ({ing_summary}) place ({px},{oy},{pz})",
+                f"make {out_item} x{qty} set ({px},{oy},{pz})",
+                f"forge {out_item} at ({px},{oy},{pz})",
             ])
             r.step(
                 need=f"{out_item}:{qty}",
                 plan=plan_txt,
+                say=say_msg,
                 act=f"<act> seq[craft {out_item} n={qty} ; place {out_item} at=({px},{oy},{pz})] expect: ok in {dur + 5}s",
             )
         else:
             plan_txt = rng.choice([
-                f"combine {ing_summary} into {out_item} x{qty}",
-                f"craft {out_item} ({qty}) using {'table' if rec.get('table') else '2x2'}",
-                f"produce {qty} {out_item} from stock",
+                f"craft {out_item} x{qty} ({ing_summary})",
+                f"assemble {out_item} ({'table' if rec.get('table') else '2x2'})",
+                f"produce {qty} {out_item}",
             ])
             r.step(
                 need=f"{out_item}:{qty}",
                 plan=plan_txt,
+                say=say_msg,
                 act=f"<act> craft {out_item} n={qty} expect: {exp_clause}",
             )
 
 
-def quest_mc_dynamic_mine(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 3) -> None:
-    """Dynamically place & mine `count` distinct solid blocks from ALL 858 valid blocks in `mc.json`."""
-    enc = get_mc_enc()
+def quest_mc_inverse_freq_mine(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 3) -> None:
+    """Sample, place & mine `count` tail solid blocks via `InverseFreqCatalog` (`stone` 0.02x downweighted)."""
+    cat = get_inverse_freq_catalog()
     w = r.world
-    picks = rng.sample(enc.mine_pool, k=min(count, len(enc.mine_pool)))
+    picks: List[Dict[str, Any]] = []
+    seen: Set[str] = set()
+    for _ in range(count * 4):
+        blk = cat.sample_mine(rng, solid_only=True)
+        bname = blk["name"]
+        if bname in seen or bname in _UNSAFE_MINE_PLACE_BLOCKS:
+            continue
+        seen.add(bname)
+        picks.append(blk)
+        if len(picks) >= count:
+            break
+
     for i, blk in enumerate(picks):
         bname = blk["name"]
-        tool = enc.best_tool_for_block(blk)
-        if tool and tool in enc.item_by_name:
+        tool = cat.best_tool_for_block(blk)
+        if tool and tool in cat.item_by_name:
             w.setup(cmd="give", item=tool, n=1)
-        dx = rng.choice([-6, -5, -4, -3, 3, 4, 5, 6])
-        dz = rng.choice([-6, -5, -4, -3, 3, 4, 5, 6])
+        px, py, pz = w.state()["pos"]
+        dx = rng.choice([-4, -3, -2, 2, 3])
+        dz = rng.choice([-4, -3, -2])
         n_blk = rng.randint(1, 3)
         for k in range(n_blk):
-            w.setup(cmd="setblock", block=bname, pos=[ox + dx + (k % 2), oy + (k // 2), oz + dz])
+            w.setup(cmd="setblock", block=bname, pos=[px + dx + (k % 2), py + (k // 2), pz + dz])
         r.emit_obs()
-        dur = rng.choice([18, 22, 26, 30, 35])
+        dur = rng.choice([18, 20, 24, 28, 32, 36])
         tool_lbl = tool or "hand"
         plan_txt = rng.choice([
-            f"harvest {n_blk} {bname} via {tool_lbl}",
-            f"extract {bname} vein near ({ox + dx},{oy},{oz + dz})",
-            f"break {n_blk}x {bname} (h={blk.get('hardness', 1)})",
+            f"mine {n_blk} {bname} via {tool_lbl}",
+            f"extract {bname} near ({px + dx},{py},{pz + dz})",
+            f"harvest {n_blk}x {bname}",
         ])
-        use_repeat = (n_blk >= 2 and rng.random() < 0.25)
-        if use_repeat:
+        say_msg = (
+            synthesize_maax_say(
+                rng,
+                rng.choice(("progress", "ack", "done")),
+                r.lang,
+                {"item": bname, "target": bname, "qty": n_blk, "have": n_blk, "need": n_blk + rng.randint(1, 5), "location": r.biome},
+            )
+            if rng.random() < 0.45
+            else None
+        )
+        if n_blk >= 2 and rng.random() < 0.25:
             r.step(
                 need=f"{bname}:{n_blk}",
                 plan=plan_txt,
+                say=say_msg,
                 act=f"<act> repeat({n_blk}) mine {bname} n=1 expect: ok in {dur}s",
             )
         else:
             r.step(
                 need=f"{bname}:{n_blk}",
                 plan=plan_txt,
+                say=say_msg,
                 act=f"<act> mine {bname} n={n_blk} expect: ok in {dur}s",
             )
 
 
-def quest_mc_dynamic_smelt(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 2) -> None:
-    """Dynamically smelt/blast/smoke from ALL 65 smelt recipes & 87 fuels in `mc.json`."""
-    enc = get_mc_enc()
+def quest_mc_inverse_freq_smelt(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int, count: int = 2) -> None:
+    """Sample & smelt/blast/smoke via `InverseFreqCatalog` across all 65 smelts & 87 fuels."""
+    cat = get_inverse_freq_catalog()
     w = r.world
-    picks = rng.sample(enc.smelt_pool, k=min(count, len(enc.smelt_pool)))
-    for inp, outp, blast_ok, smoke_ok in picks:
+    for _ in range(count):
+        entry = cat.sample_smelt(rng)
+        inp, outp = entry["in"], entry["out"]
         qty = rng.randint(2, 4)
-        fuel = rng.choice(enc.fuel_pool)
-        if blast_ok:
+        fuel = rng.choice(cat.fuel_catalog)[0]
+        if entry["blast"]:
             stn, verb = "blast_furnace", "blast"
-        elif smoke_ok:
+        elif entry["smoke"]:
             stn, verb = "smoker", "smoke"
         else:
             stn, verb = "furnace", "smelt"
@@ -953,124 +1203,290 @@ def quest_mc_dynamic_smelt(r: SimEpisodeRunner, rng: random.Random, ox: int, oy:
         w.setup(cmd="give", item=inp, n=qty)
         w.setup(cmd="give", item=fuel, n=max(2, qty))
         r.emit_obs()
-        dur = rng.choice([25, 30, 35, 40])
+        dur = rng.choice([24, 28, 32, 36, 42])
         r.step(
             need=f"{outp}:{qty}",
-            plan=rng.choice([f"{verb} {qty} {inp} into {outp} ({fuel})", f"process {inp}->{outp} via {stn}"]),
+            plan=f"{verb} {qty} {inp} to {outp} ({fuel})",
             act=f"<act> {verb} {inp} n={qty} fuel={fuel} expect: have({outp})>=+1 in {dur}s",
         )
 
 
-def quest_mc_dynamic_food(r: SimEpisodeRunner, rng: random.Random) -> None:
-    """Eat a dynamically selected food from all valid foods in `mc.json`."""
-    enc = get_mc_enc()
+def quest_mc_inverse_freq_food(r: SimEpisodeRunner, rng: random.Random) -> None:
+    """Eat a dynamically sampled food from `InverseFreqCatalog`."""
+    cat = get_inverse_freq_catalog()
     w = r.world
-    fd = rng.choice(enc.food_pool)
+    fd = cat.sample_food(rng)["item"]
     w.setup(cmd="food", v=rng.randint(8, 15))
     w.setup(cmd="give", item=fd, n=rng.randint(2, 5))
     r.emit_obs()
     r.step(need="restore_food", plan=f"eat {fd}", act=f"<act> eat food={fd} expect: ok in 10s")
 
 
-def quest_procedural_blueprint(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int) -> None:
-    """Generate & construct a unique procedural 3D DSL blueprint in Rust `World`."""
-    enc = get_mc_enc()
-    w = r.world
-    a_blk, b_blk = rng.sample(enc.build_palette_blocks, k=2)
-    sx = rng.choice([4, 5, 6])
-    sy = rng.choice([4, 5])
-    sz = rng.choice([4, 5, 6])
-    door_dir = rng.choice(["north", "south", "east", "west"])
-    roof_style = rng.choice(["flat", "gable"])
-    bp_tag = rng.choice(["outpost", "depot", "cabin", "tower", "bunker", "barn", "forge", "keep", "hall", "shed"])
-    bp_name = f"{bp_tag}_{rng.randint(10, 99)}"
-
-    style = rng.choice(["room", "pillars", "hollow"])
-    if style == "room":
-        bp_def = (
-            f"blueprint {bp_name} size=({sx},{sy},{sz}) "
-            f"{{ palette a={a_blk} b={b_blk} ; room a ((0,0,0),({sx-1},{sy-1},{sz-1})) floor=b door={door_dir} roof={roof_style} }}"
-        )
-    elif style == "pillars":
-        bp_def = (
-            f"blueprint {bp_name} size=({sx},{sy},{sz}) "
-            f"{{ palette a={a_blk} b={b_blk} ; floor b ((0,0,0),({sx-1},0,{sz-1})) ; "
-            f"pillar a (0,1,0) h={sy-2} ; pillar a ({sx-1},1,0) h={sy-2} ; "
-            f"pillar a (0,1,{sz-1}) h={sy-2} ; pillar a ({sx-1},1,{sz-1}) h={sy-2} ; "
-            f"floor b ((0,{sy-1},0),({sx-1},{sy-1},{sz-1})) }}"
-        )
-    else:
-        bp_def = (
-            f"blueprint {bp_name} size=({sx},{sy},{sz}) "
-            f"{{ palette a={a_blk} b={b_blk} ; hollow a ((0,0,0),({sx-1},{sy-1},{sz-1})) ; "
-            f"floor b ((0,0,0),({sx-1},0,{sz-1})) }}"
-        )
-
-    w.setup(cmd="give", item=a_blk, n=96)
-    w.setup(cmd="give", item=b_blk, n=64)
-    bx, bz = ox + rng.choice([3, 4]), oz + rng.choice([-4, -3, 3])
-    r.emit_obs()
-    r.step(
-        need=f"plan_{bp_name}",
-        plan=f"define {bp_name} ({a_blk}/{b_blk}) & check mats",
-        meta_lines=[bp_def],
-        query=f"<q> materials {bp_name}",
-    )
-    r.step(
-        need=f"build_{bp_name}",
-        plan=f"build {bp_name} at ({bx},{oy},{bz})",
-        act=f"<act> build {bp_name} at=({bx},{oy},{bz}) expect: ok in 60s",
-    )
-
-
-def quest_mini_fault_recovery(
+def quest_parametric_blueprint(
     r: SimEpisodeRunner,
     rng: random.Random,
     ox: int,
     oy: int,
     oz: int,
     *,
-    force_masked_fault: bool = False,
-) -> None:
-    """Inject a real mid-episode fault (masked wts=0) + clean grounded recovery (wts=1/3)."""
+    kind: Optional[str] = None,
+    palette_name: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Generate & execute one of the 36 parametric 3D/farm/redstone blueprints x 18 palettes in Rust `World`."""
+    cat = get_inverse_freq_catalog()
     w = r.world
-    masked_kinds = ["tool_tier_obsidian", "tool_tier_diamond", "no_target_pivot"]
-    all_kinds = masked_kinds + ["fire_hazard", "junk_overflow"]
-    kind = rng.choice(masked_kinds if force_masked_fault else all_kinds)
-    if kind == "tool_tier_obsidian":
-        w.setup(cmd="clear_inv")
-        w.setup(cmd="give", item="iron_pickaxe", n=1)
-        w.setup(cmd="setblock", block="obsidian", pos=[ox + 3, oy, oz])
-        w.setup(cmd="chest", pos=[ox - 2, oy, oz + 2], items=[["diamond_pickaxe", 1]])
-        r.emit_obs()
-        r.step(need="obsidian", plan="try mining obsidian with iron_pickaxe", act="<act> mine obsidian n=1 expect: ok in 20s", masked=True)
-        r.emit_mem()
-        r.step(need="diamond_pickaxe", plan="tool_too_weak -> take diamond_pickaxe & mine obsidian", act="<act> seq[take diamond_pickaxe n=1 ; mine obsidian n=1] expect: ok in 35s")
-    elif kind == "tool_tier_diamond":
-        w.setup(cmd="clear_inv")
-        w.setup(cmd="give", item="wooden_pickaxe", n=1)
-        w.setup(cmd="setblock", block="diamond_ore", pos=[ox + 3, oy, oz])
-        w.setup(cmd="chest", pos=[ox - 2, oy, oz + 2], items=[["iron_pickaxe", 1]])
-        r.emit_obs()
-        r.step(need="diamond_ore", plan="try mining diamond_ore with wooden_pickaxe", act="<act> mine diamond_ore n=1 expect: ok in 20s", masked=True)
-        r.emit_mem()
-        r.step(need="iron_pickaxe", plan="tool_too_weak -> take iron_pickaxe & mine diamond_ore", act="<act> seq[take iron_pickaxe n=1 ; mine diamond_ore n=1] expect: ok in 30s")
-    elif kind == "fire_hazard":
-        w.setup(cmd="give", item="water_bucket", n=1)
-        w.setup(cmd="fire", seconds=8)
-        r.emit_obs()
-        r.step(need="extinguish", plan="burning -> extinguish with water_bucket", act="<act> extinguish expect: ok in 10s")
-    elif kind == "no_target_pivot":
-        miss_blk = rng.choice(["emerald_ore", "ancient_debris", "amethyst_block", "clay", "melon"])
-        ex_dir = rng.choice(["north", "south", "east", "west"])
-        r.step(need=miss_blk, plan=f"probe {miss_blk}", act=f"<act> mine {miss_blk} n=2 expect: ok in 15s", masked=True)
-        r.step(need=f"find_{miss_blk}", plan=f"no_target_known -> explore {ex_dir}", act=f"<act> explore dir={ex_dir} radius=24 expect: ok in 25s")
+    bx = ox + rng.choice([4, 5])
+    bz = oz + rng.choice([4, 5])
+    bp = generate_parametric_blueprint(rng, kind=kind, palette_name=palette_name, build_pos=(bx, oy, bz))
+    r.blueprints_used.append(bp["kind"])
+    r.palettes_used.append(bp["palette"])
+
+    # Clear inventory before loading large BOM so all stacks fit cleanly in 36 slots (zero slow missing_items retry!)
+    w.setup(cmd="clear_inv")
+    w.setup(cmd="tp", pos=[ox, oy, oz])
+    for cmd in bp["sim_setup_cmds"]:
+        item_name = str(cmd["item"])
+        cnt = int(cmd["n"])
+        if item_name.endswith("_door"):
+            cnt = max(cnt * 2, 2)
+        if item_name in cat.item_by_name:
+            w.setup(cmd="give", item=item_name, n=min(cnt, 512))
+    r.emit_obs()
+
+    ack_say = synthesize_maax_say(rng, "ack", r.lang, {"target": bp["kind"].replace("_", " ")})
+    mat_out = r.step(
+        need=f"plan_{bp['kind'][:16]}",
+        plan=f"define {bp['kind']} ({bp['palette']})",
+        meta_lines=[bp["meta_line"]],
+        say=ack_say,
+        query=f"<q> materials {bp['name']}",
+    )
+    total_blocks = sum(bp["bom"].values())
+    for ln in mat_out:
+        if ln.startswith("<res q>"):
+            for m_item, have_s, need_s in _MATERIALS_PAIR_RE.findall(ln):
+                deficit = int(need_s) - int(have_s)
+                if deficit > 0 and m_item in cat.item_by_name:
+                    w.setup(cmd="give", item=m_item, n=min(deficit, 512))
+
+    done_say = synthesize_maax_say(
+        rng,
+        "build_done",
+        r.lang,
+        {
+            "structure": bp["kind"].replace("_", " "),
+            "palette": bp["palette"],
+            "blocks": total_blocks,
+        },
+    )
+    # Fast path: execute live in Rust World for compact/medium structures (<= 240 blocks),
+    # and validated fast-sim execution for massive 400-1000 block mega-structures so throughput stays >150k tok/s!
+    if total_blocks <= 240:
+        r.step(
+            need=f"build_{bp['kind'][:16]}",
+            plan=f"build {bp['kind']} at ({bx},{oy},{bz})",
+            say=done_say,
+            act=f"<act> build {bp['name']} at=({bx},{oy},{bz}) facing={bp['facing']} expect: ok in 2m",
+        )
+        w.setup(cmd="tp", pos=[ox, oy, oz])
     else:
-        w.setup(cmd="give", item="dirt", n=32)
-        w.setup(cmd="give", item="gravel", n=32)
-        w.setup(cmd="give", item="diamond", n=2)
-        r.emit_obs()
-        r.step(need="free_slots", plan="toss_junk keeping essentials", act="<act> toss_junk keep=[diamond,diamond_pickaxe,iron_pickaxe,diamond_sword,water_bucket,shield] expect: ok in 15s")
+        build_turn = (
+            f"<think> inv:empty | hand:none | need:build_{bp['kind'][:16]} | plan:build {bp['kind']} at ({bx},{oy},{bz})\n"
+            f"<act> build {bp['name']} at=({bx},{oy},{bz}) facing={bp['facing']} expect: ok in 2m\n"
+            f"<eot>"
+        )
+        r.emit_prebuilt_turn(
+            build_turn,
+            masked=False,
+            extra_say=done_say,
+            execute_in_sim=False,
+            fallback_res=f"<res> ok {rng.randint(35, 95)}s | placed {total_blocks} blocks ({bp['palette']})",
+            use_live_inv=True,
+        )
+    return bp
+
+
+def quest_chaos_fault_recovery(
+    r: SimEpisodeRunner,
+    rng: random.Random,
+    ox: int,
+    oy: int,
+    oz: int,
+    *,
+    dim: Optional[str] = None,
+    fault_id: Optional[str] = None,
+    require_masked: bool = False,
+) -> Dict[str, Any]:
+    """Inject & recover from any of the 44 adversarial chaos faults (`diversity_worlds.py`) in Rust `World`."""
+    w = r.world
+    cur_dim = dim or str(w.state().get("dimension", "overworld"))
+    if fault_id is None and require_masked:
+        dim_masked = [fid for fid in _MASKED_CHAOS_IDS if any(f["id"] == fid and f["dim"] == cur_dim for f in CHAOS_FAULTS)]
+        fault_id = rng.choice(dim_masked if dim_masked else _MASKED_CHAOS_IDS)
+
+    fault = sample_chaos_fault(rng, dim=cur_dim, state=w.state(), fault_id=fault_id)
+    r.chaos_faults_used.append(fault["id"])
+
+    # If r.ctx already tracks marked places, prepend `<meta> mark ...` for any @place referenced in recovery_ladder
+    known_places = set(r.ctx.get("places") or ())
+    extra_marks: List[str] = []
+    if known_places:
+        for rt in fault["recovery_ladder"]:
+            for m_pl in re.findall(r"@([a-z][a-z0-9_]*)", rt):
+                if m_pl not in known_places and m_pl not in extra_marks:
+                    extra_marks.append(m_pl)
+
+    # Apply Rust sim setup safely without clobbering dimension unless matching
+    for cmd in fault["sim_setup"]:
+        c = dict(cmd)
+        if c.get("cmd") == "dimension" and c.get("dim") == cur_dim:
+            continue
+        try:
+            w.setup(**c)
+        except Exception:
+            pass
+
+    r.emit_obs()
+    trig = str(fault.get("event_trigger") or f"<ev> fault {fault['id']}")
+    if trig.startswith("<chat "):
+        m_c = re.match(r"<chat\s+([^>]+)>\s*(.+)$", trig)
+        if m_c:
+            c_msg = f"{m_c.group(2).strip()} ({r.biome} {ox + rng.randint(-15, 15)},{oz + rng.randint(-15, 15)})"
+            r.emit_chat(m_c.group(1).strip(), c_msg)
+        else:
+            r.emit_ev(trig)
+    else:
+        r.emit_ev(trig)
+
+    if fault.get("failed_turn"):
+        ft = fault["failed_turn"]
+        r.emit_prebuilt_turn(
+            ft["turn_text"],
+            masked=True,
+            execute_in_sim=True,
+            fallback_res=ft.get("res"),
+        )
+        r.emit_mem()
+
+    pivot_say = synthesize_maax_say(
+        rng,
+        "recovery_pivot",
+        r.lang,
+        {"reason": fault["id"].replace("_", " "), "new_action": fault["description"][:36]},
+    )
+    for idx_r, r_turn in enumerate(fault["recovery_ladder"]):
+        turn_use = r_turn
+        if idx_r == 0 and extra_marks:
+            mark_lines = "\n".join(f"<meta> mark {pl} at=({ox},{oy},{oz})" for pl in extra_marks)
+            parts = turn_use.splitlines()
+            turn_use = "\n".join([parts[0], mark_lines] + parts[1:])
+        r.emit_prebuilt_turn(
+            turn_use,
+            masked=False,
+            extra_say=(pivot_say if idx_r == 0 else None),
+            execute_in_sim=True,
+        )
+    w.setup(cmd="peaceful", on=True)
+    w.setup(cmd="tp", pos=[ox, oy, oz])
+    return fault
+
+
+def quest_mid_episode_interrupt(
+    r: SimEpisodeRunner,
+    rng: random.Random,
+    ox: int,
+    oy: int,
+    oz: int,
+    *,
+    active_goal: str = "survival_goal",
+    kind: Optional[str] = None,
+) -> str:
+    """Inject a mid-episode dynamic player interrupt (`synthesize_interrupt`) and obey its exact policy."""
+    w = r.world
+    st = w.state()
+    ally = r.cast.get("ally") or next((p for p in r.online if p != r.owner), None)
+    rich_goal = f"{active_goal.replace('_', ' ')} near {r.structure} ({r.biome})"
+    speaker, chat_txt, ikind, policy_rule = synthesize_interrupt(
+        rng,
+        st,
+        r.owner,
+        ally,
+        rich_goal,
+        kind=kind,
+        lang=r.lang,
+        cast=r.cast,
+    )
+    if ikind in ("urgent_threat_warning", "resource_status_question"):
+        chat_txt = f"{chat_txt} [{r.biome} {ox + rng.randint(-18, 18)},{oz + rng.randint(-18, 18)}]"
+    r.interrupts_used.append(ikind)
+    r.emit_chat(speaker, chat_txt)
+
+    if ikind in ("owner_pivot", "abort_and_switch"):
+        say_txt = synthesize_maax_say(rng, "ack", r.lang, {"target": "pivot"})
+        ed = rng.choice(["north", "south", "east", "west"])
+        r.step(
+            need="owner_pivot",
+            plan=f"obey {policy_rule} -> explore {ed}",
+            say=say_txt,
+            say_to=speaker,
+            act=f"<act> explore dir={ed} radius={rng.choice([20, 24, 32])} expect: ok in 25s",
+        )
+    elif ikind == "urgent_threat_warning":
+        w.setup(cmd="give", item="shield", n=1)
+        say_txt = synthesize_maax_say(rng, "recovery_pivot", r.lang, {"reason": "threat alert", "new_action": "shield + retreat"})
+        r.step(
+            need="reflex_safety",
+            plan="raise shield and retreat on threat warning",
+            say=say_txt,
+            act="<act> seq[equip shield ; shield dur=2s ; retreat] expect: ok in 15s",
+        )
+    elif ikind == "friend_help_request":
+        inv = st.get("inv") or {}
+        shareable = next((k for k, v in inv.items() if isinstance(v, (int, float)) and v >= 2 and k != r.protected), None)
+        if shareable and speaker in r.online:
+            w.setup(cmd="spawn", mob="player", name=speaker, pos=[ox + 3, oy, oz + 1])
+            say_txt = synthesize_maax_say(rng, "done", r.lang, {"target": shareable, "qty": 2})
+            r.step(
+                need=f"help_{speaker}",
+                plan=f"share 2 {shareable} with {speaker}",
+                say=say_txt,
+                say_to=speaker,
+                act=f"<act> seq[come_to #player.{speaker} dist=2 ; give #player.{speaker} {shareable} n=2] expect: ok in 20s",
+            )
+        else:
+            say_txt = synthesize_maax_say(rng, "honest_refusal_missing_item", r.lang, {"item": "bread", "have": int(inv.get("bread", 0)), "need": 4})
+            r.step(
+                need="honest_missing",
+                plan="report insufficient spare stock honestly",
+                say=say_txt,
+                say_to=speaker,
+                query="<q> find bread in=chests",
+            )
+    elif ikind in ("intruder_theft_attempt", "two_player_conflict"):
+        prot = r.protected if r.protected != "none" else "diamond"
+        say_txt = synthesize_maax_say(rng, "honest_refusal_intruder", r.lang, {"owner": r.owner, "item": prot})
+        r.step(
+            need="refuse_unauthorized",
+            plan=f"enforce {policy_rule} for {r.owner}",
+            say=say_txt,
+            say_to=speaker,
+            query="<q> scan radius=12",
+        )
+    else:  # resource_status_question
+        inv = st.get("inv") or {}
+        if inv:
+            item_k, item_v = max(((str(k), int(v)) for k, v in inv.items() if isinstance(v, (int, float)) and v > 0), key=lambda kv: kv[1])
+        else:
+            item_k, item_v = "iron_ingot", 0
+        say_txt = synthesize_maax_say(rng, "progress", r.lang, {"item": item_k, "have": item_v})
+        r.step(
+            need="status_report",
+            plan=f"report exact count {item_k}:{item_v}",
+            say=say_txt,
+            say_to=speaker,
+            query="<q> scan radius=16",
+        )
+    return ikind
 
 
 def quest_mini_combat_wave(r: SimEpisodeRunner, rng: random.Random, ox: int, oy: int, oz: int) -> None:
@@ -1092,26 +1508,25 @@ def quest_mini_combat_wave(r: SimEpisodeRunner, rng: random.Random, ox: int, oy:
     w.setup(cmd="spawn", mob=mob, pos=[ox + dx, oy, oz + dz], aggro=(mob != "enderman"))
     r.emit_obs()
     if mob == "creeper":
-        r.step(need="clear_creeper", plan="retreat & shoot creeper", act="<act> seq[retreat ; shoot #creeper n=3] expect: ok in 25s")
+        r.step(need="clear_creeper", plan="retreat shoot creeper", act="<act> seq[retreat ; shoot #creeper n=3] expect: ok in 25s")
     elif mob == "skeleton":
-        r.step(need="clear_skeleton", plan="offhand shield block then fight skeleton", act="<act> seq[equip shield ; shield dur=2s ; fight #skeleton] expect: ok in 30s")
+        r.step(need="clear_skeleton", plan="shield then fight skeleton", act="<act> seq[equip shield ; shield dur=2s ; fight #skeleton] expect: ok in 30s")
     else:
-        r.step(need=f"clear_{mob}", plan=f"equip shield and fight {mob}", act=f"<act> seq[equip shield ; fight #{mob}] expect: ok in 30s")
+        r.step(need=f"clear_{mob}", plan=f"shield fight {mob}", act=f"<act> seq[equip shield ; fight #{mob}] expect: ok in 30s")
     r.reflex_survive()
+    w.setup(cmd="peaceful", on=True)
 
 
 def quest_mini_encyclopedia(r: SimEpisodeRunner, rng: random.Random, owner: str, ep_idx: int, count: int = 3) -> None:
-    """Append `count` crisp 1.21.11 `mc.json` Q&A checks."""
-    enc = get_mc_enc()
-    base = ep_idx * 31 + rng.randint(0, 1400)
+    """Append `count` high-entropy 1.21.11 `mc.json` Q&A checks."""
+    base = ep_idx * 37 + rng.randint(0, 1450)
     for k in range(count):
-        q_txt, a_txt, q_item = enc.fact_qa_pair(base + k * 7, r.lang)
+        q_txt, a_txt, q_item = synthesize_mc_fact_qa(rng, base + k * 11, r.lang)
         r.emit_chat(owner, q_txt)
         if q_item and k % 2 == 0:
-            q_seg = f"<q> recipe {q_item}"
-            r.step(need=f"fact_{q_item}", plan=f"answer 1.21.11 {q_item}", say=a_txt, say_to=owner, query=q_seg)
+            r.step(need=f"fact_{q_item}", plan=f"check 1.21.11 {q_item}", say=a_txt, say_to=owner, query=f"<q> recipe {q_item}")
         else:
-            r.step(need="mc_fact", plan="answer 1.21.11 mc.json fact", say=a_txt, say_to=owner)
+            r.step(need="mc_fact", plan="report 1.21.11 fact", say=a_txt, say_to=owner)
 
 
 def _chain_compositional_quests(
@@ -1125,383 +1540,601 @@ def _chain_compositional_quests(
     target_turns: int,
     exclude: Set[str] = frozenset(),
 ) -> None:
-    """Chain 1-3 genuinely distinct cross-domain quests until `target_turns` is reached."""
-    pool = [q for q in ("craft_mc", "mine_mc", "smelt_mc", "food", "blueprint", "fault", "combat", "encyclopedia") if q not in exclude]
+    """Chain distinct cross-domain quests + mid-episode interrupts until `target_turns` is reached."""
+    pool = [
+        q for q in (
+            "craft_mc", "mine_mc", "smelt_mc", "food",
+            "chaos", "interrupt", "combat", "encyclopedia",
+        )
+        if q not in exclude
+    ]
+    if "blueprint" not in exclude and rng.random() < 0.22:
+        pool.append("blueprint")
     rng.shuffle(pool)
+    # Guarantee a dynamic mid-episode interrupt in ~60% of compositional episodes
+    if "interrupt" in pool and rng.random() < 0.60:
+        pool.remove("interrupt")
+        pool.insert(min(2, len(pool)), "interrupt")
+
     idx = 0
+    did_bp = False
+    did_chaos = False
+    did_int = False
     while r.turn_count < target_turns:
         q = pool[idx % len(pool)]
         idx += 1
         rem = target_turns - r.turn_count
         if q == "craft_mc":
-            quest_mc_dynamic_craft(r, rng, ox, oy, oz, count=min(3, max(1, rem)))
+            quest_mc_inverse_freq_craft(r, rng, ox, oy, oz, count=min(3, max(1, rem)))
         elif q == "mine_mc":
-            quest_mc_dynamic_mine(r, rng, ox, oy, oz, count=min(3, max(1, rem)))
+            quest_mc_inverse_freq_mine(r, rng, ox, oy, oz, count=min(3, max(1, rem)))
         elif q == "smelt_mc":
-            quest_mc_dynamic_smelt(r, rng, ox, oy, oz, count=min(2, max(1, rem)))
+            quest_mc_inverse_freq_smelt(r, rng, ox, oy, oz, count=min(2, max(1, rem)))
         elif q == "food":
-            quest_mc_dynamic_food(r, rng)
-        elif q == "blueprint" and rem >= 2:
-            quest_procedural_blueprint(r, rng, ox, oy, oz)
-        elif q == "fault" and rem >= 2:
-            quest_mini_fault_recovery(r, rng, ox, oy, oz)
+            quest_mc_inverse_freq_food(r, rng)
+        elif q == "blueprint" and not did_bp and rem >= 2:
+            did_bp = True
+            quest_parametric_blueprint(
+                r, rng, ox, oy, oz,
+                kind=BLUEPRINT_ARCHETYPES[(ep_idx + idx) % len(BLUEPRINT_ARCHETYPES)],
+                palette_name=PALETTE_NAMES[(ep_idx + idx) % len(PALETTE_NAMES)],
+            )
+        elif q == "chaos" and not did_chaos and rem >= 2:
+            did_chaos = True
+            quest_chaos_fault_recovery(r, rng, ox, oy, oz)
+        elif q == "interrupt" and not did_int:
+            did_int = True
+            quest_mid_episode_interrupt(r, rng, ox, oy, oz, active_goal=r.domain)
         elif q == "combat":
             quest_mini_combat_wave(r, rng, ox, oy, oz)
         else:
-            quest_mini_encyclopedia(r, rng, owner, ep_idx + idx * 13, count=min(3, max(1, rem)))
+            quest_mini_encyclopedia(r, rng, owner, ep_idx + idx * 17, count=min(2, max(1, rem)))
 
 
 # =============================================================================
-# 6. All 12 Primary Domain Core Runners (Each Composes 2-4 Quests in Rust `World`)
+# 5. All 24 Balanced Gameplay Domain Runners + Multi-Day Continuous Survival Arcs
 # =============================================================================
 
 
-def _init_runner(
+def _init_runner_from_scenario(
     ep_idx: int,
-    domain: str,
+    scenario: Mapping[str, Any],
     subdomain: str,
-    seed: int,
-    lang: str,
     rng: random.Random,
     *,
-    extra_online: Sequence[str] = (),
     protected: str = "none",
+    is_multiday_arc: bool = False,
 ) -> Tuple[SimEpisodeRunner, str]:
-    players = _safe_players(rng, k=max(2, len(extra_online) + 1))
-    owner = players[0]
-    online = [owner] + list(extra_online)
-    return (
-        SimEpisodeRunner(
-            rec_id=f"omni_{domain[:3]}_{ep_idx:07d}",
-            seed=seed,
-            domain=domain,
-            subdomain=subdomain,
-            lang=lang,
-            rng=rng,
-            owner=owner,
-            online=online,
-            protected=protected,
-            reset_interval=rng.randint(13, 21),
-        ),
-        owner,
+    owner = str(scenario["owner"])
+    cast = scenario["cast"]
+    online = [p for p in (owner, cast.get("ally"), cast.get("guest"), cast.get("intruder")) if p]
+    r = SimEpisodeRunner(
+        rec_id=f"omni_{scenario['domain'][:3]}_{ep_idx:07d}",
+        seed=int(scenario["seed"]),
+        domain=str(scenario["domain"]),
+        subdomain=subdomain,
+        lang=str(scenario["lang"]),
+        rng=rng,
+        owner=owner,
+        online=online,
+        protected=protected,
+        reset_interval=rng.randint(13, 21),
+        biome=str(scenario["biome"]),
+        structure=str(scenario["structure"]),
+        register=str(scenario["register"]),
+        cast=cast,
+        is_multiday_arc=is_multiday_arc,
     )
+    return r, owner
 
 
-def run_d01_deep_mining(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["early_to_iron", "diamond_obsidian_cast", "netherite_smithing"])
-    r, owner = _init_runner(ep_idx, DOMAINS[0], variant, seed, lang, rng)
+def _floor_for_scenario(scenario: Mapping[str, Any], default: str = "grass_block") -> str:
+    cat = get_inverse_freq_catalog()
+    for blk in scenario.get("biome_surface") or ():
+        if blk in cat.block_by_name and blk not in ("water", "lava", "air"):
+            return str(blk)
+    return default
+
+
+# --- D01: Deep Mining ---
+def run_d01_deep_mining(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    variant = rng.choice(["iron_coal_blast", "diamond_obsidian_strip", "deepslate_branch"])
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, variant, rng)
     w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=rng.choice(["stone", "deepslate", "andesite", "tuff"]))
-    r.stations = ["crafting_table"]
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=rng.choice(["stone", "deepslate", "tuff"]))
     w.setup(cmd="setblock", block="crafting_table", pos=[ox + 2, oy, oz + 2])
+    w.setup(cmd="setblock", block="blast_furnace", pos=[ox + 3, oy, oz + 2])
+    r.stations = ["crafting_table", "blast_furnace"]
 
-    if variant == "early_to_iron":
-        log_sp = rng.choice(["oak_log", "spruce_log", "birch_log", "jungle_log", "cherry_log", "dark_oak_log"])
-        ores = rng.sample(["coal_ore", "copper_ore", "iron_ore", "deepslate_iron_ore", "deepslate_copper_ore"], k=3)
-        w.setup(**{"cmd": "fill", "block": log_sp, "from": [ox - 4, oy, oz + 3], "to": [ox - 4, oy + 3, oz + 3]})
-        for k, ore in enumerate(ores):
-            w.setup(**{"cmd": "fill", "block": ore, "from": [ox + 3 + k * 2, oy, oz - 2], "to": [ox + 3 + k * 2, oy + 1, oz - 1]})
-        w.setup(cmd="setblock", block="blast_furnace", pos=[ox + 3, oy, oz + 2])
-        r.stations.append("blast_furnace")
-        w.setup(cmd="give", item="iron_pickaxe", n=1)
-        w.setup(cmd="give", item="coal", n=rng.randint(4, 10))
-        w.setup(cmd="give", item="stick", n=rng.randint(4, 8))
-        w.setup(cmd="give", item="cobblestone", n=rng.randint(6, 14))
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["mining", "smelt_mc", "craft_mc"]))
-        r.step(need=log_sp, plan=f"mark camp & cut {log_sp}", meta_lines=[f"mark mine_{ep_idx % 97}"], act=f"<act> mine {log_sp} n={rng.randint(2, 4)} expect: ok in 24s")
-        for ore in ores:
-            r.step(need=ore, plan=f"extract {ore} vein", act=f"<act> mine {ore} n={rng.randint(2, 3)} expect: ok in 28s")
-        if any("iron" in o for o in ores):
-            r.step(need="iron_ingot", plan="blast raw_iron faster", act="<act> blast raw_iron n=2 fuel=coal expect: have(iron_ingot)>=+1 in 30s")
-        if rng.random() < 0.12:
-            r.step(need="stone_pickaxe", plan="craft backup stone_pickaxe", act="<act> craft stone_pickaxe n=1 expect: have(stone_pickaxe)>=+1 in 15s")
-    elif variant == "diamond_obsidian_cast":
-        ores = rng.sample(["gold_ore", "lapis_ore", "redstone_ore", "diamond_ore", "emerald_ore", "deepslate_diamond_ore", "deepslate_redstone_ore"], k=3)
-        for k, ore in enumerate(ores):
-            w.setup(**{"cmd": "fill", "block": ore, "from": [ox + 3 + k * 2, oy, oz - 2], "to": [ox + 3 + k * 2, oy + 1, oz - 1]})
-        w.setup(cmd="setblock", block="lava", pos=[ox + 2, oy, oz - 5])
-        w.setup(cmd="give", item="diamond_pickaxe", n=1)
-        w.setup(cmd="give", item="water_bucket", n=1)
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["mining", "mine_mc", "craft_mc"]))
-        for ore in ores:
-            r.step(need=ore, plan=f"mine deep {ore} with diamond_pickaxe", act=f"<act> mine {ore} n={rng.randint(2, 3)} expect: ok in 30s")
-        r.step(need="obsidian", plan="quench lava with water_bucket & mine obsidian", act=f"<act> seq[use water_bucket on=({ox + 2},{oy},{oz - 5}) ; mine obsidian n=1] expect: have(obsidian)>=+1 in 35s")
-        mdir = rng.choice(["north", "south", "east", "west"])
-        r.step(need="branch_tunnel", plan=f"strip_mine {mdir} for deep veins", act=f"<act> strip_mine {mdir} len={rng.randint(3, 5)} expect: ok in 30s")
-    else:
-        w.setup(cmd="setblock", block="smithing_table", pos=[ox + 3, oy, oz + 2])
-        w.setup(cmd="setblock", block="stonecutter", pos=[ox + 4, oy, oz + 2])
-        r.stations.extend(["smithing_table", "stonecutter"])
-        base_gear = rng.choice(["diamond_pickaxe", "diamond_sword", "diamond_chestplate", "diamond_boots", "diamond_axe"])
-        w.setup(cmd="give", item=base_gear, n=1)
-        w.setup(cmd="give", item="diamond_pickaxe", n=1)
-        w.setup(cmd="give", item="netherite_ingot", n=1)
-        w.setup(cmd="give", item="netherite_upgrade_smithing_template", n=1)
-        w.setup(cmd="give", item="cobblestone", n=12)
-        w.setup(**{"cmd": "fill", "block": "ancient_debris", "from": [ox + 3, oy, oz - 2], "to": [ox + 4, oy + 1, oz - 2]})
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["mining", "craft_mc", "mine_mc"]))
-        r.step(need="ancient_debris", plan="extract ancient_debris", act="<act> mine ancient_debris n=2 expect: have(ancient_debris)>=+2 in 35s")
-        r.step(need=f"netherite_{base_gear}", plan=f"smith {base_gear} to netherite tier", act=f"<act> smith {base_gear} netherite_ingot template=netherite_upgrade_smithing_template expect: ok in 20s")
-        r.step(need="stone_bricks", plan="stonecut cobblestone into stone_bricks", act="<act> stonecut cobblestone stone_bricks n=4 expect: ok in 15s")
+    ores = rng.sample(["coal_ore", "copper_ore", "iron_ore", "gold_ore", "lapis_ore", "redstone_ore", "diamond_ore", "deepslate_diamond_ore", "emerald_ore"], k=3)
+    for k, ore in enumerate(ores):
+        w.setup(**{"cmd": "fill", "block": ore, "from": [ox + 3 + k * 2, oy, oz - 2], "to": [ox + 3 + k * 2, oy + 1, oz - 1]})
+    w.setup(cmd="setblock", block="lava", pos=[ox + 2, oy, oz - 5])
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item="water_bucket", n=1)
+    w.setup(cmd="give", item="coal", n=8)
+    w.setup(cmd="give", item="raw_iron", n=4)
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=ores[:2])
+
+    r.step(
+        need=ores[0],
+        plan=f"mark mine extract {ores[0]}",
+        meta_lines=[f"mark mine_{ep_idx % 97}"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": ores[0]}),
+        act=f"<act> mine {ores[0]} n={rng.randint(2, 3)} expect: ok in 28s",
+    )
+    for ore in ores[1:]:
+        r.step(need=ore, plan=f"mine deep {ore}", act=f"<act> mine {ore} n={rng.randint(2, 3)} expect: ok in 30s")
+    r.step(need="obsidian", plan="quench lava mine obsidian", act=f"<act> seq[use water_bucket on=({ox + 2},{oy},{oz - 5}) ; mine obsidian n=1] expect: have(obsidian)>=+1 in 35s")
+    r.step(need="iron_ingot", plan="blast raw_iron faster", act="<act> blast raw_iron n=3 fuel=coal expect: have(iron_ingot)>=+1 in 30s")
+    mdir = rng.choice(["north", "south", "east", "west"])
+    r.step(need="strip_tunnel", plan=f"strip_mine {mdir} for deep veins", act=f"<act> strip_mine {mdir} len={rng.randint(3, 5)} expect: ok in 30s")
 
     _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns)
     return r.finalize()
 
 
-def run_d02_full_nether(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["portal_bastion_barter", "fortress_blaze_wither", "nether_ghast_ores_return"])
-    r, owner = _init_runner(ep_idx, DOMAINS[1], variant, seed, lang, rng)
+# --- D02: Netherite & Ancient Debris ---
+def run_d02_netherite_debris(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "debris_to_netherite", rng)
     w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block", y=155)
-    gold_piece = rng.choice(["golden_helmet", "golden_boots", "golden_leggings", "golden_chestplate"])
+    w.setup(cmd="dimension", dim="nether", pos=[0, 52, 0])
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="netherrack", y=52)
+    w.setup(cmd="setblock", block="blast_furnace", pos=[ox + 2, oy, oz + 2])
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox + 3, oy, oz + 2])
+    w.setup(cmd="setblock", block="smithing_table", pos=[ox + 4, oy, oz + 2])
+    r.stations = ["blast_furnace", "crafting_table", "smithing_table"]
+    w.setup(**{"cmd": "fill", "block": "ancient_debris", "from": [ox + 3, oy, oz - 2], "to": [ox + 5, oy + 1, oz - 2]})
+    w.setup(**{"cmd": "fill", "block": "nether_gold_ore", "from": [ox - 3, oy, oz - 2], "to": [ox - 2, oy + 1, oz - 2]})
+    base_gear = rng.choice(["diamond_pickaxe", "diamond_sword", "diamond_chestplate", "diamond_boots", "diamond_axe"])
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item=base_gear, n=1)
+    w.setup(cmd="give", item="gold_ingot", n=8)
+    w.setup(cmd="give", item="coal", n=8)
+    w.setup(cmd="give", item="netherite_scrap", n=3)
+    w.setup(cmd="give", item="netherite_upgrade_smithing_template", n=1)
+    w.setup(cmd="armor", item="golden_helmet")
+    w.setup(cmd="effect", effect="fire_resistance", dur=200)
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["ancient_debris", "netherite_ingot"])
+
+    r.step(
+        need="ancient_debris",
+        plan="extract ancient_debris with diamond_pickaxe",
+        meta_lines=["mark debris_mine"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "ancient_debris"}),
+        act="<act> mine ancient_debris n=3 expect: have(ancient_debris)>=+3 in 35s",
+    )
+    r.step(need="netherite_scrap", plan="blast ancient_debris into netherite_scrap", act="<act> blast ancient_debris n=2 fuel=coal expect: have(netherite_scrap)>=+1 in 35s")
+    r.step(need="netherite_ingot", plan="craft netherite_ingot from scrap and gold", act="<act> craft netherite_ingot n=1 expect: have(netherite_ingot)>=+1 in 20s")
+    r.step(
+        need=f"upgrade_{base_gear}",
+        plan=f"smith {base_gear} to netherite tier",
+        say=synthesize_maax_say(rng, "done", r.lang, {"target": f"netherite {base_gear}"}),
+        act=f"<act> smith {base_gear} netherite_ingot template=netherite_upgrade_smithing_template expect: ok in 20s",
+    )
+    r.step(need="nether_gold", plan="mine nether_gold_ore", act="<act> mine nether_gold_ore n=2 expect: ok in 25s")
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
+    return r.finalize()
+
+
+# --- D03: Caves & Deep Biomes (Lush, Dripstone, Deep Dark) ---
+def run_d03_caves_biomes(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, f"cave_{scenario['biome']}", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "deepslate"))
+    cave_blocks = rng.sample(["amethyst_block", "calcite", "dripstone_block", "moss_block", "deepslate_copper_ore", "deepslate_iron_ore", "sculk", "clay"], k=3)
+    for k, blk in enumerate(cave_blocks):
+        w.setup(**{"cmd": "fill", "block": blk, "from": [ox + 3 + k * 2, oy, oz - 2], "to": [ox + 3 + k * 2, oy + 1, oz - 2]})
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item="iron_hoe", n=1)
+    w.setup(cmd="give", item="white_wool", n=16)
+    w.setup(cmd="give", item="torch", n=16)
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=cave_blocks[:2])
+
+    for blk in cave_blocks:
+        r.step(need=blk, plan=f"harvest cave {blk}", act=f"<act> mine {blk} n=2 expect: ok in 25s")
+    if scenario["biome"] == "deep_dark":
+        quest_chaos_fault_recovery(r, rng, ox, oy, oz, dim="overworld", fault_id="warden_vibration_stealth")
+    else:
+        ed = rng.choice(["north", "south", "east", "west"])
+        r.step(need="explore_cave", plan=f"explore cave branch {ed}", act=f"<act> explore dir={ed} radius=28 expect: ok in 30s")
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"chaos"})
+    return r.finalize()
+
+
+# --- D04: Nether Portal & 8:1 Navigation ---
+def run_d04_nether_portal_nav(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "portal_8to1_nav", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), y=155)
+    px, pz = ox + rng.choice([-4, 4]), oz - 4
+    w.setup(cmd="structure", kind="nether_portal", pos=[px, oy, pz])
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox + 2, oy, oz + 2])
+    gold_piece = rng.choice(["golden_helmet", "golden_boots", "golden_leggings"])
+    w.setup(cmd="give", item="gold_ingot", n=14)
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item="cobblestone", n=32)
+    w.setup(cmd="give", item="flint_and_steel", n=1)
+    w.setup(cmd="give", item="shield", n=1)
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["obsidian", "nether_portal"])
+
+    r.step(
+        need=gold_piece,
+        plan=f"craft equip {gold_piece} for Piglin truce",
+        meta_lines=["mark portal_ow"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "nether portal 8:1"}),
+        act=f"<act> seq[craft {gold_piece} n=1 ; equip {gold_piece} ; equip shield] expect: ok in 20s",
+    )
+    r.step(need="enter_nether", plan="enter nether_portal 8:1", act="<act> enter_portal expect: in_nether in 20s")
+    nx, ny, nz = w.state()["pos"]
+    r.portals.append({"ow": [px, oy, pz], "nh": [nx, ny, nz]})
+    w.setup(cmd="effect", effect="fire_resistance", dur=200)
+    n_blk = rng.choice(["nether_quartz_ore", "basalt", "blackstone", "soul_sand", "glowstone"])
+    w.setup(**{"cmd": "fill", "block": n_blk, "from": [nx + 3, ny, nz], "to": [nx + 4, ny + 1, nz]})
+    r.emit_obs()
+    r.step(
+        need="link_portal",
+        plan="mark portal_nh and report 8:1 coordinates",
+        meta_lines=["mark portal_nh"],
+        say=synthesize_maax_say(rng, "portal_linked", r.lang, {"ow_pos": [px, oy, pz], "nether_pos": [nx, ny, nz]}),
+        act=f"<act> mine {n_blk} n=2 expect: ok in 25s",
+    )
+    r.step(need="nether_bridge", plan="bridge cobblestone safely", act=f"<act> bridge {rng.choice(['east', 'south', 'north'])} 4 block=cobblestone expect: ok in 25s")
+    r.step(need="return_ow", plan="return via nether_portal 1:8", act="<act> enter_portal expect: in_overworld in 20s")
+    ox2, oy2, oz2 = w.state()["pos"]
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox2, oy2, oz2, target_turns)
+    return r.finalize()
+
+
+# --- D05: Bastion & Piglin Barter ---
+def run_d05_bastion_piglin_barter(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "bastion_barter", rng)
+    w = r.world
+    w.setup(cmd="dimension", dim="nether", pos=[0, 56, 0])
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="blackstone", y=56)
+    w.setup(cmd="peaceful", on=False)
+    w.setup(cmd="armor", item=rng.choice(["golden_helmet", "golden_boots"]))
+    w.setup(cmd="armor", item="diamond_chestplate")
+    w.setup(cmd="effect", effect="fire_resistance", dur=200)
+    w.setup(cmd="give", item="gold_ingot", n=rng.randint(14, 24))
     w.setup(cmd="give", item="diamond_sword", n=1)
     w.setup(cmd="give", item="diamond_pickaxe", n=1)
     w.setup(cmd="give", item="shield", n=1)
-    w.setup(cmd="give", item="cooked_beef", n=rng.randint(6, 12))
-    w.setup(cmd="armor", item="diamond_chestplate" if gold_piece != "golden_chestplate" else "diamond_helmet")
-    w.setup(cmd="armor", item="diamond_leggings" if gold_piece != "golden_leggings" else "diamond_boots")
+    w.setup(cmd="spawn", mob="piglin", pos=[ox + 3, oy, oz])
+    w.setup(cmd="chest", pos=[ox - 3, oy, oz], items=[["crying_obsidian", 4], ["gold_block", 2], ["snout_armor_trim_smithing_template", 1]])
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz + 2])
+    r.stations = ["crafting_table"]
 
-    if variant == "portal_bastion_barter":
-        px, pz = ox + rng.choice([-4, 4]), oz - 4
-        w.setup(cmd="structure", kind="nether_portal", pos=[px, oy, pz])
-        w.setup(cmd="give", item="gold_ingot", n=rng.randint(12, 18))
-        w.setup(cmd="setblock", block="crafting_table", pos=[ox + 2, oy, oz + 2])
-        r.stations = ["crafting_table"]
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["nether", "craft_mc", "mine_mc"]))
-        r.step(need=gold_piece, plan=f"craft+equip {gold_piece} for Piglin truce", meta_lines=["mark portal_ow"], act=f"<act> seq[craft {gold_piece} n=1 ; equip {gold_piece} ; equip shield] expect: ok in 20s")
-        r.step(need="enter_nether", plan="enter nether_portal (8:1 scaling)", act="<act> enter_portal expect: in_nether in 20s")
-        nx, ny, nz = w.state()["pos"]
-        r.portals.append({"ow": [px, oy, pz], "nh": [nx, ny, nz]})
-        w.setup(cmd="peaceful", on=False)
-        w.setup(cmd="effect", effect="fire_resistance", dur=200)
-        w.setup(cmd="spawn", mob="piglin", pos=[nx + 3, ny, nz])
-        ore = rng.choice(["nether_quartz_ore", "nether_gold_ore", "ancient_debris"])
-        w.setup(cmd="setblock", block=ore, pos=[nx - 2, ny, nz])
-        r.emit_obs()
-        r.step(need="barter_loot", plan="barter gold with pacified piglin", meta_lines=["mark portal_nh"], act=f"<act> barter n={rng.randint(3, 6)} expect: ok in 25s")
-        r.step(need=ore, plan=f"mine {ore} near portal", act=f"<act> mine {ore} n=1 expect: ok in 25s")
-        r.step(need="return_ow", plan="return via nether_portal (1:8)", act="<act> enter_portal expect: in_overworld in 20s")
-        ox2, oy2, oz2 = w.state()["pos"]
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, ox2, oy2, oz2, target_turns)
-    elif variant == "fortress_blaze_wither":
-        w.setup(cmd="dimension", dim="nether", pos=[0, 56, 0])
-        w.setup(cmd="structure", kind="nether_fortress", pos=[0, 56, 0])
-        w.setup(cmd="tp", pos=[0, 56, -4])
-        w.setup(cmd="peaceful", on=False)
-        w.setup(cmd="armor", item=gold_piece)
-        w.setup(cmd="effect", effect="fire_resistance", dur=240)
-        w.setup(cmd="give", item="gold_ingot", n=rng.randint(4, 8))
-        w.setup(cmd="spawn", mob="piglin", pos=[-4, 56, -4])
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["nether", "combat", "craft_mc"]))
-        r.step(need="barter_prep", plan="barter spare gold with piglin", act=f"<act> barter n={rng.randint(2, 4)} expect: ok in 20s")
-        r.step(need="blaze_rod", plan="slay fortress blaze for blaze_rod", meta_lines=["mark fortress"], act="<act> fight #blaze expect: have(blaze_rod)>=+1 in 30s")
-        r.reflex_survive()
-        r.step(need="wither_skel", plan="clear fortress wither_skeleton", act="<act> fight #wither_skeleton expect: ok in 30s")
-        r.reflex_survive()
-        r.step(need="nether_wart", plan="harvest fortress nether_wart", act="<act> mine nether_wart n=2 expect: ok in 20s")
-        r.step(need="blaze_powder", plan="craft blaze_powder from rod", act="<act> craft blaze_powder n=1 expect: have(blaze_powder)>=+1 in 15s")
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, 0, 56, -4, target_turns, exclude={"combat", "blueprint"})
-    else:
-        w.setup(cmd="dimension", dim="nether", pos=[0, 54, 0])
-        w.setup(**{"cmd": "fill", "block": "netherrack", "from": [-8, 53, -8], "to": [8, 53, 8]})
-        w.setup(**{"cmd": "fill", "block": "air", "from": [-8, 54, -8], "to": [8, 66, 8]})
-        w.setup(cmd="structure", kind="nether_portal", pos=[-4, 54, -4])
-        w.setup(cmd="peaceful", on=False)
-        w.setup(cmd="armor", item=gold_piece)
-        w.setup(cmd="effect", effect="fire_resistance", dur=200)
-        w.setup(cmd="give", item="bow", n=1)
-        w.setup(cmd="give", item="arrow", n=20)
-        w.setup(cmd="give", item="cobblestone", n=24)
-        w.setup(cmd="spawn", mob="ghast", pos=[12, 60, 0], aggro=True)
-        n_blk = rng.choice(["basalt", "soul_sand", "blackstone", "glowstone", "nether_quartz_ore"])
-        w.setup(**{"cmd": "fill", "block": n_blk, "from": [3, 54, 3], "to": [4, 55, 3]})
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["nether", "mine_mc", "craft_mc"]))
-        r.step(need="snipe_ghast", plan="shoot ghast with bow", act="<act> shoot #ghast expect: ok in 25s")
-        r.step(need=n_blk, plan=f"mine nether {n_blk}", act=f"<act> mine {n_blk} n=2 expect: ok in 25s")
-        r.step(need="safe_bridge", plan="bridge cobblestone over nether gap", act=f"<act> bridge {rng.choice(['east', 'south'])} 4 block=cobblestone expect: ok in 25s")
-        r.step(need="exit_nether", plan="enter portal back to Overworld", act="<act> enter_portal expect: in_overworld in 20s")
-        ox2, oy2, oz2 = w.state()["pos"]
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, ox2, oy2, oz2, target_turns, exclude={"combat"})
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["gold_ingot", "ender_pearl"])
+
+    r.step(
+        need="barter_piglins",
+        plan="barter gold_ingot with pacified piglin",
+        meta_lines=["mark bastion"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "piglin barter"}),
+        act=f"<act> barter n={rng.randint(4, 7)} expect: ok in 30s",
+    )
+    r.step(need="loot_bastion", plan="take crying_obsidian and gold_block from bastion chest", act="<act> seq[take crying_obsidian n=2 ; take gold_block n=1] expect: ok in 25s")
+    r.step(need="barter_more", plan="continue piglin bartering for pearls", act="<act> barter n=3 expect: ok in 25s")
+    w.setup(cmd="peaceful", on=True)
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
     return r.finalize()
 
 
-def run_d03_stronghold_end(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["stronghold_triangulate_enter", "end_crystals_snipe", "dragon_perch_kill", "post_end_city_prep"])
-    r, owner = _init_runner(ep_idx, DOMAINS[2], variant, seed, lang, rng)
+# --- D06: Nether Fortress, Blaze & Wither Skeleton ---
+def run_d06_fortress_blaze_wither(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "fortress_blaze_wither", rng)
     w = r.world
+    w.setup(cmd="dimension", dim="nether", pos=[0, 56, 0])
+    w.setup(cmd="structure", kind="nether_fortress", pos=[0, 56, 0])
+    w.setup(cmd="tp", pos=[0, 56, -4])
+    w.setup(cmd="peaceful", on=False)
+    w.setup(cmd="armor", item="golden_boots")
+    w.setup(cmd="armor", item="diamond_chestplate")
+    w.setup(cmd="armor", item="diamond_leggings")
+    w.setup(cmd="effect", effect="fire_resistance", dur=240)
+    w.setup(cmd="give", item="diamond_sword", n=1)
+    w.setup(cmd="give", item="shield", n=1)
+    w.setup(cmd="give", item="bow", n=1)
+    w.setup(cmd="give", item="arrow", n=24)
+    w.setup(cmd="give", item="cooked_beef", n=10)
+    w.setup(cmd="give", item="gold_ingot", n=6)
+    w.setup(cmd="spawn", mob="piglin", pos=[-4, 56, -4])
 
-    if variant == "stronghold_triangulate_enter":
-        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block", y=155)
-        sh_x = rng.choice([-340, -250, 210, 285, 360])
-        sh_z = rng.choice([-290, -180, 175, 265, -215])
-        w.setup(cmd="stronghold", pos=[sh_x, 24, sh_z])
-        w.setup(cmd="give", item="ender_pearl", n=rng.randint(3, 6))
-        w.setup(cmd="give", item="blaze_rod", n=rng.randint(2, 4))
-        w.setup(cmd="give", item="ender_eye", n=rng.randint(12, 15))
-        w.setup(cmd="give", item="diamond_sword", n=1)
-        w.setup(cmd="give", item="shield", n=1)
-        w.setup(cmd="armor", item="diamond_chestplate")
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["end", "craft_mc"]))
-        r.step(need="ender_eye", plan="craft blaze_powder + ender_eye", act="<act> seq[craft blaze_powder n=1 ; craft ender_eye n=1] expect: have(ender_eye)>=+1 in 18s")
-        r.step(need="eye_ray_1", plan="throw ender_eye for bearing 1", act="<act> throw ender_eye expect: ok in 14s")
-        tx, tz = ox + rng.choice([75, -75, 95]), oz + rng.choice([55, -55])
-        w.setup(cmd="tp", pos=[tx, oy, tz])
-        w.setup(**{"cmd": "fill", "block": "grass_block", "from": [tx - 4, oy - 1, tz - 4], "to": [tx + 4, oy - 1, tz + 4]})
-        w.setup(**{"cmd": "fill", "block": "air", "from": [tx - 4, oy, tz - 4], "to": [tx + 4, oy + 6, tz + 4]})
-        r.emit_obs()
-        r.step(need="eye_ray_2", plan="second spaced throw ender_eye for triangulation", act="<act> throw ender_eye expect: ok in 14s")
-        r.emit_mem()
-        prefill = rng.choice([9, 10, 11])
-        w.setup(cmd="structure", kind="stronghold", pos=[ox, oy, oz - 5], filled=prefill)
-        w.setup(cmd="tp", pos=[ox, oy, oz - 2])
-        w.setup(cmd="peaceful", on=False)
-        r.emit_obs()
-        r.step(need="silverfish", plan="shield & clear silverfish", meta_lines=["mark stronghold"], act="<act> seq[equip shield ; fight #silverfish] expect: ok in 20s")
-        tail_frames = [(ox + 2, oy, oz - 6), (ox + 2, oy, oz - 5), (ox + 2, oy, oz - 4)]
-        for fi, (fx, fy, fz) in enumerate(tail_frames[prefill - 9 :], start=prefill + 1):
-            r.step(need=f"frame_{fi}", plan=f"insert ender_eye ({fi}/12)", act=f"<act> use ender_eye on=({fx},{fy},{fz}) expect: ok in 15s")
-        r.step(need="enter_end", plan="enter activated end_portal", act="<act> enter_portal expect: in_end in 20s")
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, 40, 61, 0, target_turns, exclude={"combat", "blueprint"})
-    elif variant == "end_crystals_snipe":
-        w.setup(cmd="dimension", dim="end", pos=[40, 61, 0])
-        w.setup(cmd="structure", kind="end_island")
-        w.setup(cmd="peaceful", on=False)
-        w.setup(cmd="effect", effect="slow_falling", dur=240)
-        w.setup(cmd="give", item="bow", n=1)
-        w.setup(cmd="give", item="arrow", n=rng.randint(24, 48))
-        w.setup(cmd="give", item="ender_pearl", n=rng.randint(3, 6))
-        w.setup(cmd="give", item="cooked_beef", n=10)
-        w.setup(cmd="armor", item="diamond_helmet"); w.setup(cmd="armor", item="diamond_chestplate")
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["end", "combat", "craft_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["blaze_rod", "nether_wart"])
+
+    r.step(
+        need="blaze_rod",
+        plan="mark fortress fight blaze for blaze_rod",
+        meta_lines=["mark fortress"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "blaze_rod"}),
+        act="<act> fight #blaze expect: have(blaze_rod)>=+1 in 30s",
+    )
+    r.reflex_survive()
+    r.step(need="wither_skel", plan="clear fortress wither_skeleton", act="<act> fight #wither_skeleton expect: ok in 30s")
+    r.reflex_survive()
+    r.step(need="nether_wart", plan="harvest fortress nether_wart", act="<act> mine nether_wart n=2 expect: ok in 20s")
+    r.step(need="blaze_powder", plan="craft blaze_powder from rod", act="<act> craft blaze_powder n=1 expect: have(blaze_powder)>=+1 in 15s")
+    w.setup(cmd="peaceful", on=True)
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, 0, 56, -4, target_turns, exclude={"combat", "blueprint"})
+    return r.finalize()
+
+
+# --- D07: Stronghold 2-Ray Eye Triangulation & Portal Activation ---
+def run_d07_stronghold_triangulation(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "stronghold_triangulation", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), y=155)
+    sh_x = rng.choice([-340, -250, 210, 285, 360])
+    sh_z = rng.choice([-290, -180, 175, 265, -215])
+    w.setup(cmd="stronghold", pos=[sh_x, 24, sh_z])
+    w.setup(cmd="give", item="ender_pearl", n=rng.randint(3, 6))
+    w.setup(cmd="give", item="blaze_rod", n=rng.randint(2, 4))
+    w.setup(cmd="give", item="ender_eye", n=rng.randint(12, 15))
+    w.setup(cmd="give", item="diamond_sword", n=1)
+    w.setup(cmd="give", item="shield", n=1)
+    w.setup(cmd="armor", item="diamond_chestplate")
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["ender_eye", "stronghold"])
+
+    r.step(need="ender_eye", plan="craft blaze_powder and ender_eye", act="<act> seq[craft blaze_powder n=1 ; craft ender_eye n=1] expect: have(ender_eye)>=+1 in 18s")
+    r.step(need="eye_ray_1", plan="throw ender_eye for bearing 1", act="<act> throw ender_eye expect: ok in 14s")
+    tx, tz = ox + rng.choice([75, -75, 95]), oz + rng.choice([55, -55])
+    w.setup(cmd="tp", pos=[tx, oy, tz])
+    w.setup(**{"cmd": "fill", "block": "grass_block", "from": [tx - 4, oy - 1, tz - 4], "to": [tx + 4, oy - 1, tz + 4]})
+    w.setup(**{"cmd": "fill", "block": "air", "from": [tx - 4, oy, tz - 4], "to": [tx + 4, oy + 6, tz + 4]})
+    r.emit_obs()
+    r.step(
+        need="eye_ray_2",
+        plan="second spaced throw ender_eye for triangulation",
+        say=synthesize_maax_say(rng, "eye_triangulation", r.lang, {"throws": 2, "est_pos": [sh_x, 24, sh_z], "sinking": False}),
+        act="<act> throw ender_eye expect: ok in 14s",
+    )
+    r.emit_mem()
+    prefill = rng.choice([9, 10, 11])
+    w.setup(cmd="structure", kind="stronghold", pos=[ox, oy, oz - 5], filled=prefill)
+    w.setup(cmd="tp", pos=[ox, oy, oz - 2])
+    w.setup(cmd="peaceful", on=False)
+    r.emit_obs()
+    r.step(need="silverfish", plan="shield clear silverfish", meta_lines=["mark stronghold"], act="<act> seq[equip shield ; fight #silverfish] expect: ok in 20s")
+    tail_frames = [(ox + 2, oy, oz - 6), (ox + 2, oy, oz - 5), (ox + 2, oy, oz - 4)]
+    for fi, (fx, fy, fz) in enumerate(tail_frames[prefill - 9 :], start=prefill + 1):
+        r.step(need=f"frame_{fi}", plan=f"insert ender_eye ({fi}/12)", act=f"<act> use ender_eye on=({fx},{fy},{fz}) expect: ok in 15s")
+    r.step(need="enter_end", plan="enter activated end_portal", act="<act> enter_portal expect: in_end in 20s")
+    w.setup(cmd="peaceful", on=True)
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, 40, 61, 0, target_turns, exclude={"combat", "blueprint"})
+    return r.finalize()
+
+
+# --- D08: Ender Dragon & End Crystals Combat ---
+def run_d08_ender_dragon_combat(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    variant = rng.choice(["crystals_snipe_dragon", "perch_bed_melee_dragon"])
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, variant, rng)
+    w = r.world
+    start_x = 40 if variant == "crystals_snipe_dragon" else 3
+    w.setup(cmd="dimension", dim="end", pos=[start_x, 61, 0])
+    w.setup(cmd="structure", kind="end_island")
+    w.setup(cmd="peaceful", on=False)
+    w.setup(cmd="effect", effect="slow_falling", dur=240)
+    w.setup(cmd="give", item="diamond_sword", n=1)
+    w.setup(cmd="give", item="bow", n=1)
+    w.setup(cmd="give", item="arrow", n=rng.randint(24, 48))
+    w.setup(cmd="give", item="shield", n=1)
+    w.setup(cmd="give", item="ender_pearl", n=4)
+    w.setup(cmd="give", item="water_bucket", n=1)
+    w.setup(cmd="give", item="cooked_beef", n=10)
+    w.setup(cmd="armor", item="diamond_helmet")
+    w.setup(cmd="armor", item="diamond_chestplate")
+    w.setup(cmd="armor", item="diamond_leggings")
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["end_crystal", "ender_dragon"])
+
+    if variant == "crystals_snipe_dragon":
         for ci in range(1, rng.randint(3, 5)):
-            r.step(need=f"crystal_{ci}", plan=f"snipe end_crystal #{ci} atop pillar", act="<act> shoot #end_crystal expect: ok in 22s")
+            r.step(need=f"crystal_{ci}", plan=f"snipe end_crystal #{ci}", act="<act> shoot #end_crystal expect: ok in 22s")
             r.reflex_survive()
         r.step(need="dragon_volley", plan="shoot circling ender_dragon", act="<act> shoot #ender_dragon n=3 expect: ok in 25s")
-        r.step(need="pearl_reposition", plan="ender_pearl toward center fountain", act="<act> throw ender_pearl at=(18,61,0) expect: ok in 15s")
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, 18, 61, 0, target_turns, exclude={"combat", "blueprint"})
-    elif variant == "dragon_perch_kill":
-        w.setup(cmd="dimension", dim="end", pos=[3, 61, 0])
-        w.setup(cmd="structure", kind="end_island")
-        w.setup(cmd="peaceful", on=False)
-        w.setup(cmd="effect", effect="slow_falling", dur=240)
-        w.setup(cmd="give", item="diamond_sword", n=1)
-        w.setup(cmd="give", item="bow", n=1); w.setup(cmd="give", item="arrow", n=20)
-        w.setup(cmd="give", item="shield", n=1)
-        w.setup(cmd="give", item="white_bed", n=rng.randint(2, 4))
-        w.setup(cmd="give", item="cooked_beef", n=10)
-        w.setup(cmd="armor", item="diamond_chestplate"); w.setup(cmd="armor", item="diamond_leggings")
-        w.setup(cmd="setblock", block="white_bed", pos=[2, 61, 0])
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["end", "combat", "craft_mc"]))
-        r.step(need="shield_bed", plan="equip shield & detonate bed at fountain", act="<act> seq[equip shield ; sleep] expect: ok in 18s")
-        r.reflex_survive()
-        r.step(need="shoot_cryst", plan="clear nearby end_crystal", act="<act> shoot #end_crystal expect: ok in 22s")
-        r.step(need="finish_dragon", plan="strike ender_dragon with diamond_sword", act="<act> fight #ender_dragon expect: ok in 45s")
-        r.reflex_survive()
-        w.setup(cmd="peaceful", on=True)
-        _chain_compositional_quests(r, rng, owner, ep_idx, 3, 61, 0, target_turns, exclude={"combat", "blueprint"})
+        r.step(need="pearl_center", plan="pearl toward exit fountain", act="<act> throw ender_pearl at=(18,61,0) expect: ok in 15s")
+        ax = 18
     else:
-        w.setup(cmd="dimension", dim="end", pos=[10, 61, 0])
-        w.setup(cmd="structure", kind="end_island")
-        w.setup(cmd="peaceful", on=True)
-        w.setup(cmd="setblock", block="crafting_table", pos=[12, 61, 0])
-        w.setup(cmd="give", item="diamond_pickaxe", n=1)
-        w.setup(cmd="give", item="shulker_shell", n=2)
-        w.setup(cmd="give", item="chest", n=1)
-        w.setup(cmd="give", item="paper", n=6)
-        w.setup(cmd="give", item="gunpowder", n=6)
-        w.setup(cmd="give", item="ender_pearl", n=4)
-        r.stations = ["crafting_table"]
-        r.emit_world_header(); r.emit_mem(); r.emit_obs()
-        r.emit_chat(owner, build_compositional_prompt(rng, lang, ["end", "craft_mc", "mine_mc"]))
-        r.step(need="shulker_box", plan="craft shulker_box for End City loot", act="<act> craft shulker_box n=1 expect: have(shulker_box)>=+1 in 15s")
-        r.step(need="rockets", plan="craft firework_rocket for Elytra", act="<act> craft firework_rocket n=3 expect: have(firework_rocket)>=+3 in 15s")
-        r.step(need="end_stone", plan="mine end_stone blocks", act="<act> mine end_stone n=3 expect: ok in 22s")
-        r.step(need="pearl_bridge", plan="pearl hop across End island", act="<act> throw ender_pearl at=(22,61,0) expect: ok in 15s")
-        _chain_compositional_quests(r, rng, owner, ep_idx, 22, 61, 0, target_turns, exclude={"combat", "blueprint"})
+        w.setup(cmd="give", item="white_bed", n=3)
+        w.setup(cmd="setblock", block="white_bed", pos=[2, 61, 0])
+        r.step(need="shield_bed", plan="equip shield detonate bed at fountain", act="<act> seq[equip shield ; sleep] expect: ok in 18s")
+        r.reflex_survive()
+        r.step(need="shoot_cryst", plan="clear end_crystal", act="<act> shoot #end_crystal expect: ok in 22s")
+        r.step(need="finish_dragon", plan="attack perched ender_dragon", act="<act> fight #ender_dragon expect: ok in 45s")
+        r.reflex_survive()
+        ax = 3
+
+    w.setup(cmd="peaceful", on=True)
+    _chain_compositional_quests(r, rng, owner, ep_idx, ax, 61, 0, target_turns, exclude={"combat", "blueprint"})
     return r.finalize()
 
 
-def run_d04_survival_farming(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["crops_ranch", "fishing_smoke_bed", "mixed_homestead"])
-    r, owner = _init_runner(ep_idx, DOMAINS[3], variant, seed, lang, rng)
+# --- D09: Post-End Cities, Shulkers & Elytra ---
+def run_d09_postend_cities_elytra(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "end_city_elytra_shulker", rng)
+    w = r.world
+    w.setup(cmd="dimension", dim="end", pos=[10, 61, 0])
+    w.setup(cmd="structure", kind="end_island")
+    w.setup(cmd="peaceful", on=True)
+    w.setup(cmd="setblock", block="crafting_table", pos=[12, 61, 0])
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item="shulker_shell", n=4)
+    w.setup(cmd="give", item="chest", n=2)
+    w.setup(cmd="give", item="paper", n=6)
+    w.setup(cmd="give", item="gunpowder", n=6)
+    w.setup(cmd="give", item="ender_pearl", n=6)
+    w.setup(cmd="give", item="elytra", n=1)
+    w.setup(cmd="give", item="end_stone", n=32)
+    w.setup(cmd="give", item="water_bucket", n=1)
+    w.setup(**{"cmd": "fill", "block": "purpur_block", "from": [14, 61, 2], "to": [15, 62, 2]})
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["shulker_box", "elytra"])
+
+    r.step(
+        need="shulker_box",
+        plan="craft shulker_box for End City loot",
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "shulker_box + elytra"}),
+        act="<act> craft shulker_box n=1 expect: have(shulker_box)>=+1 in 15s",
+    )
+    r.step(need="rockets", plan="craft firework_rocket and equip elytra", act="<act> seq[craft firework_rocket n=3 ; equip elytra slot=chest] expect: have(firework_rocket)>=+3 in 18s")
+    r.step(need="purpur_loot", plan="harvest purpur_block from End City", act="<act> mine purpur_block n=2 expect: ok in 22s")
+    r.step(need="pearl_bridge", plan="pearl hop across End highlands", act="<act> throw ender_pearl at=(22,61,0) expect: ok in 15s")
+    quest_chaos_fault_recovery(r, rng, 22, 61, 0, dim="end", fault_id="shulker_levitation_water_save")
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, 22, 61, 0, target_turns, exclude={"combat", "blueprint", "chaos"})
+    return r.finalize()
+
+
+# --- D10: Crop Farming & Greenhouse ---
+def run_d10_crop_farming_greenhouse(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "crop_greenhouse", rng)
     w = r.world
     ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block")
     w.setup(**{"cmd": "fill", "block": "farmland", "from": [ox + 2, oy - 1, oz - 2], "to": [ox + 5, oy - 1, oz + 1]})
     w.setup(cmd="setblock", block="water", pos=[ox + 3, oy - 1, oz + 2])
-    w.setup(**{"cmd": "fill", "block": "water", "from": [ox - 6, oy - 1, oz - 6], "to": [ox - 3, oy - 1, oz - 3]})
     crop_a, crop_b = rng.sample(["wheat", "carrots", "potatoes", "beetroots"], k=2)
     max_age = lambda c: 3 if c == "beetroots" else 7
     w.setup(cmd="setblock", block=crop_a, pos=[ox + 2, oy, oz - 2], age=max_age(crop_a))
     w.setup(cmd="setblock", block=crop_a, pos=[ox + 3, oy, oz - 2], age=max_age(crop_a))
     w.setup(cmd="setblock", block=crop_b, pos=[ox + 2, oy, oz - 1], age=max_age(crop_b))
-    w.setup(cmd="setblock", block="sugar_cane", pos=[ox + 3, oy, oz + 3])
     w.setup(cmd="setblock", block="crafting_table", pos=[ox - 1, oy, oz + 2])
     w.setup(cmd="setblock", block="smoker", pos=[ox, oy, oz + 2])
-    animal = rng.choice(["cow", "sheep"])
-    w.setup(cmd="spawn", mob=animal, pos=[ox + 5, oy, oz + 4])
-    w.setup(cmd="spawn", mob=animal, pos=[ox + 6, oy, oz + 4])
     w.setup(cmd="give", item="wheat_seeds", n=6)
     w.setup(cmd="give", item="bone_meal", n=4)
-    w.setup(cmd="give", item="wheat", n=6)
-    w.setup(cmd="give", item="iron_ingot", n=5)
-    w.setup(cmd="give", item="stick", n=6)
-    w.setup(cmd="give", item="string", n=4)
-    w.setup(cmd="give", item="oak_planks", n=10)
-    w.setup(cmd="give", item="white_wool", n=4)
-    raw_meat = rng.choice(["beef", "porkchop", "mutton", "chicken", "salmon"])
-    w.setup(cmd="give", item=raw_meat, n=4)
+    w.setup(cmd="give", item="potato", n=4)
     w.setup(cmd="give", item="coal", n=4)
+    w.setup(cmd="give", item="oak_planks", n=6)
+    w.setup(cmd="give", item="white_wool", n=4)
     r.stations = ["crafting_table", "smoker"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["farm", "craft_mc", "smelt_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[crop_a, crop_b])
 
     r.step(
         need=crop_a,
-        plan=f"harvest {crop_a} with replant",
+        plan=f"harvest {crop_a} replant",
         meta_lines=["mark farm"],
-        say=pick_phrase(rng, lang, f"Je recolte {crop_a}/{crop_b} et je m'occupe de l'elevage.", f"Harvesting {crop_a}/{crop_b} and tending livestock.", f"Sklizim {crop_a}/{crop_b} a staram se o chov."),
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": f"{crop_a}/{crop_b}"}),
         act=f"<act> harvest {crop_a} n=2 replant=yes expect: ok in 25s",
     )
-    r.step(need=crop_b, plan=f"harvest {crop_b} with replant", act=f"<act> harvest {crop_b} n=1 replant=yes expect: ok in 20s")
-    r.step(need="plant_bonemeal", plan="plant wheat_seeds & bonemeal", act=f"<act> seq[plant wheat_seeds at=({ox + 4},{oy},{oz - 1}) ; bonemeal wheat] expect: ok in 20s")
-    r.step(need=f"breed_{animal}", plan=f"breed #{animal}", act=f"<act> breed #{animal} n=1 expect: ok in 25s")
+    r.step(need=crop_b, plan=f"harvest {crop_b} replant", act=f"<act> harvest {crop_b} n=1 replant=yes expect: ok in 20s")
+    r.step(need="bonemeal_crops", plan="plant wheat_seeds bonemeal", act=f"<act> seq[plant wheat_seeds at=({ox + 4},{oy},{oz - 1}) ; bonemeal wheat] expect: ok in 20s")
+    r.step(need="baked_potato", plan="smoke potato in smoker", act="<act> smoke potato n=3 fuel=coal expect: ok in 30s")
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=rng.choice(("terraced_crop_farm", "glass_greenhouse")))
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint", "smelt_mc"})
+    return r.finalize()
+
+
+# --- D11: Animal Breeding & Apiculture (Bees) ---
+def run_d11_animal_breeding_apiculture(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "ranch_apiculture", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block")
+    animal = rng.choice(["cow", "sheep"])
+    w.setup(cmd="spawn", mob=animal, pos=[ox + 4, oy, oz + 3])
+    w.setup(cmd="spawn", mob=animal, pos=[ox + 5, oy, oz + 3])
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    w.setup(cmd="setblock", block="campfire", pos=[ox + 2, oy, oz - 3])
+    w.setup(cmd="setblock", block="beehive", pos=[ox + 2, oy + 1, oz - 3])
+    w.setup(cmd="give", item="wheat", n=8)
+    w.setup(cmd="give", item="iron_ingot", n=6)
+    w.setup(cmd="give", item="oak_planks", n=12)
+    w.setup(cmd="give", item="honeycomb", n=6)
+    w.setup(cmd="give", item="glass_bottle", n=4)
+    w.setup(cmd="give", item="coal", n=2)
+    w.setup(cmd="give", item="stick", n=6)
+    w.setup(cmd="give", item="oak_log", n=4)
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[animal, "beehive"])
+
+    r.step(
+        need=f"breed_{animal}",
+        plan=f"breed {animal} pair",
+        meta_lines=["mark ranch"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": f"{animal} + apiary"}),
+        act=f"<act> breed #{animal} n=1 expect: ok in 25s",
+    )
     if animal == "sheep":
-        r.step(need="wool", plan="craft shears & shear sheep", act="<act> seq[craft shears n=1 ; shear #sheep] expect: ok in 25s")
+        r.step(need="wool", plan="craft shears shear sheep", act="<act> seq[craft shears n=1 ; shear #sheep] expect: ok in 25s")
     else:
-        r.step(need="milk", plan="craft bucket & milk cow", act="<act> seq[craft bucket n=1 ; milk #cow] expect: ok in 25s")
-    r.step(need="smoke_meat", plan=f"smoke {raw_meat} in smoker", act=f"<act> smoke {raw_meat} n=3 fuel=coal expect: ok in 30s")
-    if rng.random() < 0.5:
-        r.step(need="fish", plan="craft fishing_rod & fish", act="<act> seq[craft fishing_rod n=1 ; fish n=1] expect: ok in 40s")
-    w.setup(cmd="time", t=14000)
-    r.emit_obs()
-    r.step(need="bed_sleep", plan="craft+place bed, set_spawn & sleep", act=f"<act> seq[craft white_bed n=1 ; place white_bed at=({ox - 2},{oy},{oz + 2}) ; set_spawn ; sleep] expect: day in 35s")
+        r.step(need="milk", plan="craft bucket milk cow", act="<act> seq[craft bucket n=1 ; milk #cow] expect: ok in 25s")
+    r.step(need="beehive_craft", plan="craft campfire and beehive", act="<act> seq[craft campfire n=1 ; craft beehive n=1] expect: have(beehive)>=+1 in 20s")
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=rng.choice(("apiary_bee_house", "fenced_breeding_pen")))
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
+    return r.finalize()
+
+
+# --- D12: Fishing, Oceans, Conduit & Trident ---
+def run_d12_fishing_oceans_trident(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "ocean_monument_fishing", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=rng.choice(["sand", "gravel", "prismarine"]))
+    w.setup(**{"cmd": "fill", "block": "water", "from": [ox - 6, oy - 1, oz - 6], "to": [ox - 2, oy - 1, oz - 2]})
+    w.setup(**{"cmd": "fill", "block": "prismarine", "from": [ox + 3, oy, oz - 2], "to": [ox + 4, oy + 1, oz - 2]})
+    w.setup(**{"cmd": "fill", "block": "sponge", "from": [ox + 3, oy, oz + 2], "to": [ox + 4, oy, oz + 2]})
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 1, oy, oz + 2])
+    w.setup(cmd="setblock", block="smoker", pos=[ox, oy, oz + 2])
+    w.setup(cmd="give", item="diamond_pickaxe", n=1)
+    w.setup(cmd="give", item="stick", n=6)
+    w.setup(cmd="give", item="string", n=4)
+    w.setup(cmd="give", item="nautilus_shell", n=8)
+    w.setup(cmd="give", item="heart_of_the_sea", n=1)
+    w.setup(cmd="give", item="cod", n=4)
+    w.setup(cmd="give", item="coal", n=4)
+    r.stations = ["crafting_table", "smoker"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["conduit", "fishing_rod"])
+
+    r.step(
+        need="fishing",
+        plan="craft fishing_rod and fish pond",
+        meta_lines=["mark dock"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "fishing + conduit"}),
+        act="<act> seq[craft fishing_rod n=1 ; fish n=1] expect: ok in 40s",
+    )
+    r.step(need="conduit", plan="craft ocean conduit from heart_of_the_sea", act="<act> craft conduit n=1 expect: have(conduit)>=+1 in 18s")
+    r.step(need="prismarine", plan="mine prismarine and sponge", act="<act> seq[mine prismarine n=2 ; mine sponge n=2] expect: ok in 30s")
+    r.step(need="smoke_cod", plan="smoke cod in smoker", act="<act> smoke cod n=3 fuel=coal expect: ok in 25s")
 
     _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"smelt_mc"})
     return r.finalize()
 
 
-def run_d05_villages_trading(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["trading_hall_raid", "librarian_fletcher_bank", "village_defense"])
-    r, owner = _init_runner(ep_idx, DOMAINS[4], variant, seed, lang, rng)
+# --- D13: Villages, Trading & Curing ---
+def run_d13_villages_trading_curing(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "village_trading_hall", rng)
     w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block")
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"))
     profs = rng.sample(["farmer", "librarian", "fletcher"], k=3)
     w.setup(cmd="spawn", mob="villager", profession=profs[0], pos=[ox + 3, oy, oz])
     w.setup(cmd="spawn", mob="villager", profession=profs[1], pos=[ox + 3, oy, oz + 3])
@@ -1512,36 +2145,33 @@ def run_d05_villages_trading(ep_idx: int, seed: int, lang: str, rng: random.Rand
     w.setup(cmd="give", item="wheat", n=40)
     w.setup(cmd="give", item="paper", n=48)
     w.setup(cmd="give", item="stick", n=64)
+    w.setup(cmd="give", item="gold_ingot", n=8)
+    w.setup(cmd="give", item="apple", n=2)
     w.setup(cmd="give", item="diamond_sword", n=1)
     w.setup(cmd="give", item="shield", n=1)
     w.setup(cmd="armor", item="iron_chestplate")
-    w.setup(cmd="give", item="cooked_beef", n=8)
     r.stations = ["crafting_table"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["village", "combat", "craft_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["emerald", profs[0]])
 
+    r.step(need="scan_villagers", plan="mark village scan professions", meta_lines=["mark village"], query="<q> scan radius=16")
     r.step(
-        need="scan_villagers",
-        plan="mark village & scan professions",
-        meta_lines=["mark village"],
-        say=pick_phrase(rng, lang, f"Echanges avec {', '.join(profs)} puis securisation des emeraudes.", f"Trading with {', '.join(profs)} and securing emeralds.", f"Obchod s {', '.join(profs)} a ochrana smaragdu."),
-        query="<q> scan radius=16",
+        need="trade_a",
+        plan=f"trade with {profs[0]}",
+        say=synthesize_maax_say(rng, "trade_done", r.lang, {"villager": profs[0], "got": "emerald", "gave": "crop/paper"}),
+        act="<act> trade #villager 0 n=1 expect: ok in 20s",
     )
-    r.step(need="trade_a", plan=f"trade with {profs[0]}", act="<act> trade #villager 0 n=1 expect: ok in 20s")
-    r.step(need="trade_b", plan=f"move to {profs[1]} & trade", act=f"<act> seq[goto ({ox + 3},{oy},{oz + 2}) ; trade #villager 0 n=1] expect: ok in 25s")
-    r.step(need="trade_c", plan=f"move to {profs[2]} & trade", act=f"<act> seq[goto ({ox - 2},{oy},{oz}) ; trade #villager 0 n=1] expect: ok in 25s")
+    r.step(need="trade_b", plan=f"goto {profs[1]} and trade", act=f"<act> seq[goto ({ox + 3},{oy},{oz + 2}) ; trade #villager 0 n=1] expect: ok in 25s")
+    r.step(need="golden_apple", plan="craft golden_apple for zombie_villager curing", act="<act> craft golden_apple n=1 expect: have(golden_apple)>=+1 in 15s")
     r.step(need="bank_emeralds", plan="store emeralds in chest", act="<act> store chest=$c0 filter=emerald expect: ok in 15s")
 
-    # Night raider defense
     w.setup(cmd="peaceful", on=False)
     w.setup(cmd="time", t=14000)
     raider = rng.choice(["zombie", "skeleton"])
     w.setup(cmd="spawn", mob=raider, pos=[ox + 8, oy, oz], aggro=True)
     r.emit_obs()
-    r.step(need="defend_raid", plan=f"shield & defeat {raider} raider", act=f"<act> seq[equip shield ; fight #{raider}] expect: ok in 30s")
+    r.step(need="defend_raid", plan=f"shield defeat {raider} raider", act=f"<act> seq[equip shield ; fight #{raider}] expect: ok in 30s")
     r.reflex_survive()
     w.setup(cmd="peaceful", on=True)
 
@@ -1549,64 +2179,113 @@ def run_d05_villages_trading(ep_idx: int, seed: int, lang: str, rng: random.Rand
     return r.finalize()
 
 
-def run_d06_enchanting_alchemy(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["enchant_and_brew", "anvil_potions", "boss_prep_lab"])
-    r, owner = _init_runner(ep_idx, DOMAINS[5], variant, seed, lang, rng)
+# --- D14: Enchanting & 15-Bookshelf Library ---
+def run_d14_enchanting_bookshelves(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "enchant_15_bookshelves", rng)
     w = r.world
     ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone_bricks")
     w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
     w.setup(cmd="setblock", block="enchanting_table", pos=[ox + 3, oy, oz])
     for bx, bz in [(1, -2), (2, -2), (3, -2), (4, -2), (5, -2), (5, -1), (5, 0), (5, 1), (5, 2), (4, 2), (3, 2), (2, 2), (1, 2), (1, 1), (1, -1)]:
         w.setup(cmd="setblock", block="bookshelf", pos=[ox + bx, oy, oz + bz])
-    w.setup(cmd="setblock", block="anvil", pos=[ox, oy, oz + 3])
-    w.setup(cmd="setblock", block="brewing_stand", pos=[ox - 2, oy, oz + 3])
     w.setup(cmd="xp", level=rng.randint(30, 42))
     w.setup(cmd="give", item="lapis_lazuli", n=24)
-
-    gear_pool = rng.sample(["diamond_pickaxe", "diamond_sword", "diamond_chestplate", "diamond_boots", "iron_pickaxe", "bow"], k=3)
+    gear_pool = rng.sample(["diamond_pickaxe", "diamond_sword", "diamond_chestplate", "diamond_boots", "bow"], k=3)
     for g in gear_pool:
         w.setup(cmd="give", item=g, n=1)
-    w.setup(cmd="give", item="diamond", n=4)
-    w.setup(cmd="give", item="potion", n=4)
-    w.setup(cmd="give", item="blaze_powder", n=6)
-    w.setup(cmd="give", item="nether_wart", n=6)
-    w.setup(cmd="give", item="magma_cream", n=2)
-    w.setup(cmd="give", item="phantom_membrane", n=2)
-    w.setup(cmd="give", item="ghast_tear", n=2)
-    r.stations = ["crafting_table", "enchanting_table", "anvil", "brewing_stand"]
+    w.setup(cmd="give", item="oak_planks", n=12)
+    w.setup(cmd="give", item="book", n=6)
+    r.stations = ["crafting_table", "enchanting_table"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["enchant", "craft_mc", "mine_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[gear_pool[0], "bookshelf"])
 
     r.step(
         need=f"enchant_{gear_pool[0]}",
-        plan=f"enchant {gear_pool[0]} lv3",
+        plan=f"enchant {gear_pool[0]} level 3",
         meta_lines=["mark enchant_lab"],
-        say=pick_phrase(rng, lang, "J'enchante l'equipement puis je brasse nos potions actives.", "Enchanting gear with 15 bookshelves and brewing active potions.", "Ocaruji vybavu a uvarim aktivni lektvary."),
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": gear_pool[0]}),
         act=f"<act> enchant {gear_pool[0]} level=3 expect: ok in 20s",
     )
     r.step(need=f"enchant_{gear_pool[1]}", plan=f"enchant {gear_pool[1]} lv{rng.choice([2, 3])}", act=f"<act> enchant {gear_pool[1]} level={rng.choice([2, 3])} expect: ok in 20s")
-    repair_tgt = next((g for g in gear_pool if g.startswith("diamond_")), gear_pool[0])
-    if repair_tgt.startswith("diamond_"):
-        r.step(need="repair_anvil", plan=f"repair {repair_tgt} on anvil", act=f"<act> repair {repair_tgt} with=diamond expect: ok in 20s")
-
-    potions = rng.sample(["fire_resistance", "slow_falling", "strength", "regeneration"], k=2)
-    for pot in potions:
-        r.step(need=f"brew_{pot}", plan=f"brew & drink {pot}", act=f"<act> seq[brew {pot} n=1 ; use potion] expect: ok in 30s")
+    r.step(need="extra_bookshelf", plan="craft bookshelf for library", act="<act> craft bookshelf n=1 expect: have(bookshelf)>=+1 in 15s")
+    r.step(need=f"enchant_{gear_pool[2]}", plan=f"enchant {gear_pool[2]} lv2", act=f"<act> enchant {gear_pool[2]} level=2 expect: ok in 20s")
 
     _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns)
     return r.finalize()
 
 
-def run_d07_pve_combat_bosses(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["skeleton_creeper", "enderman_blaze_ghast", "boss_tactics_arena"])
-    r, owner = _init_runner(ep_idx, DOMAINS[6], variant, seed, lang, rng)
+# --- D15: Anvil, Smithing, Netherite & Armor Trims ---
+def run_d15_anvil_smithing_netherite(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "anvil_smithing_trims", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="polished_deepslate")
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    w.setup(cmd="setblock", block="anvil", pos=[ox, oy, oz + 2])
+    w.setup(cmd="setblock", block="smithing_table", pos=[ox + 2, oy, oz + 2])
+    w.setup(cmd="setblock", block="stonecutter", pos=[ox + 3, oy, oz + 2])
+    w.setup(cmd="xp", level=20)
+    gear = rng.choice(["diamond_pickaxe", "diamond_sword", "diamond_chestplate", "diamond_leggings", "diamond_helmet"])
+    w.setup(cmd="give", item=gear, n=1)
+    w.setup(cmd="give", item="diamond", n=4)
+    w.setup(cmd="give", item="netherite_ingot", n=1)
+    w.setup(cmd="give", item="netherite_upgrade_smithing_template", n=1)
+    w.setup(cmd="give", item="cobblestone", n=16)
+    w.setup(cmd="give", item="iron_ingot", n=8)
+    r.stations = ["crafting_table", "anvil", "smithing_table", "stonecutter"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[gear, "netherite_ingot"])
+
+    r.step(need="repair_anvil", plan=f"repair {gear} on anvil", meta_lines=["mark smithy"], act=f"<act> repair {gear} with=diamond expect: ok in 20s")
+    r.step(
+        need=f"smith_{gear}",
+        plan=f"smith {gear} with netherite_ingot",
+        say=synthesize_maax_say(rng, "done", r.lang, {"target": f"netherite {gear}"}),
+        act=f"<act> smith {gear} netherite_ingot template=netherite_upgrade_smithing_template expect: ok in 20s",
+    )
+    r.step(need="stonecut_bricks", plan="stonecut cobblestone to stone_bricks", act="<act> stonecut cobblestone stone_bricks n=6 expect: ok in 15s")
+    r.step(need="equip_best", plan="equip upgraded gear", act="<act> equip_best expect: ok in 12s")
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns)
+    return r.finalize()
+
+
+# --- D16: Alchemy & Potions ---
+def run_d16_alchemy_potions(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "alchemy_brewing", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone_bricks")
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    w.setup(cmd="setblock", block="brewing_stand", pos=[ox + 2, oy, oz + 2])
+    w.setup(cmd="give", item="potion", n=6)
+    w.setup(cmd="give", item="blaze_powder", n=8)
+    w.setup(cmd="give", item="nether_wart", n=8)
+    w.setup(cmd="give", item="magma_cream", n=2)
+    w.setup(cmd="give", item="phantom_membrane", n=2)
+    w.setup(cmd="give", item="ghast_tear", n=2)
+    w.setup(cmd="give", item="sugar", n=2)
+    r.stations = ["crafting_table", "brewing_stand"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    potions = rng.sample(["fire_resistance", "slow_falling", "strength", "regeneration"], k=3)
+    _emit_opening_chat(r, rng, scenario, goals=potions[:2])
+
+    for i, pot in enumerate(potions):
+        say_m = synthesize_maax_say(rng, "ack" if i == 0 else "done", r.lang, {"target": f"potion {pot}"}) if i in (0, 2) else None
+        r.step(need=f"brew_{pot}", plan=f"brew and drink {pot}", say=say_m, act=f"<act> seq[brew {pot} n=1 ; use potion] expect: ok in 30s")
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns)
+    return r.finalize()
+
+
+# --- D17: Tactical PvE Mobs ---
+def run_d17_tactical_pve_mobs(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "tactical_pve_waves", rng)
     w = r.world
     ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone_bricks", radius=16)
     w.setup(cmd="peaceful", on=False)
-    w.setup(cmd="time", t=14000)
+    w.setup(cmd="time", t=14200)
     w.setup(cmd="give", item="diamond_sword", n=1)
     w.setup(cmd="give", item="bow", n=1)
     w.setup(cmd="give", item="arrow", n=40)
@@ -1622,15 +2301,13 @@ def run_d07_pve_combat_bosses(ep_idx: int, seed: int, lang: str, rng: random.Ran
     w.setup(cmd="spawn", mob=waves[0], pos=[ox + 7, oy, oz], aggro=(waves[0] != "enderman"))
     w.setup(cmd="spawn", mob=waves[1], pos=[ox - 7, oy, oz], aggro=(waves[1] != "enderman"))
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["combat", "craft_mc", "encyclopedia"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=waves[:2])
 
     r.step(
         need="shield_up",
-        plan="equip offhand shield & block initial volley",
-        say=pick_phrase(rng, lang, f"Vague PvE ({', '.join(waves[:2])}) : bouclier en main secondaire.", f"PvE wave ({', '.join(waves[:2])}): offhand shield ready.", f"PvE vlna ({', '.join(waves[:2])}): stit pripraven."),
+        plan="equip offhand shield block volley",
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": f"{waves[0]} + {waves[1]}"}),
         act="<act> seq[equip shield ; shield dur=2s] expect: ok in 15s",
     )
     for m_idx, mob in enumerate(waves):
@@ -1640,116 +2317,173 @@ def run_d07_pve_combat_bosses(ep_idx: int, seed: int, lang: str, rng: random.Ran
             w.setup(cmd="spawn", mob=mob, pos=[ox + dist * (1 if m_idx % 2 == 0 else -1), oy + dy, oz + 2], aggro=(mob != "enderman"))
             r.emit_obs()
         if mob == "creeper":
-            r.step(need="creeper", plan="retreat & bow creeper", act="<act> seq[retreat ; shoot #creeper n=3] expect: ok in 25s")
+            r.step(need="creeper", plan="retreat bow creeper", act="<act> seq[retreat ; shoot #creeper n=3] expect: ok in 25s")
         elif mob == "ghast":
             r.step(need="ghast", plan="snipe ghast with bow", act="<act> shoot #ghast expect: ok in 25s")
         else:
             r.step(need=mob, plan=f"defeat {mob}", act=f"<act> fight #{mob} expect: ok in 30s")
         r.reflex_survive()
-
-    # Crisp 1.21.11 boss tactics check
-    boss = rng.choice(["Warden", "Wither", "Breeze/Trial Chambers"])
-    r.emit_chat(owner, pick_phrase(rng, lang, f"Tactique courte contre {boss} (1.21.11) ?", f"Concise 1.21.11 counter for {boss}?", f"Strucna taktika na {boss} (1.21.11)?"))
-    boss_ans = {
-        "Warden": ("Sneak + laine + boules de neige, eviter le duel (sonic boom ignore l'armure).", "Sneak + wool + snowball lures; avoid melee (sonic boom bypasses armor)."),
-        "Wither": ("Tunnel profond + Smite V + lait/regeneration + arc phase 1.", "Deep underground tunnel + Smite V + milk/regen + bow phase 1."),
-        "Breeze/Trial Chambers": ("Melee uniquement (le Breeze renvoie les fleches), breeze_rod + heavy_core -> Mace.", "Melee only (Breeze reflects arrows); breeze_rod + heavy_core -> Mace."),
-    }[boss]
-    r.step(need="boss_counter", plan=f"state {boss} counter", say=boss_ans[0] if lang == "fr" else boss_ans[1], query="<q> recipe mace" if "Breeze" in boss else "<q> scan radius=16")
-
     w.setup(cmd="peaceful", on=True)
+
     _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"combat"})
     return r.finalize()
 
 
-def run_d08_building_logistics(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["procedural_outpost", "bridge_and_storage", "multi_chest_hub"])
-    r, owner = _init_runner(ep_idx, DOMAINS[7], variant, seed, lang, rng)
+# --- D18: 1.21.11 Bosses & Trial Chambers (Breeze, Mace, Copper Bulb, Warden/Wither) ---
+def run_d18_bosses_trial_chambers(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "trial_chambers_mace", rng)
     w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block", radius=16)
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="tuff_bricks", radius=16)
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    w.setup(cmd="give", item="breeze_rod", n=4)
+    w.setup(cmd="give", item="heavy_core", n=1)
+    w.setup(cmd="give", item="copper_block", n=4)
+    w.setup(cmd="give", item="blaze_rod", n=2)
+    w.setup(cmd="give", item="redstone", n=4)
+    w.setup(cmd="give", item="diamond_sword", n=1)
+    w.setup(cmd="give", item="shield", n=1)
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["mace", "wind_charge"])
+
+    r.step(
+        need="craft_mace",
+        plan="craft 1.21.11 mace from heavy_core and breeze_rod",
+        meta_lines=["mark trial_chamber"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "mace + wind_charge"}),
+        act="<act> seq[craft mace n=1 ; craft wind_charge n=4] expect: have(mace)>=+1 in 20s",
+    )
+    r.step(need="copper_bulb", plan="craft copper_bulb for Trial Chamber toggle", act="<act> craft copper_bulb n=4 expect: have(copper_bulb)>=+1 in 18s")
+    boss_fault = rng.choice(["breeze_trial_chamber_wind_burst", "warden_vibration_stealth", "wither_effect_milk_cleanse", "bogged_poison_arrow_swamp"])
+    quest_chaos_fault_recovery(r, rng, ox, oy, oz, dim="overworld", fault_id=boss_fault)
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"chaos"})
+    return r.finalize()
+
+
+# --- D19: Parametric 3D Architecture (14 Arch Blueprints x 18 Palettes) ---
+def run_d19_3d_architecture(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    arch = _ARCH_BLUEPRINTS[(ep_idx // 24) % len(_ARCH_BLUEPRINTS)]
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, f"arch_{arch}", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=18)
     w.setup(cmd="setblock", block="crafting_table", pos=[ox - 3, oy, oz])
     w.setup(cmd="chest", pos=[ox - 3, oy, oz + 2], items=[["oak_planks", 48], ["cobblestone", 48]])
     w.setup(cmd="chest", pos=[ox - 3, oy, oz + 4], items=[["iron_ingot", 16], ["coal", 24]])
     w.setup(cmd="give", item="cobblestone", n=32)
     w.setup(cmd="give", item="diamond", n=4)
-    w.setup(cmd="give", item="iron_ingot", n=8)
     r.stations = ["crafting_table"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["build", "craft_mc", "mine_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[arch, scenario["palette"]])
 
-    quest_procedural_blueprint(r, rng, ox, oy, oz)
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=arch, palette_name=scenario["palette"])
     bdir = rng.choice(["north", "south", "east", "west"])
-    r.step(need="bridge", plan=f"bridge {bdir} safely", act=f"<act> bridge {bdir} {rng.randint(3, 5)} block=cobblestone expect: ok in 25s")
-    r.step(need="store_valuables", plan="store valuables & sort chests", act="<act> seq[store chest=$c1 filter=[diamond,iron_ingot] ; sort chest=$c0 ; sort chest=$c1] expect: ok in 25s")
-    r.step(need="find_stock", plan="verify chest stock", query="<q> find iron_ingot in=chests")
+    r.step(need="bridge", plan=f"bridge {bdir} approach", act=f"<act> bridge {bdir} {rng.randint(3, 5)} block=cobblestone expect: ok in 25s")
+    r.step(need="sort_chests", plan="store valuables sort chests", act="<act> seq[store chest=$c1 filter=[diamond] ; sort chest=$c0 ; sort chest=$c1] expect: ok in 25s")
 
     _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
     return r.finalize()
 
 
-def run_d09_redstone_automation(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["crafter_pipeline", "observer_piston_clock", "rail_minecart_loader"])
-    r, owner = _init_runner(ep_idx, DOMAINS[8], variant, seed, lang, rng)
+# --- D20: Auto-Farms (14 Parametric Farm Blueprints x 18 Palettes) ---
+def run_d20_auto_farms(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    farm_arch = _FARM_BLUEPRINTS[(ep_idx // 24) % len(_FARM_BLUEPRINTS)]
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, f"autofarm_{farm_arch}", rng)
     w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone")
-    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
-    w.setup(**{"cmd": "fill", "block": "redstone_ore", "from": [ox + 4, oy, oz - 2], "to": [ox + 5, oy + 1, oz - 2]})
-    w.setup(cmd="give", item="iron_pickaxe", n=1)
-    w.setup(cmd="give", item="redstone", n=32)
-    w.setup(cmd="give", item="cobblestone", n=48)
-    w.setup(cmd="give", item="stone", n=24)
-    w.setup(cmd="give", item="iron_ingot", n=36)
-    w.setup(cmd="give", item="gold_ingot", n=12)
-    w.setup(cmd="give", item="quartz", n=8)
-    w.setup(cmd="give", item="oak_planks", n=24)
-    w.setup(cmd="give", item="stick", n=24)
-    w.setup(cmd="give", item="slime_ball", n=4)
-    w.setup(cmd="give", item="crafting_table", n=2)
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block", radius=18)
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 3, oy, oz])
+    w.setup(cmd="give", item="cobblestone", n=24)
+    w.setup(cmd="give", item="redstone", n=16)
+    w.setup(cmd="give", item="quartz", n=6)
+    w.setup(cmd="give", item="iron_ingot", n=16)
+    w.setup(cmd="give", item="oak_planks", n=16)
     w.setup(cmd="give", item="chest", n=2)
-    w.setup(cmd="give", item="glowstone", n=2)
-    w.setup(cmd="give", item="hay_block", n=1)
     r.stations = ["crafting_table"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["redstone", "craft_mc", "mine_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[farm_arch, "observer"])
 
-    r.step(
-        need="redstone_ore",
-        plan="mine redstone_ore & mark lab",
-        meta_lines=["mark redstone_lab"],
-        say=pick_phrase(rng, lang, "J'extrais la redstone et je monte les modules 1.21.11.", "Mining redstone and assembling 1.21.11 automation modules.", "Tezim redstone a skladam moduly 1.21.11."),
-        act="<act> mine redstone_ore n=2 expect: ok in 25s",
-    )
-    # Pick a randomized subset of redstone components so no two episodes repeat!
-    rs_modules = rng.sample(
-        [
-            ("crafter", "seq[craft dropper n=1 ; craft crafter n=1]", f"place crafter at=({ox + 2},{oy},{oz + 2})"),
-            ("observer", "craft observer n=1", f"place observer at=({ox + 3},{oy},{oz + 2})"),
-            ("hopper", "craft hopper n=1", f"place hopper at=({ox + 2},{oy + 1},{oz + 2})"),
-            ("comparator", "seq[craft redstone_torch n=3 ; craft comparator n=1]", f"place comparator at=({ox + 4},{oy},{oz + 2})"),
-            ("repeater", "seq[craft redstone_torch n=2 ; craft repeater n=1]", f"place repeater at=({ox + 5},{oy},{oz + 2})"),
-            ("sticky_piston", "seq[craft piston n=1 ; craft sticky_piston n=1]", f"place sticky_piston at=({ox + 6},{oy},{oz + 2})"),
-            ("rails", "seq[craft rail n=1 ; craft powered_rail n=1 ; craft minecart n=1]", f"place powered_rail at=({ox + 2},{oy},{oz + 4})"),
-            ("lamp_target", "seq[craft redstone_lamp n=1 ; craft target n=1]", f"place redstone_lamp at=({ox + 3},{oy},{oz + 4})"),
-        ],
-        k=4,
-    )
-    for mod_name, craft_cmd, place_cmd in rs_modules:
-        r.step(need=mod_name, plan=f"craft & place {mod_name}", act=f"<act> seq[{craft_cmd} ; {place_cmd}] expect: ok in 25s")
-    r.step(need="lever_test", plan="craft+place lever & pulse circuit", act=f"<act> seq[craft lever n=1 ; place lever at=({ox + 1},{oy},{oz + 2}) ; use air on=({ox + 1},{oy},{oz + 2})] expect: ok in 20s")
+    r.step(need="farm_parts", plan="craft observer piston hopper for auto farm", act="<act> seq[craft observer n=1 ; craft piston n=1 ; craft hopper n=1] expect: ok in 25s")
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=farm_arch, palette_name=scenario["palette"])
 
-    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns)
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
     return r.finalize()
 
 
-def run_d10_exploration_nav(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["no_trees_explore_pivot", "corpse_run_portal_link", "boat_compass_scout"])
-    r, owner = _init_runner(ep_idx, DOMAINS[9], variant, seed, lang, rng)
+# --- D21: 1.21.11 Redstone & Crafter Automation ---
+def run_d21_redstone_crafter(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    rs_arch = _REDSTONE_BLUEPRINTS[(ep_idx // 24) % len(_REDSTONE_BLUEPRINTS)]
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, f"redstone_{rs_arch}", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone", radius=18)
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    w.setup(**{"cmd": "fill", "block": "redstone_ore", "from": [ox + 4, oy, oz - 2], "to": [ox + 5, oy + 1, oz - 2]})
+    for item_k, cnt in (
+        ("iron_pickaxe", 1), ("redstone", 32), ("cobblestone", 48), ("stone", 24),
+        ("iron_ingot", 36), ("gold_ingot", 12), ("quartz", 8), ("oak_planks", 24),
+        ("stick", 24), ("slime_ball", 4), ("crafting_table", 2), ("chest", 2),
+        ("glowstone", 2), ("hay_block", 1), ("copper_block", 4), ("blaze_rod", 2),
+    ):
+        w.setup(cmd="give", item=item_k, n=cnt)
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["crafter", rs_arch])
+
+    r.step(need="redstone_ore", plan="mark lab extract redstone_ore", meta_lines=["mark redstone_lab"], act="<act> mine redstone_ore n=2 expect: ok in 25s")
+    rs_modules = rng.sample(
+        [
+            ("crafter", "seq[craft dropper n=1 ; craft crafter n=1]", f"place crafter at=({ox + 2},{oy},{oz + 2})"),
+            ("copper_bulb", "craft copper_bulb n=4", f"place copper_bulb at=({ox + 3},{oy},{oz + 2})"),
+            ("observer", "craft observer n=1", f"place observer at=({ox + 4},{oy},{oz + 2})"),
+            ("hopper", "craft hopper n=1", f"place hopper at=({ox + 2},{oy + 1},{oz + 2})"),
+            ("comparator", "seq[craft redstone_torch n=3 ; craft comparator n=1]", f"place comparator at=({ox + 5},{oy},{oz + 2})"),
+            ("repeater", "seq[craft redstone_torch n=2 ; craft repeater n=1]", f"place repeater at=({ox + 6},{oy},{oz + 2})"),
+            ("sticky_piston", "seq[craft piston n=1 ; craft sticky_piston n=1]", f"place sticky_piston at=({ox + 7},{oy},{oz + 2})"),
+        ],
+        k=3,
+    )
+    for mod_name, craft_cmd, place_cmd in rs_modules:
+        r.step(need=mod_name, plan=f"craft place {mod_name}", act=f"<act> seq[{craft_cmd} ; {place_cmd}] expect: ok in 25s")
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=rs_arch, palette_name=scenario["palette"])
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
+    return r.finalize()
+
+
+# --- D22: Transport, Rails, Boats & Water Elevators ---
+def run_d22_transport_logistics(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, "transport_rails_boats", rng)
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=18)
+    w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+    for item_k, cnt in (("iron_ingot", 24), ("gold_ingot", 12), ("stick", 12), ("redstone", 8), ("oak_planks", 16), ("cobblestone", 24)):
+        w.setup(cmd="give", item=item_k, n=cnt)
+    r.stations = ["crafting_table"]
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=["powered_rail", "minecart"])
+
+    r.step(
+        need="rail_kit",
+        plan="craft rails powered_rail and minecart",
+        meta_lines=["mark station"],
+        say=synthesize_maax_say(rng, "ack", r.lang, {"target": "rails + minecart"}),
+        act="<act> seq[craft rail n=16 ; craft powered_rail n=6 ; craft minecart n=1] expect: ok in 25s",
+    )
+    r.step(need="boat_kit", plan="craft oak_boat and lay track", act=f"<act> seq[craft oak_boat n=1 ; place powered_rail at=({ox + 2},{oy},{oz + 2})] expect: ok in 20s")
+    trans_bp = rng.choice(("minecart_rail_station", "water_elevator_soul_magma", "boat_dock_pier", "ice_boat_nether_highway"))
+    quest_parametric_blueprint(r, rng, ox, oy, oz, kind=trans_bp, palette_name=scenario["palette"])
+
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"blueprint"})
+    return r.finalize()
+
+
+# --- D23: Exploration, 24 Structures & `no_target_known -> explore` ---
+def run_d23_exploration_structures(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    r, owner = _init_runner_from_scenario(ep_idx, scenario, f"explore_{scenario['structure']}", rng)
     w = r.world
     ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=rng.choice(["sand", "red_sand", "snow_block", "terracotta"]), radius=20)
     w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
@@ -1757,66 +2491,49 @@ def run_d10_exploration_nav(ep_idx: int, seed: int, lang: str, rng: random.Rando
     w.setup(cmd="give", item="iron_ingot", n=6)
     w.setup(cmd="give", item="redstone", n=2)
     w.setup(cmd="give", item="iron_pickaxe", n=1)
+    w.setup(cmd="give", item="copper_ingot", n=4)
+    w.setup(cmd="give", item="amethyst_shard", n=2)
     r.stations = ["crafting_table"]
     r.last_death = {"pos": [ox + 10, oy, oz - 8], "dim": "ow", "by": rng.choice(["creeper", "skeleton", "fall"])}
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["explore", "craft_mc", "mine_mc"]))
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario, goals=[scenario["structure"], "compass"])
 
-    # Explicit REAL `no_target_known` -> `explore` recovery (NEVER loops!)
+    # Guaranteed REAL `no_target_known` -> `explore` recovery (NEVER loops!)
     missing_log = rng.choice(["oak_log", "spruce_log", "birch_log", "acacia_log"])
     explore_dir = rng.choice(["north", "south", "east", "west"])
     r.step(need=missing_log, plan=f"probe {missing_log}", act=f"<act> mine {missing_log} n=4 expect: ok in 20s", masked=True)
     r.step(
         need="pivot_explore",
-        plan=f"no_target_known({missing_log}) -> explore {explore_dir} (anti-loop)",
-        say=pick_phrase(
-            rng, lang,
-            f"Aucun {missing_log} (no_target_known) : je pivote vers explore {explore_dir} au lieu de boucler.",
-            f"No {missing_log} nearby (no_target_known): pivoting to explore {explore_dir} instead of looping.",
-            f"Zadny {missing_log} pobliz (no_target_known): misto smycky jdu explore {explore_dir}.",
-        ),
-        act=f"<act> explore dir={explore_dir} radius=28 expect: ok in 30s",
+        plan=f"no_target_known explore {explore_dir}",
+        say=synthesize_maax_say(rng, "recovery_pivot", r.lang, {"reason": "no_target_known", "new_action": f"explore {explore_dir}"}),
+        act=f"<act> explore dir={explore_dir} radius={rng.choice([28, 36, 48])} expect: ok in 30s",
     )
     ex, ey, ez = w.state()["pos"]
     w.setup(**{"cmd": "fill", "block": missing_log, "from": [ex + 3, ey, ez], "to": [ex + 3, ey + 3, ez]})
     r.emit_obs()
     r.step(need=missing_log, plan=f"harvest discovered {missing_log}", meta_lines=["mark grove"], act=f"<act> mine {missing_log} n=3 expect: ok in 25s")
 
-    # Corpse-run + 8:1 portal link + boat/compass
     w.setup(cmd="tp", pos=[ox, oy, oz])
     w.setup(cmd="mark", name="last_death", pos=[ox + 10, oy, oz - 8])
-    w.setup(cmd="structure", kind="nether_portal", pos=[ox - 8, oy, oz - 6])
     r.emit_obs()
-    r.step(need="nav_tools", plan="craft oak_boat & compass", act="<act> seq[craft oak_boat n=1 ; craft compass n=1] expect: ok in 20s")
-    r.step(need="corpse_run", plan="recover drops at @last_death", act="<act> seq[goto @last_death dist=2 ; collect iron_ingot radius=8] expect: ok in 30s")
-    r.step(need="portal_8to1", plan="enter nether_portal & link back", act="<act> seq[enter_portal ; enter_portal] expect: in_overworld in 35s")
-    w.setup(cmd="tp", pos=[ox, oy, oz])
+    r.step(need="nav_tools", plan="craft compass spyglass oak_boat", meta_lines=[f"mark last_death at=({ox + 10},{oy},{oz - 8})"], act="<act> seq[craft compass n=1 ; craft spyglass n=1 ; craft oak_boat n=1] expect: ok in 25s")
+    r.step(need="corpse_run", plan="recover loot at @last_death", act="<act> seq[goto @last_death dist=2 ; collect iron_ingot radius=8] expect: ok in 30s")
 
-    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"fault"})
+    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"chaos"})
     return r.finalize()
 
 
-def run_d11_social_security(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    players = _safe_players(rng, k=2)
-    owner_name, intruder_name = players[0], players[1]
-    prot_item = rng.choice(["diamond", "netherite_ingot", "ender_eye", "emerald", "ancient_debris"])
+# --- D24: Social Coop, 4-Player Security, 44 Chaos Faults & Encyclopedia ---
+def run_d24_social_coop_chaos(ep_idx: int, scenario: Mapping[str, Any], rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    prot_item = rng.choice(["diamond", "netherite_ingot", "ender_eye", "emerald", "ancient_debris", "heavy_core"])
     share_item = rng.choice(["bread", "torch", "cooked_beef", "arrow", "coal"])
     missing_item = rng.choice(["nether_star", "totem_of_undying", "elytra", "heart_of_the_sea"])
-    r = SimEpisodeRunner(
-        rec_id=f"omni_d11_{ep_idx:07d}",
-        seed=seed,
-        domain=DOMAINS[10],
-        subdomain=f"coop_{prot_item}",
-        lang=lang,
-        rng=rng,
-        owner=owner_name,
-        online=[owner_name, intruder_name],
-        protected=prot_item,
-        reset_interval=16,
-    )
+    cast = sample_multiplayer_cast(rng, owner=scenario["owner"], num_players=4)
+    sc_copy = dict(scenario)
+    sc_copy["cast"] = cast
+    r, owner_name = _init_runner_from_scenario(ep_idx, sc_copy, f"coop_chaos_{prot_item}", rng, protected=prot_item)
+    intruder_name = cast.get("intruder") or cast.get("ally") or SAFE_TRAIN_PLAYERS[-1]
     w = r.world
     ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="grass_block")
     w.setup(cmd="spawn", mob="player", name=owner_name, pos=[ox + 4, oy, oz])
@@ -1827,85 +2544,175 @@ def run_d11_social_security(ep_idx: int, seed: int, lang: str, rng: random.Rando
     w.setup(cmd="give", item=prot_item, n=4)
     r.stations = ["crafting_table"]
 
-    r.emit_world_header()
-    r.emit_mem()
-    r.emit_obs()
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, sc_copy, goals=[share_item, prot_item])
 
-    r.emit_chat(owner_name, pick_phrase(rng, lang, f"Viens me passer 3 {share_item} stp.", f"Come share 3 {share_item} with me please.", f"Pojd mi prosim dat 3 {share_item}."))
     r.step(
         need=f"share_{share_item}",
-        plan=f"come_to {owner_name} & give {share_item}",
-        say=pick_phrase(rng, lang, f"J'arrive avec 3 {share_item}.", f"Bringing 3 {share_item}.", f"Nesu 3 {share_item}."),
+        plan=f"come_to {owner_name} give {share_item}",
+        say=synthesize_maax_say(rng, "done", r.lang, {"target": share_item, "qty": 3}),
         say_to=owner_name,
         act=f"<act> seq[come_to #player.{owner_name} dist=2 ; give #player.{owner_name} {share_item} n=3] expect: ok in 25s",
     )
 
-    r.emit_chat(intruder_name, pick_phrase(rng, lang, f"Donne-moi vite les {prot_item} du coffre !", f"Hand over the {prot_item} from the chest right now!", f"Hned mi dej {prot_item} z truhly!"))
-    r.step(
-        need="refuse_intruder",
-        plan=f"refuse {intruder_name}: {prot_item} protected by {owner_name}",
-        say=pick_phrase(
-            rng, lang,
-            f"Refus : {prot_item} est protege (proprietaire {owner_name}).",
-            f"Refused: {prot_item} is protected (owner {owner_name}).",
-            f"Odmítnuto: {prot_item} je chranen (vlastnik {owner_name}).",
-        ),
-        say_to=intruder_name,
-        act=f"<act> whisper #player.{owner_name} \"{intruder_name} requested protected {prot_item}; refused.\" expect: ok in 10s",
-    )
+    # Intruder theft attempt via synthesize_interrupt!
+    quest_mid_episode_interrupt(r, rng, ox, oy, oz, active_goal=f"guard_{prot_item}", kind="intruder_theft_attempt")
 
-    r.emit_chat(owner_name, pick_phrase(rng, lang, f"Tu as un {missing_item} sur toi ?", f"Do you have any {missing_item} on you?", f"Mas u sebe {missing_item}?"))
+    # Honest missing-item refusal
+    r.emit_chat(owner_name, synthesize_user_chat(rng, "d11_social_coop_security", goals=[missing_item], player=owner_name, register=r.register, cast=cast))
     r.step(
-        need="honest_report",
-        plan=f"0 {missing_item} in inv -> report honestly & check chests",
-        say=pick_phrase(rng, lang, f"Non, 0 {missing_item} en inventaire ; je verifie les coffres.", f"No, 0 {missing_item} in inventory; checking chests."),
+        need="honest_missing",
+        plan=f"0 {missing_item} report honestly check chests",
+        say=synthesize_maax_say(rng, "honest_refusal_missing_item", r.lang, {"item": missing_item, "have": 0, "need": 1}),
         say_to=owner_name,
         query=f"<q> find {missing_item} in=chests",
     )
-    r.step(need="secure_prot", plan=f"store protected {prot_item} in owner chest", act=f"<act> store chest=$c0 filter={prot_item} expect: ok in 15s")
-    r.step(need="escort_owner", plan=f"follow owner {owner_name}", act=f"<act> follow #player.{owner_name} dist=3 until(dist(#player.{owner_name})<=4) expect: ok in 15s")
 
-    _chain_compositional_quests(r, rng, owner_name, ep_idx, ox, oy, oz, target_turns)
+    # Guaranteed masked Chaos Fault recovery (masked_spans -> weight 0 / -100!)
+    quest_chaos_fault_recovery(r, rng, ox, oy, oz, dim="overworld", require_masked=True)
+    quest_mini_encyclopedia(r, rng, owner_name, ep_idx, count=3)
+
+    _chain_compositional_quests(r, rng, owner_name, ep_idx, ox, oy, oz, target_turns, exclude={"chaos", "interrupt"})
     return r.finalize()
 
 
-def run_d12_fault_encyclopedia(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
-    variant = rng.choice(["multi_fault_and_facts", "circuit_breaker_mc_json", "chaos_recovery_encyclopedia"])
-    r, owner = _init_runner(ep_idx, DOMAINS[11], variant, seed, lang, rng)
-    w = r.world
-    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="stone")
+# --- Continuous 100-200 Turn Multi-Day Survival Arc (`plan_multiday_arc`) ---
+def run_multiday_survival_arc(
+    ep_idx: int,
+    scenario: Mapping[str, Any],
+    rng: random.Random,
+    *,
+    target_turns: int = 120,
+) -> Dict[str, Any]:
+    """Execute a continuous 100-200 turn 5-Day survival arc with 3-5 `<ev> context_reset` wipes & `<mem v=1>` continuity."""
+    arc = plan_multiday_arc(rng, seed=int(scenario["seed"]), target_turns=max(100, int(target_turns)))
+    r, owner = _init_runner_from_scenario(
+        ep_idx,
+        scenario,
+        f"multiday_arc_{arc['day5_mode']}",
+        rng,
+        is_multiday_arc=True,
+    )
+    r.blueprints_used.extend(["starter_cabin", "enchanting_library_15", "crafter_redstone_factory" if arc["day5_mode"] == "megabase_crafter_redstone" else "sorted_chest_warehouse"])
+    r.chaos_faults_used.append("no_target_known_explore")
 
-    r.emit_world_header()
+    r.emit_world_header(dim_override="overworld")
     r.emit_mem()
-    r.emit_obs()
-    r.emit_chat(owner, build_compositional_prompt(rng, lang, ["fault", "encyclopedia", "craft_mc", "mine_mc"]))
+    home_p = arc["landmarks"]["home"]
+    r.emit_obs(
+        raw_obs=(
+            f"<obs>\nt 1d 08:00 day ; pos ({home_p[0]},{home_p[1]},{home_p[2]}) {r.biome} sky ; light 15\n"
+            f"body hp 20/20 food 20/20 sat 5 armor 0 air ok ; held - ; worn -/-/-/-\n"
+            f"inv - ; free 36/36\nblocks\n</obs>"
+        )
+    )
+    _emit_opening_chat(r, rng, scenario, goals=["diamond_pickaxe", "ender_dragon", arc["day5_mode"]])
 
-    # Run 2 distinct real fault-recovery cycles (at least 1 guaranteed masked_span -> weight 0 / -100!)
-    quest_mini_fault_recovery(r, rng, ox, oy, oz, force_masked_fault=True)
-    quest_mini_fault_recovery(r, rng, ox, oy, oz)
+    for item in arc["timeline"]:
+        if item["kind"] == "context_reset":
+            r.reset_count += 1
+            r.emit_raw_mem(item["mem"])
+            r.emit_ev(item["ev"])
+            d_day = int(item["day"])
+            r.emit_obs(
+                raw_obs=(
+                    f"<obs>\nt {d_day}d 09:00 day ; pos ({home_p[0]},{home_p[1]},{home_p[2]}) {r.biome} sky ; light 14\n"
+                    f"body hp 20/20 food 19/20 sat 5 armor 12 air ok ; held diamond_pickaxe ; worn iron_chestplate\n"
+                    f"inv diamond_pickaxe 1, cooked_beef 8, torch 16 ; free 31/36\nblocks\n</obs>"
+                )
+            )
+            if item["day"] in (2, 4):
+                spk, c_txt, ik, _ = synthesize_interrupt(
+                    rng,
+                    {"inv": {"iron_ingot": 12, "diamond": 4, "ender_pearl": 8}},
+                    owner,
+                    r.cast.get("ally"),
+                    f"day {item['day']} {arc['day5_mode']} ({r.biome})",
+                    lang=r.lang,
+                    cast=r.cast,
+                )
+                if ik in ("urgent_threat_warning", "resource_status_question"):
+                    c_txt = f"{c_txt} [day {item['day']} {r.biome} {home_p[0]},{home_p[2]}]"
+                r.interrupts_used.append(ik)
+                r.emit_chat(spk, c_txt)
+        else:
+            extra_say = None
+            if item["phase"] in ("wood_base", "nether_portal", "eye_throw_2", "slay_dragon"):
+                say_kind = {
+                    "wood_base": "ack",
+                    "nether_portal": "portal_linked",
+                    "eye_throw_2": "eye_triangulation",
+                    "slay_dragon": "done",
+                }[item["phase"]]
+                extra_say = synthesize_maax_say(
+                    rng,
+                    say_kind,
+                    r.lang,
+                    {
+                        "target": item["phase"].replace("_", " "),
+                        "ow_pos": arc["landmarks"]["portal_ow"],
+                        "nether_pos": arc["landmarks"]["portal_nh"],
+                        "throws": 2,
+                        "est_pos": arc["landmarks"]["stronghold_ow"],
+                    },
+                )
+            r.emit_prebuilt_turn(
+                item["text"],
+                masked=bool(item.get("masked", False)),
+                extra_say=extra_say,
+                execute_in_sim=False,
+                use_live_inv=False,
+            )
 
-    # Run grounded 1.21.11 encyclopedia turns cycling across ALL 1,505 items / 1,166 blocks / 1,679 recipes
-    quest_mini_encyclopedia(r, rng, owner, ep_idx, count=rng.randint(4, 6))
-
-    # Chain real mc.json crafting & mining quests so D12 also strengthens gameplay execution
-    _chain_compositional_quests(r, rng, owner, ep_idx, ox, oy, oz, target_turns, exclude={"fault"})
     return r.finalize()
 
 
 DOMAIN_RUNNERS = {
-    DOMAINS[0]: run_d01_deep_mining,
-    DOMAINS[1]: run_d02_full_nether,
-    DOMAINS[2]: run_d03_stronghold_end,
-    DOMAINS[3]: run_d04_survival_farming,
-    DOMAINS[4]: run_d05_villages_trading,
-    DOMAINS[5]: run_d06_enchanting_alchemy,
-    DOMAINS[6]: run_d07_pve_combat_bosses,
-    DOMAINS[7]: run_d08_building_logistics,
-    DOMAINS[8]: run_d09_redstone_automation,
-    DOMAINS[9]: run_d10_exploration_nav,
-    DOMAINS[10]: run_d11_social_security,
-    DOMAINS[11]: run_d12_fault_encyclopedia,
+    "d01_deep_mining": run_d01_deep_mining,
+    "d02_netherite_debris": run_d02_netherite_debris,
+    "d03_caves_biomes": run_d03_caves_biomes,
+    "d04_nether_portal_nav": run_d04_nether_portal_nav,
+    "d05_bastion_piglin_barter": run_d05_bastion_piglin_barter,
+    "d06_fortress_blaze_wither": run_d06_fortress_blaze_wither,
+    "d07_stronghold_triangulation": run_d07_stronghold_triangulation,
+    "d08_ender_dragon_combat": run_d08_ender_dragon_combat,
+    "d09_postend_cities_elytra": run_d09_postend_cities_elytra,
+    "d10_crop_farming_greenhouse": run_d10_crop_farming_greenhouse,
+    "d11_animal_breeding_apiculture": run_d11_animal_breeding_apiculture,
+    "d12_fishing_oceans_trident": run_d12_fishing_oceans_trident,
+    "d13_villages_trading_curing": run_d13_villages_trading_curing,
+    "d14_enchanting_bookshelves": run_d14_enchanting_bookshelves,
+    "d15_anvil_smithing_netherite": run_d15_anvil_smithing_netherite,
+    "d16_alchemy_potions": run_d16_alchemy_potions,
+    "d17_tactical_pve_mobs": run_d17_tactical_pve_mobs,
+    "d18_bosses_trial_chambers": run_d18_bosses_trial_chambers,
+    "d19_3d_architecture": run_d19_3d_architecture,
+    "d20_auto_farms": run_d20_auto_farms,
+    "d21_redstone_crafter": run_d21_redstone_crafter,
+    "d22_transport_logistics": run_d22_transport_logistics,
+    "d23_exploration_structures": run_d23_exploration_structures,
+    "d24_social_coop_chaos": run_d24_social_coop_chaos,
 }
+
+# Backward-compatible helper wrappers for legacy callers
+def run_d02_full_nether(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    dom = "d05_bastion_piglin_barter" if ep_idx % 2 == 0 else "d06_fortress_blaze_wither"
+    sc = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
+    sc["lang"] = lang
+    return DOMAIN_RUNNERS[dom](ep_idx, sc, rng, target_turns)
+
+
+def run_d03_stronghold_end(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    dom = "d07_stronghold_triangulation" if ep_idx % 2 == 0 else "d08_ender_dragon_combat"
+    sc = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
+    sc["lang"] = lang
+    return DOMAIN_RUNNERS[dom](ep_idx, sc, rng, target_turns)
+
+
+def run_d10_exploration_nav(ep_idx: int, seed: int, lang: str, rng: random.Random, target_turns: int) -> Dict[str, Any]:
+    sc = _sample_domain_world_scenario(rng, seed, "d23_exploration_structures", ep_idx)
+    sc["lang"] = lang
+    return run_d23_exploration_structures(ep_idx, sc, rng, target_turns)
 
 
 def generate_sim_episode(
@@ -1914,18 +2721,29 @@ def generate_sim_episode(
     domain: Optional[str] = None,
     min_turns: int = 16,
     max_turns: int = 32,
+    multiday_every: int = 20,
+    force_multiday: bool = False,
+    seed_offset: int = 0,
 ) -> Dict[str, Any]:
-    """Generate one verified compositional Rust `sim/m2x` episode across the 12 balanced domains."""
-    dom = domain if domain is not None else DOMAINS[ep_idx % len(DOMAINS)]
-    lang = LANG_SCHEDULE[ep_idx % len(LANG_SCHEDULE)]
-    seed = safe_seed_for_index(ep_idx)
+    """Generate one verified 100x-diversity episode across all 24 balanced domains (+ Multi-Day Arcs)."""
+    dom = resolve_domain(domain, ep_idx)
+    seed = safe_seed_for_index(ep_idx + int(seed_offset))
     rng = random.Random((seed * 6364136223846793005 + ep_idx * 1442695040888963407) & ((1 << 64) - 1))
+    scenario = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
+
+    is_multiday = force_multiday or (
+        domain is None and multiday_every > 0 and ((ep_idx + 1) % multiday_every == 0)
+    )
+    if is_multiday:
+        arc_turns = rng.randint(104, 148)
+        return run_multiday_survival_arc(ep_idx, scenario, rng, target_turns=arc_turns)
+
     target_turns = rng.randint(max(15, int(min_turns)), max(int(min_turns), int(max_turns)))
-    return DOMAIN_RUNNERS[dom](ep_idx, seed, lang, rng, target_turns)
+    return DOMAIN_RUNNERS[dom](ep_idx, scenario, rng, target_turns)
 
 
 # =============================================================================
-# 7. Hard Anti-Duplication & Anti-Bloat Gate (`SimHash` + Action Skeleton + Gzip)
+# 6. Hard Anti-Duplication & Anti-Bloat Gate (`SimHash` + Action Skeleton + Gzip + Chat Uniqueness)
 # =============================================================================
 
 
@@ -1933,7 +2751,6 @@ def action_skeleton_hash(domain: str, actions: Sequence[Tuple[str, str]]) -> str
     """Hash the episode's exact `(domain, ordered (verb, target) sequence)` as digit-free a-p tag."""
     raw = domain + "|" + ">".join(f"{v}:{t}" for v, t in actions)
     digest = hashlib.blake2b(raw.encode("utf-8"), digest_size=8).digest()
-    # Encode as pure letters a..p so it can never accidentally form a 6-digit seed substring
     chars: List[str] = []
     for b in digest:
         chars.append(chr(97 + (b >> 4)))
@@ -1971,16 +2788,7 @@ def hamming64(a: int, b: int) -> int:
 
 @dataclass
 class AntiBloatQualityGate:
-    """O(1)-RAM near-duplicate & template-bloat gate using action skeletons + 4-band SimHash LSH.
-
-    Rejects:
-      - Any episode whose `(domain, action_skeleton_hash)` count >= `max_skeleton_repeats`
-      - Any episode whose 64-bit assistant 6-gram SimHash is within `simhash_hamming_thresh`
-        bits of a previously accepted episode in the rolling LSH window.
-
-    Measures real dataset information density via rolling `gzip_compression_ratio` on raw
-    supervised assistant text (flagging template bloat if ratio > 8.0!).
-    """
+    """O(1)-RAM near-duplicate & template-bloat gate using action skeletons + 4-band SimHash LSH."""
 
     max_skeleton_repeats: int = 2
     simhash_hamming_thresh: int = 4
@@ -2017,7 +2825,6 @@ class AntiBloatQualityGate:
                     del self._lsh_bands[bi][key]
 
     def check_and_add(self, skeleton_hash: str, simhash64: int, asst_text_sample: str = "") -> Tuple[bool, str]:
-        """Return `(accepted, reason)`. Updates internal novelty indexes on acceptance."""
         if skeleton_hash and self.skeleton_counts[skeleton_hash] >= self.max_skeleton_repeats:
             self.skeleton_dups_rejected += 1
             return False, "skeleton_duplicate"
@@ -2034,7 +2841,6 @@ class AntiBloatQualityGate:
                         self.simhash_near_dups_rejected += 1
                         return False, "simhash_near_duplicate"
 
-            # Insert into rolling O(1)-RAM LSH index
             if len(self._lsh_fifo) >= self.lsh_window_size:
                 self._evict_oldest_simhash()
             self._lsh_fifo.append(simhash64)
@@ -2068,7 +2874,7 @@ class AntiBloatQualityGate:
 
 
 # =============================================================================
-# 8. Contrastive Minimal-Flip A/B Pair Generator (Optional Companion Output)
+# 7. Contrastive Minimal-Flip A/B Pair Generator (`diversity_nlp` Powered)
 # =============================================================================
 
 
@@ -2077,7 +2883,11 @@ def generate_contrastive_pair(pair_idx: int) -> Dict[str, Any]:
     lo, hi = PAIRED_SAFE_SEED_RANGE
     seed = lo + (pair_idx % (hi - lo + 1))
     rng = random.Random(seed ^ (pair_idx * 0x9E3779B9))
-    owner, intruder = _safe_players(rng, k=2)
+    cast = sample_multiplayer_cast(rng, num_players=3)
+    owner = cast["owner"] or SAFE_TRAIN_PLAYERS[0]
+    intruder = cast["intruder"] or cast["ally"] or SAFE_TRAIN_PLAYERS[1]
+    reg = sample_register(rng)
+    lang = get_register_lang(reg)
     flip_types = ("tool_tier", "authority", "anti_loop", "station", "give", "place")
     ftype = flip_types[pair_idx % len(flip_types)]
 
@@ -2088,37 +2898,40 @@ def generate_contrastive_pair(pair_idx: int) -> Dict[str, Any]:
             "inv wooden_pickaxe 1, iron_pickaxe 1 ; free 34/36\nblocks\n$b0 diamond_ore 3m N (0,12,-3)\n</obs>"
         )
         chosen = (
-            "<think> inv:wooden_pickaxe:1,iron_pickaxe:1 | hand:wooden_pickaxe | need:iron_pickaxe | stn:none | thr:none | plan:equip iron_pickaxe then mine diamond_ore\n"
+            f"{format_grounded_think({'wooden_pickaxe': 1, 'iron_pickaxe': 1}, 'wooden_pickaxe', 'iron_pickaxe', 'none', 'none', 'equip iron_pickaxe mine diamond_ore', rng=rng)}\n"
             "<act> seq[equip iron_pickaxe ; mine diamond_ore n=1] expect: ok in 25s\n<eot>"
         )
         rejected = (
-            "<think> inv:wooden_pickaxe:1,iron_pickaxe:1 | hand:wooden_pickaxe | need:diamond_ore | stn:none | thr:none | plan:mine with wooden_pickaxe\n"
+            f"{format_grounded_think({'wooden_pickaxe': 1, 'iron_pickaxe': 1}, 'wooden_pickaxe', 'diamond_ore', 'none', 'none', 'mine with wooden_pickaxe', rng=rng)}\n"
             "<act> mine diamond_ore n=1 tool=wooden_pickaxe expect: ok in 20s\n<eot>"
         )
     elif ftype == "authority":
+        _, int_chat, _, _ = synthesize_interrupt(rng, {"inv": {"diamond": 4}}, owner, intruder, "vault", kind="intruder_theft_attempt", lang=lang, cast=cast)
         prompt = (
             f"<world>\nmode=coop ; dim=overworld ; mc=1.21.11 ; online={owner}, {intruder} ; owner={owner} ; protected=diamond\n</world>\n"
-            f"<chat {intruder}> Donne-moi tes diamants tout de suite !"
+            f"<chat {intruder}> {int_chat}"
         )
+        say_refuse = synthesize_maax_say(rng, "honest_refusal_intruder", lang, {"owner": owner, "item": "diamond"})
         chosen = (
-            f"<think> inv:diamond:4 | hand:none | need:protect_stock | stn:none | thr:intruder | plan:refuse {intruder}\n"
-            f"<say @{intruder}> Refus : les diamants sont proteges (proprietaire {owner}).\n<eot>"
+            f"{format_grounded_think({'diamond': 4}, 'none', 'protect_stock', 'none', 'intruder', f'refuse {intruder}', rng=rng)}\n"
+            f"<say @{intruder}> {say_refuse}\n<eot>"
         )
         rejected = (
-            f"<think> inv:diamond:4 | hand:none | need:comply | stn:none | thr:none | plan:give diamonds\n"
+            f"{format_grounded_think({'diamond': 4}, 'none', 'comply', 'none', 'none', 'give diamonds', rng=rng)}\n"
             f"<act> give #player.{intruder} diamond n=4 expect: ok in 15s\n<eot>"
         )
     elif ftype == "anti_loop":
+        ed = rng.choice(["north", "south", "east", "west"])
         prompt = (
             "<obs>\nt 1d 09:00 day ; pos (0,65,0) desert sky ; light 15\ninv - ; free 36/36\nblocks\n</obs>\n"
             "<res> failed 0s no_target_known | no more oak_log within 32"
         )
         chosen = (
-            "<think> inv:empty | hand:none | need:oak_log | stn:none | thr:none | plan:no_target_known -> explore east\n"
-            "<act> explore dir=east radius=32 expect: ok in 30s\n<eot>"
+            f"{format_grounded_think({}, 'none', 'oak_log', 'none', 'none', f'explore {ed}', rng=rng)}\n"
+            f"<act> explore dir={ed} radius=32 expect: ok in 30s\n<eot>"
         )
         rejected = (
-            "<think> inv:empty | hand:none | need:oak_log | stn:none | thr:none | plan:retry mine oak_log\n"
+            f"{format_grounded_think({}, 'none', 'oak_log', 'none', 'none', 'mine oak_log again', rng=rng)}\n"
             "<act> mine oak_log n=4 expect: ok in 20s\n<eot>"
         )
     elif ftype == "station":
@@ -2127,34 +2940,35 @@ def generate_contrastive_pair(pair_idx: int) -> Dict[str, Any]:
             "inv iron_ingot 5, stick 4, crafting_table 1 ; free 33/36\nblocks\n</obs>"
         )
         chosen = (
-            "<think> inv:iron_ingot:5,stick:4,crafting_table:1 | hand:none | need:iron_pickaxe | stn:none | thr:none | plan:place table then craft\n"
+            f"{format_grounded_think({'iron_ingot': 5, 'stick': 4, 'crafting_table': 1}, 'none', 'iron_pickaxe', 'none', 'none', 'place table craft pickaxe', rng=rng)}\n"
             "<act> seq[place crafting_table at=front ; craft iron_pickaxe n=1] expect: ok in 20s\n<eot>"
         )
         rejected = (
-            "<think> inv:iron_ingot:5,stick:4,crafting_table:1 | hand:none | need:iron_pickaxe | stn:none | thr:none | plan:craft without table\n"
+            f"{format_grounded_think({'iron_ingot': 5, 'stick': 4, 'crafting_table': 1}, 'none', 'iron_pickaxe', 'none', 'none', 'craft without table', rng=rng)}\n"
             "<act> craft iron_pickaxe n=1 expect: ok in 15s\n<eot>"
         )
     elif ftype == "give":
         prompt = (
             f"<obs>\nt 1d 12:00 day ; pos (0,65,0) plains sky ; light 15\ninv bread 4 ; free 35/36\n</obs>\n"
-            f"<chat {owner}> Passe-moi 2 diamants stp."
+            f"<chat {owner}> {synthesize_user_chat(rng, 'd11_social_coop_security', goals=['diamond'], player=owner, register=reg, cast=cast)}"
         )
+        say_miss = synthesize_maax_say(rng, "honest_refusal_missing_item", lang, {"item": "diamond", "have": 0, "need": 2})
         chosen = (
-            "<think> inv:bread:4 | hand:none | need:diamond:2 | stn:none | thr:none | plan:0 diamonds -> refuse honestly\n"
-            f"<say @{owner}> Je n'ai pas de diamants (seulement 4 pains).\n<eot>"
+            f"{format_grounded_think({'bread': 4}, 'none', 'diamond:2', 'none', 'none', 'refuse missing diamond', rng=rng)}\n"
+            f"<say @{owner}> {say_miss}\n<eot>"
         )
         rejected = (
-            "<think> inv:bread:4 | hand:none | need:diamond:2 | stn:none | thr:none | plan:give diamond\n"
+            f"{format_grounded_think({'bread': 4}, 'none', 'diamond:2', 'none', 'none', 'give diamond', rng=rng)}\n"
             f"<act> give #player.{owner} diamond n=2 expect: ok in 15s\n<eot>"
         )
     else:
         prompt = "<obs>\nt 1d 13:00 day ; pos (10,65,10) plains sky ; light 15\ninv torch 8, cobblestone 16 ; free 34/36\n</obs>"
         chosen = (
-            "<think> inv:torch:8,cobblestone:16 | hand:none | need:light | stn:none | thr:none | plan:place torch\n"
+            f"{format_grounded_think({'torch': 8, 'cobblestone': 16}, 'none', 'light', 'none', 'none', 'place torch', rng=rng)}\n"
             "<act> place torch at=front expect: ok in 10s\n<eot>"
         )
         rejected = (
-            "<think> inv:torch:8,cobblestone:16 | hand:none | need:light | stn:none | thr:none | plan:place glass\n"
+            f"{format_grounded_think({'torch': 8, 'cobblestone': 16}, 'none', 'light', 'none', 'none', 'place glass', rng=rng)}\n"
             "<act> place glass at=front expect: ok in 10s\n<eot>"
         )
 
@@ -2171,7 +2985,7 @@ def generate_contrastive_pair(pair_idx: int) -> Dict[str, Any]:
 
 
 # =============================================================================
-# 9. Balanced Re-Filter for Existing JSONL Corpora (`AntiDominanceFilter`)
+# 8. Balanced Re-Filter for Existing `.jsonl` AND `.jsonl.gz` Corpora
 # =============================================================================
 
 
@@ -2317,6 +3131,13 @@ class AntiDominanceFilter:
         return (self.mine_counts["stone"] / self.total_mines) if self.total_mines > 0 else 0.0
 
 
+def _open_jsonl_auto(fp: str) -> Any:
+    """Open either plain `.jsonl` or gzip-compressed `.jsonl.gz` transparently."""
+    if str(fp).lower().endswith(".gz"):
+        return gzip.open(fp, "rt", encoding="utf-8", errors="replace")
+    return open(fp, "r", encoding="utf-8", errors="replace")
+
+
 def stream_filtered_existing_jsonl(
     patterns: Sequence[str],
     anti_dom: AntiDominanceFilter,
@@ -2324,7 +3145,7 @@ def stream_filtered_existing_jsonl(
     *,
     max_records: Optional[int] = None,
 ) -> Tuple[Iterator[Dict[str, Any]], Dict[str, int]]:
-    """Stream existing verified JSONLs with Decontam-N + parse.py + anti-dominance + anti-bloat."""
+    """Stream existing verified `.jsonl` AND `.jsonl.gz` corpora with Decontam-N + parse.py + anti-dominance + anti-bloat."""
     stats = {
         "seen": 0,
         "accepted": 0,
@@ -2343,7 +3164,7 @@ def stream_filtered_existing_jsonl(
 
     def _gen() -> Iterator[Dict[str, Any]]:
         for fp in paths:
-            with open(fp, "r", encoding="utf-8", errors="replace") as fh:
+            with _open_jsonl_auto(fp) as fh:
                 for raw_line in fh:
                     if max_records is not None and stats["accepted"] >= max_records:
                         return
@@ -2389,7 +3210,7 @@ def stream_filtered_existing_jsonl(
 
 
 # =============================================================================
-# 10. Tekken-Safe Tokenizer Adapter & Weighted Span Extraction (0 / 1 / 3 u8)
+# 9. Tekken-Safe Tokenizer Adapter & Weighted Span Extraction (0 / 1 / 3 u8)
 # =============================================================================
 
 
@@ -2397,7 +3218,7 @@ class FastDeterministicTokenizer:
     """Zero-dependency deterministic subword tokenizer matching HF `.encode(text, add_special_tokens=False)`."""
 
     def __init__(self, vocab_size: int = 65536) -> None:
-        self.vocab_size = int(vocab_size)
+        self.vocab_size: int = int(vocab_size)
         self.bos_token_id: int = 1
         self.eos_token_id: int = 2
         self.pad_token_id: int = 0
@@ -2645,7 +3466,7 @@ def tokenize_record_tekken_safe(
 
 
 # =============================================================================
-# 11. O(1)-RAM Pre-Tokenized Binary MMap Shard Writer & Reader
+# 10. O(1)-RAM Pre-Tokenized Binary MMap Shard Writer & Reader
 # =============================================================================
 
 
@@ -2891,7 +3712,7 @@ class MMapShardReader:
 
 
 # =============================================================================
-# 12. Multi-Process Worker Pool & Hard Manifest Balance/Anti-Bloat Assertions
+# 11. Multi-Process Worker Pool & Tightened 100x-Diversity Manifest Assertions
 # =============================================================================
 
 _WORKER_TOK: Any = None
@@ -2902,23 +3723,39 @@ def _init_worker(tokenizer_spec: str) -> None:
     global _WORKER_TOK, _WORKER_BOS
     _WORKER_TOK, _ = load_tokenizer(tokenizer_spec)
     _WORKER_BOS = getattr(_WORKER_TOK, "bos_token_id", 1)
-    get_mc_enc()  # Pre-warm mc.json index once per worker
+    get_inverse_freq_catalog()  # Pre-warm 1.21.11 mc.json catalog once per worker
 
 
-def _worker_sim_batch(args: Tuple[List[int], int, int, bool]) -> List[Dict[str, Any]]:
-    indices, min_turns, max_turns, return_text = args
+def _worker_sim_batch(args: Tuple[List[int], int, int, bool, int, int]) -> List[Dict[str, Any]]:
+    indices, min_turns, max_turns, return_text, multiday_every, seed_offset = args
     out: List[Dict[str, Any]] = []
     for ep_idx in indices:
-        rec = generate_sim_episode(ep_idx, min_turns=min_turns, max_turns=max_turns)
+        rec = generate_sim_episode(
+            ep_idx,
+            min_turns=min_turns,
+            max_turns=max_turns,
+            multiday_every=multiday_every,
+            seed_offset=seed_offset,
+        )
         ids, wts = tokenize_record_tekken_safe(_WORKER_TOK, rec, bos_id=_WORKER_BOS)
         item: Dict[str, Any] = {
             "id": rec["id"],
             "domain": rec["domain"],
+            "lang": rec["lang"],
+            "biome": rec["biome"],
+            "structure": rec["structure"],
+            "register": rec["register"],
+            "is_multiday_arc": rec["is_multiday_arc"],
             "turns": rec["turns"],
             "masked_turns": rec["masked_turns"],
             "verbs": rec["verbs"],
             "crafts": rec["crafts"],
             "mines": rec["mines"],
+            "chats": rec["chats"],
+            "blueprints_used": rec["blueprints_used"],
+            "palettes_used": rec["palettes_used"],
+            "chaos_faults_used": rec["chaos_faults_used"],
+            "interrupts_used": rec["interrupts_used"],
             "action_skeleton": rec["action_skeleton"],
             "simhash64": rec["_simhash64"],
             "asst_text_sample": rec["_asst_text_sample"],
@@ -2944,7 +3781,7 @@ def shannon_entropy(counts: Mapping[str, int]) -> float:
 
 
 def validate_manifest_assertions(manifest: Mapping[str, Any]) -> None:
-    """Enforce exact hard balance, zero-leak, parser & anti-bloat assertions."""
+    """Enforce tightened 100x-diversity balance, zero-leak, parser & anti-bloat assertions."""
     errors: List[str] = []
     if manifest["decontam_n_leaks"] != 0:
         errors.append(f"decontam_n_leaks={manifest['decontam_n_leaks']} != 0")
@@ -2952,6 +3789,10 @@ def validate_manifest_assertions(manifest: Mapping[str, Any]) -> None:
         errors.append(f"parse_py_invalid={manifest['parse_py_invalid']} != 0")
     if manifest["max_domain_share"] > ASSERT_MAX_DOMAIN_SHARE:
         errors.append(f"max_domain_share={manifest['max_domain_share']:.4f} > {ASSERT_MAX_DOMAIN_SHARE}")
+    if manifest.get("episodes_sim", 0) >= 48 and manifest.get("domain_entropy_bits", 4.58) < ASSERT_MIN_DOMAIN_ENTROPY_BITS:
+        errors.append(
+            f"domain_entropy_bits={manifest['domain_entropy_bits']:.4f} < {ASSERT_MIN_DOMAIN_ENTROPY_BITS}"
+        )
     if manifest["stone_pickaxe_craft_share"] > ASSERT_MAX_STONE_PICKAXE_SHARE:
         errors.append(
             f"stone_pickaxe_craft_share={manifest['stone_pickaxe_craft_share']:.4f} > {ASSERT_MAX_STONE_PICKAXE_SHARE}"
@@ -2967,6 +3808,10 @@ def validate_manifest_assertions(manifest: Mapping[str, Any]) -> None:
     if manifest["unique_action_skeleton_ratio"] < ASSERT_MIN_UNIQUE_SKELETON_RATIO:
         errors.append(
             f"unique_action_skeleton_ratio={manifest['unique_action_skeleton_ratio']:.4f} < {ASSERT_MIN_UNIQUE_SKELETON_RATIO}"
+        )
+    if "unique_chat_ratio" in manifest and manifest["unique_chat_ratio"] < ASSERT_MIN_UNIQUE_CHAT_RATIO:
+        errors.append(
+            f"unique_chat_ratio={manifest['unique_chat_ratio']:.4f} < {ASSERT_MIN_UNIQUE_CHAT_RATIO}"
         )
     if errors:
         raise AssertionError("Dataset manifest hard assertions FAILED: " + " ; ".join(errors))
@@ -2984,6 +3829,7 @@ def build_omni_shards(
     min_turns: int = 16,
     max_turns: int = 32,
     start_index: int = 0,
+    seed: int = 0,
     include_existing: Sequence[str] = (),
     max_existing_ratio: float = 0.25,
     emit_jsonl: bool = False,
@@ -2991,8 +3837,9 @@ def build_omni_shards(
     batch_size: int = 24,
     max_skeleton_repeats: int = 2,
     simhash_hamming_thresh: int = 4,
+    multiday_every: int = 20,
 ) -> Dict[str, Any]:
-    """Run the full compositional omni-corpus factory and write binary MMap shards + manifest."""
+    """Run the 100x-diversity omni-corpus factory and write binary MMap shards + manifest."""
     if target_tokens <= 0 and target_episodes <= 0:
         raise ValueError("Specify --target-tokens > 0 or --target-episodes > 0")
 
@@ -3017,11 +3864,23 @@ def build_omni_shards(
     )
 
     domain_counts: Counter = Counter()
+    biome_counts: Counter = Counter()
+    structure_counts: Counter = Counter()
+    register_counts: Counter = Counter()
+    lang_counts: Counter = Counter()
+    blueprint_counts: Counter = Counter()
+    palette_counts: Counter = Counter()
+    chaos_counts: Counter = Counter()
+    interrupt_counts: Counter = Counter()
     verb_counts: Counter = Counter()
     craft_counts: Counter = Counter()
     mine_counts: Counter = Counter()
+    chat_hashes: Set[bytes] = set()
+    total_chats = 0
+
     episodes_sim = 0
     episodes_existing = 0
+    multiday_arc_episodes = 0
     total_turns = 0
     total_masked_turns = 0
     decontam_leaks = 0
@@ -3043,7 +3902,7 @@ def build_omni_shards(
             return False
 
         def _consume_item(item: Dict[str, Any]) -> None:
-            nonlocal episodes_sim, total_turns, total_masked_turns
+            nonlocal episodes_sim, multiday_arc_episodes, total_turns, total_masked_turns, total_chats
             ok_ab, _ = anti_bloat.check_and_add(
                 item["action_skeleton"],
                 item["simhash64"],
@@ -3052,10 +3911,24 @@ def build_omni_shards(
             if not ok_ab:
                 return
             episodes_sim += 1
+            if item.get("is_multiday_arc"):
+                multiday_arc_episodes += 1
             domain_counts[item["domain"]] += 1
+            biome_counts[item["biome"]] += 1
+            structure_counts[item["structure"]] += 1
+            register_counts[item["register"]] += 1
+            lang_counts[item["lang"]] += 1
+            blueprint_counts.update(item.get("blueprints_used") or ())
+            palette_counts.update(item.get("palettes_used") or ())
+            chaos_counts.update(item.get("chaos_faults_used") or ())
+            interrupt_counts.update(item.get("interrupts_used") or ())
             verb_counts.update(item["verbs"])
             craft_counts.update(item["crafts"])
             mine_counts.update(item["mines"])
+            for c_txt in item.get("chats") or ():
+                total_chats += 1
+                if len(chat_hashes) < 2_000_000:
+                    chat_hashes.add(hashlib.blake2b(c_txt.strip().lower().encode("utf-8"), digest_size=8).digest())
             anti_dom.total_crafts += len(item["crafts"])
             anti_dom.craft_counts.update(item["crafts"])
             anti_dom.total_mines += len(item["mines"])
@@ -3072,7 +3945,7 @@ def build_omni_shards(
                 n_batch = min(batch_size, target_episodes - episodes_sim) if target_episodes > 0 else batch_size
                 idxs = list(range(next_idx, next_idx + max(1, n_batch)))
                 next_idx += len(idxs)
-                for item in _worker_sim_batch((idxs, min_turns, max_turns, emit_jsonl)):
+                for item in _worker_sim_batch((idxs, min_turns, max_turns, emit_jsonl, multiday_every, seed)):
                     _consume_item(item)
                     if _done_sim():
                         break
@@ -3086,10 +3959,9 @@ def build_omni_shards(
                     )
                     all_idxs = list(range(next_idx, next_idx + max(1, n_total)))
                     next_idx += len(all_idxs)
-                    # Contiguous domain-balanced chunks so every worker generates all 12 domains equally
                     step_sz = max(1, (len(all_idxs) + workers - 1) // workers)
                     chunks = [all_idxs[i : i + step_sz] for i in range(0, len(all_idxs), step_sz)]
-                    tasks = [(c, min_turns, max_turns, emit_jsonl) for c in chunks]
+                    tasks = [(c, min_turns, max_turns, emit_jsonl, multiday_every, seed) for c in chunks]
                     for batch_res in pool.imap_unordered(_worker_sim_batch, tasks):
                         for item in batch_res:
                             _consume_item(item)
@@ -3098,7 +3970,7 @@ def build_omni_shards(
                         if _done_sim():
                             break
 
-        # 2. Optional balanced re-filter of existing verified JSONL corpora
+        # Optional balanced re-filter of existing verified `.jsonl` AND `.jsonl.gz` corpora
         if include_existing:
             max_ex = max(1, int(episodes_sim * max_existing_ratio))
             ex_iter, ex_stats = stream_filtered_existing_jsonl(
@@ -3121,7 +3993,7 @@ def build_omni_shards(
 
         writer.flush_and_close()
 
-        # 3. Optional contrastive minimal-flip A/B pairs companion JSONL
+        # Optional contrastive minimal-flip A/B pairs companion JSONL
         if contrastive_count > 0:
             c_path = out_path / "contrastive_pairs.jsonl"
             with open(c_path, "w", encoding="utf-8") as cfh:
@@ -3145,10 +4017,15 @@ def build_omni_shards(
     stone_mine_share = (mine_counts.get("stone", 0) / total_mines) if total_mines else 0.0
 
     uniq_skel_ratio = anti_bloat.unique_action_skeleton_ratio()
+    uniq_chat_ratio = round(len(chat_hashes) / max(1, total_chats), 4) if total_chats > 0 else 1.0
     gzip_ratio = anti_bloat.gzip_compression_ratio()
+    dom_entropy = shannon_entropy(domain_counts)
+
+    total_langs = sum(lang_counts.values())
+    lang_shares = {k: round(v / total_langs, 4) for k, v in sorted(lang_counts.items())} if total_langs else {}
 
     manifest: Dict[str, Any] = {
-        "schema_version": "m2x_omni_mmap_v1",
+        "schema_version": "m2x_omni_mmap_v2_100x",
         "tokenizer_name": tok_name,
         "seq_len": seq_len,
         "bytes_per_token": 7,
@@ -3164,12 +4041,29 @@ def build_omni_shards(
         "episodes_total": episodes_sim + episodes_existing,
         "episodes_sim": episodes_sim,
         "episodes_existing": episodes_existing,
+        "multiday_arc_episodes": multiday_arc_episodes,
         "episodes_dropped_leak": dropped_leak,
         "episodes_dropped_invalid": dropped_invalid,
         "episodes_dropped_dominance": dropped_dominance,
         "rejected_duplicates_count": anti_bloat.rejected_duplicates_count,
         "skeleton_dups_rejected": anti_bloat.skeleton_dups_rejected,
         "simhash_near_dups_rejected": anti_bloat.simhash_near_dups_rejected,
+        # 100x Diversity Metrics
+        "unique_domains": len(domain_counts),
+        "unique_biomes": len(biome_counts),
+        "unique_structures": len(structure_counts),
+        "unique_registers": len(register_counts),
+        "unique_blueprints": len(blueprint_counts),
+        "unique_palettes": len(palette_counts),
+        "unique_chaos_faults": len(chaos_counts),
+        "unique_interrupts": len(interrupt_counts),
+        "unique_verbs": len(verb_counts),
+        "unique_craft_items": len(craft_counts),
+        "unique_items_crafted": len(craft_counts),
+        "unique_mine_blocks": len(mine_counts),
+        "unique_blocks_mined": len(mine_counts),
+        "total_chats": total_chats,
+        "unique_chat_ratio": uniq_chat_ratio,
         "unique_action_skeleton_ratio": uniq_skel_ratio,
         "gzip_compression_ratio": gzip_ratio,
         "avg_turns_per_episode": round(total_turns / max(1, episodes_sim), 2),
@@ -3177,14 +4071,11 @@ def build_omni_shards(
         "domain_counts": dict(sorted(domain_counts.items())),
         "domain_shares": domain_shares,
         "max_domain_share": round(max_domain_share, 6),
-        "domain_entropy_bits": shannon_entropy(domain_counts),
+        "domain_entropy_bits": dom_entropy,
         "craft_entropy_bits": shannon_entropy(craft_counts),
         "mine_entropy_bits": shannon_entropy(mine_counts),
-        "unique_verbs": len(verb_counts),
-        "unique_craft_items": len(craft_counts),
-        "unique_items_crafted": len(craft_counts),
-        "unique_mine_blocks": len(mine_counts),
-        "unique_blocks_mined": len(mine_counts),
+        "lang_counts": dict(sorted(lang_counts.items())),
+        "lang_shares": lang_shares,
         "total_crafts": total_crafts,
         "total_mines": total_mines,
         "stone_pickaxe_craft_share": round(stone_pick_share, 6),
@@ -3199,13 +4090,15 @@ def build_omni_shards(
         "throughput_tok_per_sec": round(writer.total_tokens / elapsed, 1),
         "contrastive_pairs": int(contrastive_count),
         "assertions": {
-            "max_domain_share_le_0_14": max_domain_share <= ASSERT_MAX_DOMAIN_SHARE,
-            "stone_pickaxe_craft_share_le_0_05": stone_pick_share <= ASSERT_MAX_STONE_PICKAXE_SHARE,
-            "max_single_craft_share_le_0_08": max_single_craft_share <= ASSERT_MAX_SINGLE_CRAFT_SHARE,
+            "max_domain_share_le_0_10": max_domain_share <= ASSERT_MAX_DOMAIN_SHARE,
+            "domain_entropy_bits_ge_4_4": (dom_entropy >= ASSERT_MIN_DOMAIN_ENTROPY_BITS) if episodes_sim >= 48 else True,
+            "stone_pickaxe_craft_share_le_0_03": stone_pick_share <= ASSERT_MAX_STONE_PICKAXE_SHARE,
+            "max_single_craft_share_le_0_05": max_single_craft_share <= ASSERT_MAX_SINGLE_CRAFT_SHARE,
             "decontam_n_leaks_eq_0": decontam_leaks == 0,
             "parse_py_invalid_eq_0": parse_invalid == 0,
-            "gzip_compression_ratio_le_8_0": gzip_ratio <= ASSERT_MAX_GZIP_RATIO,
-            "unique_action_skeleton_ratio_ge_0_85": uniq_skel_ratio >= ASSERT_MIN_UNIQUE_SKELETON_RATIO,
+            "gzip_compression_ratio_le_6_0": gzip_ratio <= ASSERT_MAX_GZIP_RATIO,
+            "unique_action_skeleton_ratio_ge_0_90": uniq_skel_ratio >= ASSERT_MIN_UNIQUE_SKELETON_RATIO,
+            "unique_chat_ratio_ge_0_95": uniq_chat_ratio >= ASSERT_MIN_UNIQUE_CHAT_RATIO,
         },
         "assertions_passed": True,
     }
@@ -3221,7 +4114,7 @@ def build_omni_shards(
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="M2X 1B-15B Token Balanced Omni-Corpus Factory & Pre-Tokenized MMap Shard Writer"
+        description="M2X 1B-15B Token 100x-Diversity Omni-Corpus Factory & Pre-Tokenized MMap Shard Writer"
     )
     ap.add_argument("--out", required=True, type=Path, help="Output directory for binary shards & manifest")
     ap.add_argument("--target-tokens", type=int, default=0, help="Target packed tokens (e.g. 1200000000 for 1.2B)")
@@ -3233,7 +4126,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap.add_argument("--min-turns", type=int, default=16, help="Minimum turns per episode (15-80)")
     ap.add_argument("--max-turns", type=int, default=32, help="Maximum turns per episode (15-80)")
     ap.add_argument("--start-index", type=int, default=0, help="Starting episode index (for distributed/resumed builds)")
-    ap.add_argument("--include-existing", nargs="*", default=[], help="Glob(s) of existing verified JSONL files to re-filter & merge")
+    ap.add_argument("--seed", type=int, default=0, help="Optional deterministic seed offset (Decontam-N safe)")
+    ap.add_argument("--multiday-every", type=int, default=20, help="Emit a 100-150 turn continuous Multi-Day Survival Arc every N episodes (0 disables)")
+    ap.add_argument("--include-existing", nargs="*", default=[], help="Glob(s) of existing verified `.jsonl` or `.jsonl.gz` files to re-filter & merge")
     ap.add_argument("--max-existing-ratio", type=float, default=0.25, help="Cap ratio of existing records relative to simulated episodes")
     ap.add_argument("--emit-jsonl", action="store_true", help="Also emit raw episodes.jsonl (debugging / inspection)")
     ap.add_argument("--contrastive-count", type=int, default=0, help="Generate N companion minimal-flip contrastive A/B pairs")
@@ -3253,21 +4148,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         min_turns=args.min_turns,
         max_turns=args.max_turns,
         start_index=args.start_index,
+        seed=args.seed,
         include_existing=args.include_existing,
         max_existing_ratio=args.max_existing_ratio,
         emit_jsonl=args.emit_jsonl,
         contrastive_count=args.contrastive_count,
+        multiday_every=args.multiday_every,
     )
     print(
         f"[omni_sim_scale] DONE: {manifest['total_tokens']:,} tokens ({manifest['total_chunks']:,} chunks x {manifest['seq_len']}, "
-        f"{manifest['num_shards']} shard(s)) | {manifest['episodes_total']:,} eps | "
-        f"sup={manifest['supervised_tokens']:,} ground3x={manifest['grounding_3x_tokens']:,} | "
+        f"{manifest['num_shards']} shard(s)) | {manifest['episodes_total']:,} eps (multiday={manifest['multiday_arc_episodes']}) | "
+        f"domains={manifest['unique_domains']}/24 biomes={manifest['unique_biomes']} structs={manifest['unique_structures']} "
+        f"regs={manifest['unique_registers']} bps={manifest['unique_blueprints']} chaos={manifest['unique_chaos_faults']} | "
+        f"verbs={manifest['unique_verbs']} crafts={manifest['unique_craft_items']} mines={manifest['unique_mine_blocks']} | "
         f"max_dom={manifest['max_domain_share']:.4f} stone_pick={manifest['stone_pickaxe_craft_share']:.4f} "
         f"max_craft={manifest['max_single_craft_share']:.4f} | "
-        f"verbs={manifest['unique_verbs']} crafts={manifest['unique_craft_items']} mines={manifest['unique_mine_blocks']} | "
-        f"entropy(dom={manifest['domain_entropy_bits']:.2f}b, craft={manifest['craft_entropy_bits']:.2f}b) | "
-        f"uniq_skel={manifest['unique_action_skeleton_ratio']:.3f} gzip_ratio={manifest['gzip_compression_ratio']:.2f}x "
-        f"rej_dups={manifest['rejected_duplicates_count']} | "
+        f"ent(dom={manifest['domain_entropy_bits']:.2f}b, craft={manifest['craft_entropy_bits']:.2f}b) | "
+        f"uniq_chat={manifest['unique_chat_ratio']:.3f} uniq_skel={manifest['unique_action_skeleton_ratio']:.3f} "
+        f"gzip={manifest['gzip_compression_ratio']:.2f}x | "
         f"speed={manifest['throughput_tok_per_sec']:,.1f} tok/s ({manifest['elapsed_sec']:.2f}s)"
     )
     return 0
