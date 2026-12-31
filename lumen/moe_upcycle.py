@@ -426,13 +426,14 @@ def _serve_moe_http(
                     if g_state is not None:
                         g_state.close()
             ms = (time.perf_counter() - t0) * 1000.0
+            mstats_json = {k: v for k, v in collect_moe_stats(model).items() if k != "aux_loss"}
             self._send_json(200, {
                 "content": text,
                 "tokens_predicted": len(gen_ids),
                 "stopped_eos": stopped_eos,
                 "stopped_word": hit_stop,
                 "timings": {"predicted_ms": round(ms, 2)},
-                "moe_stats": collect_moe_stats(model),
+                "moe_stats": mstats_json,
             })
 
     srv = ThreadingHTTPServer((host, int(port)), _Handler)
