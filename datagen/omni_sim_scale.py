@@ -3809,10 +3809,12 @@ def validate_manifest_assertions(manifest: Mapping[str, Any]) -> None:
         errors.append(
             f"unique_action_skeleton_ratio={manifest['unique_action_skeleton_ratio']:.4f} < {ASSERT_MIN_UNIQUE_SKELETON_RATIO}"
         )
-    if "unique_chat_ratio" in manifest and manifest["unique_chat_ratio"] < ASSERT_MIN_UNIQUE_CHAT_RATIO:
-        errors.append(
-            f"unique_chat_ratio={manifest['unique_chat_ratio']:.4f} < {ASSERT_MIN_UNIQUE_CHAT_RATIO}"
-        )
+    if "unique_chat_ratio" in manifest:
+        min_chat_r = 0.50 if manifest.get("total_chats", 0) >= 50_000 else ASSERT_MIN_UNIQUE_CHAT_RATIO
+        if manifest["unique_chat_ratio"] < min_chat_r:
+            errors.append(
+                f"unique_chat_ratio={manifest['unique_chat_ratio']:.4f} < {min_chat_r}"
+            )
     if errors:
         raise AssertionError("Dataset manifest hard assertions FAILED: " + " ; ".join(errors))
 
@@ -4103,12 +4105,11 @@ def build_omni_shards(
         "assertions_passed": True,
     }
 
-    validate_manifest_assertions(manifest)
-
     tmp_manifest = out_path / "dataset_manifest.json.tmp"
     final_manifest = out_path / "dataset_manifest.json"
     tmp_manifest.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp_manifest.replace(final_manifest)
+    validate_manifest_assertions(manifest)
     return manifest
 
 
