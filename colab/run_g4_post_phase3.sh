@@ -13,6 +13,7 @@ RL_ROUNDS=2
 RL_COUNT_PER_ARCH=6
 MOE_STEPS=300
 PORT=8098
+POOL_WORKERS=4
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -21,6 +22,7 @@ while [[ $# -gt 0 ]]; do
     --rl-count) RL_COUNT_PER_ARCH="$2"; shift 2 ;;
     --moe-steps) MOE_STEPS="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
+    --workers) POOL_WORKERS="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -63,9 +65,17 @@ SRV_PID=""
 stop_server() {
   if [[ -n "${SRV_PID:-}" ]]; then
     kill "${SRV_PID}" 2>/dev/null || true
+    for _w in $(seq 1 10); do
+      kill -0 "${SRV_PID}" 2>/dev/null || break
+      sleep 1
+    done
+    kill -9 "${SRV_PID}" 2>/dev/null || true
     wait "${SRV_PID}" 2>/dev/null || true
     SRV_PID=""
   fi
+  pkill -f "lumen_hf_pool.py" 2>/dev/null || true
+  pkill -f "lumen_hf_server.py" 2>/dev/null || true
+  sleep 1
 }
 trap stop_server EXIT INT TERM
 
@@ -76,20 +86,34 @@ start_lumen_server() {
   if [[ -f "${GBNF_LIB}" && -f "${BASE_GGUF}" ]]; then
     gbnf_args=(--gbnf-vocab-gguf "${BASE_GGUF}" --gbnf-lib "${GBNF_LIB}")
   fi
-  log "Starting lumen_hf_server (${tag}, loops=${loops}, gbnf=${#gbnf_args[@]})..."
-  "${PY}" -B -u "${ROOT}/lumen/lumen_hf_server.py" \
-    --model "${BASE_HF}" \
-    --adapters "${adapters}" \
-    --lumen-config "${cfg}" \
-    --host 127.0.0.1 \
-    --port "${PORT}" \
-    --max-loops "${loops}" \
-    --dtype bf16 \
-    "${gbnf_args[@]}" > "${WS}/lumen_srv_${tag}.log" 2>&1 &
+  if (( POOL_WORKERS > 1 )); then
+    log "Starting lumen_hf_pool (${tag}, workers=${POOL_WORKERS}, loops=${loops}, gbnf=${#gbnf_args[@]})..."
+    "${PY}" -B -u "${ROOT}/lumen/lumen_hf_pool.py" \
+      --num-workers "${POOL_WORKERS}" \
+      --model "${BASE_HF}" \
+      --adapters "${adapters}" \
+      --lumen-config "${cfg}" \
+      --host 127.0.0.1 \
+      --port "${PORT}" \
+      --max-loops "${loops}" \
+      --dtype bf16 \
+      "${gbnf_args[@]}" > "${WS}/lumen_srv_${tag}.log" 2>&1 &
+  else
+    log "Starting lumen_hf_server (${tag}, loops=${loops}, gbnf=${#gbnf_args[@]})..."
+    "${PY}" -B -u "${ROOT}/lumen/lumen_hf_server.py" \
+      --model "${BASE_HF}" \
+      --adapters "${adapters}" \
+      --lumen-config "${cfg}" \
+      --host 127.0.0.1 \
+      --port "${PORT}" \
+      --max-loops "${loops}" \
+      --dtype bf16 \
+      "${gbnf_args[@]}" > "${WS}/lumen_srv_${tag}.log" 2>&1 &
+  fi
   SRV_PID=$!
-  for i in $(seq 1 120); do
+  for i in $(seq 1 240); do
     if ! kill -0 "${SRV_PID}" 2>/dev/null; then
-      log "FATAL: lumen_hf_server (${tag}) died. Tail:"
+      log "FATAL: lumen server (${tag}) died. Tail:"
       tail -n 30 "${WS}/lumen_srv_${tag}.log" || true
       exit 1
     fi
@@ -116,10 +140,10 @@ run_full_diamondbench() {
   if [[ -f "${GBNF_LIB}" && -f "${BASE_GGUF}" ]]; then
     gbnf_flag=(--gbnf)
   fi
-  log "Running full DiamondBench v1 (120 scenarios, reps=1, gbnf=${#gbnf_flag[@]}) for ${name}..."
+  log "Running full DiamondBench v1 (120 scenarios, reps=1, workers=${POOL_WORKERS}, gbnf=${#gbnf_flag[@]}) for ${name}..."
   "${PY}" -B "${ROOT}/diamondbench_v1/run_diamondbench_v1.py" \
     --url "${name}=http://127.0.0.1:${PORT}" \
-    --reps 1 --workers 1 --temp 0.0 --n-predict 512 \
+    --reps 1 --workers "${POOL_WORKERS}" --temp 0.0 --n-predict 512 \
     "${gbnf_flag[@]}" \
     "${cmp_args[@]}" \
     --out-json "${out_prefix}.json" \
@@ -204,7 +228,7 @@ if [[ "${STAGE}" == "all" || "${STAGE}" == "phase3_5" ]]; then
       --hint-ratio "${HINT_RATIO}" \
       --round "${r}" \
       --use-dynamic-gbnf \
-      --workers 1 \
+      --workers "${POOL_WORKERS}" \
       --temperature 0.75 \
       --max-tokens 384
     stop_server
