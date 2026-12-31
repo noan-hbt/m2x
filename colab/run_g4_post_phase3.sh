@@ -208,7 +208,7 @@ if [[ "${STAGE}" == "all" || "${STAGE}" == "phase3_5" ]]; then
     RDIR="${RUNS}/phase3_5/round_${r}"
     mkdir -p "${RDIR}"
     BANK="${RDIR}/paired_bank_r${r}.jsonl"
-    GROUPS="${RDIR}/rl_groups_r${r}.jsonl"
+    RL_GROUPS="${RDIR}/rl_groups_r${r}.jsonl"
     HINT_RATIO=$([[ "${r}" -eq 1 ]] && echo "0.35" || echo "0.10")
 
     log "[Phase 3.5 R${r}] Building PAIRED counterfactual curriculum (count=${RL_COUNT_PER_ARCH}/archetype)..."
@@ -222,7 +222,7 @@ if [[ "${STAGE}" == "all" || "${STAGE}" == "phase3_5" ]]; then
     start_lumen_server "${CUR_ADAPTERS}" "${P3_CFG}" 4 "p35_r${r}"
     "${PY}" -B -u "${ROOT}/lumen/lumen_rollout.py" \
       --scenario-bank "${BANK}" \
-      --out "${GROUPS}" \
+      --out "${RL_GROUPS}" \
       --server "http://127.0.0.1:${PORT}" \
       --group-size 8 \
       --hint-ratio "${HINT_RATIO}" \
@@ -241,7 +241,7 @@ if [[ "${STAGE}" == "all" || "${STAGE}" == "phase3_5" ]]; then
       --lumen-adapters-init "${CUR_ADAPTERS}" \
       --lumen-config-json "${P3_CFG}" \
       --work-dir "${RDIR}/ckpt" \
-      --rl-groups "${GROUPS}" \
+      --rl-groups "${RL_GROUPS}" \
       --anchor-data "${DATA}/lumen_anchor.jsonl" \
       --round "${r}" \
       --total-rounds "${RL_ROUNDS}" \
