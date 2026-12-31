@@ -3799,6 +3799,15 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
         n_epochs = max(1, int(args.epochs))
         est_total_steps = max(1, n_epochs * ((len(samples) + bs - 1) // bs))
         log_every = max(1, est_total_steps // 10)
+        save_every_frac = float(args.save_every_frac) if getattr(args, "save_every_frac", None) is not None else 0.0
+        put_urls: Dict[str, str] = {}
+        put_urls_path = getattr(args, "put_urls_json", None)
+        if put_urls_path is not None and Path(put_urls_path).is_file():
+            try:
+                put_urls = json.loads(Path(put_urls_path).read_text(encoding="utf-8"))
+            except Exception as _u_exc:
+                print(f"[phase3:put-urls] warn loading json: {_u_exc}", flush=True)
+        saved_pcts: set[int] = set()
         total_steps = 0
         last_loss = 0.0
         last_aux_loss = 0.0
@@ -3936,6 +3945,58 @@ def _run_hf_training(args: argparse.Namespace) -> Dict[str, Any]:
                         f"elapsed={time.perf_counter()-t0:.1f}s",
                         flush=True,
                     )
+                if save_every_frac > 0.0 and total_steps < est_total_steps:
+                    frac_now = float(total_steps) / float(max(est_total_steps, 1))
+                    for pct in (25, 50, 75):
+                        if pct in saved_pcts:
+                            continue
+                        if frac_now >= (float(pct) / 100.0):
+                            saved_pcts.add(pct)
+                            ckpt_dir = Path(args.work_dir) / f"ckpt_{pct}"
+                            ckpt_dir.mkdir(parents=True, exist_ok=True)
+                            ad_p = ckpt_dir / "lumen_adapters.pt"
+                            torch.save({n: p.detach().cpu() for n, p in trainable_named}, ad_p)
+                            ema_p: Optional[Path] = None
+                            if ema_state is not None:
+                                ema_p = ckpt_dir / "lumen_ema_adapters.pt"
+                                torch.save({k: v.cpu() for k, v in ema_state.items()}, ema_p)
+                            prog_p = ckpt_dir / "progress.json"
+                            prog_p.write_text(
+                                json.dumps({
+                                    "pct": pct,
+                                    "step": total_steps,
+                                    "est_total_steps": est_total_steps,
+                                    "loops": step_loops,
+                                    "loss": round(last_loss, 6),
+                                    "mtp_loss": round(last_mtp_loss, 6),
+                                    "deep_sup_loss": round(last_ds_loss, 6),
+                                    "halting_entropy": round(last_halt_ent, 6),
+                                    "qat_active": bool(qat_active),
+                                    "elapsed_s": round(time.perf_counter() - t0, 2),
+                                }, indent=2) + "\n",
+                                encoding="utf-8",
+                            )
+                            print(f"[phase3:ckpt] saved ckpt_{pct} at step {total_steps}/{est_total_steps}", flush=True)
+                            for label, fpath in (
+                                (f"ckpt_{pct}_adapters", ad_p),
+                                (f"ckpt_{pct}_ema", ema_p),
+                                (f"ckpt_{pct}_progress", prog_p),
+                            ):
+                                u = put_urls.get(label) if fpath is not None else None
+                                if u and fpath is not None and fpath.is_file():
+                                    import subprocess as _sp
+                                    try:
+                                        _r = _sp.run(
+                                            ["curl", "-fsSL", "--retry", "3", "-T", str(fpath), u],
+                                            capture_output=True,
+                                            timeout=300,
+                                        )
+                                        if _r.returncode == 0:
+                                            print(f"[phase3:s3-put] OK {label} ({fpath.stat().st_size} B)", flush=True)
+                                        else:
+                                            print(f"[phase3:s3-put] FAIL {label} rc={_r.returncode}", flush=True)
+                                    except Exception as _put_exc:
+                                        print(f"[phase3:s3-put] WARN {label}: {type(_put_exc).__name__}", flush=True)
 
         import dataclasses as _dc
 
@@ -4377,6 +4438,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--use-cispo", action="store_true", help="Use CISPO soft-capped importance weights instead of hard PPO clip")
     parser.add_argument("--use-ema", action="store_true", help="Save EMA shadow weights of trainable adapters for Model Soup")
     parser.add_argument("--ema-decay", type=float, default=0.99)
+    parser.add_argument("--save-every-frac", type=float, default=0.25, help="Save intermediate ckpt_25/50/75 during Phase 3 (0 disables)")
+    parser.add_argument("--put-urls-json", type=Path, default=None, help="Optional JSON mapping artifact keys to presigned S3 PUT URLs")
     parser.add_argument("--dry-run-smoke", action="store_true")
     return parser
 
