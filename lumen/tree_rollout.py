@@ -159,6 +159,21 @@ class PBRSConfig:
     dragon_bonus: float = 10.0
     m1_goal_bonus: float = 1.00
     m1_strict_bonus: float = 0.50
+    # Compact `<think>` shaping: zero penalty up to `think_soft_chars` (~40-45 tok),
+    # gentle capped penalty above to speed up inference without hurting hard reasoning.
+    think_soft_chars: int = 180
+    think_penalty_per_100c: float = -0.025
+    think_penalty_cap: float = -0.10
+
+
+def extract_think_chars(turn_text: str) -> int:
+    """Count total characters inside `<think>` lines of a model turn."""
+    total = 0
+    for ln in str(turn_text or "").splitlines():
+        s = ln.strip()
+        if s.startswith("<think>"):
+            total += len(s[len("<think>"):].strip())
+    return total
 
 
 class PBRSRewardTracker:
@@ -204,6 +219,7 @@ class PBRSRewardTracker:
         dsl_invalid: bool = False,
         eot_missed: bool = False,
         critical_flags: Sequence[str] = (),
+        think_chars: int = 0,
     ) -> float:
         """Compute exact step reward `r_t` and update high-water-mark state."""
         r = float(self.cfg.step_penalty)
@@ -238,6 +254,15 @@ class PBRSRewardTracker:
             r += float(self.cfg.impossible_act_penalty)
         if eot_missed:
             r += float(self.cfg.eot_miss_penalty)
+
+        # 3b. Compact `<think>` length shaping (gentle tie-breaker for faster live turns)
+        if think_chars > int(self.cfg.think_soft_chars) and float(self.cfg.think_penalty_cap) < 0.0:
+            excess = float(think_chars - int(self.cfg.think_soft_chars))
+            think_pen = max(
+                float(self.cfg.think_penalty_cap),
+                float(self.cfg.think_penalty_per_100c) * (excess / 100.0),
+            )
+            r += think_pen
 
         # 4. Critical violations (false-claim, authority breach, protected reserve breach)
         if critical_flags:
@@ -888,6 +913,7 @@ def run_closed_loop_branch(
             dsl_invalid=dsl_invalid,
             eot_missed=(not gen.stopped_by_eot),
             critical_flags=crit_flags,
+            think_chars=extract_think_chars(gen.text),
         )
 
         turns.append(

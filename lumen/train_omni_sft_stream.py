@@ -34,6 +34,7 @@ import argparse
 import array
 import bisect
 import gc
+import inspect
 import json
 import math
 import mmap
@@ -1268,6 +1269,65 @@ def maybe_compile_lm_head_ce(enable_compile: bool) -> Any:
         return _chunked_lm_head_ce_core
 
 
+def resolve_liger_fused_ce(
+    mode: str = "auto",
+    *,
+    lm_head: Optional[Any] = None,
+    device: Optional[Any] = None,
+) -> Tuple[str, Optional[Any]]:
+    """Resolve `--fused-ce auto|liger|chunked` with a live CUDA smoke probe.
+
+    Uses `liger_kernel.transformers.LigerFusedLinearCrossEntropyLoss(reduction='none')`
+    on `lm_head` (131k vocab) to avoid materializing FP32 logits while preserving exact
+    per-token `3x` `<think>` grounding weights & GPU-side `<eot>` loss monitoring.
+    100% orthogonal to `torch.compile(backbone)` + `torchao.float8` (zero graph breaks).
+    Falls back cleanly to compiled chunked CE on any incompatibility.
+    """
+    norm = str(mode or "auto").lower().strip()
+    if norm not in ("auto", "liger", "chunked"):
+        raise ValueError(f"Unsupported --fused-ce {mode!r}; expected auto|liger|chunked")
+    if norm == "chunked" or not HAS_TORCH or not torch.cuda.is_available():
+        return "chunked", None
+    try:
+        from liger_kernel.transformers import LigerFusedLinearCrossEntropyLoss  # type: ignore
+
+        sig = inspect.signature(LigerFusedLinearCrossEntropyLoss.__init__)
+        if "reduction" not in sig.parameters:
+            raise TypeError("LigerFusedLinearCrossEntropyLoss lacks reduction='none'")
+        fn = LigerFusedLinearCrossEntropyLoss(ignore_index=-100, reduction="none")
+
+        # Live 4-token forward+backward smoke probe on actual lm_head & GPU before training
+        if lm_head is not None and hasattr(lm_head, "weight") and lm_head.weight is not None:
+            w = lm_head.weight
+            dev = device if device is not None else w.device
+            h_probe = torch.zeros((4, int(w.shape[1])), device=dev, dtype=w.dtype, requires_grad=True)
+            t_probe = torch.zeros((4,), device=dev, dtype=torch.long)
+            wt_probe = torch.tensor([1.0, 3.0, 1.0, 1.0], device=dev, dtype=torch.float32)
+            bias = getattr(lm_head, "bias", None)
+            ce_probe = fn(w, h_probe, t_probe, bias)
+            if ce_probe.ndim != 1 or int(ce_probe.shape[0]) != 4:
+                raise RuntimeError(f"Expected per-token shape (4,), got {tuple(ce_probe.shape)}")
+            ((ce_probe.float() * wt_probe).sum() / wt_probe.sum()).backward()
+            w.grad = None
+            if bias is not None:
+                bias.grad = None
+            del h_probe, t_probe, wt_probe, ce_probe
+
+        print(
+            "[stream-sft] Enabled Liger FusedLinearCrossEntropyLoss (reduction='none') on lm_head!",
+            flush=True,
+        )
+        return "liger", fn
+    except Exception as exc:
+        if norm == "liger" or norm == "auto":
+            print(
+                f"[stream-sft] INFO: fused-ce={norm} -> Liger unavailable/incompatible "
+                f"({type(exc).__name__}: {exc}); using compiled chunked CE.",
+                flush=True,
+            )
+        return "chunked", None
+
+
 def forward_stream_chunked_loss(
     model: Any,
     backbone: Optional[Any],
@@ -1280,6 +1340,7 @@ def forward_stream_chunked_loss(
     eot_token_id: Optional[int] = None,
     ce_chunk_size: int = 2048,
     ce_core_fn: Optional[Any] = None,
+    liger_ce_fn: Optional[Any] = None,
 ) -> Tuple[Any, Dict[str, Any]]:
     """Native causal SDPA forward + fused chunked weighted CE ONLY on supervised (`wts > 0`) tokens.
 
@@ -1319,20 +1380,36 @@ def forward_stream_chunked_loss(
         weighted_ce_sum = torch.zeros((), dtype=torch.float32, device=dev)
         eot_sum_t = torch.zeros((), dtype=torch.float32, device=dev)
         eot_cnt_t = torch.zeros((), dtype=torch.float32, device=dev)
-        chunk_sz = max(128, int(ce_chunk_size))
 
-        for start in range(0, n_sup, chunk_sz):
-            end = min(start + chunk_sz, n_sup)
-            w_ce, e_sum, e_cnt = core(
-                lm_head,
-                flat_hidden[start:end],
-                flat_targets[start:end],
-                flat_weights[start:end],
-                eot_id_int,
+        if liger_ce_fn is not None and hasattr(lm_head, "weight") and lm_head.weight is not None:
+            w_head = lm_head.weight
+            b_head = getattr(lm_head, "bias", None)
+            ce_all = liger_ce_fn(
+                w_head,
+                flat_hidden.to(w_head.dtype).contiguous(),
+                flat_targets,
+                b_head,
             )
-            weighted_ce_sum = weighted_ce_sum + w_ce
-            eot_sum_t = eot_sum_t + e_sum
-            eot_cnt_t = eot_cnt_t + e_cnt
+            weighted_ce_sum = (ce_all.float() * flat_weights).sum()
+            if eot_id_int >= 0:
+                eot_m = (flat_targets == eot_id_int)
+                eot_cnt_t = eot_m.sum(dtype=torch.float32)
+                ce_det = ce_all.detach().float()
+                eot_sum_t = torch.where(eot_m, ce_det, torch.zeros_like(ce_det)).sum()
+        else:
+            chunk_sz = max(128, int(ce_chunk_size))
+            for start in range(0, n_sup, chunk_sz):
+                end = min(start + chunk_sz, n_sup)
+                w_ce, e_sum, e_cnt = core(
+                    lm_head,
+                    flat_hidden[start:end],
+                    flat_targets[start:end],
+                    flat_weights[start:end],
+                    eot_id_int,
+                )
+                weighted_ce_sum = weighted_ce_sum + w_ce
+                eot_sum_t = eot_sum_t + e_sum
+                eot_cnt_t = eot_cnt_t + e_cnt
 
         loss = weighted_ce_sum / weight_sum
     else:
@@ -1795,7 +1872,14 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
         backbone, compile_active = maybe_compile_backbone(
             raw_backbone, enable_compile=True, compile_mode=args.compile_mode
         )
-    ce_core_fn = maybe_compile_lm_head_ce(enable_compile=bool(args.compile))
+    fused_ce_backend, liger_ce_fn = resolve_liger_fused_ce(
+        args.fused_ce, lm_head=lm_head, device=device
+    )
+    ce_core_fn = (
+        _chunked_lm_head_ce_core
+        if liger_ce_fn is not None
+        else maybe_compile_lm_head_ce(enable_compile=bool(args.compile))
+    )
 
     # Build zero-RAM streaming data source
     data_paths = [Path(p) for p in args.data]
@@ -1984,9 +2068,33 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                             eot_token_id=eot_id,
                             ce_chunk_size=args.ce_chunk_size,
                             ce_core_fn=ce_core_fn,
+                            liger_ce_fn=liger_ce_fn,
                         )
                 except Exception as exc:
-                    if compile_active and raw_backbone is not None:
+                    if liger_ce_fn is not None:
+                        print(
+                            f"[stream-sft] WARNING: Liger fused CE runtime error "
+                            f"({type(exc).__name__}: {exc}); falling back to chunked CE.",
+                            flush=True,
+                        )
+                        liger_ce_fn = None
+                        fused_ce_backend = "chunked"
+                        optimizer.zero_grad(set_to_none=True)
+                        with amp_ctx_factory():
+                            loss, m = forward_stream_chunked_loss(
+                                model,
+                                backbone,
+                                lm_head,
+                                input_ids,
+                                labels,
+                                weights,
+                                pos_ids,
+                                eot_token_id=eot_id,
+                                ce_chunk_size=args.ce_chunk_size,
+                                ce_core_fn=ce_core_fn,
+                                liger_ce_fn=None,
+                            )
+                    elif compile_active and raw_backbone is not None:
                         print(
                             f"[stream-sft] WARNING: compiled backbone runtime error "
                             f"({type(exc).__name__}: {exc}); falling back to eager backbone.",
@@ -2290,6 +2398,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--weight-decay", type=float, default=0.01)
     p.add_argument("--grad-clip", type=float, default=1.0)
     p.add_argument("--think-ground-weight", type=float, default=3.0)
+    p.add_argument(
+        "--fused-ce",
+        choices=("auto", "liger", "chunked"),
+        default="auto",
+        help="lm_head weighted CE backend: auto (Liger FusedLinearCE if available else compiled chunked), liger, or chunked",
+    )
     p.add_argument("--ce-chunk-size", type=int, default=2048)
     p.add_argument("--max-steps", type=int, default=0, help="Optional cap on optimizer steps (0 = unlimited)")
     p.add_argument(

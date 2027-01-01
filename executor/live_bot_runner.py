@@ -308,7 +308,15 @@ class _Bridge:
         self._closed = True
 
 
-def _post_completion(url: str, prompt: str, *, n_predict: int, temp: float, grammar: Optional[str]) -> Tuple[str, Dict[str, Any]]:
+def _post_completion(
+    url: str,
+    prompt: str,
+    *,
+    n_predict: int,
+    temp: float,
+    grammar: Optional[str],
+    slot_id: int = -1,
+) -> Tuple[str, Dict[str, Any]]:
     payload: Dict[str, Any] = {
         "prompt": prompt,
         "n_predict": int(n_predict),
@@ -317,6 +325,8 @@ def _post_completion(url: str, prompt: str, *, n_predict: int, temp: float, gram
         "cache_prompt": True,
         "stop": ["<eot>"],
     }
+    if int(slot_id) >= 0:
+        payload["id_slot"] = int(slot_id)
     if grammar:
         payload["grammar"] = grammar
     req = urllib.request.Request(
@@ -401,6 +411,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--max-turns", type=int, default=0, help="Stop cleanly after N turns (0 = run forever)")
     ap.add_argument("--op-timeout", type=float, default=180.0, help="Per-action bridge watchdog timeout in seconds")
     ap.add_argument("--state-file", default=None, help="Optional persistent executor snapshot path")
+    ap.add_argument("--slot-id", type=int, default=-1, help="Fixed llama-server KV-cache slot id (>=0) for multi-bot prefix reuse")
     ap.add_argument("--owner", action="append", default=[], help="Optional authorized owner player name(s)")
     ap.add_argument(
         "--goal",
@@ -508,12 +519,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
                 t0 = time.perf_counter()
                 reply, resp_meta = _post_completion(
-                    args.server, prompt, n_predict=args.n_predict, temp=args.temp, grammar=gram
+                    args.server,
+                    prompt,
+                    n_predict=args.n_predict,
+                    temp=args.temp,
+                    grammar=gram,
+                    slot_id=args.slot_id,
                 )
                 ms = (time.perf_counter() - t0) * 1000.0
                 if resp_meta.get("gbnf_error"):
                     log(f"WARN gbnf_error={resp_meta.get('gbnf_error_detail')} ({ms:.0f}ms)")
-                log(f"[T{turns_completed + 1} phase={cur_phase}] ({ms:.0f}ms) {reply.replace(chr(10), ' | ')}")
+                timings = resp_meta.get("timings") if isinstance(resp_meta.get("timings"), dict) else {}
+                cache_n = int(timings.get("cache_n", 0) or 0)
+                cache_tag = f" cache={cache_n}" if cache_n > 0 else ""
+                log(f"[T{turns_completed + 1} phase={cur_phase}] ({ms:.0f}ms{cache_tag}) {reply.replace(chr(10), ' | ')}")
 
                 # Append current `<obs>` once to rolling history ONLY if it changed
                 if obs_changed and obs_line:
