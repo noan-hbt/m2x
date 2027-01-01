@@ -42,6 +42,7 @@ import os
 import queue
 import random
 import re
+import shutil
 import struct
 import sys
 import threading
@@ -1304,14 +1305,21 @@ def resolve_liger_fused_ce(
             t_probe = torch.zeros((4,), device=dev, dtype=torch.long)
             wt_probe = torch.tensor([1.0, 3.0, 1.0, 1.0], device=dev, dtype=torch.float32)
             bias = getattr(lm_head, "bias", None)
-            ce_probe = fn(w, h_probe, t_probe, bias)
-            if ce_probe.ndim != 1 or int(ce_probe.shape[0]) != 4:
-                raise RuntimeError(f"Expected per-token shape (4,), got {tuple(ce_probe.shape)}")
-            ((ce_probe.float() * wt_probe).sum() / wt_probe.sum()).backward()
+            probe_amp = (
+                torch.amp.autocast("cuda", dtype=torch.bfloat16)
+                if torch.cuda.is_bf16_supported()
+                else nullcontext()
+            )
+            with probe_amp:
+                ce_probe = fn(w, h_probe, t_probe, bias)
+                if ce_probe.ndim != 1 or int(ce_probe.shape[0]) != 4:
+                    raise RuntimeError(f"Expected per-token shape (4,), got {tuple(ce_probe.shape)}")
+                probe_loss = (ce_probe.float() * wt_probe).sum() / wt_probe.sum()
+            probe_loss.backward()
             w.grad = None
             if bias is not None:
                 bias.grad = None
-            del h_probe, t_probe, wt_probe, ce_probe
+            del h_probe, t_probe, wt_probe, ce_probe, probe_loss
 
         print(
             "[stream-sft] Enabled Liger FusedLinearCrossEntropyLoss (reduction='none') on lm_head!",
@@ -2231,6 +2239,24 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                     save_optimizer=args.save_optimizer,
                 )
                 saved_ckpts.append(str(ckpt_path))
+                # Prune older rolling `ckpt_tok_*` dirs (keep last N) to prevent Colab disk ENOSPC.
+                # Never touches `milestone_*`, the just-saved ckpt, or `--model` base dir.
+                keep_n = int(getattr(args, "keep_last_ckpts", 2))
+                if keep_n > 0:
+                    model_ref = Path(args.model).resolve()
+                    cur_ref = ckpt_path.resolve()
+                    rolling = sorted(
+                        p for p in out_dir.glob("ckpt_tok_*")
+                        if p.is_dir() and (p / "trainer_state.json").is_file()
+                    )
+                    for old_p in rolling[:-keep_n]:
+                        try:
+                            if old_p.resolve() in (model_ref, cur_ref):
+                                continue
+                            shutil.rmtree(old_p)
+                            print(f"[stream-sft] Pruned old rolling checkpoint -> {old_p.name}", flush=True)
+                        except Exception as exc:
+                            print(f"[stream-sft] WARN failed pruning {old_p.name}: {exc}", flush=True)
                 while next_save_tokens <= tokens_seen:
                     next_save_tokens += save_every_tokens
     finally:
@@ -2411,6 +2437,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=int,
         default=100_000_000,
         help="Save resumable HF + trainer_state checkpoint every N tokens (default: 100M)",
+    )
+    p.add_argument(
+        "--keep-last-ckpts",
+        type=int,
+        default=2,
+        help="Keep only the last N rolling `ckpt_tok_*` dirs on disk to avoid ENOSPC (0 = keep all, never deletes milestones)",
     )
     p.add_argument("--save-optimizer", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--save-dtype", choices=("bf16", "fp32"), default="bf16")
