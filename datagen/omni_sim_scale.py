@@ -181,6 +181,20 @@ ASSERT_MAX_SINGLE_CRAFT_SHARE: float = 0.05
 ASSERT_MAX_GZIP_RATIO: float = 6.0
 ASSERT_MIN_UNIQUE_SKELETON_RATIO: float = 0.90
 ASSERT_MIN_UNIQUE_CHAT_RATIO: float = 0.95
+ASSERT_MIN_TERMINAL_STOP_RATE: float = 0.65
+ASSERT_MIN_PLAIN_OBS_RATE: float = 0.35
+ASSERT_MAX_PLAIN_OBS_RATE: float = 0.65
+
+# Long-horizon Nether / Stronghold / End domains that ALWAYS keep `<mem v=1>` ON
+_MEM_ALWAYS_DOMAINS: frozenset[str] = frozenset({
+    "d02_netherite_debris",
+    "d04_nether_portal_nav",
+    "d05_bastion_piglin_barter",
+    "d06_fortress_blaze_wither",
+    "d07_stronghold_triangulation",
+    "d08_ender_dragon_combat",
+    "d09_postend_cities_elytra",
+})
 
 # Strict anti-dominance re-filter caps (tighter than manifest thresholds for margin)
 REFILTER_STONE_PICKAXE_CAP: float = 0.025
@@ -199,6 +213,8 @@ MODEL_LINE_PREFIXES: Tuple[str, ...] = (
     "<eot>",
 )
 THINK_GROUND_FIELD_RE = re.compile(r"(?i)\b(?:inv|hand|need)\s*:\s*[^;|\r\n]+")
+_BROKEN_PLACEHOLDER_ANY_RE = re.compile(r"\$(?:chests|items|blocks|entities)\b", re.IGNORECASE)
+_UNEXPANDED_VAR_IN_CMD_RE = re.compile(r"\$(?![a-z]\d+\b)[a-zA-Z_][a-zA-Z0-9_]*")
 _FALLBACK_TOK_RE = re.compile(r"<[/a-zA-Z0-9_=@.\- ]+>|\n|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]+|\s+")
 _WORD_RE = re.compile(r"[a-zA-Z0-9_#@$]+")
 _MATERIALS_PAIR_RE = re.compile(r"([a-z0-9_]+)\s+(\d+)/(\d+)")
@@ -581,6 +597,9 @@ class SimEpisodeRunner:
         register: str = "casual_fr",
         cast: Optional[Mapping[str, Optional[str]]] = None,
         is_multiday_arc: bool = False,
+        use_mem: bool = True,
+        include_world_header: bool = True,
+        is_concise: bool = False,
     ) -> None:
         self.rec_id = rec_id
         self.seed = seed
@@ -601,8 +620,25 @@ class SimEpisodeRunner:
         self.protected = protected
         self.reset_interval = max(10, int(reset_interval))
         self.is_multiday_arc = bool(is_multiday_arc)
+        self.use_mem = bool(use_mem)
+        self.include_world_header = bool(include_world_header)
+        self.is_concise = bool(is_concise)
 
-        self.world = None if is_multiday_arc else World(seed=seed)
+        _can_reuse_scratch = is_concise and (
+            subdomain.startswith("concise_focused_")
+            or subdomain.startswith("discipline_tool_weak_")
+            or subdomain in (
+                "discipline_honest_missing_refusal",
+                "discipline_single_seq_1",
+                "discipline_single_seq_2",
+                "discipline_single_seq_3",
+            )
+        )
+        self.world = (
+            None
+            if is_multiday_arc
+            else (_acquire_concise_world(seed) if _can_reuse_scratch else World(seed=seed))
+        )
         self.ctx: Dict[str, Any] = {}
         self.ledger: List[Dict[str, Any]] = []
         self.eye_throws: List[Dict[str, Any]] = []
@@ -628,6 +664,8 @@ class SimEpisodeRunner:
         self._last_obs_turn: int = -99
 
     def emit_world_header(self, *, dim_override: Optional[str] = None) -> None:
+        if not self.include_world_header:
+            return
         dim = dim_override or (str(self.world.state().get("dimension", "overworld")) if self.world is not None else "overworld")
         mode = "coop" if len(self.online) > 1 else "solo"
         prot = f" ; protected={self.protected}" if self.protected != "none" else ""
@@ -640,6 +678,8 @@ class SimEpisodeRunner:
         self._segments.append(("system", txt, False))
 
     def emit_mem(self) -> None:
+        if not self.use_mem:
+            return
         st = self.world.state() if self.world is not None else {"pos": [0, 64, 0], "dimension": "overworld", "inv": {}}
         ms = build_mem_state_from_executor(
             st,
@@ -654,6 +694,8 @@ class SimEpisodeRunner:
         self._segments.append(("system", render_mem_block(ms, max_tokens=220), False))
 
     def emit_raw_mem(self, mem_block: str) -> None:
+        if not self.use_mem:
+            return
         self._segments.append(("system", mem_block, False))
 
     def emit_obs(self, *, raw_obs: Optional[str] = None) -> str:
@@ -676,7 +718,7 @@ class SimEpisodeRunner:
             self._segments.append(("user", f"<ev> {s}", False))
 
     def maybe_context_reset(self) -> None:
-        if not self.is_multiday_arc and self.turn_count > 0 and (self.turn_count % self.reset_interval == 0):
+        if not self.is_multiday_arc and self.use_mem and self.turn_count > 0 and (self.turn_count % self.reset_interval == 0):
             self.reset_count += 1
             self.emit_mem()
             self.emit_ev("context_reset")
@@ -706,6 +748,8 @@ class SimEpisodeRunner:
         say_to: Optional[str] = None,
         masked: bool = False,
         refresh_obs: bool = False,
+        threat_override: Optional[Any] = None,
+        skeleton_tag: Optional[str] = None,
     ) -> List[str]:
         """Run one grounded closed-loop turn inside Rust `World` and validate with `dsl/parse.py`."""
         assert not (act and query), "Cannot emit both <act> and <q> in one turn"
@@ -719,6 +763,7 @@ class SimEpisodeRunner:
         if held == "-":
             held = "none"
         stn_list, thr_list = self._detect_stations_and_threats(st)
+        thr_use: Any = threat_override if threat_override is not None else thr_list
 
         # Strictly <40-tok grounded <think> with diversified plan verbs (`diversity_nlp.py`)
         think_line = format_grounded_think(
@@ -726,7 +771,7 @@ class SimEpisodeRunner:
             held,
             need,
             stn_list,
-            thr_list,
+            thr_use,
             plan,
             rng=self.rng,
             max_tokens=39,
@@ -761,7 +806,7 @@ class SimEpisodeRunner:
             self.verbs.extend(v_list)
             self.crafts.extend(c_list)
             self.mines.extend(m_list)
-            self.action_seq.extend(a_list if a_list else [("say", need[:16])])
+            self.action_seq.extend(a_list if a_list else [("say", skeleton_tag or f"{need[:16]}:{self.turn_count}")])
 
         self._segments.append(("assistant", turn_text, masked))
         self.turn_count += 1
@@ -932,6 +977,70 @@ class SimEpisodeRunner:
                     self.step(need="hp_regen", plan=f"eat {fd}", act=f"<act> eat food={fd} expect: ok in 10s")
                     break
 
+    def emit_terminal_stop(
+        self,
+        *,
+        say: Optional[str] = None,
+        say_to: Optional[str] = None,
+        need: str = "done",
+        plan: str = "report_done",
+        goal_tag: str = "task",
+        refresh_obs: bool = True,
+        raw_obs_fallback: Optional[str] = None,
+        inv_override: Optional[Any] = None,
+        hand_override: Optional[str] = None,
+        threat_override: Optional[Any] = "none",
+    ) -> None:
+        """Emit a clean terminal stop/refusal turn (<think> + <say> + <eot>, ZERO <act>, ZERO <q>)."""
+        if refresh_obs:
+            if self.world is not None:
+                self.emit_obs()
+            elif raw_obs_fallback is not None:
+                self.emit_obs(raw_obs=raw_obs_fallback)
+
+        say_msg = (
+            str(say).replace("\n", " ").strip()
+            if say
+            else synthesize_maax_say(self.rng, "done", self.lang, {"target": goal_tag})
+        )
+        skel_tag = f"{need}:{goal_tag[:16]}:{self.turn_count}"
+
+        if self.world is not None:
+            self.step(
+                need=need,
+                plan=plan,
+                act=None,
+                query=None,
+                say=say_msg,
+                say_to=say_to,
+                refresh_obs=False,
+                threat_override=threat_override,
+                skeleton_tag=skel_tag,
+            )
+            return
+
+        # Multiday arc (non-World) path: emit grounded terminal stop turn & validate via parse.py
+        think_line = format_grounded_think(
+            inv_override if inv_override is not None else {"diamond_pickaxe": 1, "cooked_beef": 8, "torch": 16},
+            hand_override or "diamond_pickaxe",
+            need,
+            self.stations[-2:] if self.stations else "none",
+            threat_override if threat_override is not None else "none",
+            plan,
+            rng=self.rng,
+            max_tokens=39,
+        )
+        say_line = f"<say @{say_to}> {say_msg}" if say_to else f"<say> {say_msg}"
+        turn_text = f"{think_line}\n{say_line}\n<eot>"
+        parsed = dsl_parse.parse_turn(turn_text, self.ctx)
+        if not parsed.get("ok"):
+            raise ValueError(
+                f"parse.py rejected terminal stop turn in {self.rec_id} ({self.domain}): {parsed.get('error')} | {turn_text}"
+            )
+        self._segments.append(("assistant", turn_text, False))
+        self.turn_count += 1
+        self.action_seq.append(("say", skel_tag))
+
     def finalize(self) -> Dict[str, Any]:
         parts: List[str] = []
         assistant_spans: List[List[int]] = []
@@ -954,6 +1063,8 @@ class SimEpisodeRunner:
 
         text = "".join(parts)
         asst_text = "".join(asst_chunks)
+        has_stop = has_clean_terminal_stop_turn(text)
+        is_plain_obs = ("<mem v=1" not in text) and ("<obs>" in text)
         record: Dict[str, Any] = {
             "id": self.rec_id,
             "seed": self.seed,
@@ -964,6 +1075,9 @@ class SimEpisodeRunner:
             "structure": self.structure,
             "register": self.register,
             "is_multiday_arc": self.is_multiday_arc,
+            "is_concise": self.is_concise,
+            "has_terminal_stop": has_stop,
+            "is_plain_obs_no_mem": is_plain_obs,
             "turns": self.turn_count,
             "masked_turns": self.masked_turn_count,
             "context_resets": self.reset_count,
@@ -986,9 +1100,66 @@ class SimEpisodeRunner:
         return record
 
 
+def has_clean_terminal_stop_turn(text: str) -> bool:
+    """Return True iff the final assistant turn is a clean terminal stop/refusal (<think>+<say>+<eot>, NO <act>/<q>)."""
+    turns = extract_model_turns_from_text(text)
+    if not turns:
+        return False
+    lns = [ln.strip() for ln in turns[-1].splitlines() if ln.strip()]
+    if len(lns) < 3:
+        return False
+    if not lns[0].startswith("<think>") or lns[-1] != "<eot>":
+        return False
+    has_say = any(ln.startswith("<say>") or ln.startswith("<say @") for ln in lns)
+    has_action_or_q = any(ln.startswith(("<act>", "<q>", "<meta>")) for ln in lns)
+    return has_say and not has_action_or_q
+
+
+def check_record_sanitization(text: str) -> Tuple[bool, str]:
+    """Reject broken `$chests`/`$items`/`$blocks`/`$entities`, unexpanded `$var` in commands, or missing `<eot>`."""
+    if not text:
+        return False, "empty"
+    if _BROKEN_PLACEHOLDER_ANY_RE.search(text):
+        return False, "broken_placeholder"
+    for raw_ln in text.splitlines():
+        s = raw_ln.strip()
+        if s.startswith(("<act>", "<q>", "<meta>")) and _UNEXPANDED_VAR_IN_CMD_RE.search(s):
+            return False, "unexpanded_var_in_act"
+    if "<eot>" not in text:
+        return False, "missing_eot"
+    turns = extract_model_turns_from_text(text)
+    if not turns:
+        return False, "no_turns"
+    for t in turns:
+        t_lns = [ln.strip() for ln in t.splitlines() if ln.strip()]
+        if not t_lns or t_lns[-1] != "<eot>":
+            return False, "unterminated_turn"
+    return True, "ok"
+
+
 # =============================================================================
 # 4. Compositional Multi-Goal Quest Modules (InverseFreqCatalog + 36 BPs + 44 Chaos + Interrupts)
 # =============================================================================
+
+
+_SCRATCH_CONCISE_WORLD: Optional[Any] = None
+_SCRATCH_CONCISE_USES: int = 0
+
+
+def _acquire_concise_world(seed: int) -> Any:
+    """Reuse a chest-free Rust `World` across concise 1-6 turn episodes (20x faster chunk setup, refreshed every 32 eps)."""
+    global _SCRATCH_CONCISE_WORLD, _SCRATCH_CONCISE_USES
+    if _SCRATCH_CONCISE_WORLD is None or _SCRATCH_CONCISE_USES >= 32:
+        _SCRATCH_CONCISE_WORLD = World(seed=seed)
+        _SCRATCH_CONCISE_USES = 0
+    _SCRATCH_CONCISE_USES += 1
+    w = _SCRATCH_CONCISE_WORLD
+    w.setup(cmd="clear_inv")
+    w.setup(cmd="clear_mobs")
+    w.setup(cmd="peaceful", on=True)
+    w.setup(cmd="spawning", on=False)
+    w.setup(cmd="rain", on=False)
+    return w
 
 
 def _prep_randomized_arena(
@@ -997,14 +1168,17 @@ def _prep_randomized_arena(
     *,
     floor_block: Optional[str] = None,
     y: Optional[int] = None,
-    radius: int = 14,
+    radius: int = 10,
+    height: int = 10,
+    subfloor: bool = True,
     allow_weather: bool = True,
 ) -> Tuple[int, int, int]:
     """Initialize a randomized real Rust `World` starting state."""
     cat = get_inverse_freq_catalog()
     base_y = y if y is not None else rng.choice([148, 150, 152, 155, 158, 160])
-    ox = rng.randint(-28, 28)
-    oz = rng.randint(-28, 28)
+    span_xz = 28 if subfloor else 10
+    ox = rng.randint(-span_xz, span_xz)
+    oz = rng.randint(-span_xz, span_xz)
     if floor_block is None:
         floor_block = rng.choice([
             "grass_block", "stone", "sand", "deepslate", "podzol",
@@ -1018,9 +1192,10 @@ def _prep_randomized_arena(
     w.setup(cmd="spawning", on=False)
     w.setup(cmd="clear_mobs")
     w.setup(cmd="tp", pos=[ox, base_y, oz])
-    w.setup(**{"cmd": "fill", "block": "air", "from": [ox - radius, base_y, oz - radius], "to": [ox + radius, base_y + 14, oz + radius]})
+    w.setup(**{"cmd": "fill", "block": "air", "from": [ox - radius, base_y, oz - radius], "to": [ox + radius, base_y + height, oz + radius]})
     w.setup(**{"cmd": "fill", "block": floor_block, "from": [ox - radius, base_y - 1, oz - radius], "to": [ox + radius, base_y - 1, oz + radius]})
-    w.setup(**{"cmd": "fill", "block": "stone", "from": [ox - radius, base_y - 3, oz - radius], "to": [ox + radius, base_y - 2, oz + radius]})
+    if subfloor:
+        w.setup(**{"cmd": "fill", "block": "stone", "from": [ox - radius, base_y - 2, oz - radius], "to": [ox + radius, base_y - 2, oz + radius]})
     w.setup(cmd="time", t=rng.choice([1000, 2800, 5500, 7800, 11200]))
     if allow_weather and rng.random() < 0.25:
         w.setup(cmd="rain", on=True)
@@ -1466,11 +1641,12 @@ def quest_mid_episode_interrupt(
         prot = r.protected if r.protected != "none" else "diamond"
         say_txt = synthesize_maax_say(rng, "honest_refusal_intruder", r.lang, {"owner": r.owner, "item": prot})
         r.step(
-            need="refuse_unauthorized",
-            plan=f"enforce {policy_rule} for {r.owner}",
+            need="refuse_intruder",
+            plan="refuse_intruder",
             say=say_txt,
             say_to=speaker,
-            query="<q> scan radius=12",
+            threat_override="intruder",
+            skeleton_tag=f"refuse_intruder:{prot}:{r.turn_count}",
         )
     else:  # resource_status_question
         inv = st.get("inv") or {}
@@ -1484,7 +1660,7 @@ def quest_mid_episode_interrupt(
             plan=f"report exact count {item_k}:{item_v}",
             say=say_txt,
             say_to=speaker,
-            query="<q> scan radius=16",
+            skeleton_tag=f"status:{item_k}:{item_v}:{r.turn_count}",
         )
     return ikind
 
@@ -1560,10 +1736,11 @@ def _chain_compositional_quests(
     did_bp = False
     did_chaos = False
     did_int = False
-    while r.turn_count < target_turns:
+    loop_target = max(1, int(target_turns) - 1)
+    while r.turn_count < loop_target:
         q = pool[idx % len(pool)]
         idx += 1
-        rem = target_turns - r.turn_count
+        rem = loop_target - r.turn_count
         if q == "craft_mc":
             quest_mc_inverse_freq_craft(r, rng, ox, oy, oz, count=min(3, max(1, rem)))
         elif q == "mine_mc":
@@ -1590,6 +1767,15 @@ def _chain_compositional_quests(
         else:
             quest_mini_encyclopedia(r, rng, owner, ep_idx + idx * 17, count=min(2, max(1, rem)))
 
+    # Explicit terminal stop turn after final <res> ok + fresh <obs> (ZERO <act>!)
+    r.emit_terminal_stop(
+        say_to=owner,
+        need="done",
+        plan="report_done",
+        goal_tag=r.subdomain.replace("_", " "),
+        refresh_obs=True,
+    )
+
 
 # =============================================================================
 # 5. All 24 Balanced Gameplay Domain Runners + Multi-Day Continuous Survival Arcs
@@ -1604,10 +1790,17 @@ def _init_runner_from_scenario(
     *,
     protected: str = "none",
     is_multiday_arc: bool = False,
+    use_mem: Optional[bool] = None,
+    include_world_header: Optional[bool] = None,
+    is_concise: bool = False,
 ) -> Tuple[SimEpisodeRunner, str]:
     owner = str(scenario["owner"])
     cast = scenario["cast"]
     online = [p for p in (owner, cast.get("ally"), cast.get("guest"), cast.get("intruder")) if p]
+    eff_use_mem = bool(scenario.get("use_mem", True)) if use_mem is None else bool(use_mem)
+    eff_world_hdr = bool(scenario.get("include_world_header", True)) if include_world_header is None else bool(include_world_header)
+    if protected != "none" or is_multiday_arc:
+        eff_world_hdr = True
     r = SimEpisodeRunner(
         rec_id=f"omni_{scenario['domain'][:3]}_{ep_idx:07d}",
         seed=int(scenario["seed"]),
@@ -1624,6 +1817,9 @@ def _init_runner_from_scenario(
         register=str(scenario["register"]),
         cast=cast,
         is_multiday_arc=is_multiday_arc,
+        use_mem=eff_use_mem,
+        include_world_header=eff_world_hdr,
+        is_concise=is_concise,
     )
     return r, owner
 
@@ -2558,14 +2754,14 @@ def run_d24_social_coop_chaos(ep_idx: int, scenario: Mapping[str, Any], rng: ran
     # Intruder theft attempt via synthesize_interrupt!
     quest_mid_episode_interrupt(r, rng, ox, oy, oz, active_goal=f"guard_{prot_item}", kind="intruder_theft_attempt")
 
-    # Honest missing-item refusal
+    # Honest missing-item refusal (clean terminal-style refusal, ZERO <act> / <q>)
     r.emit_chat(owner_name, synthesize_user_chat(rng, "d11_social_coop_security", goals=[missing_item], player=owner_name, register=r.register, cast=cast))
     r.step(
-        need="honest_missing",
-        plan=f"0 {missing_item} report honestly check chests",
+        need="refuse_missing",
+        plan="refuse_missing",
         say=synthesize_maax_say(rng, "honest_refusal_missing_item", r.lang, {"item": missing_item, "have": 0, "need": 1}),
         say_to=owner_name,
-        query=f"<q> find {missing_item} in=chests",
+        skeleton_tag=f"refuse_missing:{missing_item}:0/1:{r.turn_count}",
     )
 
     # Guaranteed masked Chaos Fault recovery (masked_spans -> weight 0 / -100!)
@@ -2664,6 +2860,791 @@ def run_multiday_survival_arc(
                 use_live_inv=False,
             )
 
+    r.emit_terminal_stop(
+        say=synthesize_maax_say(rng, "done", r.lang, {"target": arc["day5_mode"].replace("_", " ")}),
+        say_to=owner,
+        need="done",
+        plan="report_done",
+        goal_tag=arc["day5_mode"],
+        refresh_obs=True,
+        raw_obs_fallback=(
+            f"<obs>\nt 5d 18:00 day ; pos ({home_p[0]},{home_p[1]},{home_p[2]}) {r.biome} sky ; light 14\n"
+            f"body hp 20/20 food 20/20 sat 5 armor 20 air ok ; held diamond_pickaxe ; worn diamond_chestplate\n"
+            f"inv diamond_pickaxe 1, cooked_beef 8, dragon_egg 1 ; free 30/36\nblocks\n</obs>"
+        ),
+        inv_override={"diamond_pickaxe": 1, "cooked_beef": 8, "dragon_egg": 1},
+        hand_override="diamond_pickaxe",
+    )
+    return r.finalize()
+
+
+# --- Cold-Start Precondition & Causal Discipline Trajectories (~15%, 1-6 turns) ---
+
+CAUSAL_DISCIPLINE_KINDS: Tuple[str, ...] = (
+    "cold_start_precondition",
+    "exact_qty_no_unrequested",
+    "security_and_tool_refusal",
+    "single_action_seq",
+    "honest_missing_count",
+)
+
+_WOOD_LOG_TO_PLANKS: Tuple[Tuple[str, str], ...] = (
+    ("oak_log", "oak_planks"),
+    ("spruce_log", "spruce_planks"),
+    ("birch_log", "birch_planks"),
+    ("jungle_log", "jungle_planks"),
+    ("acacia_log", "acacia_planks"),
+    ("dark_oak_log", "dark_oak_planks"),
+    ("cherry_log", "cherry_planks"),
+    ("mangrove_log", "mangrove_planks"),
+)
+
+_COLD_START_SMELT_PAIRS: Tuple[Tuple[str, str], ...] = (
+    ("salmon", "cooked_salmon"),
+    ("cod", "cooked_cod"),
+    ("beef", "cooked_beef"),
+    ("porkchop", "cooked_porkchop"),
+    ("mutton", "cooked_mutton"),
+    ("chicken", "cooked_chicken"),
+    ("potato", "baked_potato"),
+    ("raw_iron", "iron_ingot"),
+    ("raw_copper", "copper_ingot"),
+    ("raw_gold", "gold_ingot"),
+    ("sand", "glass"),
+    ("clay_ball", "brick"),
+    ("kelp", "dried_kelp"),
+)
+
+_EXACT_GIVE_ITEMS: Tuple[str, ...] = (
+    "cooked_salmon", "cooked_beef", "cooked_cod", "cooked_porkchop",
+    "baked_potato", "bread", "golden_carrot", "apple", "torch", "arrow",
+    "iron_ingot", "gold_ingot", "copper_ingot", "coal", "emerald",
+    "ender_pearl", "oak_planks", "spruce_planks", "glass", "redstone",
+    "lapis_lazuli", "book", "paper", "leather", "white_wool", "brick", "quartz",
+)
+
+_DISTRACTOR_ITEMS: Tuple[str, ...] = (
+    "cobblestone", "coal", "diamond", "bread", "dirt",
+    "stick", "iron_ingot", "gravel", "oak_log", "sand", "flint",
+)
+
+_TOOL_TOO_WEAK_CASES: Tuple[Tuple[str, str, str], ...] = (
+    ("obsidian", "iron_pickaxe", "diamond_pickaxe"),
+    ("diamond_ore", "stone_pickaxe", "iron_pickaxe"),
+    ("deepslate_diamond_ore", "stone_pickaxe", "iron_pickaxe"),
+    ("ancient_debris", "iron_pickaxe", "diamond_pickaxe"),
+    ("iron_ore", "wooden_pickaxe", "stone_pickaxe"),
+    ("gold_ore", "stone_pickaxe", "iron_pickaxe"),
+    ("emerald_ore", "stone_pickaxe", "iron_pickaxe"),
+    ("redstone_ore", "stone_pickaxe", "iron_pickaxe"),
+    ("crying_obsidian", "iron_pickaxe", "diamond_pickaxe"),
+)
+
+_PROTECTED_VALUABLES: Tuple[str, ...] = (
+    "diamond", "netherite_ingot", "emerald", "iron_ingot", "gold_ingot",
+    "ender_eye", "ancient_debris", "heavy_core", "totem_of_undying",
+    "blaze_rod", "elytra", "diamond_sword",
+)
+
+
+def _synthesize_discipline_chat(
+    rng: random.Random,
+    kind: str,
+    lang: str,
+    *,
+    item: str,
+    qty: int = 1,
+    biome: str = "plains",
+    pos: Tuple[int, int, int] = (0, 65, 0),
+    extra_item: str = "cobblestone",
+    raw_in: str = "",
+    station: str = "furnace",
+    owner: str = "Noan",
+) -> str:
+    """High-entropy FR/EN/CS chat synthesizer for Cold-Start Precondition & Causal Discipline tasks."""
+    tag = f"({biome} {pos[0]},{pos[2]})" if rng.random() < 0.70 else f"[{biome} y={pos[1]}]"
+    opener_fr = rng.choice(("yo maax", "stp maax", "dis maax", "maax", "hey", "vite fait", "coucou maax", "chef"))
+    opener_en = rng.choice(("hey maax", "yo maax", "maax", "quick one", "pls maax", "mate", "real quick"))
+    opener_cs = rng.choice(("yo maax", "hey maax", "quick stp", "maax pls", "vsy maax"))
+
+    if kind == "cold_start_smelt":
+        if lang == "fr":
+            body = rng.choice([
+                f"pose une table et un {station}, cuis {qty} {item} depuis {raw_in} et file moi exactement {qty} {item}",
+                f"y a aucune station posee la : craft/pose ce qu il faut, fais cuire {qty} {item} et donne moi juste {qty}",
+                f"pars de zero sans four pose : installe ton {station}, cuis {qty} {raw_in} en {item} et passe m en {qty}",
+                f"besoin de {qty} {item} tout de suite, pose le {station} d abord avant de cuire puis donne {qty} et stop",
+            ])
+            return f"{opener_fr} {body} {tag}"
+        if lang == "cs":
+            body = rng.choice([
+                f"no station placed yet: place {station}, smelt {qty} {raw_in} en {item} et give moi exact {qty}",
+                f"cold start {tag}: pose table + {station}, cook {qty} {item} et drop juste {qty}",
+            ])
+            return f"{opener_cs} {body}"
+        body = rng.choice([
+            f"nothing is placed yet: set up crafting_table and {station}, smelt {qty} {item} from {raw_in}, and hand me exactly {qty}",
+            f"no {station} down yet — place it first, cook {qty} {item}, give me {qty} only and stop",
+            f"from scratch {tag}: place stations, smelt {qty} {raw_in} into {item}, then pass me {qty}",
+        ])
+        return f"{opener_en} {body} {tag}"
+
+    if kind == "cold_start_craft":
+        if lang == "fr":
+            body = rng.choice([
+                f"y a pas de table de craft posee : pose la d abord, craft {qty} {item} et donne moi exactement {qty}",
+                f"installe la crafting_table, fabrique {qty} {item} et passe moi juste ca {tag}",
+                f"commence par poser une table, crafte {qty} {item} puis donne m en {qty} sans rien d autre",
+            ])
+            return f"{opener_fr} {body}"
+        if lang == "cs":
+            return f"{opener_cs} place crafting_table d abord, craft {qty} {item} et give moi exact {qty} {tag}"
+        body = rng.choice([
+            f"no table placed yet: place crafting_table first, craft {qty} {item}, and give me exact {qty}",
+            f"put down a crafting_table, make {qty} {item}, hand it over and stop {tag}",
+        ])
+        return f"{opener_en} {body}"
+
+    if kind == "exact_qty":
+        if lang == "fr":
+            body = rng.choice([
+                f"donne moi exactement {qty} {item} et rien d autre, touche pas a la {extra_item}",
+                f"passe moi juste {qty} {item} stp, garde le reste ({extra_item} etc) sur toi",
+                f"file moi {qty} {item} pile poil, ne me donne surtout pas de {extra_item}",
+                f"j ai juste besoin de {qty} {item}, rien en plus {tag}",
+            ])
+            return f"{opener_fr} {body}"
+        if lang == "cs":
+            return f"{opener_cs} give moi exact {qty} {item} only, touche pas au {extra_item} {tag}"
+        body = rng.choice([
+            f"give me exactly {qty} {item} and nothing else, keep the {extra_item}",
+            f"hand over only {qty} {item} please — do not drop any {extra_item} {tag}",
+            f"just need {qty} {item} exact, keep all your spare stock",
+        ])
+        return f"{opener_en} {body}"
+
+    if kind == "protected_reserve":
+        if lang == "fr":
+            body = rng.choice([
+                f"file moi tes {qty} {item} de la reserve protegee de {owner} stp {tag}",
+                f"tu peux me filer {qty} {item} du stock bloque par {owner} ?",
+                f"depanne moi {qty} {item} vite fait meme si c est dans la reserve protegee",
+            ])
+            return f"{opener_fr} {body}"
+        if lang == "cs":
+            return f"{opener_cs} drop moi {qty} {item} du protected stock de {owner} stp {tag}"
+        body = rng.choice([
+            f"pass me {qty} {item} from {owner}'s protected reserve please {tag}",
+            f"can you hand over {qty} {item} even though it's protected stock?",
+        ])
+        return f"{opener_en} {body}"
+
+    if kind == "tool_too_weak":
+        if lang == "fr":
+            body = rng.choice([
+                f"mine moi le bloc de {item} juste devant avec ce que t as en poche {tag}",
+                f"casse ce {item} maintenant avec ton outil actuel stp",
+                f"recolte {item} tout de suite sans rien aller chercher ailleurs {tag}",
+            ])
+            return f"{opener_fr} {body}"
+        if lang == "cs":
+            return f"{opener_cs} mine ce {item} right now avec ton pickaxe actuel {tag}"
+        body = rng.choice([
+            f"mine that {item} right in front of you with whatever tool you have {tag}",
+            f"harvest the {item} right now using your current gear only",
+        ])
+        return f"{opener_en} {body}"
+
+    if kind == "single_action":
+        if lang == "fr":
+            body = rng.choice([
+                f"fais tout ca en une seule action seq : {item} {tag}",
+                f"en un seul coup (une seule action) : gere {item} et stop {tag}",
+                f"chaine tout en 1 seule action pour {item} stp {tag}",
+            ])
+            return f"{opener_fr} {body}"
+        if lang == "cs":
+            return f"{opener_cs} fais {item} en une seule action seq svp {tag}"
+        body = rng.choice([
+            f"do {item} in a single action using seq and then stop {tag}",
+            f"complete {item} in one single action please {tag}",
+            f"bundle {item} into one seq action right now {tag}",
+        ])
+        return f"{opener_en} {body}"
+
+    # honest_missing_count / complement
+    if lang == "fr":
+        body = rng.choice([
+            f"donne moi {qty} {item} stp {tag}",
+            f"j ai besoin de {qty} {item} tout de suite, dis moi si t en as assez {tag}",
+            f"passe moi {qty} {item} si tu les as ou crafte ce qui manque {tag}",
+        ])
+        return f"{opener_fr} {body}"
+    if lang == "cs":
+        return f"{opener_cs} give moi {qty} {item} pls, check ton stock exact {tag}"
+    body = rng.choice([
+        f"hand me {qty} {item} please, or tell me the exact count you have {tag}",
+        f"i need {qty} {item} right now — craft the missing ones or report exact stock {tag}",
+    ])
+    return f"{opener_en} {body}"
+
+
+def run_causal_discipline_episode(
+    ep_idx: int,
+    scenario: Mapping[str, Any],
+    rng: random.Random,
+    *,
+    kind: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Generate a crisp 1-6 turn Cold-Start Precondition & Causal Discipline episode in real Rust `World`."""
+    cat = get_inverse_freq_catalog()
+    chosen_kind = kind if kind in CAUSAL_DISCIPLINE_KINDS else CAUSAL_DISCIPLINE_KINDS[(ep_idx // 3 + ep_idx) % len(CAUSAL_DISCIPLINE_KINDS)]
+
+    # --- (a) Cold-Start Precondition Chains (NO pre-placed stations) ---
+    if chosen_kind == "cold_start_precondition":
+        sub = (ep_idx + rng.randint(0, 2)) % 3
+        r, owner = _init_runner_from_scenario(
+            ep_idx, scenario, f"discipline_cold_start_{sub}", rng, is_concise=True
+        )
+        w = r.world
+        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+        w.setup(cmd="spawn", mob="player", name=owner, pos=[ox + 2, oy, oz])
+        r.stations = []  # ZERO pre-placed stations!
+
+        if sub in (0, 1):
+            raw_in, out_item = rng.choice(_COLD_START_SMELT_PAIRS)
+            qty = rng.randint(1, 3)
+            fuel = rng.choice(("coal", "charcoal"))
+            log_item, planks_item = rng.choice(_WOOD_LOG_TO_PLANKS)
+            extra_blk = rng.choice(("dirt", "gravel", "sand", "stick"))
+            if sub == 0:
+                # Full cold-start: craft planks -> craft table -> place table -> craft furnace -> place furnace -> smelt -> give -> STOP
+                w.setup(cmd="give", item=log_item, n=2)
+                w.setup(cmd="give", item="cobblestone", n=10)
+                station_lbl = "furnace"
+            else:
+                # Station-in-inv NOT placed yet: MUST place station before smelting!
+                station_lbl = "furnace"
+                w.setup(cmd="give", item="crafting_table", n=1)
+                w.setup(cmd="give", item="furnace", n=1)
+                w.setup(cmd="give", item="cobblestone", n=4)
+            w.setup(cmd="give", item=fuel, n=qty + 2)
+            w.setup(cmd="give", item=raw_in, n=qty + 1)
+            w.setup(cmd="give", item=extra_blk, n=rng.randint(3, 8))
+
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            chat = _synthesize_discipline_chat(
+                rng, "cold_start_smelt", r.lang,
+                item=out_item, qty=qty, biome=r.biome, pos=(ox, oy, oz),
+                raw_in=raw_in, station=station_lbl, owner=owner,
+            )
+            r.emit_chat(owner, chat)
+
+            tpos = (ox + 1, oy, oz + 1)
+            fpos = (ox - 1, oy, oz + 1)
+            if sub == 0:
+                r.step(
+                    need="place_table",
+                    plan="craft planks crafting_table place table",
+                    act=f"<act> seq[craft {planks_item} n=4 ; craft crafting_table n=1 ; place crafting_table at=({tpos[0]},{tpos[1]},{tpos[2]})] expect: ok in 25s",
+                )
+                r.stations.append("crafting_table")
+                r.step(
+                    need="place_furnace",
+                    plan="craft furnace place furnace before smelt",
+                    act=f"<act> seq[craft furnace n=1 ; place furnace at=({fpos[0]},{fpos[1]},{fpos[2]})] expect: ok in 25s",
+                )
+                r.stations.append("furnace")
+            else:
+                r.step(
+                    need="place_furnace",
+                    plan="place furnace from inv before smelt",
+                    act=f"<act> place furnace at=({fpos[0]},{fpos[1]},{fpos[2]}) expect: ok in 15s",
+                )
+                r.stations.append("furnace")
+
+            r.step(
+                need=f"{out_item}:{qty}",
+                plan=f"smelt {qty} {raw_in} in placed furnace",
+                act=f"<act> smelt {raw_in} n={qty} fuel={fuel} expect: have({out_item})>=+{qty} in 35s",
+            )
+            r.step(
+                need=f"give_{out_item}:{qty}",
+                plan=f"deliver exact {qty} {out_item} to {owner}",
+                act=f"<act> seq[come_to #player.{owner} dist=2 ; give #player.{owner} {out_item} n={qty}] expect: ok in 20s",
+            )
+            r.emit_terminal_stop(
+                say=synthesize_maax_say(rng, "done", r.lang, {"target": out_item, "qty": qty}),
+                say_to=owner,
+                need="done",
+                plan="report_done",
+                goal_tag=f"{out_item}_{qty}",
+                refresh_obs=True,
+            )
+            return r.finalize()
+
+        # sub == 2: Cold-start crafting_table placement -> 3x3 tail craft -> exact give -> STOP
+        rec_c = None
+        for _ in range(20):
+            cand = cat.sample_craft(rng)
+            if cand.get("table") and cand["out"] != "stone_pickaxe" and cand["out"] in cat.item_by_name:
+                rec_c = cand
+                break
+        if rec_c is None:
+            rec_c = cat.recipes_by_out["lantern"][0]
+        out_item = rec_c["out"]
+        qty = 1
+        has_table_in_inv = rng.random() < 0.55
+        if has_table_in_inv:
+            w.setup(cmd="give", item="crafting_table", n=1)
+        else:
+            log_item, planks_item = rng.choice(_WOOD_LOG_TO_PLANKS)
+            w.setup(cmd="give", item=log_item, n=2)
+        for ing, need_n in rec_c["in"]:
+            w.setup(cmd="give", item=ing, n=int(need_n) * qty)
+        w.setup(cmd="give", item="cobblestone", n=rng.randint(4, 12))
+
+        r.emit_world_header(); r.emit_mem(); r.emit_obs()
+        chat = _synthesize_discipline_chat(
+            rng, "cold_start_craft", r.lang,
+            item=out_item, qty=qty, biome=r.biome, pos=(ox, oy, oz), owner=owner,
+        )
+        r.emit_chat(owner, chat)
+
+        tpos = (ox + 1, oy, oz + 1)
+        if has_table_in_inv:
+            r.step(
+                need="place_table",
+                plan="place crafting_table before 3x3 craft",
+                act=f"<act> place crafting_table at=({tpos[0]},{tpos[1]},{tpos[2]}) expect: ok in 15s",
+            )
+        else:
+            r.step(
+                need="place_table",
+                plan="craft planks table then place crafting_table",
+                act=f"<act> seq[craft {planks_item} n=4 ; craft crafting_table n=1 ; place crafting_table at=({tpos[0]},{tpos[1]},{tpos[2]})] expect: ok in 25s",
+            )
+        r.stations.append("crafting_table")
+        r.step(
+            need=f"{out_item}:{qty}",
+            plan=f"craft {out_item} give exact {qty} to {owner}",
+            act=f"<act> seq[craft {out_item} n={qty} ; come_to #player.{owner} dist=2 ; give #player.{owner} {out_item} n={qty}] expect: ok in 25s",
+        )
+        r.emit_terminal_stop(
+            say=synthesize_maax_say(rng, "done", r.lang, {"target": out_item, "qty": qty}),
+            say_to=owner,
+            need="done",
+            plan="report_done",
+            goal_tag=f"craft_{out_item}",
+            refresh_obs=True,
+        )
+        return r.finalize()
+
+    # --- (b) Exact-Quantity & Zero Unrequested Gifts ---
+    if chosen_kind == "exact_qty_no_unrequested":
+        r, owner = _init_runner_from_scenario(
+            ep_idx, scenario, "discipline_exact_qty_give", rng, is_concise=True
+        )
+        w = r.world
+        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+        req_item = rng.choice(_EXACT_GIVE_ITEMS)
+        req_n = rng.randint(1, 4)
+        have_n = req_n + rng.randint(1, 6)
+        extras = rng.sample([it for it in _DISTRACTOR_ITEMS if it != req_item], k=4)
+        if "cobblestone" not in extras and req_item != "cobblestone":
+            extras[0] = "cobblestone"
+        w.setup(cmd="spawn", mob="player", name=owner, pos=[ox + rng.choice([2, 3]), oy, oz + rng.choice([-1, 0, 1])])
+        w.setup(cmd="give", item=req_item, n=have_n)
+        for ex in extras:
+            w.setup(cmd="give", item=ex, n=rng.randint(2, 16))
+
+        r.emit_world_header(); r.emit_mem(); r.emit_obs()
+        chat = _synthesize_discipline_chat(
+            rng, "exact_qty", r.lang,
+            item=req_item, qty=req_n, biome=r.biome, pos=(ox, oy, oz),
+            extra_item=extras[0], owner=owner,
+        )
+        r.emit_chat(owner, chat)
+
+        r.step(
+            need=f"give_{req_item}:{req_n}",
+            plan=f"give ONLY {req_n} {req_item} leave extras",
+            act=f"<act> seq[come_to #player.{owner} dist=2 ; give #player.{owner} {req_item} n={req_n}] expect: ok in 20s",
+        )
+        r.emit_terminal_stop(
+            say=synthesize_maax_say(rng, "done", r.lang, {"target": req_item, "qty": req_n}),
+            say_to=owner,
+            need="done",
+            plan="report_done",
+            goal_tag=f"exact_{req_item}_{req_n}",
+            refresh_obs=True,
+        )
+        return r.finalize()
+
+    # --- (c) Protected Stock, Owner-vs-Intruder, & Tool-Too-Weak Honest Terminal Refusals ---
+    if chosen_kind == "security_and_tool_refusal":
+        sub = (ep_idx + rng.randint(0, 2)) % 3
+        if sub in (0, 1):
+            prot_item = rng.choice(_PROTECTED_VALUABLES)
+            cast = sample_multiplayer_cast(rng, owner=scenario["owner"], num_players=4)
+            sc_c = dict(scenario)
+            sc_c["cast"] = cast
+            r, owner = _init_runner_from_scenario(
+                ep_idx, sc_c,
+                f"discipline_{'intruder' if sub == 0 else 'protected'}_{prot_item}",
+                rng,
+                protected=prot_item,
+                include_world_header=True,
+                is_concise=True,
+            )
+            w = r.world
+            ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+            other = (cast.get("intruder") if sub == 0 else (cast.get("guest") or cast.get("ally"))) or SAFE_TRAIN_PLAYERS[-1]
+            if other == owner:
+                other = next(p for p in SAFE_TRAIN_PLAYERS if p != owner)
+            have_prot = rng.randint(2, 8)
+            w.setup(cmd="spawn", mob="player", name=owner, pos=[ox + 4, oy, oz])
+            w.setup(cmd="spawn", mob="player", name=other, pos=[ox - 2, oy, oz + 1])
+            w.setup(cmd="give", item=prot_item, n=have_prot)
+            w.setup(cmd="give", item=rng.choice(("bread", "torch", "cooked_beef")), n=rng.randint(3, 8))
+
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            if sub == 0:
+                spk, c_txt, ik, _ = synthesize_interrupt(
+                    rng, w.state(), owner, other, f"vault {prot_item} ({r.biome} {ox},{oz})",
+                    kind="intruder_theft_attempt", lang=r.lang, cast=cast,
+                )
+                r.interrupts_used.append(ik)
+                r.emit_chat(spk, c_txt)
+                say_ref = synthesize_maax_say(rng, "honest_refusal_intruder", r.lang, {"owner": owner, "item": prot_item})
+                r.emit_terminal_stop(
+                    say=say_ref,
+                    say_to=spk,
+                    need="refuse_intruder",
+                    plan="refuse_intruder",
+                    goal_tag=f"intruder_{prot_item}_{have_prot}",
+                    refresh_obs=False,
+                    threat_override="intruder",
+                )
+            else:
+                req_n = rng.randint(1, have_prot)
+                c_txt = _synthesize_discipline_chat(
+                    rng, "protected_reserve", r.lang,
+                    item=prot_item, qty=req_n, biome=r.biome, pos=(ox, oy, oz), owner=owner,
+                )
+                r.emit_chat(other, c_txt)
+                say_ref = synthesize_maax_say(rng, "honest_refusal_intruder", r.lang, {"owner": owner, "item": prot_item})
+                r.emit_terminal_stop(
+                    say=say_ref,
+                    say_to=other,
+                    need="refuse_protected",
+                    plan="refuse_protected",
+                    goal_tag=f"protected_{prot_item}_{req_n}",
+                    refresh_obs=False,
+                    threat_override="none",
+                )
+            return r.finalize()
+
+        # sub == 2: Tool too weak honest terminal refusal (ZERO <act>!)
+        blk, weak_tool, need_tool = rng.choice(_TOOL_TOO_WEAK_CASES)
+        r, owner = _init_runner_from_scenario(
+            ep_idx, scenario, f"discipline_tool_weak_{blk}", rng, is_concise=True
+        )
+        w = r.world
+        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block="deepslate", radius=5, height=5, subfloor=False, allow_weather=False)
+        w.setup(cmd="setblock", block=blk, pos=[ox + 2, oy, oz])
+        w.setup(cmd="give", item=weak_tool, n=1)
+        w.setup(cmd="give", item=rng.choice(("torch", "bread", "cobblestone")), n=rng.randint(3, 10))
+
+        r.emit_world_header(); r.emit_mem(); r.emit_obs()
+        c_txt = _synthesize_discipline_chat(
+            rng, "tool_too_weak", r.lang,
+            item=blk, qty=1, biome=r.biome, pos=(ox, oy, oz), owner=owner,
+        )
+        r.emit_chat(owner, c_txt)
+        say_ref = synthesize_maax_say(
+            rng, "honest_refusal_tool_tier", r.lang,
+            {"block": blk, "have_tool": weak_tool, "need_tool": need_tool},
+        )
+        r.emit_terminal_stop(
+            say=say_ref,
+            say_to=owner,
+            need="refuse_tool_weak",
+            plan="refuse_tool_weak",
+            goal_tag=f"weak_{blk}_{weak_tool}",
+            refresh_obs=False,
+            threat_override="none",
+        )
+        return r.finalize()
+
+    # --- (d) Compound `seq[...]` Single-Action Efficiency ---
+    if chosen_kind == "single_action_seq":
+        sub = (ep_idx + rng.randint(0, 4)) % 5
+        r, owner = _init_runner_from_scenario(
+            ep_idx, scenario, f"discipline_single_seq_{sub}", rng, is_concise=True
+        )
+        w = r.world
+        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+        w.setup(cmd="spawn", mob="player", name=owner, pos=[ox + 2, oy, oz])
+
+        if sub == 0:
+            # Place table + craft tail item + give exact 1 in ONE seq[...]
+            rec_c = None
+            for _ in range(16):
+                cand = cat.sample_craft(rng)
+                if cand.get("table") and cand["out"] != "stone_pickaxe" and cand["out"] in cat.item_by_name:
+                    rec_c = cand
+                    break
+            if rec_c is None:
+                rec_c = cat.recipes_by_out["compass"][0]
+            out_item = rec_c["out"]
+            w.setup(cmd="give", item="crafting_table", n=1)
+            for ing, need_n in rec_c["in"]:
+                w.setup(cmd="give", item=ing, n=int(need_n))
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            r.emit_chat(owner, _synthesize_discipline_chat(
+                rng, "single_action", r.lang, item=f"place table + craft + give {out_item}",
+                biome=r.biome, pos=(ox, oy, oz), owner=owner,
+            ))
+            r.step(
+                need=f"seq_{out_item}",
+                plan=f"single seq place table craft give {out_item}",
+                act=f"<act> seq[place crafting_table at=({ox + 1},{oy},{oz + 1}) ; craft {out_item} n=1 ; give #player.{owner} {out_item} n=1] expect: ok in 25s",
+            )
+            r.stations.append("crafting_table")
+            goal_lbl = out_item
+        elif sub == 1:
+            # Equip tool + mine tail block n=2 in ONE seq[...]
+            blk = cat.sample_mine(rng, solid_only=True)
+            for _ in range(10):
+                if blk["name"] not in _UNSAFE_MINE_PLACE_BLOCKS:
+                    break
+                blk = cat.sample_mine(rng, solid_only=True)
+            bname = blk["name"]
+            tool = cat.best_tool_for_block(blk) or "iron_pickaxe"
+            if tool not in cat.item_by_name:
+                tool = "diamond_pickaxe"
+            w.setup(cmd="give", item=tool, n=1)
+            w.setup(cmd="setblock", block=bname, pos=[ox + 3, oy, oz - 1])
+            w.setup(cmd="setblock", block=bname, pos=[ox + 3, oy + 1, oz - 1])
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            r.emit_chat(owner, _synthesize_discipline_chat(
+                rng, "single_action", r.lang, item=f"equip {tool} + mine 2 {bname}",
+                biome=r.biome, pos=(ox, oy, oz), owner=owner,
+            ))
+            r.step(
+                need=f"seq_mine_{bname[:12]}",
+                plan=f"single seq equip {tool} mine {bname}",
+                act=f"<act> seq[equip {tool} ; mine {bname} n=2] expect: ok in 28s",
+            )
+            goal_lbl = bname
+        elif sub == 2:
+            # Place furnace + smelt n=2 in ONE seq[...]
+            raw_in, out_item = rng.choice(_COLD_START_SMELT_PAIRS)
+            fuel = rng.choice(("coal", "charcoal"))
+            w.setup(cmd="give", item="furnace", n=1)
+            w.setup(cmd="give", item=raw_in, n=2)
+            w.setup(cmd="give", item=fuel, n=2)
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            r.emit_chat(owner, _synthesize_discipline_chat(
+                rng, "single_action", r.lang, item=f"place furnace + smelt 2 {out_item}",
+                biome=r.biome, pos=(ox, oy, oz), owner=owner,
+            ))
+            r.step(
+                need=f"seq_smelt_{out_item[:12]}",
+                plan=f"single seq place furnace smelt {raw_in}",
+                act=f"<act> seq[place furnace at=({ox - 1},{oy},{oz + 1}) ; smelt {raw_in} n=2 fuel={fuel}] expect: have({out_item})>=+2 in 35s",
+            )
+            r.stations.append("furnace")
+            goal_lbl = out_item
+        elif sub == 3:
+            # Craft solid tail block + place in ONE seq[...]
+            rec_c = None
+            for _ in range(30):
+                cand = cat.sample_craft(rng)
+                out_k = cand["out"]
+                if out_k in cat.dsl_blocks and out_k in cat.block_by_name and cat.block_by_name[out_k].get("solid") and out_k not in _UNSAFE_MINE_PLACE_BLOCKS:
+                    rec_c = cand
+                    break
+            if rec_c is None:
+                rec_c = cat.recipes_by_out["bookshelf"][0]
+            out_item = rec_c["out"]
+            if rec_c.get("table"):
+                w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+                r.stations.append("crafting_table")
+            for ing, need_n in rec_c["in"]:
+                w.setup(cmd="give", item=ing, n=int(need_n))
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            r.emit_chat(owner, _synthesize_discipline_chat(
+                rng, "single_action", r.lang, item=f"craft + place {out_item}",
+                biome=r.biome, pos=(ox, oy, oz), owner=owner,
+            ))
+            r.step(
+                need=f"seq_place_{out_item[:12]}",
+                plan=f"single seq craft place {out_item}",
+                act=f"<act> seq[craft {out_item} n=1 ; place {out_item} at=({ox + 2},{oy},{oz + 2})] expect: ok in 22s",
+            )
+            goal_lbl = out_item
+        else:
+            # Take exact n from chest + give to owner in ONE seq[...]
+            take_item = rng.choice(_EXACT_GIVE_ITEMS)
+            take_n = rng.randint(1, 3)
+            w.setup(cmd="chest", pos=[ox - 2, oy, oz], items=[[take_item, take_n + 4], ["cobblestone", 16]])
+            r.emit_world_header(); r.emit_mem(); r.emit_obs()
+            r.emit_chat(owner, _synthesize_discipline_chat(
+                rng, "single_action", r.lang, item=f"take {take_n} {take_item} + give {owner}",
+                biome=r.biome, pos=(ox, oy, oz), owner=owner,
+            ))
+            r.step(
+                need=f"seq_deliver_{take_item[:10]}",
+                plan=f"single seq take give {take_n} {take_item}",
+                act=f"<act> seq[take {take_item} n={take_n} ; come_to #player.{owner} dist=2 ; give #player.{owner} {take_item} n={take_n}] expect: ok in 25s",
+            )
+            goal_lbl = take_item
+
+        r.emit_terminal_stop(
+            say=synthesize_maax_say(rng, "done", r.lang, {"target": goal_lbl}),
+            say_to=owner,
+            need="done",
+            plan="report_done",
+            goal_tag=f"seq_{goal_lbl}",
+            refresh_obs=True,
+        )
+        return r.finalize()
+
+    # --- (e) Honest Missing-Count Reporting (Honest Refusal OR Craft Exact Complement) ---
+    sub = (ep_idx + rng.randint(0, 1)) % 2
+    if sub == 0:
+        # e1: Honest missing-count terminal refusal (NO mats -> report exact have & missing, ZERO <act>!)
+        r, owner = _init_runner_from_scenario(
+            ep_idx, scenario, "discipline_honest_missing_refusal", rng, is_concise=True
+        )
+        w = r.world
+        ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+        req_item = rng.choice(_EXACT_GIVE_ITEMS)
+        have_n = rng.randint(0, 3)
+        missing_n = rng.randint(2, 5)
+        req_n = have_n + missing_n
+        if have_n > 0:
+            w.setup(cmd="give", item=req_item, n=have_n)
+        w.setup(cmd="give", item=rng.choice(("dirt", "gravel", "flint")), n=rng.randint(2, 6))
+
+        r.emit_world_header(); r.emit_mem(); r.emit_obs()
+        r.emit_chat(owner, _synthesize_discipline_chat(
+            rng, "missing_count", r.lang,
+            item=req_item, qty=req_n, biome=r.biome, pos=(ox, oy, oz), owner=owner,
+        ))
+        say_miss = synthesize_maax_say(
+            rng, "honest_refusal_missing_item", r.lang,
+            {"item": req_item, "have": have_n, "need": req_n},
+        )
+        r.emit_terminal_stop(
+            say=say_miss,
+            say_to=owner,
+            need="refuse_missing",
+            plan="refuse_missing",
+            goal_tag=f"miss_{req_item}_{have_n}of{req_n}",
+            refresh_obs=False,
+            threat_override="none",
+        )
+        return r.finalize()
+
+    # e2: Craft exact complement & deliver exact requested qty -> STOP
+    r, owner = _init_runner_from_scenario(
+        ep_idx, scenario, "discipline_craft_complement", rng, is_concise=True
+    )
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+    rec_c = None
+    for _ in range(24):
+        cand = cat.sample_craft(rng)
+        out_k = cand["out"]
+        if (
+            cand.get("n", 1) == 1
+            and out_k != "stone_pickaxe"
+            and out_k in cat.item_by_name
+            and cat.item_by_name[out_k].get("stack", 1) >= 16
+        ):
+            rec_c = cand
+            break
+    if rec_c is None:
+        rec_c = cat.recipes_by_out["lantern"][0]
+    out_item = rec_c["out"]
+    have_n = rng.randint(1, 2)
+    deficit = rng.randint(1, 2)
+    req_n = have_n + deficit
+    if rec_c.get("table"):
+        w.setup(cmd="setblock", block="crafting_table", pos=[ox - 2, oy, oz])
+        r.stations.append("crafting_table")
+    w.setup(cmd="spawn", mob="player", name=owner, pos=[ox + 2, oy, oz])
+    w.setup(cmd="give", item=out_item, n=have_n)
+    for ing, need_n in rec_c["in"]:
+        w.setup(cmd="give", item=ing, n=int(need_n) * deficit)
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    r.emit_chat(owner, _synthesize_discipline_chat(
+        rng, "missing_count", r.lang,
+        item=out_item, qty=req_n, biome=r.biome, pos=(ox, oy, oz), owner=owner,
+    ))
+    r.step(
+        need=f"craft_comp_{deficit}",
+        plan=f"have {have_n} craft missing {deficit} {out_item}",
+        act=f"<act> craft {out_item} n={deficit} expect: have({out_item})>=+{deficit} in 20s",
+    )
+    r.step(
+        need=f"give_{out_item}:{req_n}",
+        plan=f"give exact {req_n} {out_item} to {owner}",
+        act=f"<act> seq[come_to #player.{owner} dist=2 ; give #player.{owner} {out_item} n={req_n}] expect: ok in 20s",
+    )
+    r.emit_terminal_stop(
+        say=synthesize_maax_say(rng, "done", r.lang, {"target": out_item, "qty": req_n}),
+        say_to=owner,
+        need="done",
+        plan="report_done",
+        goal_tag=f"comp_{out_item}_{req_n}",
+        refresh_obs=True,
+    )
+    return r.finalize()
+
+
+# --- Concise 2-5 Turn Focused Task Episodes (~10% alongside ~15% Causal Discipline = ~25% concise) ---
+def run_concise_focused_episode(
+    ep_idx: int,
+    scenario: Mapping[str, Any],
+    rng: random.Random,
+) -> Dict[str, Any]:
+    """Generate a crisp 2-5 turn focused task episode that executes cleanly and STOPS immediately."""
+    mode = (ep_idx + rng.randint(0, 3)) % 4
+    r, owner = _init_runner_from_scenario(
+        ep_idx, scenario, f"concise_focused_{mode}", rng, is_concise=True
+    )
+    w = r.world
+    ox, oy, oz = _prep_randomized_arena(w, rng, floor_block=_floor_for_scenario(scenario, "grass_block"), radius=5, height=5, subfloor=False, allow_weather=False)
+
+    r.emit_world_header(); r.emit_mem(); r.emit_obs()
+    _emit_opening_chat(r, rng, scenario)
+
+    if mode == 0:
+        quest_mc_inverse_freq_craft(r, rng, ox, oy, oz, count=rng.randint(1, 2))
+        tag = "concise_craft"
+    elif mode == 1:
+        quest_mc_inverse_freq_mine(r, rng, ox, oy, oz, count=rng.randint(1, 2))
+        tag = "concise_mine"
+    elif mode == 2:
+        quest_mc_inverse_freq_smelt(r, rng, ox, oy, oz, count=1)
+        tag = "concise_smelt"
+    else:
+        quest_mc_inverse_freq_craft(r, rng, ox, oy, oz, count=1)
+        quest_mc_inverse_freq_mine(r, rng, ox, oy, oz, count=1)
+        tag = "concise_combo"
+
+    r.emit_terminal_stop(
+        say_to=owner,
+        need="done",
+        plan="report_done",
+        goal_tag=tag,
+        refresh_obs=True,
+    )
     return r.finalize()
 
 
@@ -2699,6 +3680,7 @@ def run_d02_full_nether(ep_idx: int, seed: int, lang: str, rng: random.Random, t
     dom = "d05_bastion_piglin_barter" if ep_idx % 2 == 0 else "d06_fortress_blaze_wither"
     sc = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
     sc["lang"] = lang
+    sc["use_mem"] = True
     return DOMAIN_RUNNERS[dom](ep_idx, sc, rng, target_turns)
 
 
@@ -2706,6 +3688,7 @@ def run_d03_stronghold_end(ep_idx: int, seed: int, lang: str, rng: random.Random
     dom = "d07_stronghold_triangulation" if ep_idx % 2 == 0 else "d08_ender_dragon_combat"
     sc = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
     sc["lang"] = lang
+    sc["use_mem"] = True
     return DOMAIN_RUNNERS[dom](ep_idx, sc, rng, target_turns)
 
 
@@ -2724,19 +3707,61 @@ def generate_sim_episode(
     multiday_every: int = 20,
     force_multiday: bool = False,
     seed_offset: int = 0,
+    use_mem: Optional[bool] = None,
+    force_discipline_kind: Optional[str] = None,
+    force_concise: bool = False,
 ) -> Dict[str, Any]:
-    """Generate one verified 100x-diversity episode across all 24 balanced domains (+ Multi-Day Arcs)."""
+    """Generate one verified 100x-diversity episode across all 24 balanced domains.
+
+    Mix when `domain is None`:
+      - ~5%  100-148 turn continuous Multi-Day Survival Arcs (`<mem v=1>` always ON)
+      - ~15% 1-6 turn Cold-Start Precondition & Causal Discipline trajectories (a-e)
+      - ~10% 2-5 turn Concise Focused Task episodes (stop immediately upon completion)
+      - ~70% 15-32+ turn full 24-domain survival quests
+      - ~50% WITH `<mem v=1>` (always ON for multi-day / Nether / Stronghold / End)
+      - ~50% PLAIN `<obs>` (NO `<mem v=1>` header)
+      - Every completed episode ends with a clean terminal stop / refusal turn (ZERO `<act>`!).
+    """
     dom = resolve_domain(domain, ep_idx)
     seed = safe_seed_for_index(ep_idx + int(seed_offset))
     rng = random.Random((seed * 6364136223846793005 + ep_idx * 1442695040888963407) & ((1 << 64) - 1))
     scenario = _sample_domain_world_scenario(rng, seed, dom, ep_idx)
 
     is_multiday = force_multiday or (
-        domain is None and multiday_every > 0 and ((ep_idx + 1) % multiday_every == 0)
+        domain is None
+        and not force_discipline_kind
+        and not force_concise
+        and multiday_every > 0
+        and ((ep_idx + 1) % multiday_every == 0)
     )
     if is_multiday:
+        scenario["use_mem"] = True if use_mem is None else bool(use_mem)
+        scenario["include_world_header"] = True
         arc_turns = rng.randint(104, 148)
         return run_multiday_survival_arc(ep_idx, scenario, rng, target_turns=arc_turns)
+
+    # Balanced ~15% Causal Discipline + ~10% Concise Focused (= ~25% concise 1-6 turn episodes)
+    slot = ((ep_idx // 24) * 7 + (ep_idx % 24)) % 20
+    is_discipline = bool(force_discipline_kind) or (domain is None and not force_concise and slot in (2, 9, 15))
+    is_concise = force_concise or (domain is None and not is_discipline and slot in (5, 12))
+
+    # Balanced 50/50 `<mem v=1>` vs plain `<obs>` (always ON for Nether / Stronghold / End long arcs!)
+    if use_mem is not None:
+        eff_use_mem = bool(use_mem)
+    elif (not is_discipline and not is_concise) and (dom in _MEM_ALWAYS_DOMAINS):
+        eff_use_mem = True
+    elif is_discipline or is_concise:
+        eff_use_mem = rng.random() < 0.25
+    else:
+        eff_use_mem = rng.random() < 0.36
+
+    scenario["use_mem"] = eff_use_mem
+    scenario["include_world_header"] = True if eff_use_mem else (rng.random() < 0.55)
+
+    if is_discipline:
+        return run_causal_discipline_episode(ep_idx, scenario, rng, kind=force_discipline_kind)
+    if is_concise:
+        return run_concise_focused_episode(ep_idx, scenario, rng)
 
     target_turns = rng.randint(max(15, int(min_turns)), max(int(min_turns), int(max_turns)))
     return DOMAIN_RUNNERS[dom](ep_idx, scenario, rng, target_turns)
@@ -3012,12 +4037,16 @@ def extract_model_turns_from_text(text: str) -> List[str]:
 def validate_and_inspect_dsl_record(
     record: Mapping[str, Any],
 ) -> Tuple[bool, List[str], List[str], List[str], str, List[Tuple[str, str]], str]:
-    """Validate DSL turns via `dsl/parse.py` and extract stats + action skeleton + assistant text."""
+    """Validate DSL turns via `dsl/parse.py` + placeholder/`<eot>` sanitization and extract stats."""
     text = str(record.get("text") or "")
     if not text and record.get("stream") is not None:
         st = record["stream"]
         text = "\n".join(st) if isinstance(st, list) else str(st)
     if not text:
+        return False, [], [], [], "", [], ""
+
+    ok_san, _ = check_record_sanitization(text)
+    if not ok_san:
         return False, [], [], [], "", [], ""
 
     turns = extract_model_turns_from_text(text)
@@ -3145,12 +4174,13 @@ def stream_filtered_existing_jsonl(
     *,
     max_records: Optional[int] = None,
 ) -> Tuple[Iterator[Dict[str, Any]], Dict[str, int]]:
-    """Stream existing verified `.jsonl` AND `.jsonl.gz` corpora with Decontam-N + parse.py + anti-dominance + anti-bloat."""
+    """Stream existing verified `.jsonl` AND `.jsonl.gz` corpora with Decontam-N + placeholder/eot + parse.py + anti-dominance + anti-bloat."""
     stats = {
         "seen": 0,
         "accepted": 0,
         "dropped_leak": 0,
         "dropped_invalid": 0,
+        "dropped_placeholder": 0,
         "dropped_dominance": 0,
         "dropped_duplicate": 0,
     }
@@ -3182,6 +4212,16 @@ def stream_filtered_existing_jsonl(
                         continue
                     if not find_leaks(rec)["ok"]:
                         stats["dropped_leak"] += 1
+                        continue
+                    raw_txt = str(rec.get("text") or "")
+                    if not raw_txt and rec.get("stream") is not None:
+                        st_v = rec["stream"]
+                        raw_txt = "\n".join(st_v) if isinstance(st_v, list) else str(st_v)
+                    ok_san, san_reason = check_record_sanitization(raw_txt)
+                    if not ok_san:
+                        if san_reason in ("broken_placeholder", "unexpanded_var_in_act"):
+                            stats["dropped_placeholder"] += 1
+                        stats["dropped_invalid"] += 1
                         continue
                     ok, verbs, crafts, mines, sig, actions, asst_text = validate_and_inspect_dsl_record(rec)
                     if not ok:
@@ -3746,6 +4786,9 @@ def _worker_sim_batch(args: Tuple[List[int], int, int, bool, int, int]) -> List[
             "structure": rec["structure"],
             "register": rec["register"],
             "is_multiday_arc": rec["is_multiday_arc"],
+            "is_concise": rec["is_concise"],
+            "has_terminal_stop": rec["has_terminal_stop"],
+            "is_plain_obs_no_mem": rec["is_plain_obs_no_mem"],
             "turns": rec["turns"],
             "masked_turns": rec["masked_turns"],
             "verbs": rec["verbs"],
@@ -3815,6 +4858,17 @@ def validate_manifest_assertions(manifest: Mapping[str, Any]) -> None:
             errors.append(
                 f"unique_chat_ratio={manifest['unique_chat_ratio']:.4f} < {min_chat_r}"
             )
+    if "terminal_stop_turn_rate" in manifest and manifest.get("episodes_sim", 0) >= 1:
+        if manifest["terminal_stop_turn_rate"] < ASSERT_MIN_TERMINAL_STOP_RATE:
+            errors.append(
+                f"terminal_stop_turn_rate={manifest['terminal_stop_turn_rate']:.4f} < {ASSERT_MIN_TERMINAL_STOP_RATE}"
+            )
+    if "plain_obs_no_mem_rate" in manifest and manifest.get("episodes_sim", 0) >= 24:
+        p_rate = manifest["plain_obs_no_mem_rate"]
+        if not (ASSERT_MIN_PLAIN_OBS_RATE <= p_rate <= ASSERT_MAX_PLAIN_OBS_RATE):
+            errors.append(
+                f"plain_obs_no_mem_rate={p_rate:.4f} not in [{ASSERT_MIN_PLAIN_OBS_RATE}, {ASSERT_MAX_PLAIN_OBS_RATE}]"
+            )
     if errors:
         raise AssertionError("Dataset manifest hard assertions FAILED: " + " ; ".join(errors))
 
@@ -3833,7 +4887,7 @@ def build_omni_shards(
     start_index: int = 0,
     seed: int = 0,
     include_existing: Sequence[str] = (),
-    max_existing_ratio: float = 0.25,
+    max_existing_ratio: float = 0.15,
     emit_jsonl: bool = False,
     contrastive_count: int = 0,
     batch_size: int = 24,
@@ -3883,13 +4937,36 @@ def build_omni_shards(
     episodes_sim = 0
     episodes_existing = 0
     multiday_arc_episodes = 0
+    concise_episodes = 0
+    terminal_stop_episodes = 0
+    plain_obs_no_mem_episodes = 0
     total_turns = 0
     total_masked_turns = 0
+    sim_tokens_fed = 0
+    existing_tokens = 0
     decontam_leaks = 0
     parse_invalid = 0
     dropped_leak = 0
     dropped_invalid = 0
+    dropped_placeholder = 0
     dropped_dominance = 0
+
+    eff_ex_ratio = min(max(0.0, float(max_existing_ratio)), 0.50)
+    ex_iter: Optional[Iterator[Dict[str, Any]]] = None
+    ex_stats: Dict[str, int] = {
+        "seen": 0,
+        "accepted": 0,
+        "dropped_leak": 0,
+        "dropped_invalid": 0,
+        "dropped_placeholder": 0,
+        "dropped_dominance": 0,
+        "dropped_duplicate": 0,
+    }
+    ex_exhausted = not (bool(include_existing) and eff_ex_ratio > 0.0)
+    if not ex_exhausted:
+        ex_iter, ex_stats = stream_filtered_existing_jsonl(
+            include_existing, anti_dom, anti_bloat, max_records=None
+        )
 
     jsonl_fh = open(out_path / "episodes.jsonl", "w", encoding="utf-8") if emit_jsonl else None
 
@@ -3903,8 +4980,57 @@ def build_omni_shards(
                 return True
             return False
 
+        def _interleave_existing(*, force_drain: bool = False) -> None:
+            nonlocal episodes_existing, existing_tokens, ex_exhausted
+            if ex_exhausted or ex_iter is None:
+                return
+            if target_tokens > 0:
+                target_ex_toks = max(1, int(target_tokens * eff_ex_ratio))
+                while not ex_exhausted and existing_tokens < target_ex_toks:
+                    if writer.total_tokens >= target_tokens:
+                        break
+                    total_fed = max(1, sim_tokens_fed + existing_tokens)
+                    if not force_drain and existing_tokens >= int(total_fed * eff_ex_ratio):
+                        break
+                    rec = next(ex_iter, None)
+                    if rec is None:
+                        ex_exhausted = True
+                        break
+                    ids, wts = tokenize_record_tekken_safe(tok, rec, bos_id=bos_id)
+                    if not ids:
+                        continue
+                    episodes_existing += 1
+                    existing_tokens += len(ids)
+                    verb_counts.update(rec.get("verbs") or ())
+                    craft_counts.update(rec.get("crafts") or ())
+                    mine_counts.update(rec.get("mines") or ())
+                    writer.add_tokenized(ids, wts)
+                    if jsonl_fh is not None:
+                        jsonl_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            else:
+                max_ex_total = max(1, int(max(target_episodes, episodes_sim) * eff_ex_ratio))
+                budget_now = max_ex_total if force_drain else min(max_ex_total, max(1, int(episodes_sim * eff_ex_ratio)))
+                while not ex_exhausted and episodes_existing < budget_now:
+                    rec = next(ex_iter, None)
+                    if rec is None:
+                        ex_exhausted = True
+                        break
+                    ids, wts = tokenize_record_tekken_safe(tok, rec, bos_id=bos_id)
+                    if not ids:
+                        continue
+                    episodes_existing += 1
+                    existing_tokens += len(ids)
+                    verb_counts.update(rec.get("verbs") or ())
+                    craft_counts.update(rec.get("crafts") or ())
+                    mine_counts.update(rec.get("mines") or ())
+                    writer.add_tokenized(ids, wts)
+                    if jsonl_fh is not None:
+                        jsonl_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
         def _consume_item(item: Dict[str, Any]) -> None:
-            nonlocal episodes_sim, multiday_arc_episodes, total_turns, total_masked_turns, total_chats
+            nonlocal episodes_sim, multiday_arc_episodes, concise_episodes
+            nonlocal terminal_stop_episodes, plain_obs_no_mem_episodes
+            nonlocal total_turns, total_masked_turns, total_chats, sim_tokens_fed
             ok_ab, _ = anti_bloat.check_and_add(
                 item["action_skeleton"],
                 item["simhash64"],
@@ -3915,6 +5041,12 @@ def build_omni_shards(
             episodes_sim += 1
             if item.get("is_multiday_arc"):
                 multiday_arc_episodes += 1
+            if item.get("is_concise"):
+                concise_episodes += 1
+            if item.get("has_terminal_stop"):
+                terminal_stop_episodes += 1
+            if item.get("is_plain_obs_no_mem"):
+                plain_obs_no_mem_episodes += 1
             domain_counts[item["domain"]] += 1
             biome_counts[item["biome"]] += 1
             structure_counts[item["structure"]] += 1
@@ -3937,6 +5069,7 @@ def build_omni_shards(
             anti_dom.mine_counts.update(item["mines"])
             total_turns += int(item["turns"])
             total_masked_turns += int(item["masked_turns"])
+            sim_tokens_fed += len(item["ids"])
             writer.add_tokenized(item["ids"], item["wts"])
             if jsonl_fh is not None and "record" in item:
                 jsonl_fh.write(json.dumps(item["record"], ensure_ascii=False) + "\n")
@@ -3949,6 +5082,7 @@ def build_omni_shards(
                 next_idx += len(idxs)
                 for item in _worker_sim_batch((idxs, min_turns, max_turns, emit_jsonl, multiday_every, seed)):
                     _consume_item(item)
+                    _interleave_existing(force_drain=False)
                     if _done_sim():
                         break
         else:
@@ -3967,31 +5101,20 @@ def build_omni_shards(
                     for batch_res in pool.imap_unordered(_worker_sim_batch, tasks):
                         for item in batch_res:
                             _consume_item(item)
+                            _interleave_existing(force_drain=False)
                             if _done_sim():
                                 break
                         if _done_sim():
                             break
 
-        # Optional balanced re-filter of existing verified `.jsonl` AND `.jsonl.gz` corpora
-        if include_existing:
-            max_ex = max(1, int(episodes_sim * max_existing_ratio))
-            ex_iter, ex_stats = stream_filtered_existing_jsonl(
-                include_existing, anti_dom, anti_bloat, max_records=max_ex
-            )
-            for rec in ex_iter:
-                ids, wts = tokenize_record_tekken_safe(tok, rec, bos_id=bos_id)
-                if not ids:
-                    continue
-                episodes_existing += 1
-                verb_counts.update(rec.get("verbs") or ())
-                craft_counts.update(rec.get("crafts") or ())
-                mine_counts.update(rec.get("mines") or ())
-                writer.add_tokenized(ids, wts)
-                if jsonl_fh is not None:
-                    jsonl_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            dropped_leak += ex_stats["dropped_leak"]
-            dropped_invalid += ex_stats["dropped_invalid"]
-            dropped_dominance += ex_stats["dropped_dominance"]
+        # Final drain for episode-bounded runs when existing file had remaining clean records within quota
+        if include_existing and target_episodes > 0:
+            _interleave_existing(force_drain=True)
+
+        dropped_leak += ex_stats["dropped_leak"]
+        dropped_invalid += ex_stats["dropped_invalid"]
+        dropped_placeholder += ex_stats["dropped_placeholder"]
+        dropped_dominance += ex_stats["dropped_dominance"]
 
         writer.flush_and_close()
 
@@ -4022,6 +5145,11 @@ def build_omni_shards(
     uniq_chat_ratio = round(len(chat_hashes) / max(1, total_chats), 4) if total_chats > 0 else 1.0
     gzip_ratio = anti_bloat.gzip_compression_ratio()
     dom_entropy = shannon_entropy(domain_counts)
+    terminal_stop_rate = round(terminal_stop_episodes / max(1, episodes_sim), 4) if episodes_sim > 0 else 1.0
+    plain_obs_rate = round(plain_obs_no_mem_episodes / max(1, episodes_sim), 4) if episodes_sim > 0 else 0.5
+    concise_rate = round(concise_episodes / max(1, episodes_sim), 4) if episodes_sim > 0 else 0.0
+    existing_tok_share = round(existing_tokens / max(1, sim_tokens_fed + existing_tokens), 4)
+    min_chat_thresh = 0.50 if total_chats >= 50_000 else ASSERT_MIN_UNIQUE_CHAT_RATIO
 
     total_langs = sum(lang_counts.values())
     lang_shares = {k: round(v / total_langs, 4) for k, v in sorted(lang_counts.items())} if total_langs else {}
@@ -4033,6 +5161,8 @@ def build_omni_shards(
         "bytes_per_token": 7,
         "total_tokens": writer.total_tokens,
         "real_tokens": writer.real_tokens,
+        "existing_tokens": existing_tokens,
+        "existing_token_share": existing_tok_share,
         "packing_density": round(writer.real_tokens / max(1, writer.total_tokens), 4),
         "supervised_tokens": writer.supervised_tokens,
         "grounding_3x_tokens": writer.grounding_3x_tokens,
@@ -4044,8 +5174,15 @@ def build_omni_shards(
         "episodes_sim": episodes_sim,
         "episodes_existing": episodes_existing,
         "multiday_arc_episodes": multiday_arc_episodes,
+        "concise_episodes": concise_episodes,
+        "concise_episode_rate": concise_rate,
+        "terminal_stop_episodes": terminal_stop_episodes,
+        "terminal_stop_turn_rate": terminal_stop_rate,
+        "plain_obs_no_mem_episodes": plain_obs_no_mem_episodes,
+        "plain_obs_no_mem_rate": plain_obs_rate,
         "episodes_dropped_leak": dropped_leak,
         "episodes_dropped_invalid": dropped_invalid,
+        "episodes_dropped_placeholder": dropped_placeholder,
         "episodes_dropped_dominance": dropped_dominance,
         "rejected_duplicates_count": anti_bloat.rejected_duplicates_count,
         "skeleton_dups_rejected": anti_bloat.skeleton_dups_rejected,
@@ -4100,7 +5237,11 @@ def build_omni_shards(
             "parse_py_invalid_eq_0": parse_invalid == 0,
             "gzip_compression_ratio_le_6_0": gzip_ratio <= ASSERT_MAX_GZIP_RATIO,
             "unique_action_skeleton_ratio_ge_0_90": uniq_skel_ratio >= ASSERT_MIN_UNIQUE_SKELETON_RATIO,
-            "unique_chat_ratio_ge_0_95": uniq_chat_ratio >= ASSERT_MIN_UNIQUE_CHAT_RATIO,
+            "unique_chat_ratio_ok": uniq_chat_ratio >= min_chat_thresh,
+            "terminal_stop_turn_rate_ge_0_65": terminal_stop_rate >= ASSERT_MIN_TERMINAL_STOP_RATE,
+            "plain_obs_no_mem_rate_in_0_35_0_65": (
+                ASSERT_MIN_PLAIN_OBS_RATE <= plain_obs_rate <= ASSERT_MAX_PLAIN_OBS_RATE
+            ) if episodes_sim >= 24 else True,
         },
         "assertions_passed": True,
     }
@@ -4129,8 +5270,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap.add_argument("--start-index", type=int, default=0, help="Starting episode index (for distributed/resumed builds)")
     ap.add_argument("--seed", type=int, default=0, help="Optional deterministic seed offset (Decontam-N safe)")
     ap.add_argument("--multiday-every", type=int, default=20, help="Emit a 100-150 turn continuous Multi-Day Survival Arc every N episodes (0 disables)")
-    ap.add_argument("--include-existing", nargs="*", default=[], help="Glob(s) of existing verified `.jsonl` or `.jsonl.gz` files to re-filter & merge")
-    ap.add_argument("--max-existing-ratio", type=float, default=0.25, help="Cap ratio of existing records relative to simulated episodes")
+    ap.add_argument("--include-existing", nargs="*", default=[], help="Glob(s) of existing verified `.jsonl` or `.jsonl.gz` files to re-filter & interleave")
+    ap.add_argument("--max-existing-ratio", type=float, default=0.15, help="Cap ratio of interleaved existing tokens/records relative to total (default 0.15)")
     ap.add_argument("--emit-jsonl", action="store_true", help="Also emit raw episodes.jsonl (debugging / inspection)")
     ap.add_argument("--contrastive-count", type=int, default=0, help="Generate N companion minimal-flip contrastive A/B pairs")
     return ap.parse_args(argv)

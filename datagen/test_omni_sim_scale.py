@@ -51,16 +51,19 @@ from lumen.decontam_69 import assert_zero_leak  # noqa: E402
 from datagen.omni_sim_scale import (  # noqa: E402
     AntiBloatQualityGate,
     AntiDominanceFilter,
+    CAUSAL_DISCIPLINE_KINDS,
     DOMAINS,
     FastDeterministicTokenizer,
     MMapShardReader,
     MMapShardWriter,
     build_omni_shards,
+    check_record_sanitization,
     compute_simhash64,
     compute_weighted_char_spans,
     extract_model_turns_from_text,
     generate_contrastive_pair,
     generate_sim_episode,
+    has_clean_terminal_stop_turn,
     run_d02_full_nether,
     run_d03_stronghold_end,
     run_d10_exploration_nav,
@@ -72,17 +75,26 @@ from datagen.omni_sim_scale import (  # noqa: E402
 
 class TestOmniSimScale(unittest.TestCase):
     def test_01_real_rust_sim_all_24_domains_and_grounded_think(self) -> None:
-        """All 24 domains run real closed-loop Rust `World(seed)` trajectories with 0 leaks, <40-tok think & 100% parse.py valid."""
+        """All 24 domains run real closed-loop Rust `World(seed)` trajectories with 0 leaks, <40-tok think, terminal stop turn & 100% parse.py valid."""
         self.assertEqual(len(DOMAINS), 24)
+        saw_mem = 0
+        saw_plain_obs = 0
         for idx, dom in enumerate(DOMAINS):
             rec = generate_sim_episode(idx, domain=dom, min_turns=16, max_turns=22)
             self.assertEqual(rec["domain"], dom)
             self.assertGreaterEqual(rec["turns"], 15, f"{dom} had too few turns: {rec['turns']}")
-            self.assertIn("<mem v=1", rec["text"])
             self.assertIn("<obs>", rec["text"])
             self.assertIn("<res>", rec["text"])
-            self.assertIn(f"biome={rec['biome']}", rec["text"])
-            self.assertIn(f"structure={rec['structure']}", rec["text"])
+            self.assertTrue(rec["has_terminal_stop"], f"{dom} missing clean terminal stop turn")
+            self.assertTrue(has_clean_terminal_stop_turn(rec["text"]), f"{dom} terminal stop check failed")
+            if "<world>" in rec["text"]:
+                self.assertIn(f"biome={rec['biome']}", rec["text"])
+                self.assertIn(f"structure={rec['structure']}", rec["text"])
+            if "<mem v=1" in rec["text"]:
+                saw_mem += 1
+            else:
+                saw_plain_obs += 1
+                self.assertTrue(rec["is_plain_obs_no_mem"])
             self.assertTrue(rec["chats"], f"{dom} should emit high-entropy chats")
             assert_zero_leak({k: v for k, v in rec.items() if not k.startswith("_")})
 
@@ -102,6 +114,17 @@ class TestOmniSimScale(unittest.TestCase):
                 for seg in p["ast"]:
                     if seg.get("seg") == "meta" and "stmt" in seg:
                         dsl_parse.apply_meta(ctx, seg["stmt"])
+
+        self.assertGreater(saw_mem, 0, "Expected some 24-domain episodes WITH <mem v=1>")
+        self.assertGreater(saw_plain_obs, 0, "Expected some 24-domain episodes with PLAIN <obs> (no <mem v=1>)")
+
+        # Explicit use_mem override check
+        rec_no_mem = generate_sim_episode(0, domain="d01_deep_mining", min_turns=16, max_turns=18, use_mem=False)
+        self.assertNotIn("<mem v=1", rec_no_mem["text"])
+        self.assertTrue(rec_no_mem["is_plain_obs_no_mem"])
+        rec_with_mem = generate_sim_episode(0, domain="d01_deep_mining", min_turns=16, max_turns=18, use_mem=True)
+        self.assertIn("<mem v=1", rec_with_mem["text"])
+        self.assertFalse(rec_with_mem["is_plain_obs_no_mem"])
 
     def test_02_nether_stronghold_end_and_no_target_explore(self) -> None:
         """Verify REAL Rust `sim/m2x` execution of Nether barter/blaze, Stronghold eye throw, End crystal/dragon, and no_target_known -> explore."""
@@ -152,6 +175,7 @@ class TestOmniSimScale(unittest.TestCase):
         """Verify continuous 100-150 turn Multi-Day Survival Arc with 3-5 `<ev> context_reset` wipes & `<mem v=1>` recall."""
         rec = generate_sim_episode(19, force_multiday=True)
         self.assertTrue(rec["is_multiday_arc"])
+        self.assertTrue(rec["has_terminal_stop"], "Multiday arc must end with a clean terminal stop turn")
         self.assertGreaterEqual(rec["turns"], 100)
         self.assertGreaterEqual(rec["context_resets"], 3)
         self.assertLessEqual(rec["context_resets"], 5)
@@ -295,6 +319,43 @@ class TestOmniSimScale(unittest.TestCase):
                 "seed": 2600002,
                 "text": "<act> bogus_nonexistent_verb foo bar\n<eot>\n",
             })
+            # Inject broken placeholder ($chests / $items / unexpanded $var) & missing-<eot> rows
+            rows_plain.append({
+                "id": "bad_chests_placeholder",
+                "seed": 2600003,
+                "text": (
+                    "<obs>\n</obs>\n"
+                    "<think> inv:iron_ingot:4 | hand:none | need:store | stn:none | thr:none | plan:store\n"
+                    "<act> store chest=$chests filter=iron_ingot expect: ok in 15s\n<eot>\n"
+                ),
+            })
+            rows_gz.append({
+                "id": "bad_items_placeholder",
+                "seed": 2600004,
+                "text": (
+                    "<obs>\n</obs>\n"
+                    "<think> inv:bread:2 | hand:none | need:say | stn:none | thr:none | plan:say\n"
+                    "<say> checking $items in chest\n<eot>\n"
+                ),
+            })
+            rows_gz.append({
+                "id": "bad_unexpanded_var_act",
+                "seed": 2600005,
+                "text": (
+                    "<obs>\n</obs>\n"
+                    "<think> inv:oak_planks:8 | hand:none | need:store | stn:none | thr:none | plan:store\n"
+                    "<act> store chest=$target_chest filter=oak_planks expect: ok in 15s\n<eot>\n"
+                ),
+            })
+            rows_gz.append({
+                "id": "bad_missing_eot",
+                "seed": 2600006,
+                "text": (
+                    "<obs>\n</obs>\n"
+                    "<think> inv:oak_planks:8 | hand:none | need:wait | stn:none | thr:none | plan:wait\n"
+                    "<act> wait 5s expect: ok in 10s\n"
+                ),
+            })
 
             with open(jpath, "w", encoding="utf-8") as fh:
                 for r in rows_plain:
@@ -314,10 +375,13 @@ class TestOmniSimScale(unittest.TestCase):
                 f"stone_pickaxe share exceeded 3%: {filt.stone_pickaxe_share():.4f}",
             )
             self.assertEqual(stats["dropped_leak"], 2, f"Expected both Decontam-N leaked rows dropped: {stats}")
-            self.assertGreaterEqual(stats["dropped_invalid"], 1, f"Expected invalid DSL row dropped: {stats}")
+            self.assertEqual(stats["dropped_placeholder"], 3, f"Expected all 3 placeholder rows dropped: {stats}")
+            self.assertGreaterEqual(stats["dropped_invalid"], 5, f"Expected bad_dsl + placeholders + missing_eot dropped: {stats}")
             self.assertGreater(stats["dropped_dominance"], 800, f"Expected >800 stone_pickaxe flood rows dropped: {stats}")
             for rec in kept:
                 assert_zero_leak(rec)
+                ok_s, _ = check_record_sanitization(rec["text"])
+                self.assertTrue(ok_s)
 
     def test_06_anti_bloat_duplicate_and_tightened_manifest_assertions(self) -> None:
         """Verify AntiBloatQualityGate rejects exact/near duplicates and tightened manifest assertions catch bloat/low-diversity."""
@@ -350,9 +414,21 @@ class TestOmniSimScale(unittest.TestCase):
             "gzip_compression_ratio": 6.51,
             "unique_action_skeleton_ratio": 0.99,
             "unique_chat_ratio": 0.99,
+            "terminal_stop_turn_rate": 0.95,
+            "plain_obs_no_mem_rate": 0.50,
         }
         with self.assertRaises(AssertionError):
             validate_manifest_assertions(bloated_manifest)
+
+        # Must also catch missing terminal stop turns (< 0.65) and skewed plain_obs_no_mem_rate
+        good_base = dict(bloated_manifest, gzip_compression_ratio=3.5)
+        validate_manifest_assertions(good_base)
+        with self.assertRaises(AssertionError):
+            validate_manifest_assertions(dict(good_base, terminal_stop_turn_rate=0.40))
+        with self.assertRaises(AssertionError):
+            validate_manifest_assertions(dict(good_base, plain_obs_no_mem_rate=0.10))
+        with self.assertRaises(AssertionError):
+            validate_manifest_assertions(dict(good_base, plain_obs_no_mem_rate=0.90))
 
     def test_07_contrastive_pairs_zero_leak_and_valid_dsl(self) -> None:
         """All 6 contrastive flip types are Decontam-N clean and parse.py valid."""
@@ -420,6 +496,15 @@ class TestOmniSimScale(unittest.TestCase):
             self.assertGreaterEqual(manifest["unique_chat_ratio"], 0.95)
             self.assertGreaterEqual(manifest["unique_action_skeleton_ratio"], 0.90)
             self.assertLess(manifest["gzip_compression_ratio"], 6.0, "Expected significant gzip drop vs legacy 6.51x")
+            self.assertGreaterEqual(
+                manifest["terminal_stop_turn_rate"],
+                0.65,
+                f"Expected terminal_stop_turn_rate >= 0.65, got {manifest['terminal_stop_turn_rate']}",
+            )
+            self.assertGreaterEqual(manifest["plain_obs_no_mem_rate"], 0.35)
+            self.assertLessEqual(manifest["plain_obs_no_mem_rate"], 0.65)
+            self.assertGreaterEqual(manifest["concise_episode_rate"], 0.15)
+            self.assertLessEqual(manifest["concise_episode_rate"], 0.35)
 
             # Lexical & action entropy
             self.assertGreaterEqual(manifest["unique_verbs"], 35)
@@ -456,7 +541,8 @@ class TestOmniSimScale(unittest.TestCase):
                 f"domains={manifest['unique_domains']}/24 biomes={manifest['unique_biomes']} "
                 f"structs={manifest['unique_structures']} regs={manifest['unique_registers']} "
                 f"bps={manifest['unique_blueprints']} chaos={manifest['unique_chaos_faults']} "
-                f"multiday={manifest['multiday_arc_episodes']} | "
+                f"multiday={manifest['multiday_arc_episodes']} concise={manifest['concise_episode_rate']:.2f} | "
+                f"stop_rate={manifest['terminal_stop_turn_rate']:.3f} plain_obs={manifest['plain_obs_no_mem_rate']:.3f} | "
                 f"verbs={manifest['unique_verbs']} crafts={manifest['unique_craft_items']} "
                 f"mines={manifest['unique_mine_blocks']} | "
                 f"max_dom={manifest['max_domain_share']:.4f} stone_pick={manifest['stone_pickaxe_craft_share']:.4f} "
@@ -466,6 +552,134 @@ class TestOmniSimScale(unittest.TestCase):
                 f"ent(dom={manifest['domain_entropy_bits']:.2f}b, craft={manifest['craft_entropy_bits']:.2f}b) | "
                 f"langs={manifest['lang_shares']}"
             )
+
+    def test_09_causal_discipline_and_terminal_stop_turns(self) -> None:
+        """Verify all 5 Cold-Start Precondition & Causal Discipline archetypes (a-e) + concise tasks."""
+        saw_place_before_smelt = False
+        saw_exact_give = False
+        saw_zero_act_refusal = False
+        saw_single_seq = False
+        saw_missing_complement = False
+
+        for kind_idx, kind in enumerate(CAUSAL_DISCIPLINE_KINDS):
+            for rep in range(6):
+                ep_idx = 500 + kind_idx * 17 + rep
+                rec = generate_sim_episode(ep_idx, force_discipline_kind=kind)
+                self.assertTrue(rec["is_concise"])
+                self.assertLessEqual(rec["turns"], 6, f"{kind} exceeded 6 turns: {rec['turns']}")
+                self.assertTrue(rec["has_terminal_stop"], f"{kind} missing clean terminal stop turn")
+                assert_zero_leak({k: v for k, v in rec.items() if not k.startswith("_")})
+                ok_s, _ = check_record_sanitization(rec["text"])
+                self.assertTrue(ok_s, f"Sanitization failed on {kind}")
+
+                ctx = {}
+                turns = extract_model_turns_from_text(rec["text"])
+                self.assertEqual(len(turns), rec["turns"])
+                for t in turns:
+                    think_ln = next((ln for ln in t.splitlines() if ln.startswith("<think>")), "")
+                    self.assertTrue(think_ln)
+                    self.assertLess(count_compact_tokens(think_ln), 40, f"<think> too long: {think_ln}")
+                    p = dsl_parse.parse_turn(t, ctx)
+                    self.assertTrue(p.get("ok"), f"parse.py failed on {kind}: {p.get('error')} | {t}")
+
+                txt = rec["text"]
+                if kind == "cold_start_precondition" and "place furnace" in txt and "smelt " in txt:
+                    self.assertLess(txt.index("place furnace"), txt.index("smelt "))
+                    saw_place_before_smelt = True
+                if kind == "exact_qty_no_unrequested" and "give #player." in txt and rec["turns"] == 2:
+                    saw_exact_give = True
+                if kind == "security_and_tool_refusal" and rec["turns"] == 1 and "<act>" not in txt:
+                    saw_zero_act_refusal = True
+                if kind == "single_action_seq" and "<act> seq[" in txt and rec["turns"] == 2:
+                    saw_single_seq = True
+                if kind == "honest_missing_count" and (
+                    (rec["turns"] == 1 and "<act>" not in txt) or ("craft " in txt and "give #player." in txt)
+                ):
+                    saw_missing_complement = True
+
+        self.assertTrue(saw_place_before_smelt, "Expected place furnace BEFORE smelt in cold_start_precondition")
+        self.assertTrue(saw_exact_give, "Expected 2-turn exact-qty give + STOP")
+        self.assertTrue(saw_zero_act_refusal, "Expected 1-turn ZERO-<act> honest refusal")
+        self.assertTrue(saw_single_seq, "Expected 2-turn compound seq[...] single-action + STOP")
+        self.assertTrue(saw_missing_complement, "Expected honest missing-count refusal / complement craft")
+
+        # Concise focused tasks (2-5 turns + terminal stop)
+        for k in range(4):
+            rec_c = generate_sim_episode(700 + k, force_concise=True)
+            self.assertTrue(rec_c["is_concise"])
+            self.assertTrue(rec_c["has_terminal_stop"])
+            self.assertLessEqual(rec_c["turns"], 6)
+            assert_zero_leak({kk: vv for kk, vv in rec_c.items() if not kk.startswith("_")})
+
+    def test_10_existing_interleaving_target_tokens_and_placeholder_sanitization(self) -> None:
+        """Verify `--include-existing` interleaves DURING `--target-tokens` shard building & drops `$chests`/`$items`/bad-`<eot>`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            out_dir = tpath / "interleave_tok"
+            ex_gz = tpath / "human_mixed.jsonl.gz"
+
+            clean_items = [
+                "spyglass", "lantern", "compass", "bookshelf", "barrel", "lectern",
+                "loom", "smoker", "blast_furnace", "grindstone", "stonecutter", "smithing_table",
+                "campfire", "cauldron", "beehive", "scaffolding", "clock", "shears",
+                "bucket", "rail", "minecart", "hopper", "observer", "repeater",
+                "comparator", "piston", "lever", "target", "jukebox", "note_block",
+            ]
+            with gzip.open(ex_gz, "wt", encoding="utf-8") as gfh:
+                # 5 broken records that MUST be rejected
+                for bi, bad_txt in enumerate([
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:store | stn:none | thr:none | plan:store\n<act> store chest=$chests filter=coal expect: ok in 15s\n<eot>\n",
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:say | stn:none | thr:none | plan:say\n<say> got $items ready\n<eot>\n",
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:say | stn:none | thr:none | plan:say\n<say> see $blocks ahead\n<eot>\n",
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:say | stn:none | thr:none | plan:say\n<say> near $entities\n<eot>\n",
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:store | stn:none | thr:none | plan:store\n<act> store chest=$mychest filter=coal expect: ok in 15s\n<eot>\n",
+                    "<obs>\n</obs>\n<think> inv:coal:4 | hand:none | need:wait | stn:none | thr:none | plan:wait\n<act> wait 5s expect: ok in 10s\n",
+                ]):
+                    gfh.write(json.dumps({"id": f"broken_{bi}", "seed": 2800000 + bi, "text": bad_txt}) + "\n")
+
+                # 30 clean distinct human replay records
+                for k, it in enumerate(clean_items):
+                    rec = {
+                        "id": f"human_clean_{k}",
+                        "seed": 2810000 + k,
+                        "text": (
+                            "<obs>\nt 1d 09:00 day ; pos (4,65,4) plains sky ; light 15\n"
+                            f"inv oak_planks {6 + (k % 5)}, iron_ingot {4 + (k % 3)}, stick 4 ; free 33/36\nblocks\n</obs>\n"
+                            f"<chat Noan> craft 1 {it} quick ({k})\n"
+                            f"<think> inv:oak_planks:{6 + (k % 5)},iron_ingot:{4 + (k % 3)} | hand:none | need:{it} | stn:crafting_table | thr:none | plan:craft {it}\n"
+                            f"<act> craft {it} n=1 expect: ok in 15s\n<eot>\n"
+                            "<res> ok 1s\n"
+                            f"<think> inv:{it}:1 | hand:none | need:done | stn:crafting_table | thr:none | plan:report_done\n"
+                            f"<say @Noan> c est bon, 1 {it} pret\n<eot>\n"
+                        ),
+                    }
+                    gfh.write(json.dumps(rec) + "\n")
+
+            manifest = build_omni_shards(
+                out_dir=out_dir,
+                target_tokens=60_000,
+                seq_len=1024,
+                shard_tokens=20_000,
+                workers=1,
+                tokenizer_spec="fast",
+                min_turns=16,
+                max_turns=22,
+                include_existing=[str(ex_gz)],
+                max_existing_ratio=0.15,
+                emit_jsonl=True,
+                multiday_every=0,
+            )
+
+            self.assertGreater(manifest["episodes_existing"], 0, "Existing records were NOT interleaved during target_tokens build!")
+            self.assertGreaterEqual(manifest["episodes_dropped_placeholder"], 5)
+            self.assertGreaterEqual(manifest["episodes_dropped_invalid"], 6)
+            self.assertGreater(manifest["existing_token_share"], 0.02)
+            self.assertLessEqual(manifest["existing_token_share"], 0.25)
+
+            # Verify ZERO broken placeholders leaked into episodes.jsonl
+            emitted_text = (out_dir / "episodes.jsonl").read_text(encoding="utf-8")
+            for bad_tok in ("$chests", "$items", "$blocks", "$entities", "$mychest"):
+                self.assertNotIn(bad_tok, emitted_text, f"Placeholder {bad_tok} leaked into output!")
 
 
 if __name__ == "__main__":
