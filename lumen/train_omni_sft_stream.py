@@ -1231,6 +1231,43 @@ def maybe_compile_backbone(
         return backbone, False
 
 
+def _chunked_lm_head_ce_core(
+    lm_head: Any,
+    h_c: Any,
+    t_c: Any,
+    w_c: Any,
+    eot_token_id: int,
+) -> Tuple[Any, Any, Any]:
+    """Fused-friendly chunked `lm_head` + weighted CE + GPU-side `<eot>` stats (zero CPU sync)."""
+    logits_c = lm_head(h_c).float()
+    ce_c = F.cross_entropy(logits_c, t_c, reduction="none")
+    w_ce = (ce_c * w_c).sum()
+    if eot_token_id >= 0:
+        eot_m = (t_c == eot_token_id)
+        eot_cnt = eot_m.sum(dtype=torch.float32)
+        eot_sum = torch.where(eot_m, ce_c.detach(), torch.zeros_like(ce_c)).sum()
+    else:
+        eot_cnt = torch.zeros((), dtype=torch.float32, device=h_c.device)
+        eot_sum = torch.zeros((), dtype=torch.float32, device=h_c.device)
+    return w_ce, eot_sum, eot_cnt
+
+
+def maybe_compile_lm_head_ce(enable_compile: bool) -> Any:
+    """Optionally torch.compile the chunked `lm_head` + CE core with `dynamic=True`."""
+    if not enable_compile or not HAS_TORCH or not hasattr(torch, "compile"):
+        return _chunked_lm_head_ce_core
+    try:
+        fn = torch.compile(_chunked_lm_head_ce_core, dynamic=True, mode="default")
+        print("[stream-sft] Compiled chunked lm_head + weighted CE (dynamic=True)", flush=True)
+        return fn
+    except Exception as exc:
+        print(
+            f"[stream-sft] WARNING: chunked CE compile failed ({type(exc).__name__}: {exc}); using eager CE.",
+            flush=True,
+        )
+        return _chunked_lm_head_ce_core
+
+
 def forward_stream_chunked_loss(
     model: Any,
     backbone: Optional[Any],
@@ -1242,11 +1279,13 @@ def forward_stream_chunked_loss(
     *,
     eot_token_id: Optional[int] = None,
     ce_chunk_size: int = 2048,
-) -> Tuple[Any, Dict[str, float]]:
+    ce_core_fn: Optional[Any] = None,
+) -> Tuple[Any, Dict[str, Any]]:
     """Native causal SDPA forward + fused chunked weighted CE ONLY on supervised (`wts > 0`) tokens.
 
     Passing `attention_mask=None` dispatches directly to FlashAttention/cuDNN causal SDPA while
     `position_ids` resets RoPE cleanly at every packed document boundary.
+    Returns GPU scalar tensors for `eot_sum_t` / `eot_cnt_t` to avoid mid-loop `.item()` syncs!
     """
     shift_labels = labels[:, 1:].contiguous()
     shift_weights = weights[:, 1:].contiguous()
@@ -1254,13 +1293,17 @@ def forward_stream_chunked_loss(
 
     valid_idx = valid_mask.reshape(-1).nonzero(as_tuple=False).squeeze(-1)
     n_sup = int(valid_idx.numel())
+    dev = input_ids.device
     if n_sup == 0:
-        zero = torch.zeros((), dtype=torch.float32, device=input_ids.device, requires_grad=True)
-        return zero, {"sup_tokens": 0.0, "eot_loss": 0.0, "eot_count": 0.0}
+        zero = torch.zeros((), dtype=torch.float32, device=dev, requires_grad=True)
+        z0 = torch.zeros((), dtype=torch.float32, device=dev)
+        return zero, {"sup_tokens": 0.0, "eot_sum_t": z0, "eot_cnt_t": z0, "eot_loss": 0.0, "eot_count": 0.0}
 
     flat_targets = shift_labels.reshape(-1).index_select(0, valid_idx)
     flat_weights = shift_weights.reshape(-1).index_select(0, valid_idx)
     weight_sum = flat_weights.sum().clamp_min(1e-8)
+    eot_id_int = int(eot_token_id) if eot_token_id is not None else -1
+    core = ce_core_fn if ce_core_fn is not None else _chunked_lm_head_ce_core
 
     if backbone is not None and lm_head is not None:
         out = backbone(
@@ -1273,27 +1316,23 @@ def forward_stream_chunked_loss(
         shift_hidden = hidden[:, :-1, :].contiguous()
         flat_hidden = shift_hidden.reshape(-1, shift_hidden.shape[-1]).index_select(0, valid_idx)
 
-        weighted_ce_sum = torch.zeros((), dtype=torch.float32, device=input_ids.device)
-        eot_ce_sum = 0.0
-        eot_count = 0
+        weighted_ce_sum = torch.zeros((), dtype=torch.float32, device=dev)
+        eot_sum_t = torch.zeros((), dtype=torch.float32, device=dev)
+        eot_cnt_t = torch.zeros((), dtype=torch.float32, device=dev)
         chunk_sz = max(128, int(ce_chunk_size))
 
         for start in range(0, n_sup, chunk_sz):
             end = min(start + chunk_sz, n_sup)
-            h_c = flat_hidden[start:end]
-            t_c = flat_targets[start:end]
-            w_c = flat_weights[start:end]
-            logits_c = lm_head(h_c).float()
-            ce_c = F.cross_entropy(logits_c, t_c, reduction="none")
-            weighted_ce_sum = weighted_ce_sum + (ce_c * w_c).sum()
-
-            if eot_token_id is not None:
-                with torch.no_grad():
-                    eot_m = t_c == int(eot_token_id)
-                    c_eot = int(eot_m.sum().item())
-                    if c_eot > 0:
-                        eot_ce_sum += float(ce_c[eot_m].sum().item())
-                        eot_count += c_eot
+            w_ce, e_sum, e_cnt = core(
+                lm_head,
+                flat_hidden[start:end],
+                flat_targets[start:end],
+                flat_weights[start:end],
+                eot_id_int,
+            )
+            weighted_ce_sum = weighted_ce_sum + w_ce
+            eot_sum_t = eot_sum_t + e_sum
+            eot_cnt_t = eot_cnt_t + e_cnt
 
         loss = weighted_ce_sum / weight_sum
     else:
@@ -1308,19 +1347,18 @@ def forward_stream_chunked_loss(
         ce = F.cross_entropy(flat_logits, flat_targets, reduction="none")
         loss = (ce * flat_weights).sum() / weight_sum
 
-        eot_ce_sum = 0.0
-        eot_count = 0
-        if eot_token_id is not None:
-            with torch.no_grad():
-                eot_m = flat_targets == int(eot_token_id)
-                eot_count = int(eot_m.sum().item())
-                if eot_count > 0:
-                    eot_ce_sum = float(ce[eot_m].sum().item())
+        if eot_id_int >= 0:
+            eot_m = (flat_targets == eot_id_int)
+            eot_cnt_t = eot_m.sum(dtype=torch.float32)
+            eot_sum_t = torch.where(eot_m, ce.detach(), torch.zeros_like(ce)).sum()
+        else:
+            eot_cnt_t = torch.zeros((), dtype=torch.float32, device=dev)
+            eot_sum_t = torch.zeros((), dtype=torch.float32, device=dev)
 
     return loss, {
         "sup_tokens": float(n_sup),
-        "eot_loss": (eot_ce_sum / eot_count) if eot_count > 0 else 0.0,
-        "eot_count": float(eot_count),
+        "eot_sum_t": eot_sum_t,
+        "eot_cnt_t": eot_cnt_t,
     }
 
 
@@ -1757,6 +1795,7 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
         backbone, compile_active = maybe_compile_backbone(
             raw_backbone, enable_compile=True, compile_mode=args.compile_mode
         )
+    ce_core_fn = maybe_compile_lm_head_ce(enable_compile=bool(args.compile))
 
     # Build zero-RAM streaming data source
     data_paths = [Path(p) for p in args.data]
@@ -1922,9 +1961,9 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
             if args.max_steps > 0 and opt_step >= args.max_steps:
                 break
 
-            step_loss_sum = 0.0
-            step_eot_sum = 0.0
-            step_eot_cnt = 0.0
+            step_loss_t = torch.zeros((), dtype=torch.float32, device=device)
+            step_eot_sum_t = torch.zeros((), dtype=torch.float32, device=device)
+            step_eot_cnt_t = torch.zeros((), dtype=torch.float32, device=device)
             step_sup_toks = 0.0
             micro_done = 0
 
@@ -1944,6 +1983,7 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                             pos_ids,
                             eot_token_id=eot_id,
                             ce_chunk_size=args.ce_chunk_size,
+                            ce_core_fn=ce_core_fn,
                         )
                 except Exception as exc:
                     if compile_active and raw_backbone is not None:
@@ -1957,6 +1997,7 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                         except Exception:
                             pass
                         backbone = raw_backbone
+                        ce_core_fn = _chunked_lm_head_ce_core
                         compile_active = False
                         optimizer.zero_grad(set_to_none=True)
                         with amp_ctx_factory():
@@ -1970,6 +2011,7 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                                 pos_ids,
                                 eot_token_id=eot_id,
                                 ce_chunk_size=args.ce_chunk_size,
+                                ce_core_fn=ce_core_fn,
                             )
                     else:
                         raise
@@ -1983,13 +2025,16 @@ def run_stream_sft(args: argparse.Namespace) -> Dict[str, Any]:
                 sup_tokens_seen += int(sup_t)
                 step_sup_toks += sup_t
                 log_sup_tokens += sup_t
-                step_loss_sum += float(loss.item())
-                if m["eot_count"] > 0:
-                    step_eot_sum += m["eot_loss"] * m["eot_count"]
-                    step_eot_cnt += m["eot_count"]
+                step_loss_t = step_loss_t + loss.detach()
+                step_eot_sum_t = step_eot_sum_t + m["eot_sum_t"]
+                step_eot_cnt_t = step_eot_cnt_t + m["eot_cnt_t"]
 
                 if tokens_seen >= stop_at_tokens:
                     break
+
+            step_loss_sum = float(step_loss_t.item())
+            step_eot_sum = float(step_eot_sum_t.item())
+            step_eot_cnt = float(step_eot_cnt_t.item())
 
             lr_now = compute_wsd_lr(
                 tokens_seen,

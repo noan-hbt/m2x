@@ -66,6 +66,7 @@ PORT=8089
 CTX_PER_SLOT=4096
 FORCE_BS=0
 FORCE_COMPILE=""
+FORCE_COMPILE_MODE=""
 FORCE_FP8=""
 
 while [[ $# -gt 0 ]]; do
@@ -90,6 +91,7 @@ while [[ $# -gt 0 ]]; do
     --batch-size) FORCE_BS="$2"; shift 2 ;;
     --compile) FORCE_COMPILE="1"; shift 1 ;;
     --no-compile) FORCE_COMPILE="0"; shift 1 ;;
+    --compile-mode) FORCE_COMPILE_MODE="$2"; shift 2 ;;
     --fp8) FORCE_FP8="1"; shift 1 ;;
     --no-fp8) FORCE_FP8="0"; shift 1 ;;
     --skip-datagen) SKIP_DATAGEN=1; shift 1 ;;
@@ -415,7 +417,7 @@ if [[ "${SKIP_BENCH}" == "0" || ! -f "${BENCH_JSON}" ]]; then
 fi
 
 # Parse fastest zero-OOM config (respecting manual CLI overrides if passed)
-eval "$("${PY}" -B - "${BENCH_JSON}" "${SEQ_LEN}" "${TARGET_BATCH_TOKENS}" "${TARGET_TOKENS}" "${FORCE_BS}" "${FORCE_COMPILE}" "${FORCE_FP8}" <<'PY'
+eval "$("${PY}" -B - "${BENCH_JSON}" "${SEQ_LEN}" "${TARGET_BATCH_TOKENS}" "${TARGET_TOKENS}" "${FORCE_BS}" "${FORCE_COMPILE}" "${FORCE_FP8}" "${FORCE_COMPILE_MODE}" <<'PY'
 import json, math, sys
 from pathlib import Path
 
@@ -426,6 +428,7 @@ total_toks = int(sys.argv[4])
 force_bs = int(sys.argv[5])
 force_comp = sys.argv[6]
 force_fp8 = sys.argv[7]
+force_cmode = sys.argv[8] if len(sys.argv) > 8 else ""
 
 best = {"batch_size": 6, "compile": True, "compile_mode": "default", "fp8": False, "tok_per_s": 14000.0, "vram_gb": 0.0, "config": "default_fallback"}
 if bench_p.is_file():
@@ -435,7 +438,7 @@ if bench_p.is_file():
 
 bs = force_bs if force_bs > 0 else int(best.get("batch_size", 6))
 use_compile = (force_comp == "1") if force_comp in ("0", "1") else bool(best.get("compile", False))
-comp_mode = str(best.get("compile_mode") or "default")
+comp_mode = force_cmode if force_cmode else str(best.get("compile_mode") or "default")
 use_fp8 = (force_fp8 == "1") if force_fp8 in ("0", "1") else bool(best.get("fp8", False))
 ga = max(1, int(round(target_btok / max(1, bs * seq_len))))
 tok_s = max(1.0, float(best.get("tok_per_s") or 14000.0))
