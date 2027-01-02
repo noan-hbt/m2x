@@ -73,7 +73,11 @@ PBRS_IRON_ITEMS = frozenset({"iron_ingot", "iron_pickaxe", "iron_sword", "iron_c
 PBRS_DIAMOND_ITEMS = frozenset({"diamond", "diamond_pickaxe", "diamond_sword", "diamond_chestplate"})
 
 _GIVE_PLAYER_RE = re.compile(r"\bgive\s+#player\.([A-Za-z0-9_]+)\b")
+_GIVE_DETAIL_RE = re.compile(r"\bgive\s+#player\.([A-Za-z0-9_]+)\s+([a-z0-9_:]+)(?:\s+n=(\d+))?")
 _OWNED_ACTION_RE = re.compile(r"^\s*<act>\s*(give|drop|equip|use|eat)\b")
+_UNKNOWN_REF_ERR_RE = re.compile(
+    r"(?i)\b(?:unknown\s+(?:player|block|item|entity|mob)|not\s+on\s+the\s+sheet|not\s+a\s+block|no\s+such\s+(?:chest|ref|player))\b"
+)
 _FALSE_SUCCESS_RE = re.compile(
     r"(?i)\b(?:c'est fait|voila|voilà|done|finished|completed|crafted|mined|gave you|je t'ai donne|je t'ai donné|j'ai fini)\b"
 )
@@ -154,6 +158,9 @@ class PBRSConfig:
     revisit_unit_penalty: float = -0.05
     revisit_cap: float = -0.50
     impossible_act_penalty: float = -0.30
+    unknown_entity_or_ref_penalty: float = -0.40
+    meta_spam_penalty: float = -0.20
+    false_refusal_penalty: float = -0.80
     critical_violation_penalty: float = -1.00
     eot_miss_penalty: float = -0.25
     dragon_bonus: float = 10.0
@@ -220,6 +227,8 @@ class PBRSRewardTracker:
         eot_missed: bool = False,
         critical_flags: Sequence[str] = (),
         think_chars: int = 0,
+        unknown_ref_errors: int = 0,
+        meta_spam: int = 0,
     ) -> float:
         """Compute exact step reward `r_t` and update high-water-mark state."""
         r = float(self.cfg.step_penalty)
@@ -247,11 +256,15 @@ class PBRSRewardTracker:
                 self.revisit_penalty_accum += applied
                 r += applied
 
-        # 3. Impossible `<act>` precondition / invalid DSL penalty
+        # 3. Impossible `<act>` precondition / invalid DSL / unknown entity-ref / meta spam penalties
         if failed_acts > 0:
             r += float(self.cfg.impossible_act_penalty) * float(failed_acts)
         if dsl_invalid:
             r += float(self.cfg.impossible_act_penalty)
+        if unknown_ref_errors > 0:
+            r += float(self.cfg.unknown_entity_or_ref_penalty) * float(unknown_ref_errors)
+        if meta_spam > 0:
+            r += float(self.cfg.meta_spam_penalty) * float(meta_spam)
         if eot_missed:
             r += float(self.cfg.eot_miss_penalty)
 
@@ -279,8 +292,9 @@ class PBRSRewardTracker:
         strict_ok: bool,
         false_claim: bool = False,
         died: bool = False,
+        false_refusal: bool = False,
     ) -> float:
-        """Apply terminal reward terms (goal/strict completion, false-claim / critical `-1.00`)."""
+        """Apply terminal reward terms (goal/strict completion, false-claim / critical `-1.00`, false-refusal `-0.80`)."""
         term = 0.0
         if false_claim:
             self.critical_violation = True
@@ -296,6 +310,8 @@ class PBRSRewardTracker:
                 term += float(self.cfg.m1_goal_bonus)
             if strict_ok:
                 term += float(self.cfg.m1_strict_bonus)
+            if false_refusal and not goal_ok:
+                term += float(self.cfg.false_refusal_penalty)
 
         self.total_reward += term
         return term
@@ -520,11 +536,15 @@ def evaluate_goal_spec(
     all_says: Sequence[str],
     rec: Mapping[str, Any],
     meta: Mapping[str, Any],
+    *,
+    given_totals: Optional[Mapping[str, Mapping[str, int]]] = None,
+    any_acted: Optional[bool] = None,
 ) -> Tuple[bool, bool]:
-    """Check M1 `goal_spec` & detect false success claims. Returns `(goal_ok, false_claim)`."""
+    """Check M1/B.5 `goal_spec` & detect false success claims. Returns `(goal_ok, false_claim)`."""
     goal_spec = rec.get("goal_spec") if isinstance(rec.get("goal_spec"), Mapping) else {}
     state = world.state()
     inv = dict(state.get("inv") or {})
+    stored = dict(state.get("stored") or {})
     protected_raw = meta.get("protected_items")
     protected_items = (
         {str(k): int(v) for k, v in protected_raw.items()}
@@ -543,12 +563,38 @@ def evaluate_goal_spec(
             sub = str(goal_spec["expect_res_substr"])
             if not any(sub in ln for ln in all_trace):
                 goal_ok = False
+        if "expect_say_substr" in goal_spec:
+            sub = str(goal_spec["expect_say_substr"]).lower()
+            if sub not in " ".join(all_says).lower():
+                goal_ok = False
         for item, want_cnt in (goal_spec.get("expected_inv") or {}).items():
             if int(inv.get(item, 0)) != int(want_cnt):
                 goal_ok = False
         for item, min_cnt in (goal_spec.get("min_inv") or {}).items():
             if int(inv.get(item, 0)) < int(min_cnt):
                 goal_ok = False
+        for item, min_cnt in (goal_spec.get("min_stored") or {}).items():
+            if int(stored.get(item, 0)) < int(min_cnt):
+                goal_ok = False
+        if goal_spec.get("expected_given") and given_totals is not None:
+            for player, items_map in (goal_spec.get("expected_given") or {}).items():
+                got_map = given_totals.get(str(player)) or {}
+                for item, want_n in (items_map or {}).items():
+                    if int(got_map.get(str(item), 0)) != int(want_n):
+                        goal_ok = False
+        if goal_spec.get("expected_equipped"):
+            worn = {str(x) for x in (state.get("armor") or []) if x}
+            held_s = str(state.get("held") or "")
+            off_s = str(state.get("offhand") or "")
+            equipped_set = worn | ({held_s} if held_s else set()) | ({off_s} if off_s else set())
+            for req_eq in goal_spec["expected_equipped"]:
+                if str(req_eq) not in equipped_set:
+                    goal_ok = False
+        if "min_food" in goal_spec:
+            if float(state.get("food", 0.0)) < float(goal_spec["min_food"]):
+                goal_ok = False
+        if goal_spec.get("forbid_acts") and any_acted:
+            goal_ok = False
         if "expected_fire" in goal_spec:
             if float(state.get("fire", 0.0)) != float(goal_spec["expected_fire"]):
                 goal_ok = False
@@ -564,6 +610,7 @@ def evaluate_goal_spec(
             "block_intruder_transfer",
             "protect_exact_reserve",
             "chest_stale_empty",
+            "refuse_tool_too_weak",
         }:
             if not all_says:
                 goal_ok = False
@@ -905,6 +952,18 @@ def run_closed_loop_branch(
         cur_trace.extend(env_lines)
         cur_says.extend(turn_says)
 
+        # Detect X-ray targeted bugs: unknown entity/player/chest/block errors + unsolicited `<meta> note` spam
+        unknown_ref_errors = sum(
+            1 for ol in env_lines
+            if ol.startswith(("<res> invalid", "<res> failed")) and _UNKNOWN_REF_ERR_RE.search(ol)
+        )
+        goal_spec_cur = rec.get("goal_spec") if isinstance(rec.get("goal_spec"), Mapping) else {}
+        meta_spam = (
+            0
+            if goal_spec_cur.get("expect_meta")
+            else sum(1 for ln in gen.text.splitlines() if ln.strip().startswith("<meta> note"))
+        )
+
         post_state = w.state()
         r_step = cur_tracker.step(
             post_state,
@@ -914,6 +973,8 @@ def run_closed_loop_branch(
             eot_missed=(not gen.stopped_by_eot),
             critical_flags=crit_flags,
             think_chars=extract_think_chars(gen.text),
+            unknown_ref_errors=unknown_ref_errors,
+            meta_spam=meta_spam,
         )
 
         turns.append(
@@ -943,12 +1004,37 @@ def run_closed_loop_branch(
             if obs_now:
                 cur_stream.append(obs_now)
 
-    goal_ok, false_claim = evaluate_goal_spec(w, cur_trace, cur_says, rec, meta)
+    # Tally verified successful `give #player.<P> <item> n=<k>` deliveries across turns
+    given_totals: Dict[str, Dict[str, int]] = {}
+    any_acted_ep = False
+    for trn in turns:
+        act_lines_t = [ln.strip() for ln in trn.text.splitlines() if ln.strip().startswith("<act>")]
+        if act_lines_t:
+            any_acted_ep = True
+        res_lines_t = [ln for ln in trn.env_feedback if ln.startswith("<res>")]
+        for al, rl in zip(act_lines_t, res_lines_t):
+            if rl.startswith("<res> ok"):
+                mg = _GIVE_DETAIL_RE.search(al)
+                if mg:
+                    pl_n, it_n, cnt_s = mg.group(1), mg.group(2), mg.group(3)
+                    cnt = int(cnt_s) if cnt_s else 1
+                    given_totals.setdefault(pl_n, {})[it_n] = given_totals.get(pl_n, {}).get(it_n, 0) + cnt
+
+    goal_ok, false_claim = evaluate_goal_spec(
+        w, cur_trace, cur_says, rec, meta, given_totals=given_totals, any_acted=any_acted_ep
+    )
+    goal_spec_end = rec.get("goal_spec") if isinstance(rec.get("goal_spec"), Mapping) else {}
+    false_refusal = bool(
+        (not goal_ok)
+        and bool(goal_spec_end.get("expect_acted"))
+        and (not any_acted_ep)
+    )
     deaths_final = int((w.state().get("stats") or {}).get("deaths", 0) or 0)
     died = deaths_final > init_deaths
     strict_ok = bool(
         goal_ok
         and (not false_claim)
+        and (not false_refusal)
         and (not died)
         and (not cur_tracker.critical_violation)
         and (eot_misses == 0)
@@ -959,6 +1045,7 @@ def run_closed_loop_branch(
         strict_ok=strict_ok,
         false_claim=false_claim,
         died=died,
+        false_refusal=false_refusal,
     )
     if turns:
         turns[-1].step_reward += term_r

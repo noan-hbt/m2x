@@ -61,6 +61,80 @@ try:
 except Exception:
     HAS_DYNAMIC_GBNF = False
 
+try:
+    from diamondbench_v2.format_v2 import format_world_header as _format_v2_world_header
+except Exception:
+    _format_v2_world_header = None  # type: ignore[assignment]
+
+
+def _normalize_mc_dim(raw_dim: Any) -> str:
+    s = str(raw_dim or "overworld").strip().lower()
+    if "nether" in s:
+        return "nether"
+    if "end" in s:
+        return "end"
+    return "overworld"
+
+
+def _format_live_world_header(
+    state: Dict[str, Any],
+    players: Sequence[str],
+    *,
+    bot_user: str,
+    owners: Sequence[str] = (),
+) -> str:
+    """Emit the exact canonical 1.21.11 `<world>...</world>` header matching Phase B / B.5 / v2."""
+    dim = _normalize_mc_dim(state.get("dimension") or state.get("dim"))
+    biome = str(state.get("biome") or "plains").strip().lower().replace("minecraft:", "") or "plains"
+    structure = str(state.get("structure") or "none").strip().lower() or "none"
+
+    other_players = [str(p).strip() for p in players if str(p).strip() and str(p).strip() != bot_user]
+    owner_list = [str(o).strip() for o in owners if str(o).strip()]
+    if other_players:
+        mode = "coop"
+        online = list(dict.fromkeys(owner_list + other_players))
+        owner = owner_list[0] if owner_list else online[0]
+    else:
+        mode = "solo"
+        online = [bot_user]
+        owner = owner_list[0] if owner_list else bot_user
+
+    if _format_v2_world_header is not None:
+        return _format_v2_world_header(
+            mode=mode,
+            dim=dim,
+            biome=biome,
+            structure=structure,
+            online=online,
+            owner=owner,
+        )
+    return (
+        "<world>\n"
+        f"mode={mode} ; dim={dim} ; biome={biome} ; structure={structure} ; "
+        f"mc=1.21.11 ; online={', '.join(online)} ; owner={owner}\n"
+        "</world>"
+    )
+
+
+def _state_progress_signature(state: Dict[str, Any]) -> Tuple[Tuple[int, int, int], Tuple[Tuple[str, int], ...]]:
+    """Coarse `(pos_2m_grid, sorted_inv)` signature used to detect zero-progress idle loops."""
+    pos_raw = state.get("pos") or [0, 0, 0]
+    try:
+        pos_key = (
+            int(float(pos_raw[0]) // 2),
+            int(float(pos_raw[1]) // 2),
+            int(float(pos_raw[2]) // 2),
+        )
+    except Exception:
+        pos_key = (0, 0, 0)
+    inv_raw = state.get("inventory") if isinstance(state.get("inventory"), dict) else state.get("inv")
+    inv_sig: List[Tuple[str, int]] = []
+    if isinstance(inv_raw, dict):
+        for k, v in sorted(inv_raw.items()):
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) > 0:
+                inv_sig.append((str(k), int(v)))
+    return pos_key, tuple(inv_sig)
+
 
 _STAGE_NUDGES: Dict[str, str] = {
     "wood": "passe a l'action : coupe du bois (chop), craft une crafting_table et une wooden_pickaxe.",
@@ -437,14 +511,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 default_op_timeout_s=args.op_timeout,
             )
             log("spawned and ready!")
-            header_lines: List[str] = [
-                f"<world> mode=survival ; bot={args.user} ; server=mc_1_21_11 ; players=online",
-                f"<chat Player> {args.goal}",
-            ]
             history: List[str] = []
             last_reply = ""
             last_obs_norm = ""
+            last_progress_sig: Optional[Tuple[Tuple[int, int, int], Tuple[Tuple[str, int], ...]]] = None
             idle_streak = 0
+            no_progress_streak = 0
             pending_blocked_verbs: List[str] = []
             pending_blocked_pairs: List[Tuple[str, str]] = []
 
@@ -466,6 +538,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 events = list(evs_r.get("events") or [])
                 state = st_r.get("state") or {}
 
+                # Canonical dynamic 1.21.11 `<world>...</world>` header (tracks dim/biome/players live!)
+                goal_speaker = args.owner[0] if args.owner else args.user
+                header_lines: List[str] = [
+                    _format_live_world_header(state, players, bot_user=args.user, owners=args.owner),
+                    f"<chat {goal_speaker}> {args.goal}",
+                ]
+
                 for e in events:
                     history.append(str(e))
                 for h in heard:
@@ -477,6 +556,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 mem_block = render_mem_block(mem_state, now=now_ts)
                 cur_phase = str((mem_state.get("dag") or {}).get("phase") or "wood")
 
+                # Track zero-progress idle loops (e.g. repeated stop/wait or stuck pos+inv)
+                prog_sig = _state_progress_signature(state)
+                if last_progress_sig is not None and prog_sig == last_progress_sig:
+                    no_progress_streak += 1
+                else:
+                    no_progress_streak = 0
+                last_progress_sig = prog_sig
+
+                if no_progress_streak >= 2:
+                    ev_idle = "<ev> idle_no_progress -> pivot"
+                    if not history or history[-1] != ev_idle:
+                        history.append(ev_idle)
+                    log(f"  [NO-PROGRESS-BREAKER] {ev_idle} (blocking stop/wait)")
+                    for v_idle in ("wait", "stop"):
+                        if v_idle not in pending_blocked_verbs:
+                            pending_blocked_verbs.append(v_idle)
+                    no_progress_streak = 0
+
                 # Deduplicate unchanged `<obs>` in rolling history while always presenting current `<obs>` after `<mem>`
                 obs_norm = _normalize_obs_for_dedup(obs_line)
                 obs_changed = bool(obs_line and obs_norm != last_obs_norm)
@@ -485,7 +582,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
                 if idle_streak >= 2:
                     nudge_txt = _STAGE_NUDGES.get(cur_phase, _STAGE_NUDGES["wood"])
-                    history.append(f"<chat Player> {args.user}, {nudge_txt}")
+                    history.append(f"<chat {goal_speaker}> {args.user}, {nudge_txt}")
                     idle_streak = 0
 
                 # Trim ONLY rolling history; header_lines and pinned `<mem v=1>` are NEVER evicted.
@@ -538,12 +635,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 if obs_changed and obs_line:
                     history.append(obs_line)
 
-                has_act = any(ln.strip().startswith("<act>") for ln in reply.splitlines())
-                if (not has_act) or (reply == last_reply):
+                act_lines_in_reply = [ln.strip() for ln in reply.splitlines() if ln.strip().startswith("<act>")]
+                has_act = bool(act_lines_in_reply)
+                only_idle_act = has_act and all(
+                    _extract_verb_target(al)[0] in ("wait", "stop") for al in act_lines_in_reply
+                )
+                is_duplicate_reply = bool(reply.strip() and reply.strip() == last_reply.strip())
+                if (not has_act) or only_idle_act or is_duplicate_reply:
                     idle_streak += 1
+                    if only_idle_act:
+                        no_progress_streak += 1
                 else:
                     idle_streak = 0
                 last_reply = reply
+
+                # Anti-poisoning dedup: avoid pushing identical repeated replies into rolling context
+                if is_duplicate_reply:
+                    ev_dup = "<ev> repeated_reply -> pivot"
+                    if not history or history[-1] != ev_dup:
+                        history.append(ev_dup)
+                    log(f"  [HISTORY-DEDUP] suppressed duplicate reply from context")
 
                 aborted_turn = False
                 for ln in reply.splitlines():
@@ -553,7 +664,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     if aborted_turn and s.startswith("<act>"):
                         log(f"  [abort-turn] skipping remaining <act>: {s}")
                         continue
-                    history.append(s)
+                    if not is_duplicate_reply:
+                        history.append(s)
                     if s.startswith(("<say", "<act>", "<q>", "<meta>")):
                         res = br.call("do", line=s)
                         if not res.get("ok", True):
@@ -591,6 +703,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
                             if status != "ok" or died:
                                 aborted_turn = True
+                                # Specific explore reflex when chopping/mining logs finds no trees nearby
+                                joined_out = " ".join(str(x) for x in out_lines).lower()
+                                if (verb == "chop" or (verb == "mine" and "log" in target)) and (
+                                    "no_target_known" in cause.lower()
+                                    or "no_target" in joined_out
+                                    or "no_tree" in joined_out
+                                    or "not_found" in joined_out
+                                ):
+                                    ev_tree = "<ev> no_trees_nearby -> explore"
+                                    history.append(ev_tree)
+                                    log(f"  [EXPLORE-REFLEX] {ev_tree}")
                                 if is_circuit_broken(fail_ledger, verb, target, threshold=2, now=now_act):
                                     ev_msg = f"<ev> repeated_failure {verb} {target} -> pivot"
                                     history.append(ev_msg)
